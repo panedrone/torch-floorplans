@@ -79,6 +79,11 @@ The viewer shows a plan and, next to it, the same plan with the predicted polygo
 on hover, the count per class, a gallery on the right. Upload your own image or paste a URL; the ↻ on a gallery card
 predicts it again. Without a GPU everything works, only slower (a couple of seconds a plan).
 
+![The viewer: a plan, the same plan with the predicted polygons, the count per class, the gallery](assets/viewer.jpg)
+
+<sub>In the viewer: "Grundriss Kleinsiedlung 1951" (CC BY-SA 2.5, credited at the top; this picture is under the
+same license) and "Belton Plan" (public domain, credited below).</sub>
+
 No browser needed either:
 
 ```bash
