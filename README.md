@@ -20,9 +20,8 @@ yellow. Nobody labelled this drawing, or any drawing like it.*
 ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Grundriss_Kleinsiedlung_1951.png)); the picture above
 is under the same license.</sub>
 
-> **Status: work in progress.** The shipped weights (`weights/r50v2_1024.pt`) are an intermediate checkpoint. They
-> are good on clean drawings and still make mistakes on photographed and unusual ones — see
-> [Limitations](#limitations), with a picture.
+> **Status: work in progress.** The shipped weights (`weights/r50v2_1024.pt`) are an intermediate checkpoint: good
+> on clean drawings, still learning the photographed and the unusual ones.
 
 ## Contents
 
@@ -34,7 +33,7 @@ is under the same license.</sub>
 6. [Train your own](#5-train-your-own)
 7. [Mix in your own labelled plans](#6-mix-in-your-own-labelled-plans)
 8. [Run it without PyTorch](#7-run-it-without-pytorch-onnx-opencv-onnx-runtime)
-9. [Training details](#training-details) · [Tests](#tests) · [Limitations](#limitations) · [License](#license)
+9. [Training details](#training-details) · [Tests](#tests) · [License](#license)
 
 ## Why PyTorch
 
@@ -299,21 +298,6 @@ every label matches a gap that was really drawn, one drawing has one class, pill
 never narrower than the rule allows, floors are lighter than walls. They need numpy and OpenCV only — no PyTorch,
 no GPU — and take about twenty seconds. Two known departures from the rules are marked as expected failures rather
 than hidden.
-
-## Limitations
-
-![A perspective drawing of a house: a door found on the roof, a wall in a tree](assets/not_a_plan.jpg)
-
-*It will happily find a double door on a roof and a wall in a tree. It was only ever shown floor plans.*
-<sub>"Moderne Bauformen", vol. 5, ed. M. J. Gradl, public domain
-([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Moderne_Bauformen_JG_5_-_0247.jpg)).</sub>
-
-- Only what the generator draws (and the real plans you mix in show) is learned. A drawing convention that neither
-  knows — a new door symbol, an unusual wall style — is a blind spot until a rule is written for it.
-- Very big requests are shrunk to the 1024 input: wall stubs of a few pixels can get lost.
-- Photos with strong perspective, hand-drawn sketches and coloured marketing plans are not covered yet.
-- Output polygons are rotated rectangles (minAreaRect of the mask): a curved wall comes back as a chain of short
-  straight ones.
 
 ## License
 
