@@ -203,6 +203,13 @@ python tools/bench_hw.py --data data/train --val data/val
 python tools/train.py runs/r50v2_1024 --data data/train --val data/val --amp --ema 0.999
 ```
 
+<p align="center"><img src="assets/loss.png" width="860" alt="Training and validation loss over 200 epochs"></p>
+
+This is one of our runs: 200 epochs on 2000 synthetic plans with `--cache 96 --val-every 10`, about half a minute
+per epoch. The loss is the sum of the five Mask R-CNN losses; validation is counted every 10 epochs on synthetic
+plans the training never saw. It sits under the training curve because the training images are augmented and the
+validation images are not. The learning rate is 0.004, a tenth of it from epoch 81 and a hundredth from epoch 170.
+
 Worth knowing:
 
 - `--cache 96 --val-every 10` is faster: a cache of ready scenes, so the GPU never waits for the loader, and
