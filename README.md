@@ -2,11 +2,6 @@
 
 [![tests](https://github.com/panedrone/torch-floorplans/actions/workflows/tests.yml/badge.svg)](https://github.com/panedrone/torch-floorplans/actions/workflows/tests.yml)
 ![python](https://img.shields.io/badge/python-3.9%2B-3776AB?logo=python&logoColor=white)
-![pytorch](https://img.shields.io/badge/PyTorch-2.4%2B-EE4C2C?logo=pytorch&logoColor=white)
-![model](https://img.shields.io/badge/Mask%20R--CNN-ResNet--50%20FPN%20v2-555)
-![data](https://img.shields.io/badge/training%20data-generated%20plans-2ea44f)
-![onnx](https://img.shields.io/badge/ONNX-OpenCV%20%7C%20ONNX%20Runtime-005CED?logo=onnx&logoColor=white)
-![docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **Give it a floor plan, get the walls, windows and doors back as polygons.** A Mask R-CNN trained without a
