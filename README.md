@@ -17,13 +17,15 @@ added: no tiling, no padding.
 
 *"54 Queen Street floor plans", Historic American Buildings Survey, public domain ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:54_Queen_Street_floor_plans.jpg)).*
 
-`tools/serve.py` (FastAPI) loads a checkpoint once and predicts on request; `web/` (React 18, React-Bootstrap, Vite)
+`tools/serve.py` (FastAPI) loads a checkpoint once and predicts on request (the newest `eNNN.pt` of `${FP_RUN}` when
+there is one, otherwise the shipped weights); `web/` (React 18, React-Bootstrap, Vite)
 shows the plan and the same plan with the predicted polygons in the class colours, the score on hover, the object
 count per class and the checkpoint. Plans of the gallery folders are listed on the right; an image can also be
-uploaded or given by URL, and saved into the gallery (the first `--gallery` folder, never overwriting). The view buttons switch between fit-to-window and full size, one image or both.
+uploaded or given by URL, and saved into the gallery (the first folder of `GALLERY` in `serve.py`, never overwriting). The view buttons switch between fit-to-window and full size, one image or both.
 
 To run it, see the quick start right below: `web/dist` is prebuilt, so Node.js is not needed. API docs are at
-`http://127.0.0.1:8000/docs`. Rebuild the UI only after changing it (Node 18+):
+`http://127.0.0.1:8000/docs`. The same server answers the API of a .NET (WinForms) viewer on :9003
+(`/api/shared`, `/api/dnn/...`; a hot reload there changes the model for both). Rebuild the UI only after changing it (Node 18+):
 
 ```bash
 cd web && npm install && npm run build
