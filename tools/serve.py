@@ -1,54 +1,159 @@
 """
-=== panedrone: inference server for the viewer in web/ (FastAPI). Loads a checkpoint once and answers with the
-same JSON as tools/predict.py (plan_io.result). Serves web/dist when it is built; API docs at /docs.
+=== panedrone: the inference server (FastAPI): one model, two APIs. Loads a checkpoint once and answers
+  - the viewer in web/ (port PORT): the JSON of tools/predict.py (plan_io.result); serves web/dist when it is built;
+  - the .NET (WinForms) viewer (port WINFORMS_PORT, its base_url = http://localhost:9003/api/): only the routes that
+    client calls, with the responses it expects (COCO JSON, category_id = index in its own 23-name class list).
+Both ports answer both APIs; API docs at /docs. A hot reload from the .NET viewer changes the model for both.
 
-    python tools/serve.py      no arguments: the settings are the constants below (CKPT, GALLERY, HOST, PORT, CONF)
+    python tools/serve.py      no arguments: the settings are the constants below
 
+The model at the start: the newest eNNN.pt of ${FP_RUN} (paths.json) when there is one, otherwise the shipped
+weights. The device: $FP_DEVICE; unset -- the CPU when the model comes from a training run (the GPU is left to the
+training), otherwise CUDA when there is one.
+
+The viewer in web/:
     GET  /api/gallery                          [{name, image}] of the images in the gallery folders
     GET  /api/gallery/{image}                  the image itself
     DELETE /api/gallery/{image}                deletes the image file from its gallery folder
-    GET  /api/inference/by-gallery?image=...[&refresh=1]  prediction for a gallery image (cached; refresh=1
-                                               predicts again)
+    GET  /api/inference/by-gallery?image=...[&refresh=1]  prediction for a gallery image (cached until a reload;
+                                               refresh=1 predicts again)
     POST /api/inference/by-uploaded            prediction for an uploaded image (multipart "file" [, "save"])
     GET  /api/inference/by-url?url=...[&save=1] prediction for an image downloaded from a URL
     save=1 also puts the image into the first gallery folder (a free name, never overwrites)
+
+The .NET viewer:
+    POST   /api/shared                                 upload (multipart "file") -> 201, the path to pass back below
+    DELETE /api/shared?rel_path=...                    deletes an uploaded image -> 204
+    GET    /api/inference/by-rel-path/as-json?rel_path=...   prediction as COCO JSON, coordinates in the image
+                                                       downscaled to the model input (the client's "norm size")
+    GET    /api/dnn/current-model-path                 the name shown in the client's title
+    GET    /api/dnn/hot-reload                         eNNN.pt of ${FP_RUN}, newest first, then the shipped weights
+    POST   /api/dnn/hot-reload?h5_path=...|last        loads one of them ("last" = the first)
 """
+import glob
 import os
 import re
+import socket
 import sys
 import threading
 import time
 import urllib.request
+from datetime import datetime
 
 import cv2
 import numpy as np
 import torch
 import uvicorn
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import model as mdl  # noqa: E402
+import paths  # noqa: E402
 import plan_io  # noqa: E402
 from predict import detect  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB_DIST = os.path.join(ROOT, "web", "dist")
-CKPT = os.path.join(ROOT, "weights", "r50v2_1024.pt")
+WEIGHTS = os.path.join(ROOT, "weights")
+CKPT = os.path.join(WEIGHTS, "r50v2_1024.pt")  # the shipped weights
 GALLERY = [os.path.join(ROOT, "preds_web_demo", "commons")]  # the first folder also receives saved images
-HOST = os.environ.get("FP_HOST", "127.0.0.1")  # 0.0.0.0 in the container (docker-compose.yml)
-PORT = 8000
+# "localhost" listens on 127.0.0.1 and ::1 alike: the .NET client may try ::1 first, and on Windows a refused
+# connection is retried for seconds before it falls back; 0.0.0.0 in the container (docker/serve.Dockerfile)
+HOST = os.environ.get("FP_HOST", "localhost")
+PORT = 8000  # the viewer in web/ (web/nginx.conf, web/vite.config.js)
+WINFORMS_PORT = 9003  # the .NET viewer: its base_url
 CONF = 0.5
 MAX_BYTES = 50 * 1024 * 1024
 
+# the .NET viewer: the paths it keeps (its DS.xml) are relative to ${FP_WINFORMS} (paths.json; default
+# winforms_shared/, git-ignored), the plans lie in its POOL subfolder
+POOL = "front-end/static/pool/shared"
+# the client indexes its own copy of this list (in its Shared/ sources): category_id = index here
+CLIENT_CLASSES = ["BG", "doors", "bathtub", "bed", "bed2", "door", "door-s", "door2", "h-wall", "l-sofa", "opening",
+                  "shower", "sink", "sofa1", "sofa2", "sofa3", "stair", "stove", "toilet", "vanity", "wall", "window",
+                  "door-f"]
+WINFORMS_ROUTES = ("/api/shared", "/api/dnn/", "/api/inference/by-rel-path/")
 
-def create_app(ckpt, gallery_dirs, device, conf):
-    net, size, epoch = mdl.load(ckpt, device, score_thresh=conf)
-    print(f"{ckpt}: epoch {epoch}, input {size}, {device}")
-    model_name = os.path.basename(ckpt)
-    lock = threading.Lock()  # one request on the network at a time
+
+def to_rel(path):
+    return os.path.relpath(path, ROOT).replace("\\", "/")
+
+
+def run_checkpoints():
+    """eNNN.pt of ${FP_RUN} (paths.json, read again on every call), newest first. last.pt is skipped: train.py
+    replaces it every epoch, and on Windows a file held open by the server would make that replace fail."""
+    paths.reload()
+    try:
+        out = glob.glob(os.path.join(paths.value("FP_RUN"), "e*.pt"))
+    except KeyError:
+        return []
+    return sorted(out, key=os.path.getmtime, reverse=True)
+
+
+def checkpoints():
+    """what a hot reload may load: the training run first, then the shipped weights"""
+    return run_checkpoints() + sorted(glob.glob(os.path.join(WEIGHTS, "*.pt")))
+
+
+class Engine:
+    """the one model of the server; a reload swaps it under the lock that every prediction takes"""
+
+    def __init__(self, device):
+        self.device = device
+        self.lock = threading.Lock()  # one request on the network at a time; also guards a reload
+        self.net, self.size, self.path = None, 1024, ""
+        self.on_load = []  # called after a reload (the viewer's cache of predictions)
+
+    def load(self, path):
+        net, size, epoch = mdl.load(path, self.device, score_thresh=CONF)  # outside the lock: requests go on
+        with self.lock:
+            self.net, self.size, self.path = net, size, path
+        for f in self.on_load:
+            f()
+        print(f"{to_rel(path)}: epoch {epoch}, input {size}, {self.device}")
+
+    @property
+    def name(self):
+        """the viewer in web/ shows it as the checkpoint"""
+        return to_rel(self.path)
+
+    @property
+    def winforms_name(self):
+        """the .NET viewer shows it in its title"""
+        return f"{os.path.splitext(to_rel(self.path))[0]}_{self.device}"
+
+    def detect(self, bgr, image_name):
+        t0 = time.time()
+        with self.lock:
+            objects = detect(self.net, bgr, self.size, self.device)
+        print(f"{image_name}: {len(objects)} objects, {time.time() - t0:.2f} s")
+        return objects
+
+
+def create_app(engine, gallery_dirs):
+    app = FastAPI(title="torch-floorplans", description="Walls, windows, doors and openings on floor plans")
+    add_web_api(app, engine, gallery_dirs)
+    add_winforms_api(app, engine)
+
+    @app.exception_handler(Exception)
+    def on_error(request, err):
+        """the .NET viewer expects a 400 with a message; the viewer in web/ gets the plain 500 as before"""
+        if request.url.path.startswith(WINFORMS_ROUTES):
+            return JSONResponse(status_code=400, content={
+                "message": f"Failed to execute: {request.method}: {request.url}. Detail: {err}"})
+        return PlainTextResponse("Internal Server Error", status_code=500)
+
+    if os.path.isdir(WEB_DIST):  # last: it takes every path the routes above leave
+        app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
+    return app
+
+
+# ... the viewer in web/ ..............................................................................................
+def add_web_api(app, engine, gallery_dirs):
     cache = {}
+    engine.on_load.append(cache.clear)  # another model: the cached predictions are not its
 
     def gallery():
         # basename -> path; the first folder wins on equal names
@@ -61,11 +166,7 @@ def create_app(ckpt, gallery_dirs, device, conf):
         if bgr is None:
             raise HTTPException(400, f"{image_name}: not an image")
         h, w = bgr.shape[:2]
-        t0 = time.time()
-        with lock:
-            objects = detect(net, bgr, size, device)
-        print(f"{image_name}: {len(objects)} objects, {time.time() - t0:.2f} s")
-        return plan_io.result(image_name, h, w, objects, model_name)
+        return plan_io.result(image_name, h, w, engine.detect(bgr, image_name), engine.name)
 
     def decode(data):
         return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
@@ -73,7 +174,7 @@ def create_app(ckpt, gallery_dirs, device, conf):
     def save_to_gallery(data, bgr, name):
         """-> the name under which the image went into the first gallery folder"""
         if not gallery_dirs:
-            raise HTTPException(400, "no --gallery folder to save to")
+            raise HTTPException(400, "no gallery folder to save to")
         stem, ext = os.path.splitext(os.path.basename(name))
         stem = re.sub(r"[^\w.\- ]+", "_", stem).strip(" .") or "plan"
         if ext.lower() not in plan_io.IMAGE_EXT:
@@ -95,8 +196,6 @@ def create_app(ckpt, gallery_dirs, device, conf):
             cache[name] = predict(bgr, name)
             return cache[name]
         return predict(bgr, name)
-
-    app = FastAPI(title="torch-floorplans", description="Walls, windows, doors and openings on floor plans")
 
     @app.get("/api/gallery", tags=["Gallery"])
     def list_gallery():
@@ -143,14 +242,151 @@ def create_app(ckpt, gallery_dirs, device, conf):
             raise HTTPException(400, f"{url}: {e}")
         return predict_bytes(data, os.path.basename(url.split("?")[0]) or "url", save)
 
-    if os.path.isdir(WEB_DIST):
-        app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
-    return app
+
+# ... the .NET (WinForms) viewer .......................................................................................
+def winforms_root():
+    """${FP_WINFORMS} (paths.json, read again on every call)"""
+    paths.reload()
+    try:
+        return paths.value("FP_WINFORMS")
+    except KeyError:
+        return os.path.join(ROOT, "winforms_shared")
+
+
+def shared_path(rel_path):
+    """a path the client got from POST /api/shared -> the file under ${FP_WINFORMS}; nothing outside POOL is
+    reachable"""
+    root = winforms_root()
+    p = os.path.realpath(os.path.join(root, rel_path))
+    if os.path.dirname(p) != os.path.realpath(os.path.join(root, POOL)):
+        raise HTTPException(400, f"{rel_path}: not in {POOL}/")
+    if not os.path.isfile(p):
+        raise HTTPException(404, f"{rel_path}: no such file in {root}")
+    return p
+
+
+def coco_json(h, w, objects, model_name):
+    """the format of the old Mask R-CNN server: bbox [x, y, w, h], segmentation [[4 corners]]"""
+    now = datetime.now().isoformat()
+    anns = []
+    for i, o in enumerate(objects):
+        poly = o["poly"]
+        xs, ys = poly[0::2], poly[1::2]
+        x0, y0 = max(0.0, min(xs)), max(0.0, min(ys))
+        x1, y1 = min(float(w), max(xs)), min(float(h), max(ys))
+        area = abs(sum(xs[k] * ys[k - 1] - xs[k - 1] * ys[k] for k in range(len(xs)))) / 2
+        anns.append({"id": i, "image_id": 1, "iscrowd": 0, "category_id": CLIENT_CLASSES.index(o["class"]),
+                     "bbox": [x0, y0, x1 - x0, y1 - y0], "area": area, "segmentation": [poly]})
+    return {
+        "info": {"year": str(datetime.now().year), "version": "2.0.0", "description": model_name,
+                 "contributor": "-", "url": "-", "date_created": now},
+        "licenses": [{"id": 1, "url": "-", "name": "-"}],
+        "categories": [{"id": i, "name": n, "supercategory": ""} for i, n in enumerate(CLIENT_CLASSES)],
+        "images": [{"id": 1, "width": w, "height": h, "license": 1, "file_name": f"inference ({h}, {w}, 3)",
+                    "date_captured": now}],
+        "annotations": anns,
+    }
+
+
+def add_winforms_api(app, engine):
+    tags = [".NET viewer"]
+
+    @app.get("/api/dnn/current-model-path", tags=tags)
+    def current_model_path():
+        return engine.winforms_name
+
+    @app.get("/api/dnn/hot-reload", tags=tags)
+    def list_checkpoints():
+        return [to_rel(p) for p in checkpoints()]
+
+    @app.post("/api/dnn/hot-reload", tags=tags)
+    def hot_reload(h5_path: str):  # parameter name kept for the client
+        listed = checkpoints()
+        if not listed:
+            raise HTTPException(404, "no checkpoints")
+        if h5_path == "last":
+            path = listed[0]
+        else:  # only what the list offers: no path from the request reaches torch.load
+            path = {to_rel(p): p for p in listed}.get(h5_path.replace("\\", "/"))
+            if path is None:
+                raise HTTPException(404, f"{h5_path}: not among the checkpoints")
+        engine.load(path)
+        return engine.winforms_name
+
+    @app.post("/api/shared", status_code=201, tags=tags)
+    def upload(file: UploadFile = File(...)):
+        stem, ext = os.path.splitext(os.path.basename(file.filename or "plan.png"))
+        stem = re.sub(r"[^\w.\- ]+", "_", stem).strip(" .") or "plan"
+        root = winforms_root()
+        pool = os.path.join(root, POOL)
+        os.makedirs(pool, exist_ok=True)
+        out, i = os.path.join(pool, stem + ext), 1
+        while os.path.exists(out):
+            out, i = os.path.join(pool, f"{stem}_{i}{ext}"), i + 1
+        with open(out, "wb") as f:
+            f.write(file.file.read(MAX_BYTES))
+        return os.path.relpath(out, root).replace("\\", "/")
+
+    @app.delete("/api/shared", status_code=204, tags=tags)
+    def delete(rel_path: str):
+        os.remove(shared_path(rel_path))
+
+    @app.get("/api/inference/by-rel-path/as-json", tags=tags)
+    def infer(rel_path: str):
+        path = shared_path(rel_path)
+        bgr = cv2.imread(path, cv2.IMREAD_COLOR)
+        if bgr is None:
+            raise HTTPException(400, f"{rel_path}: not an image")
+        # the client draws in the image downscaled to the model input: downscale here (INTER_AREA, as
+        # plan_io.prepare), so that the polygons come out in those pixels
+        h, w = bgr.shape[:2]
+        s = engine.size / max(h, w)
+        if s < 1:
+            bgr = cv2.resize(bgr, (round(w * s), round(h * s)), interpolation=cv2.INTER_AREA)
+        h, w = bgr.shape[:2]
+        return coco_json(h, w, engine.detect(bgr, os.path.basename(path)), engine.winforms_name)
+
+
+# ... start ...........................................................................................................
+def listen(host, ports):
+    """bound sockets for every address of host on every port; localhost is 127.0.0.1 and ::1 whatever the hosts
+    file says (on some Linux machines it names only 127.0.0.1)"""
+    socks, seen = [], set()
+    hosts = ("127.0.0.1", "::1") if host == "localhost" else (host,)
+    for port in ports:
+        bound = 0
+        for family, kind, proto, _, addr in (a for h in hosts
+                                             for a in socket.getaddrinfo(h, port, type=socket.SOCK_STREAM)):
+            if (family, addr[:2]) in seen:
+                continue
+            seen.add((family, addr[:2]))
+            s = socket.socket(family, kind, proto)
+            if family == socket.AF_INET6:
+                s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+            if os.name != "nt":  # on Windows SO_REUSEADDR lets a second server take the port
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                s.bind(addr)
+            except OSError as e:  # no IPv6 on this machine, ...
+                s.close()
+                print(f"not listening on {addr[0]}:{port}: {e}")
+                continue
+            socks.append(s)
+            bound += 1
+        if not bound:
+            raise SystemExit(f"cannot listen on {host}:{port}")
+    return socks
 
 
 def main():
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    uvicorn.run(create_app(CKPT, GALLERY, device, CONF), host=HOST, port=PORT)
+    run = run_checkpoints()
+    ckpt = run[0] if run else CKPT
+    device = os.environ.get("FP_DEVICE") or ("cpu" if run or not torch.cuda.is_available() else "cuda")
+    engine = Engine(device)
+    engine.load(ckpt)
+    app = create_app(engine, GALLERY)
+    print(f"the viewer in web/: http://{HOST}:{PORT}, the .NET viewer: http://{HOST}:{WINFORMS_PORT}/api/")
+    uvicorn.Server(uvicorn.Config(app)).run(sockets=listen(HOST, (PORT, WINFORMS_PORT)))
 
 
 if __name__ == "__main__":

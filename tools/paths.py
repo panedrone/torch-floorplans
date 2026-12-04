@@ -10,9 +10,10 @@ A path may contain ${NAME}; NAME comes from
     FP_REAL   the folder with the labelled real plans (train/, val/, test/, annotations/), used by tools/mix_sets.py,
               tools/data.py and tools/eval_coco.py
     FP_RUN    the run folder of the current training: tools/train.py writes eNNN.pt / last.pt there (and resumes from
-              last.pt) when no run folder is given, tools/serve_winforms.py offers only its eNNN.pt
+              last.pt) when no run folder is given; tools/serve.py starts with its newest eNNN.pt and offers
+              them for a hot reload
     FP_WINFORMS the folder the .NET viewer's image paths are relative to (front-end/static/pool/shared/<name>),
-              used by tools/serve_winforms.py
+              used by the .NET viewer API of tools/serve.py
 
 Dataset JSON (instances_synth.json) keeps image paths relative to <dataset>/images or with ${NAME}; they are resolved
 here, at read time.
