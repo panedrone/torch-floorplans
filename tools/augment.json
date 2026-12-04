@@ -1,0 +1,14 @@
+{
+  "comment": "training augmentation (tools/augment.py DEFAULTS): geometry, rescale round trip 0.5, scan noise with bad light 0.4, grey paper 0.25 (docs/adr/0015), grey input; watermark 0.25 (from v21), dark watermarks + badges 0.2 (from v22); arbitrary-angle rotation only in 0.06 of the affine draws (~5% of the images, v25; 1/3 before); clean images 0.4 (docs/adr/0019, from v37w1 e063)",
+  "p_clean": 0.4,
+  "p_affine": 0.85,
+  "rot_any_share": 0.06,
+  "p_light": 0.4,
+  "p_paper": 0.25,
+  "min_area_px": 16,
+  "min_side_px": 2,
+  "gray": true,
+  "p_rescale": 0.5,
+  "p_watermark": 0.25,
+  "p_badge": 0.2
+}

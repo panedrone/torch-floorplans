@@ -1,0 +1,20 @@
+// The same colours as tools/plan_io.py COLORS (there BGR, here RGB).
+export const CLASS_COLORS = {
+    "wall": "#0078ff",
+    "window": "#ff00ff",
+    "door": "#ffc800",
+    "door-s": "#00a000",
+    "door2": "#ff0000",
+    "opening": "#00c800",
+    "door-f": "#a000a0",
+};
+
+export const CLASSES = Object.keys(CLASS_COLORS);
+
+export function countByClass(objects) {
+    const counts = Object.fromEntries(CLASSES.map((c) => [c, 0]));
+    for (const o of objects) {
+        counts[o.class] = (counts[o.class] || 0) + 1;
+    }
+    return counts;
+}

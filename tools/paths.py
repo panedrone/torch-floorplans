@@ -1,0 +1,61 @@
+"""
+=== panedrone: paths that differ between machines and operating systems, so that the same data folders work from
+Linux and from Windows (no symlinks).
+
+A path may contain ${NAME}; NAME comes from
+  1. the environment variable NAME, or
+  2. paths.json in the repository root (git-ignored; see paths.example.json): {"NAME": "path"}. A relative path is
+     taken from the repository root, so a folder next to the repository is found from Linux and Windows alike.
+
+    FP_REAL   the folder with the labelled real plans (train/, val/, test/, annotations/), used by tools/mix_sets.py,
+              tools/data.py and tools/eval_coco.py
+    FP_RUN    the run folder of the current training: tools/train.py writes eNNN.pt / last.pt there (and resumes from
+              last.pt) when no run folder is given, tools/serve_winforms.py offers only its eNNN.pt
+    FP_WINFORMS the folder the .NET viewer's image paths are relative to (front-end/static/pool/shared/<name>),
+              used by tools/serve_winforms.py
+
+Dataset JSON (instances_synth.json) keeps image paths relative to <dataset>/images or with ${NAME}; they are resolved
+here, at read time.
+"""
+import json
+import os
+import re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SETTINGS = os.path.join(ROOT, "paths.json")
+_VAR = re.compile(r"\$\{(\w+)\}")
+_cache = None
+
+
+def _settings():
+    global _cache
+    if _cache is None:
+        _cache = json.load(open(SETTINGS, encoding="utf-8")) if os.path.exists(SETTINGS) else {}
+    return _cache
+
+
+def reload():
+    """forget paths.json, so that the next value() reads it again (a long-running server)"""
+    global _cache
+    _cache = None
+
+
+def value(name):
+    if name in os.environ:
+        return os.environ[name]
+    v = _settings().get(name)
+    if v is None:
+        raise KeyError(f"${{{name}}} is not set: set the environment variable {name} or add it to {SETTINGS}")
+    return v if os.path.isabs(v) else os.path.join(ROOT, v)
+
+
+def expand(path):
+    """${NAME} -> its value; the result is normalised for this OS"""
+    return os.path.normpath(_VAR.sub(lambda m: value(m.group(1)), path))
+
+
+def resolve(images_dir, file_name):
+    """image path of a dataset entry: ${NAME}/... as is, anything else relative to images_dir"""
+    if file_name.startswith("${") or os.path.isabs(file_name):
+        return expand(file_name)
+    return expand(os.path.join(images_dir, file_name))

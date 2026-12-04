@@ -1,0 +1,169 @@
+"""
+=== panedrone: synthetic floor-plan dataset (output of tools/synth_plans.py) for torchvision Mask R-CNN.
+
+Polygons first, boxes never: every annotation becomes a mask, augmentation (tools/augment.py) works on the masks only,
+and the GT boxes are recomputed from the augmented masks.
+"""
+import atexit
+import os
+import queue
+import subprocess
+import sys
+import threading
+import time
+from multiprocessing.connection import Client, Listener
+
+import numpy as np
+import torch
+
+import augment
+import scenes
+from scenes import (AUG_JSON, CLASSES, TRAIN_CLASSES, WALL3_CLASSES, WALL_STYLE_CLASSES, WALL_SUBCLASS,  # noqa: F401
+                    ann_mask, class_name, gpu_free_gb, gray3, load_image, ram_gb, read_coco, short_of_memory)
+
+
+class PlanDataset(torch.utils.data.Dataset):
+    """train=True: random draws with augmentation, steps_per_epoch items per epoch; train=False: every plan once,
+    grey, no augmentation (validation)."""
+
+    def __init__(self, data_dir, train, aug_json=AUG_JSON, steps_per_epoch=None, classes=CLASSES, compact=False,
+                 up_to=None, mem_floor=0.0, gpu_floor=0.0):
+        # mem_floor / gpu_floor: GB of system memory (commit) / of the card's memory below which a draw is not made
+        # at all -- the worker asks the guard (short_of_memory()) before the scene, sleeps a moment and gives back
+        # None (collate() drops it). The guard is asked here and nowhere else: the cache does not think, a scene
+        # that was made always goes into it. The number of workers stays as it is (2026-12-04, the author: memory
+        # is guarded per scene, not by fewer producers)
+        self.mem_floor, self.gpu_floor = mem_floor, gpu_floor
+        # compact: a scene small enough to cache by the hundred -- the image uint8, the masks packed 8 px per byte
+        # (a plan of 50 objects: 6 MB instead of 62); unpack() restores both on the GPU
+        self.compact = compact
+        self.up_to = up_to  # docs/adr/0021: small images stretched by INTER_CUBIC to this side, see load_image()
+        self.src = (f"{data_dir}/instances_synth.json", f"{data_dir}/images", classes)
+        self.items = read_coco(*self.src)
+        if not self.items:
+            raise FileNotFoundError(f"no annotated images in {data_dir}")
+        self.n_items = len(self.items)
+        self.train = train
+        self.aug = augment.Augment.from_json(aug_json) if train else None
+        self.steps_per_epoch = steps_per_epoch if train else None
+
+    def __getstate__(self):
+        # a loader worker reads the labels itself: sent along, they are 15 MB per worker, and on Windows the workers
+        # then start one after another, each waiting for its copy (12 workers: 22 s before the first scene)
+        d = dict(self.__dict__)
+        d["items"] = None
+        return d
+
+    def __len__(self):
+        return self.steps_per_epoch or self.n_items
+
+    def __getitem__(self, idx):
+        if short_of_memory(self.mem_floor, self.gpu_floor):
+            time.sleep(scenes.SKIP_SLEEP)  # short of memory: no scene now -- a sleep and an early return
+            return None
+        if self.items is None:
+            self.items = read_coco(*self.src)
+        i = np.random.randint(len(self.items)) if self.steps_per_epoch else idx
+        im, anns, path = self.items[i]
+        return self.prepare(*load_image(path, im, anns, self.up_to))
+
+    def prepare(self, im, rgb, masks, labels):
+        img, boxes, labels, m, image_id, area = scenes.scene(im, rgb, masks, labels, self.aug if self.train else None)
+        target = {"boxes": torch.from_numpy(boxes), "labels": torch.from_numpy(labels),
+                  "masks": torch.from_numpy(m.astype(np.uint8)), "image_id": image_id,
+                  "area": torch.from_numpy(area)}
+        if self.compact:
+            target["mask_w"] = int(target["masks"].shape[-1])
+            target["masks"] = torch.from_numpy(np.packbits(target["masks"].numpy().astype(bool), axis=-1))
+            return torch.from_numpy(img).permute(2, 0, 1), target
+        x = torch.from_numpy(img).permute(2, 0, 1).float() / 255.0
+        return x, target
+
+
+def unpack(x, target, dev):
+    """a compact scene (PlanDataset(compact=True)) -> float image and uint8 masks on the device"""
+    t = {k: (v.to(dev) if torch.is_tensor(v) else v) for k, v in target.items()}
+    w = t.pop("mask_w")
+    shifts = torch.arange(7, -1, -1, device=dev, dtype=torch.uint8)
+    m = (t["masks"].unsqueeze(-1) >> shifts) & 1  # N x H x W/8 x 8, most significant bit first (np.packbits)
+    t["masks"] = m.reshape(m.shape[0], m.shape[1], -1)[..., :w].contiguous()
+    return x.to(dev).float().div_(255.0), t
+
+
+def collate(batch):
+    """None (a draw skipped for want of memory, PlanDataset.mem_floor) is dropped; all of them: ((), ())"""
+    batch = [b for b in batch if b is not None]
+    return tuple(zip(*batch)) if batch else ((), ())
+
+
+class ScenePool:
+    """the scene workers of a training: n processes of tools/scene_worker.py -- numpy and OpenCV, no torch -- that make
+    compact training scenes all the time, each asking the guard before a scene (scenes.short_of_memory()) and
+    sleeping when it says no. A torch DataLoader worker commits 1.2 GB asleep (torch alone is 0.83), one of these
+    next to nothing, so a sleeping worker really gives the memory of its scene back (docs/adr/0027).
+
+    Iterating gives what a DataLoader of batch 1 with collate() gives: ((image,), (target,)) for a scene, ((), ())
+    for a draw a worker skipped. A finished scene waits in a queue of n until the cache takes it; with the queue full
+    the workers wait with one finished scene each. No scene is dropped; the number of workers is fixed."""
+
+    def __init__(self, n, data_dir, classes, aug_json=AUG_JSON, up_to=None, mem_floor=0.0, gpu_floor=0.0):
+        self.q, self.closed, self.failed, self.started = queue.Queue(maxsize=n), False, False, False
+        key = os.urandom(16)
+        self.listener = Listener(authkey=key)
+        cfg = {"src": (f"{data_dir}/instances_synth.json", f"{data_dir}/images", classes), "aug_json": aug_json,
+               "up_to": up_to, "mem_floor": mem_floor, "gpu_floor": gpu_floor}
+        seed = int.from_bytes(os.urandom(4), "little")
+        worker = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scene_worker.py")
+        env, exe = dict(os.environ, FP_SCENE_KEY=key.hex()), sys.executable
+        if os.name == "nt" and getattr(sys, "_base_executable", exe) != exe:
+            # a venv's python.exe is a stub that starts the real one as its child: twice the processes, and stopping
+            # the stub leaves the child. Start the real interpreter the way multiprocessing does
+            env["__PYVENV_LAUNCHER__"], exe = exe, sys._base_executable
+        self.procs = [subprocess.Popen([exe, worker, self.listener.address], env=env) for _ in range(n)]
+        atexit.register(self.close)
+        threading.Thread(target=self._start_watch, args=(key,), daemon=True).start()
+        for i in range(n):
+            conn = self.listener.accept()
+            if self.failed:
+                raise RuntimeError("a scene worker stopped before it connected (its error is above)")
+            conn.send(dict(cfg, seed=(seed + i) % 2 ** 32))
+            threading.Thread(target=self._pump, args=(conn,), daemon=True).start()
+        self.started = True
+
+    def _start_watch(self, key):
+        """accept() has no timeout: a worker that dies before it connects would hang the start for ever"""
+        while not self.started and not self.closed:
+            if any(p.poll() is not None for p in self.procs):
+                self.failed = True
+                Client(self.listener.address, authkey=key).close()  # wakes accept()
+                return
+            time.sleep(0.5)
+
+    def _pump(self, conn):
+        try:
+            while True:
+                self.q.put(conn.recv())
+        except (EOFError, OSError):  # the worker is gone: __iter__ sees it by its exit code
+            pass
+
+    def __iter__(self):
+        while True:
+            dead = [p.returncode for p in self.procs if p.poll() is not None]
+            if dead and not self.closed:
+                raise RuntimeError(f"{len(dead)} scene worker(s) stopped, exit codes {dead} (their errors are above)")
+            try:
+                s = self.q.get(timeout=1.0)
+            except queue.Empty:
+                continue
+            if s is None:
+                yield (), ()
+                continue
+            img, t = s
+            yield (torch.from_numpy(img).permute(2, 0, 1),), (
+                {k: (torch.from_numpy(v) if isinstance(v, np.ndarray) else v) for k, v in t.items()},)
+
+    def close(self):
+        self.closed = True
+        for p in self.procs:
+            if p.poll() is None:
+                p.terminate()
