@@ -1,0 +1,26 @@
+import React from "react";
+import {Card} from "react-bootstrap";
+import {Overlay} from "./Overlay.jsx";
+import {Legend} from "./Legend.jsx";
+
+function Pane({mode, children}) {
+    return <div className={`pane flex-fill border ${mode === "fit" ? "text-center" : "overflow-auto pane-full"}`}>
+        <div className={`stage position-relative d-inline-block align-top ${mode}`}>{children}</div>
+    </div>;
+}
+
+// the original image and the same image with the predicted polygons (none yet while the answer is pending)
+export function PlanView({imageUrl, result, view}) {
+    return <Card.Body>
+        <Legend objects={result.objects}/>
+        <div className="d-flex gap-2">
+            {view.original && <Pane mode={view.original}>
+                <img src={imageUrl} alt={result.image} className="d-block"/>
+            </Pane>}
+            {view.result && <Pane mode={view.result}>
+                <img src={imageUrl} alt={result.image} className="d-block"/>
+                {!result.pending && <Overlay result={result}/>}
+            </Pane>}
+        </div>
+    </Card.Body>;
+}

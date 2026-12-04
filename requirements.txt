@@ -1,0 +1,14 @@
+# training and PyTorch inference (CUDA build of torch recommended for training)
+torch>=2.4
+torchvision>=0.19
+numpy>=1.26
+opencv-python>=4.10
+# optional: ONNX export check and inference without PyTorch (tools/predict_onnx.py --ort)
+onnx
+onnxruntime
+# optional: the ruler on labelled real plans (tools/eval_coco.py)
+pycocotools
+# optional: the inference server for the viewer in web/ (tools/serve.py)
+fastapi
+uvicorn
+python-multipart

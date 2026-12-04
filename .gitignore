@@ -1,0 +1,35 @@
+__pycache__/
+*.pyc
+venv/
+data/
+runs/
+preds*/*
+!preds_web_demo/commons/
+exported/
+pretrained
+aug_preview/
+preview*/
+*.pt
+*.pth
+*.onnx
+real_internal/
+stamps_furniture_internal/
+negatives_internal/
+
+# internal docs and decisions (ADRs), not published
+docs/
+
+# shipped for inference (tools/slim_ckpt.py)
+!weights/r50v2_1024.pt
+
+# per-machine paths (tools/paths.py); paths.example.json is the template
+paths.json
+
+# per-machine training profile (tools/bench_hw.py)
+hw.json
+
+# IDE settings
+.idea/
+
+# uploads of tools/serve_winforms.py
+winforms_shared/

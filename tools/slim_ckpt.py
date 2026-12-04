@@ -1,0 +1,26 @@
+"""
+=== panedrone: inference-only copy of a training checkpoint (tools/train.py) for the repository: the "model"
+weights (EMA) in fp16, epoch and input size; no raw weights, no optimizer. tools/model.py load() reads it as is
+(fp16 tensors are copied into the fp32 model). ~92 MB, under GitHub's 100 MB per file.
+
+    python tools/slim_ckpt.py runs/x/e120.pt weights/r50v2_1024.pt
+"""
+import os
+import sys
+
+import torch
+
+
+def main():
+    src, dst = sys.argv[1], sys.argv[2]
+    ck = torch.load(src, map_location="cpu", weights_only=False)
+    out = {"model": {k: (v.half() if v.is_floating_point() else v) for k, v in ck["model"].items()},
+           "epoch": ck.get("epoch"), "input_size": ck.get("input_size", 1024), "source": os.path.basename(src),
+           **({"classes": ck["classes"]} if ck.get("classes") else {})}
+    os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
+    torch.save(out, dst)
+    print(f"{src} (epoch {out['epoch']}) -> {dst}: {os.path.getsize(dst) / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()
