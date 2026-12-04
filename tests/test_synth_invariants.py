@@ -137,6 +137,10 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "chamfered corners": lambda: [sp.P_CHAMFER],
         "inner walls in their own style": lambda: [sp.MIX_STYLES],
         "wall styles": lambda: [sp.P_PIERS],
+        "pillar rows": lambda: [sp.P_PILLAR_ROW],
+        "strips glued": lambda: [sp.P_WALL_STRIP],
+        "a sheet that does not fill the frame": lambda: [sp.P_SHEET],
+        "a small picture blown up": lambda: [sp.P_SOFT],
         "dense plans": lambda: [sp.P_DENSE],
         "closet strips": lambda: [sp.P_CLOSETS],
         "a corridor ending in an empty passage": lambda: [sp.P_HALL],
@@ -308,7 +312,7 @@ class TestLabels(unittest.TestCase):
 # ... the drawing rules of ADR 0028 ......................................................................................
 class TestFurnitureRules(unittest.TestCase):
     def test_pieces_were_made(self):
-        self.assertGreater(len(PIECES), 10 * N_PLANS)
+        self.assertGreater(len(PIECES), 4 * N_PLANS)  # 5 to 10 a plan, by the seed
         if os.path.isfile(os.path.join(sp.FURN_DIR, "index.json")):
             self.assertTrue(any(src == "stamp" for src, *_ in PIECES), "no real piece used")
 
@@ -346,7 +350,8 @@ class TestFloorRules(unittest.TestCase):
         self.assertTrue(FLOORS, "no plan with floor tones in the test set")
         for n, (img, tones) in enumerate(FLOORS):
             lo = min(248, max(tones + [0]) + 40)
-            vals, cnt = np.unique(img[img < 255], return_counts=True)
+            flat = cv2.medianBlur(img, 5)  # one-pixel lines (a tile grid can cover a quarter of a room) are not floors
+            vals, cnt = np.unique(flat[flat < 255], return_counts=True)
             floors = vals[cnt > 0.02 * cnt.sum()]
             with self.subTest(plan=n):
                 self.assertGreaterEqual(int(floors.min()), lo)
