@@ -60,6 +60,13 @@ python tools\predict.py weights\r50v2_1024.pt my_plan.png --out preds
 
 Without a CUDA build of torch everything runs on the CPU, only slower.
 
+Docker: the viewer (nginx) and the server (CPU build of PyTorch) in two containers, the gallery folder mounted, so
+saved images stay on the host:
+
+```bash
+docker compose up --build                # open http://localhost:8080
+```
+
 ## Classes
 
 | class | what is drawn |

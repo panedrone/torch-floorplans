@@ -1,0 +1,18 @@
+# The viewer and its inference server: docker compose up --build, then http://localhost:8080
+services:
+  serve:
+    build:
+      context: .
+      dockerfile: docker/serve.Dockerfile
+    volumes:
+      # the gallery: listed by the viewer, receives saved images
+      - ./preds_web_demo/commons:/app/preds_web_demo/commons
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    ports:
+      - "8080:80"
+    depends_on:
+      - serve
+    restart: unless-stopped

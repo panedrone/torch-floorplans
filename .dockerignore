@@ -1,0 +1,5 @@
+# the server image needs only tools/ and the shipped weights
+*
+!tools/
+!weights/r50v2_1024.pt
+tools/__pycache__/
