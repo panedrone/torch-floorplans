@@ -68,7 +68,7 @@ def main():
             poly = paste_poly(m[0], [float(v) for v in b])
             if poly is not None:
                 objects.append(plan_io.obj(c, sc, poly, s))
-        plan_io.save(a.out, path, bgr, plan_io.result(path, h, w, objects, os.path.basename(a.onnx)))
+        plan_io.save(a.out, path, bgr, objects, os.path.basename(a.onnx))
         print(f"{path}: {len(objects)} objects, {time.time() - t0:.2f} s "
               f"({'ONNX Runtime' if a.ort else 'OpenCV ' + cv2.__version__})")
 

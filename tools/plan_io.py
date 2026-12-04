@@ -1,6 +1,6 @@
 """
 === panedrone: input / output shared by tools/predict.py (PyTorch) and tools/predict_onnx.py (OpenCV DNN, ONNX Runtime;
-no torch needed): request preparation, mask -> polygon, JSON and overlay.
+no torch needed): request preparation, mask -> polygon, the COCO file of a prediction and the overlay.
 """
 import json
 import os
@@ -12,6 +12,10 @@ CLASSES = ["wall", "window", "door", "door-s", "door2", "opening", "door-f"]  # 
 # BGR overlay colours per class
 COLORS = {"wall": (255, 120, 0), "window": (255, 0, 255), "door": (0, 200, 255), "door2": (0, 0, 255),
           "opening": (0, 200, 0), "door-s": (0, 160, 0), "door-f": (160, 0, 160)}
+# the categories of a prediction file: the names, the order and the ids (0..6) of the labels the generator writes
+# (tools/synth_plans.py CATS; tests/test_predictions_coco.py holds the two together), so a prediction opens
+# wherever the labels do. Not the order of CLASSES: that one is the order of the model's outputs
+COCO_CATS = ["wall", "window", "door", "door2", "opening", "door-s", "door-f"]
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp")
 
 
@@ -48,8 +52,24 @@ def mask_poly(mask):
     return cv2.boxPoints(cv2.minAreaRect(max(cnts, key=cv2.contourArea))).reshape(-1)
 
 
-def result(path, h, w, objects, model):
-    return {"image": os.path.basename(path), "width": w, "height": h, "model": model, "objects": objects}
+def coco(path, h, w, objects, model):
+    """objects of obj() -> the prediction for one image as a COCO file: the format of the labels, plus "score" in
+    every annotation (the usual extension of COCO results) and the model's name in info.description. bbox is
+    [x, y, width, height] of the polygon, cut to the image; segmentation is the 4-corner polygon itself"""
+    anns = []
+    for i, o in enumerate(objects):
+        p = o["poly"]
+        xs, ys = p[0::2], p[1::2]
+        x0, y0 = max(0.0, min(xs)), max(0.0, min(ys))
+        x1, y1 = min(float(w), max(xs)), min(float(h), max(ys))
+        area = abs(sum(xs[k] * ys[k - 1] - xs[k - 1] * ys[k] for k in range(len(xs)))) / 2
+        anns.append({"id": i + 1, "image_id": 1, "category_id": COCO_CATS.index(o["class"]), "score": o["score"],
+                     "bbox": [round(x0, 1), round(y0, 1), round(x1 - x0, 1), round(y1 - y0, 1)],
+                     "area": round(area, 1), "segmentation": [p], "iscrowd": 0})
+    return {"info": {"description": model},
+            "images": [{"id": 1, "file_name": os.path.basename(path), "width": w, "height": h}],
+            "categories": [{"id": i, "name": c} for i, c in enumerate(COCO_CATS)],
+            "annotations": anns}
 
 
 def out_class(name):
@@ -75,8 +95,10 @@ def draw(bgr, objects):
     return out
 
 
-def save(out_dir, path, bgr, res):
+def save(out_dir, path, bgr, objects, model):
+    """<out_dir>/<name>.json (COCO) and <out_dir>/<name>.png (the overlay)"""
     os.makedirs(out_dir, exist_ok=True)
     stem = os.path.splitext(os.path.basename(path))[0]
-    json.dump(res, open(os.path.join(out_dir, stem + ".json"), "w"))
-    cv2.imwrite(os.path.join(out_dir, stem + ".png"), draw(bgr, res["objects"]))
+    h, w = bgr.shape[:2]
+    json.dump(coco(path, h, w, objects, model), open(os.path.join(out_dir, stem + ".json"), "w"))
+    cv2.imwrite(os.path.join(out_dir, stem + ".png"), draw(bgr, objects))
