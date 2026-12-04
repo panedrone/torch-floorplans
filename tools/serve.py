@@ -1,6 +1,6 @@
 """
 === panedrone: the inference server (FastAPI): one model, two APIs. Loads a checkpoint once and answers
-  - the viewer in web/ (port PORT): the JSON of tools/predict.py (plan_io.result); serves web/dist when it is built;
+  - the viewer in web/ (port PORT): the COCO JSON of tools/predict.py (plan_io.coco); serves web/dist when it is built;
   - the .NET (WinForms) viewer (port WINFORMS_PORT, its base_url = http://localhost:9003/api/): only the routes that
     client calls, with the responses it expects (COCO JSON, category_id = index in its own 23-name class list).
 Both ports answer both APIs; API docs at /docs. A hot reload from the .NET viewer changes the model for both.
@@ -47,6 +47,7 @@ import uvicorn
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import model as mdl  # noqa: E402
@@ -95,6 +96,41 @@ def run_checkpoints():
 def checkpoints():
     """what a hot reload may load: the training run first, then the shipped weights"""
     return run_checkpoints() + sorted(glob.glob(os.path.join(WEIGHTS, "*.pt")))
+
+
+class CocoInfo(BaseModel):
+    description: str  # the checkpoint the prediction was made by
+
+
+class CocoImage(BaseModel):
+    id: int
+    file_name: str
+    width: int
+    height: int
+
+
+class CocoCategory(BaseModel):
+    id: int
+    name: str
+
+
+class CocoAnnotation(BaseModel):
+    id: int
+    image_id: int
+    category_id: int
+    score: float
+    bbox: list[float]  # [x, y, width, height]
+    area: float
+    segmentation: list[list[float]]  # one 4-corner polygon: [[x1, y1, ... x4, y4]]
+    iscrowd: int
+
+
+class CocoPrediction(BaseModel):
+    """the answer of the inference routes of the viewer in web/: plan_io.coco()"""
+    info: CocoInfo
+    images: list[CocoImage]
+    categories: list[CocoCategory]
+    annotations: list[CocoAnnotation]
 
 
 class Engine:
@@ -171,7 +207,7 @@ def add_web_api(app, engine, gallery_dirs):
         if bgr is None:
             raise HTTPException(400, f"{image_name}: not an image")
         h, w = bgr.shape[:2]
-        return plan_io.result(image_name, h, w, engine.detect(bgr, image_name), engine.name)
+        return plan_io.coco(image_name, h, w, engine.detect(bgr, image_name), engine.name)
 
     def decode(data):
         return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
@@ -222,7 +258,7 @@ def add_web_api(app, engine, gallery_dirs):
         cache.pop(image, None)
         print("deleted from the gallery:", path)
 
-    @app.get("/api/inference/by-gallery", tags=["Inference"])
+    @app.get("/api/inference/by-gallery", tags=["Inference"], response_model=CocoPrediction)
     def by_gallery(image: str, refresh: bool = False):
         path = gallery().get(image)
         if path is None:
@@ -231,11 +267,11 @@ def add_web_api(app, engine, gallery_dirs):
             cache[image] = predict(cv2.imread(path, cv2.IMREAD_COLOR), image)
         return cache[image]
 
-    @app.post("/api/inference/by-uploaded", tags=["Inference"])
+    @app.post("/api/inference/by-uploaded", tags=["Inference"], response_model=CocoPrediction)
     def by_uploaded(file: UploadFile = File(...), save: bool = Form(False)):
         return predict_bytes(file.file.read(MAX_BYTES), file.filename or "upload", save)
 
-    @app.get("/api/inference/by-url", tags=["Inference"])
+    @app.get("/api/inference/by-url", tags=["Inference"], response_model=CocoPrediction)
     def by_url(url: str, save: bool = False):
         if not url.startswith(("http://", "https://")):
             raise HTTPException(400, "http(s) URL expected")

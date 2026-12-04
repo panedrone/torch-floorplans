@@ -1,5 +1,18 @@
-// The API of tools/serve.py. Predictions come back as tools/plan_io.py result():
-// {image, width, height, model, objects: [{class, score, poly}]}
+// The API of tools/serve.py. A prediction comes back as a COCO file (tools/plan_io.py coco()): info.description is
+// the checkpoint, images[0] the image, annotations the objects (category_id, score, one 4-corner segmentation).
+// fromCoco() turns it into what the components draw: {image, width, height, model, objects: [{class, score, poly}]}
+
+export function fromCoco(coco) {
+    const names = Object.fromEntries(coco.categories.map((c) => [c.id, c.name]));
+    const image = coco.images[0];
+    return {
+        image: image.file_name,
+        width: image.width,
+        height: image.height,
+        model: coco.info.description,
+        objects: coco.annotations.map((a) => ({class: names[a.category_id], score: a.score, poly: a.segmentation[0]})),
+    };
+}
 
 async function json(resp) {
     if (resp.ok) {
@@ -28,7 +41,9 @@ export const deleteFromGallery = (image) =>
 
 // request: {gallery: image} | {file: File, save} | {url: string, save}; save: also put the image into the gallery;
 // again (a time stamp, set by the "predict again" icon of a gallery card): the server's cached answer is not taken
-export function predict(request) {
+export const predict = (request) => predictCoco(request).then(fromCoco);
+
+function predictCoco(request) {
     if (request.gallery) {
         return get(`api/inference/by-gallery?image=${q(request.gallery)}${request.again ? "&refresh=true" : ""}`);
     }

@@ -92,24 +92,33 @@ python tools/predict.py weights/r50v2_1024.pt my_plan.png --out preds    # preds
 
 ## 2. What you get back
 
-One JSON per image: the class, the score and a four-corner polygon in the pixels of *your* image.
+One COCO file per image — the same format the training labels are in. We like COCO: every labelling tool, viewer and
+metric already reads it, so a prediction needs no converter.
 
 ```json
 {
-  "image": "Grundriss Kleinsiedlung 1951.png",
-  "width": 1920,
-  "height": 1329,
-  "model": "r50v2_1024.pt",
-  "objects": [
-    {"class": "wall", "score": 0.9998, "poly": [448.1, 232.5, 262.5, 232.5, 262.5, 202.5, 448.1, 202.5]},
-    {"class": "wall", "score": 0.9997, "poly": [746.2, 337.5, 588.8, 337.5, 588.8, 305.6, 746.2, 305.6]},
-    {"class": "door", "score": 0.9996, "poly": [1421.2, 680.6, 1325.6, 680.6, 1325.6, 596.2, 1421.2, 596.2]}
+  "info": {"description": "r50v2_1024.pt"},
+  "images": [{"id": 1, "file_name": "Grundriss Kleinsiedlung 1951.png", "width": 1920, "height": 1329}],
+  "categories": [{"id": 0, "name": "wall"}, {"id": 1, "name": "window"}, {"id": 2, "name": "door"},
+                 {"id": 3, "name": "door2"}, {"id": 4, "name": "opening"}, {"id": 5, "name": "door-s"},
+                 {"id": 6, "name": "door-f"}],
+  "annotations": [
+    {"id": 1, "image_id": 1, "category_id": 0, "score": 0.9998, "bbox": [262.5, 202.5, 185.6, 30.0], "area": 5568.0,
+     "segmentation": [[448.1, 232.5, 262.5, 232.5, 262.5, 202.5, 448.1, 202.5]], "iscrowd": 0},
+    {"id": 4, "image_id": 1, "category_id": 2, "score": 0.9996, "bbox": [1325.6, 596.2, 95.6, 84.4], "area": 8068.6,
+     "segmentation": [[1421.2, 680.6, 1325.6, 680.6, 1325.6, 596.2, 1421.2, 596.2]], "iscrowd": 0}
   ]
 }
 ```
 
-The server answers with the same JSON (`GET /api/inference/by-gallery`, `POST /api/inference/by-uploaded`,
-`GET /api/inference/by-url`; the interactive docs are at `http://127.0.0.1:8000/docs`).
+- `segmentation` is one four-corner polygon in the pixels of *your* image — a wall may be tilted, so this, not the
+  `bbox`, is what to draw.
+- `score` is the one thing plain COCO labels do not have; it is the usual extension of COCO results.
+- `categories` are the ones the generator writes into its labels, ids included.
+- `info.description` is the checkpoint that made the prediction.
+
+The server answers with the same file (`GET /api/inference/by-gallery`, `POST /api/inference/by-uploaded`,
+`GET /api/inference/by-url`); its schema and the interactive docs are at `http://127.0.0.1:8000/docs`.
 
 | class | what is drawn | colour in the overlay |
 |---|---|---|
@@ -126,7 +135,9 @@ One drawing — one class: nothing is ever labelled two ways.
 ## 3. No labelling: the plans draw themselves
 
 Labelling floor plans by hand is slow, and plans you are allowed to publish are rare. So `tools/synth_plans.py`
-draws them with OpenCV and writes the image together with its exact COCO polygons:
+draws them with OpenCV and writes the image together with its exact polygons — as one plain COCO file,
+`instances_synth.json`, next to the `images/` folder. Nothing home-made: whatever reads COCO reads this set, and the
+predictions come back in the same format.
 
 ![Six plans straight from the generator](assets/synthetic.jpg)
 
@@ -227,7 +238,8 @@ python tools/predict.py runs/r50v2_1024/e200.pt my_plans/ --out preds
 
 ## 6. Mix in your own labelled plans
 
-Have real plans with the same class names? COCO JSON is enough; boxes without polygons are fine, and other
+Have real plans with the same class names? COCO JSON is enough — the export every labelling tool has, and the very
+format the generator writes, so the two simply add up. Boxes without polygons are fine, and other
 categories are ignored (furniture labels simply become background). Tell the tools once where they are, in
 `paths.json` at the repository root (git-ignored, template: `paths.example.json`):
 
@@ -297,7 +309,8 @@ python -m unittest discover -s tests
 The badge at the top is this command on every push. The tests hold the generator to its own rules on a freshly drawn
 set: the command line has no rule or recipe parameter, the same seed gives the same set, the COCO file is valid,
 every label matches a gap that was really drawn, one drawing has one class, pillars are never hollow, furniture is
-never narrower than the rule allows, floors are lighter than walls. They need numpy and OpenCV only — no PyTorch,
+never narrower than the rule allows, floors are lighter than walls; and a prediction is written as a COCO file with
+the generator's categories. They need numpy and OpenCV only — no PyTorch,
 no GPU — and take about twenty seconds. Two known departures from the rules are marked as expected failures rather
 than hidden.
 
