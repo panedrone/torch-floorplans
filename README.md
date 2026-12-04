@@ -1,179 +1,243 @@
 # torch-floorplans
 
-Walls, windows, doors and openings on floor-plan drawings with **Mask R-CNN trained on synthetic plans** — alone, or
-mixed with your own labelled real plans.
+[![tests](https://github.com/panedrone/torch-floorplans/actions/workflows/tests.yml/badge.svg)](https://github.com/panedrone/torch-floorplans/actions/workflows/tests.yml)
+![python](https://img.shields.io/badge/python-3.9%2B-3776AB?logo=python&logoColor=white)
+![pytorch](https://img.shields.io/badge/PyTorch-2.4%2B-EE4C2C?logo=pytorch&logoColor=white)
+![model](https://img.shields.io/badge/Mask%20R--CNN-ResNet--50%20FPN%20v2-555)
+![data](https://img.shields.io/badge/training%20data-generated%20plans-2ea44f)
+![onnx](https://img.shields.io/badge/ONNX-OpenCV%20%7C%20ONNX%20Runtime-005CED?logo=onnx&logoColor=white)
+![docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-The model starts from the torchvision COCO weights. The core of the training data is a procedural generator with exact
-polygon labels; no labelling is needed for it. If you have hand-labelled real plans (COCO JSON), `tools/mix_sets.py`
-mixes them in, and `tools/eval_coco.py` measures checkpoints on them. The trained model runs in PyTorch, or exported
-to ONNX — in OpenCV DNN or ONNX Runtime, without PyTorch. Inference is the standard torchvision pipeline, nothing
-added: no tiling, no padding.
+**Give it a floor plan, get the walls, windows and doors back as polygons.** A Mask R-CNN trained without a
+single labelled real plan: every training image is drawn by a generator, labels included.
 
-> Status: work in progress. `weights/r50v2_1024.pt` is an intermediate checkpoint (see its `source`/`epoch`).
+![A real plan and what the model finds on it: walls, windows, doors](assets/hero.jpg)
 
-## Viewer
+*Left: a German settlement house of 1951. Right: the same sheet after the model — walls blue, windows magenta, doors
+yellow. Nobody labelled this drawing, or any drawing like it.*
+<sub>"Grundriss Kleinsiedlung 1951", Arbeitsgemeinschaft für zeitgemäßes Bauen e.V., Kiel, CC BY-SA 2.5
+([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Grundriss_Kleinsiedlung_1951.png)); the picture above
+is under the same license.</sub>
 
-![The viewer: a plan and the same plan with the predicted walls, windows and doors](assets/viewer.png)
+> **Status: work in progress.** The shipped weights (`weights/r50v2_1024.pt`) are an intermediate checkpoint. They
+> are good on clean drawings and still make mistakes on photographed and unusual ones — see
+> [Limitations](#limitations), with a picture.
 
-*"54 Queen Street floor plans", Historic American Buildings Survey, public domain ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:54_Queen_Street_floor_plans.jpg)).*
+## Contents
 
-`tools/serve.py` (FastAPI) loads a checkpoint once and predicts on request (the newest `eNNN.pt` of `${FP_RUN}` when
-there is one, otherwise the shipped weights); `web/` (React 18, React-Bootstrap, Vite)
-shows the plan and the same plan with the predicted polygons in the class colours, the score on hover, the object
-count per class and the checkpoint. Plans of the gallery folders are listed on the right; an image can also be
-uploaded or given by URL, and saved into the gallery (the first folder of `GALLERY` in `serve.py`, never overwriting). The view buttons switch between fit-to-window and full size, one image or both.
+1. [Why PyTorch](#why-pytorch)
+2. [Try it in two minutes](#1-try-it-in-two-minutes)
+3. [What you get back](#2-what-you-get-back)
+4. [No labelling: the plans draw themselves](#3-no-labelling-the-plans-draw-themselves)
+5. [Teaching what is *not* a wall](#4-teaching-what-is-not-a-wall)
+6. [Train your own](#5-train-your-own)
+7. [Mix in your own labelled plans](#6-mix-in-your-own-labelled-plans)
+8. [Run it without PyTorch](#7-run-it-without-pytorch-onnx-opencv-onnx-runtime)
+9. [Training details](#training-details) · [Tests](#tests) · [Limitations](#limitations) · [License](#license)
 
-To run it, see the quick start right below: `web/dist` is prebuilt, so Node.js is not needed. API docs are at
-`http://127.0.0.1:8000/docs`. The same server answers the API of a .NET (WinForms) viewer on :9003
-(`/api/shared`, `/api/dnn/...`; a hot reload there changes the model for both). Rebuild the UI only after changing it (Node 18+):
+## Why PyTorch
 
-```bash
-cd web && npm install && npm run build
-```
+For years the usual road to Mask R-CNN went through TensorFlow: Matterport's `Mask_RCNN`, or the TensorFlow Object
+Detection API with its protobuf configs and TFRecords. Both still sit on GitHub with thousands of stars, and both
+are frozen in the versions of their time — getting one of them to run on a current GPU and a current Python is a
+project of its own.
 
-The answers are the JSON of `predict.py`. For work on the UI, `npm run dev` in `web/` serves it on :3001 with hot
-reload and passes `/api` to the server (`FP_API`, default `http://127.0.0.1:8000`).
+torchvision turned out to be the short road. `maskrcnn_resnet50_fpn_v2` comes with COCO weights, installs with one
+`pip install`, trains with a plain Python loop you can read in an evening, and exports to ONNX. So this project
+keeps what was good in the old recipe — the training stages and hyperparameters follow Matterport — and runs it on
+a model that is maintained. Inference is the stock torchvision pipeline with nothing bolted on: no tiling, no
+padding, no post-processing.
 
-## Quick start: inference
+## 1. Try it in two minutes
 
-The repository has everything for inference: the weights (`weights/r50v2_1024.pt`, inference-only, fp16, ~92 MB),
-the built viewer (`web/dist`) and a small gallery of public-domain / CC plans (`preds_web_demo/commons`, credits inside).
-Neither the COCO weights nor Node.js are needed for it.
+Everything for inference is in the repository: the weights (inference-only, fp16, ~92 MB), the built viewer and a
+few freely licensed plans to click on. No COCO download, no Node.js.
 
 Linux / macOS:
 
 ```bash
+git clone https://github.com/panedrone/torch-floorplans.git && cd torch-floorplans
 python -m venv venv && . venv/bin/activate
-pip install -r requirements.txt          # CPU only: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu first
-python tools/serve.py                    # open http://127.0.0.1:8000
-python tools/predict.py weights/r50v2_1024.pt my_plan.png --out preds          # or without the viewer: JSON + overlay
+pip install -r requirements.txt     # CPU only? first: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+python tools/serve.py               # open http://127.0.0.1:8000
 ```
 
 Windows (PowerShell or cmd):
 
 ```bat
+git clone https://github.com/panedrone/torch-floorplans.git
+cd torch-floorplans
 python -m venv venv
 venv\Scripts\activate
 rem NVIDIA GPU: install a CUDA build of torch first, the command for your CUDA version is on https://pytorch.org
 pip install -r requirements.txt
 python tools\serve.py
-python tools\predict.py weights\r50v2_1024.pt my_plan.png --out preds
 ```
 
-Without a CUDA build of torch everything runs on the CPU, only slower.
-
-Docker: the viewer (nginx) and the server (CPU build of PyTorch) in two containers, the gallery folder mounted, so
-saved images stay on the host:
+Or with Docker — the viewer (nginx) and the server (CPU PyTorch) in two containers:
 
 ```bash
-docker compose up --build                # open http://localhost:8080
+docker compose up --build           # open http://localhost:8080
 ```
 
-## Classes
+The viewer shows a plan and, next to it, the same plan with the predicted polygons in the class colours: the score
+on hover, the count per class, a gallery on the right. Upload your own image or paste a URL; the ↻ on a gallery card
+predicts it again. Without a GPU everything works, only slower (a couple of seconds a plan).
 
-| class | what is drawn |
-|---|---|
-| `wall` | wall pieces between openings — solid, grey, hollow or hatched; pillars and stubs |
-| `window` | solid lines in a wall gap |
-| `door` | single swing door (leaf + arc, fully or partially open) |
-| `door2` | double swing door |
-| `door-s` | sliding / pocket door |
-| `door-f` | folding door |
-| `opening` | a single or double **dashed** line in a wall gap |
-
-One drawing — one class: a drawing is never labelled two ways. Everything else (empty passages,
-dashed ceiling lines, text, furniture, dimensions) is deliberately drawn into the synthetic plans **unlabelled**, so
-that the model learns what is *not* a wall or a door.
-
-## The generator
-
-`tools/synth_plans.py` draws a plan with OpenCV and writes the image and its COCO polygons:
-
-- outlines with 45° and 30/60° chamfers and bays, straight and 45° inner walls;
-- wall styles: solid, grey, hollow (two thin lines), hatched; inner walls sometimes in their own style;
-- windows of any size, piers between windows, sidelights next to doors; several window looks, sometimes lighter
-  than the walls;
-- single, double, sliding and folding doors, fully or partially open, with different arcs; dashed openings; empty
-  passages (unlabelled);
-- noise: room names and areas, notes and dimensions, real fonts (one per plan, found on the system) or OpenCV
-  Hershey, labels lying over door swings, dashed look-alikes, furniture and fixtures (bath, kitchen, beds, sofas,
-  stairs, plants, TV, lamps, appliances…), titles and scale bars;
-- per-plan pixel scale: from a finely detailed drawing to a coarse plan blown up;
-- plans that fill the whole frame, thick outer walls (the real distributions, measured on hand labels);
-- technical-drawing dimensions (chains in tiers, extension lines, axis bubbles, leader lines to notes), a short
-  corridor ending in an empty passage between two door swings, floor tones per room changing in the door gaps,
-  tiled floors up to the walls, threshold lines;
-- pillars always filled (a square outline is furniture); hollow walls with filled junctions and jambs; door jambs as
-  small outlined white blocks across the wall;
-- as many empty unlabelled gaps as labelled ones; every class topped up with unlabelled look-alikes to its number
-  of labels; garage fronts; a thin patio outline outside the plan;
-- slanted and Cyrillic text; room names pressed to the walls;
-- dense plans (8 to 30 small rooms, walls of 2.5-9 px, small openings) and closet strips in the normal plans (a
-  strip 18-45 px deep behind an inner wall, 1-3 cells, a door in most cells);
-- furniture by the rules of real drawings (v40): one-pixel lines at any scale, a closed outline that no wall and no
-  door zone cuts, at a wall it stands at the wall's face and never grows into it, where it stands follows its kind
-  (a sofa mostly free, a bed with its head on a wall, a bath in a corner), never narrower than two wall
-  thicknesses, a fill is rare, light and outlined; floors are lighter than the walls;
-- real furniture pieces (`tools/stamps_furniture.py`) and negative pieces cut from real plans
-  (`tools/neg_review.py`) as unlabelled background, when their folders (`stamps_furniture_internal`,
-  `negatives_internal/pool_v28s3/pieces` -- not in the repository) are there; without them the generator says so
-  and draws the procedural pieces only.
-
-The generator takes no rule or recipe parameter: what is drawn and how often is written down in the project's
-decision record of the drawing rules, and the constants at the top of `tools/synth_plans.py` mirror it. The command
-line says only where to write, how many plans and with which seed.
-
-Preview (image | labels):
+No browser needed either:
 
 ```bash
-python tools/synth_plans.py preview_set --n 24 --preview preview --preview-n 24
+python tools/predict.py weights/r50v2_1024.pt my_plan.png --out preds    # preds/my_plan.json + preds/my_plan.png
 ```
 
-## Quick start: training
+![Another real plan with the predicted walls and windows](assets/belton.jpg)
+
+<sub>"Belton Plan", Giano at English Wikipedia, public domain
+([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Belton_Plan.jpg)).</sub>
+
+## 2. What you get back
+
+One JSON per image: the class, the score and a four-corner polygon in the pixels of *your* image.
+
+```json
+{
+  "image": "Grundriss Kleinsiedlung 1951.png",
+  "width": 1920,
+  "height": 1329,
+  "model": "r50v2_1024.pt",
+  "objects": [
+    {"class": "wall", "score": 0.9998, "poly": [448.1, 232.5, 262.5, 232.5, 262.5, 202.5, 448.1, 202.5]},
+    {"class": "wall", "score": 0.9997, "poly": [746.2, 337.5, 588.8, 337.5, 588.8, 305.6, 746.2, 305.6]},
+    {"class": "door", "score": 0.9996, "poly": [1421.2, 680.6, 1325.6, 680.6, 1325.6, 596.2, 1421.2, 596.2]}
+  ]
+}
+```
+
+The server answers with the same JSON (`GET /api/inference/by-gallery`, `POST /api/inference/by-uploaded`,
+`GET /api/inference/by-url`; the interactive docs are at `http://127.0.0.1:8000/docs`).
+
+| class | what is drawn | colour in the overlay |
+|---|---|---|
+| `wall` | wall pieces between openings — solid, grey, hollow or hatched; pillars and stubs | blue |
+| `window` | solid lines in a wall gap | magenta |
+| `door` | single swing door (leaf + arc, fully or partially open) | yellow |
+| `door2` | double swing door | red |
+| `door-s` | sliding / pocket door | dark green |
+| `door-f` | folding door | purple |
+| `opening` | a single or double **dashed** line in a wall gap | green |
+
+One drawing — one class: nothing is ever labelled two ways.
+
+## 3. No labelling: the plans draw themselves
+
+Labelling floor plans by hand is slow, and plans you are allowed to publish are rare. So `tools/synth_plans.py`
+draws them with OpenCV and writes the image together with its exact COCO polygons:
+
+![Six plans straight from the generator](assets/synthetic.jpg)
+
+Every plan gets its own look: the outline (with chamfers and bays), the wall style (solid, grey, grey with a frame,
+hollow, hatched, hollow with filled corners), the pixel scale, the fonts, the dimension chains, tiled or toned
+floors, furniture, room names — in Latin or Cyrillic letters — and anywhere from three big rooms to thirty small
+ones.
+
+```bash
+python tools/synth_plans.py preview_set --n 24 --preview preview     # image | labels, side by side
+```
+
+![A generated plan and its labels](assets/labels.jpg)
+
+Look at what is *not* coloured on the right: the furniture, the dimension lines, the text, and the door swings
+standing in the middle of the rooms. They are look-alikes, drawn on purpose and left unlabelled.
+
+The generator has no knobs. What is drawn and how often is written down as numbered drawing rules ("a piece of
+furniture is a closed outline that no wall cuts", "a floor is lighter than every wall of its plan", …) and the
+constants at the top of the file mirror them; the command line only says where to write, how many plans and with
+which seed.
+
+One honest footnote: besides its own procedural furniture the generator can paste furniture pieces and background
+fragments cut from real drawings (`tools/stamps_furniture.py`, `tools/neg_review.py`) — always as unlabelled
+clutter, never as a wall or a door. Their folders are not in the repository; without them the generator says so
+and draws the procedural pieces only. The shipped weights were trained with them.
+
+## 4. Teaching what is *not* a wall
+
+A model trained on synthetic data learns the synthetic world's shortcuts. The work is a loop: run the model on real
+drawings, find a mistake, ask *who taught it this?* — the answer is always "we did" — and write a new drawing rule.
+
+Four recent ones. Each came from a wall that the model put where no wall was:
+
+![Free pillars in a row, shelves along a wall, a sheet on a table, a blurred picture](assets/not_walls.jpg)
+
+- **Pillars of a carport.** The model drew a wall between two free-standing pillars. In the data, two filled blocks
+  on one line were always the two ends of a wall. Now rows of separate pillars are drawn too.
+- **Shelves.** An outlined strip pressed to a filled wall was read as a second, hollow wall. Now such strips are
+  drawn along walls — empty, with crosses, with a rod — and never labelled.
+- **The sheet itself.** On a photograph the edge of the paper, its shadow and the clips holding it are long straight
+  strokes. They became walls as long as the frame, because the generator's sheet always was the whole image.
+- **Small pictures blown up.** Past the blur the training showed, a window smeared into a grey band and turned into
+  a wall two to three times as often. Now a quarter of the plans are drawn soft.
+
+## 5. Train your own
 
 On Windows activate the venv with `venv\Scripts\activate`; the rest is the same.
 
+**Step 1 — draw the data** (about three minutes, ~480 MB):
+
 ```bash
-python -m venv venv && . venv/bin/activate
-pip install -r requirements.txt        # a CUDA build of torch for training
-
-# data: 10 000 training plans, 300 validation plans (another seed); ~3 min, ~480 MB
 python tools/synth_plans.py data/train --n 10000 --seed 1
-python tools/synth_plans.py data/val   --n 300   --seed 2
+python tools/synth_plans.py data/val   --n 300   --seed 2     # another seed
+```
 
-# what the model gets after augmentation
+**Step 2 — look at what the model will really see** after augmentation (rotations, scan noise, grey paper, a camera
+in bad light, watermarks):
+
+```bash
 python tools/aug_preview.py data/train 24 --out aug_preview
+```
 
-# train: COCO start, 200 epochs, ~2 h on an RTX 5070 (batch 2, AMP, ~4 GB GPU memory)
-python tools/train.py runs/r50v2_1024 --data data/train --val data/val --amp --ema 0.999
-# faster: --cache 96 --val-every 10 -- a cache of ready scenes, so the GPU never waits for the loader and the
-# memory does not grow with the workers; validation only on kept checkpoints. The scenes for the cache are made by
-# light worker processes (tools/scene_worker.py: numpy + OpenCV, no torch); short of system memory (--mem-floor,
-# 2 GB) or of the card's memory (--gpu-floor, 0.5 GB) a worker makes no scene and sleeps a second -- the number
-# of workers is never cut for memory
-# --say 10 speaks the epoch and the loss through the speakers every 10 epochs
-# once per machine (about 10 minutes, nothing else on the GPU): the batch that fits and pays off, the workers
-# -> hw.json, which train.py then reads by itself
+**Step 3 — let the machine introduce itself** (once, about ten minutes, nothing else on the GPU). It finds the batch
+and the number of workers that fit and writes them to `hw.json`, which `train.py` then reads by itself:
+
+```bash
 python tools/bench_hw.py --data data/train --val data/val
+```
 
-# predict: <out>/<name>.json (polygons, class, score) and <out>/<name>.png (overlay)
+**Step 4 — train.** COCO start, 200 epochs, about two hours on an RTX 5070 (batch 2, AMP, ~4 GB of GPU memory):
+
+```bash
+python tools/train.py runs/r50v2_1024 --data data/train --val data/val --amp --ema 0.999
+```
+
+Worth knowing:
+
+- `--cache 96 --val-every 10` is faster: a cache of ready scenes, so the GPU never waits for the loader, and
+  validation only on the kept checkpoints. The scenes are made by light worker processes (numpy + OpenCV, no torch);
+  short of system or GPU memory a worker simply waits a second instead of crashing the run.
+- `--say 10` speaks the epoch and the loss through the speakers every ten epochs. Surprisingly pleasant.
+- The COCO weights are downloaded by torchvision on the first run (~180 MB, cached); a local copy in
+  `pretrained/maskrcnn_resnet50_fpn_v2_coco-73cbd019.pth` is used if present.
+
+**Step 5 — predict:**
+
+```bash
 python tools/predict.py runs/r50v2_1024/e200.pt my_plans/ --out preds
 ```
 
-### With your own labelled real plans
+## 6. Mix in your own labelled plans
 
-Real plans with the same class names (COCO JSON; boxes are enough, other categories are ignored, so furniture labels
-simply become background). Tell the tools where they are once, in `paths.json` at the repository root (git-ignored,
-template: `paths.example.json`); a relative path is taken from the repository root, so the same file works from Linux
-and Windows when the data sits on a shared disk:
+Have real plans with the same class names? COCO JSON is enough; boxes without polygons are fine, and other
+categories are ignored (furniture labels simply become background). Tell the tools once where they are, in
+`paths.json` at the repository root (git-ignored, template: `paths.example.json`):
 
 ```json
 {"FP_REAL": "../my_labelled_real_plans"}
 ```
 
-The training sets keep no symlinks: synthetic images are referenced relative to the set, real ones as `${FP_REAL}/...`
-(an environment variable `FP_REAL` overrides the file). `FP_RUN` in the same file names the run folder of the current
-training: `tools/train.py` without a run folder writes and resumes there.
+A relative path is taken from the repository root, so the same file works from Linux and Windows when the data sits
+on a shared disk. The training sets keep no symlinks: synthetic images are referenced relative to the set, real ones
+as `${FP_REAL}/...` (an environment variable `FP_REAL` overrides the file). `FP_RUN` in the same file names the run
+folder of the current training: `tools/train.py` without a run folder writes and resumes there.
 
 ```bash
 # 10 000 synthetic plans, half of them downscaled to 640 (small requests are stretched to the model input in use,
@@ -187,12 +251,10 @@ python tools/train.py runs/mix --data data/train_mix --val data/val --amp --ema 
 python tools/eval_coco.py '${FP_REAL}/annotations/test.json' '${FP_REAL}/test' e200=runs/mix/e200.pt --merge-f
 ```
 
-Choose the checkpoint by the ruler and by eye on real plans, never by the synthetic validation.
+Choose the checkpoint by the ruler and by eye on real plans, never by the synthetic validation: the synthetic loss
+keeps falling long after the real plans have stopped getting better.
 
-The COCO weights are downloaded by torchvision on the first run (~180 MB, cached); a local copy in
-`pretrained/maskrcnn_resnet50_fpn_v2_coco-73cbd019.pth` is used if present.
-
-## Without PyTorch: ONNX, OpenCV, ONNX Runtime
+## 7. Run it without PyTorch: ONNX, OpenCV, ONNX Runtime
 
 ```bash
 python tools/export_onnx.py runs/r50v2_1024/e200.pt exported/model.onnx
@@ -203,36 +265,59 @@ python tools/predict_onnx.py exported/model.onnx my_plans/ --out preds_onnx --or
 Two export-only changes keep the graph OpenCV-friendly (dense multiscale RoIAlign, raw 28×28 masks pasted in numpy);
 the weights are untouched. PyTorch, OpenCV 5.1 and ONNX Runtime give the same detections.
 
-## Training
+## Training details
 
 - Mask R-CNN ResNet-50 FPN v2 (torchvision), small anchors 16…256, 2000 / 1000 proposals, up to 400 detections,
   input side 1024, BatchNorm frozen. Hyperparameters follow Matterport Mask R-CNN.
 - Stages `heads` 1–20, `4+` 21–80, `all` 81–200, LR ×0.1 from epoch 170, EMA of the weights. `--epochs 120`
   stretches all of it for a quicker check: 1–12, 13–48, 49–120, drop from 102.
 - Images smaller than the input are stretched by INTER_CUBIC before the model, not by torchvision: always in
-  inference (`plan_io.prepare`), in training with `--cubic-up` (from v37c1). Short on purpose:
-  a longer schedule did not help, and on real drawings the door classes started to flip.
+  inference (`plan_io.prepare`), in training with `--cubic-up`.
 - `train.py --augment FILE`: another augmentation JSON instead of `tools/augment.json` (ablation runs).
-- Augmentation (`tools/augment.py`, `augment.json`): 40% of the images left as drawn (`p_clean`, from v37w1
-  e063); the rest: all 8 orientations, affine (tilt, stretch, any angle), a
-  downscale round trip with a random interpolation (thin dashes alias the way they do on real downscaled requests),
-  scan noise, grey paper (a flat scan with mid-grey paper) and a camera in bad light, watermarks (site names and logos: light grey, dark grey, white and nearly
-  transparent) and dark area badges with white numbers, grey input. Masks are augmented, boxes are recomputed from
-  them.
+- Augmentation (`tools/augment.py`, `augment.json`): 40% of the images left as drawn; the rest: all 8 orientations,
+  affine (tilt, stretch, any angle), a downscale round trip with a random interpolation (thin dashes alias the way
+  they do on real downscaled requests), scan noise, grey paper and a camera in bad light, watermarks (site names and
+  logos) and dark area badges with white numbers, grey input. Masks are augmented, boxes are recomputed from them.
+- `tools/serve.py` picks the newest `eNNN.pt` of `${FP_RUN}` when there is one (on the CPU, so the GPU stays with the
+  training) and the shipped weights otherwise — handy for watching a run grow up, checkpoint by checkpoint.
 - `tools/probe_region.py` follows one known error across checkpoints:
   ```bash
   python tools/probe_region.py plan.png 680 585 760 650 e100=runs/r50v2_1024/e100.pt e200=runs/r50v2_1024/e200.pt
   ```
+- The viewer's sources are in `web/` (React 18, React-Bootstrap, Vite); `web/dist` is prebuilt. Rebuild only after
+  changing it (Node 18+): `cd web && npm install && npm run build`. `npm run dev` serves it on :3001 with hot reload.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests
+```
+
+The badge at the top is this command on every push. The tests hold the generator to its own rules on a freshly drawn
+set: the command line has no rule or recipe parameter, the same seed gives the same set, the COCO file is valid,
+every label matches a gap that was really drawn, one drawing has one class, pillars are never hollow, furniture is
+never narrower than the rule allows, floors are lighter than walls. They need numpy and OpenCV only — no PyTorch,
+no GPU — and take about twenty seconds. Two known departures from the rules are marked as expected failures rather
+than hidden.
 
 ## Limitations
 
+![A perspective drawing of a house: a door found on the roof, a wall in a tree](assets/not_a_plan.jpg)
+
+*It will happily find a double door on a roof and a wall in a tree. It was only ever shown floor plans.*
+<sub>"Moderne Bauformen", vol. 5, ed. M. J. Gradl, public domain
+([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Moderne_Bauformen_JG_5_-_0247.jpg)).</sub>
+
 - Only what the generator draws (and the real plans you mix in show) is learned. A drawing convention that neither
-  knows (a new door symbol, an unusual wall style) is a blind spot until it is added.
+  knows — a new door symbol, an unusual wall style — is a blind spot until a rule is written for it.
 - Very big requests are shrunk to the 1024 input: wall stubs of a few pixels can get lost.
-- Photos of plans with strong perspective, hand-drawn sketches and coloured marketing plans are not covered yet.
-- Output polygons are rotated rectangles (minAreaRect of the mask).
+- Photos with strong perspective, hand-drawn sketches and coloured marketing plans are not covered yet.
+- Output polygons are rotated rectangles (minAreaRect of the mask): a curved wall comes back as a chain of short
+  straight ones.
 
 ## License
 
-Code: MIT, see [LICENSE](LICENSE). torchvision COCO weights: BSD-3. Fonts are not shipped; the generator uses fonts
-installed on the system. No data and no trained weights are in this repository.
+Code: MIT, see [LICENSE](LICENSE). The shipped weights were trained on generated plans only, starting from the
+torchvision COCO weights (BSD-3). Fonts are not shipped; the generator uses the fonts installed on the system. The
+plans in `preds_web_demo/commons` come from Wikimedia Commons, each under its own license —
+see [CREDITS.txt](preds_web_demo/commons/CREDITS.txt).

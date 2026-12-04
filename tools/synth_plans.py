@@ -96,6 +96,21 @@ P_FLOOR = 0.4
 P_EMPTY_OUTER = 0.0
 # v30 (docs/adr/0008): pillars never hollow -- a square outline is a furniture box (unlabelled); False == as up to v29
 PILLARS_FILLED = True
+# v41 (docs/adr/0028 R16): share of plans with a row of free-standing pillars -- equal filled squares on one line with
+# nothing between them, each a wall of its own; v40d2 put a wall between two such pillars of a real carport
+P_PILLAR_ROW = 0.35
+# v41 (docs/adr/0028 R17): the thickest wall, px on the canvas, a group of walls may have to be drawn "hollow" (an empty
+# outline). No draughtsman leaves a thick long wall empty; v40 drew hollow walls up to 36 px thick
+HOLLOW_T_MAX = 8
+# v41 (docs/adr/0028 R18): share of plans with unlabelled outlined strips glued along the face of a filled wall (a
+# shelf, a counter, a closet rod): an empty outline pressed to a filled wall is never a wall
+P_WALL_STRIP = 0.4
+# v41 (docs/adr/0028 R19): share of plans drawn as a sheet that does not fill the frame -- its edge, its shadow and
+# the clips on it against a background; v40d2 found walls along the edges of photographed and scanned sheets
+P_SHEET = 0.3
+# v41 (docs/adr/0028 R20): share of plans drawn as a small picture blown up -- a Gaussian blur of 1..2.5 px or a
+# downscale to 0.3..0.5 with JPEG and back. v40d2 lost a quarter of the windows there, a wall over half of the lost
+P_SOFT = 0.25
 # v37 (docs/adr/0017): share of plans with "hollow-piers" walls (outlined, filled at the junctions and the jambs, as
 # on many real plans that v36 missed); 0 == none, as up to v36
 P_PIERS = 0.25
@@ -838,6 +853,33 @@ def add_small_walls(walls, rooms, poly, rnd):
             if ok(rect):
                 walls.append(pl)
                 mark(rect)
+    # v41 (docs/adr/0028 R16): a row of 2..5 equal pillars on a horizontal or a vertical line, 5..20 sizes apart, the
+    # strip between them free of walls and openings; inside the outline or outside it (a porch, a carport)
+    if rnd.random() < P_PILLAR_ROW:
+        size = rnd.uniform(max(5.0 * PX, 0.6 * t_ref), max(8.0 * PX, 1.6 * t_ref))
+        edge = 12 + size
+        for _ in range(20):
+            n = rnd.randint(2, 5)
+            step = rnd.uniform(5, 20) * size
+            span = (n - 1) * step
+            if span > SIZE - 2 * edge:
+                continue
+            a, b = rnd.uniform(edge, SIZE - edge - span), rnd.uniform(edge, SIZE - edge)
+            horiz = rnd.random() < 0.5
+            cs = [(a + k * step, b) if horiz else (b, a + k * step) for k in range(n)]
+            u = (1, 0) if horiz else (0, 1)
+            ends = [((c[0] - u[0] * size / 2, c[1] - u[1] * size / 2), (c[0] + u[0] * size / 2, c[1] + u[1] * size / 2))
+                    for c in cs]
+            strip = np.zeros_like(busy)
+            cv2.fillPoly(strip, [ipoly(seg_rect(ends[0][0], ends[-1][1], size))], 1)
+            if (strip & busy).any() or len({inside(poly, c, 0) for c in cs}) != 1:
+                continue
+            for p0, p1 in ends:
+                pl = Wall(p0, p1, size)
+                pl.pillar = True
+                walls.append(pl)
+                mark(seg_rect(p0, p1, size))
+            break
     # stubs: a short piece of wall (1..3.5 thicknesses) sticking out of a wall into the room
     for _ in range(rnd.randint(0, 4)):
         parent = rnd.choice(walls)
@@ -1233,6 +1275,8 @@ def render(walls, rooms, poly, rnd):
     decorate(img, rooms, poly, rnd, max(w.t for w in walls if w.outer) / 2)
     distract(img, rooms, poly, gap_mask, rnd)
     furnish(img, walls, rooms, gap_mask, rnd, poly)
+    if rnd.random() < P_WALL_STRIP:
+        wall_strips(img, walls, gap_mask, lambda w: style if w.outer else in_style, rnd)
     label_doors(img, walls, gap_mask, poly, rnd)
     for wl in walls:  # the fill of every wall, written into its labels (wall subclasses, docs/adr/0007)
         wl.style = style if wl.outer else in_style
@@ -1269,9 +1313,73 @@ def render(walls, rooms, poly, rnd):
                              cv2.LINE_AA)
             else:
                 draw_door(img, wl, a, b, kind, side, hinge, ink, lw)
-    if rnd.random() < 0.5:
+    if rnd.random() < P_SHEET:
+        img = sheet_in_air(img, rnd)
+    if rnd.random() < P_SOFT:  # R20; the strength is held back on thin walls: a wall stays 1.5 px or more
+        t_med = _WLOOK["t_med"]
+        if rnd.random() < 0.5:
+            img = cv2.GaussianBlur(img, (0, 0), rnd.uniform(1.0, min(2.5, 1.0 + 0.25 * t_med)))
+        else:
+            k = rnd.uniform(max(0.3, min(0.5, 1.5 / t_med)), 0.5)
+            small = cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+            small = cv2.imdecode(cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, rnd.randint(40, 75)])[1], 0)
+            img = cv2.resize(small, (SIZE, SIZE), interpolation=rnd.choice([cv2.INTER_LINEAR, cv2.INTER_CUBIC]))
+    elif rnd.random() < 0.5:
         img = cv2.GaussianBlur(img, (3, 3), rnd.uniform(0.3, 0.8))
     return img
+
+
+def sheet_in_air(img, rnd):
+    """v41 (docs/adr/0028 R19): the drawing as a sheet that does not fill the frame, NOT annotated. The sheet is the
+    box of everything drawn plus 6..60 px a side, turned by up to 1.5 degrees; outside it lies a background -- dark
+    (a scanner bed, a table), mid-grey, or almost white -- with a slow gradient; a soft shadow of the sheet falls on
+    it (always on the almost white one: there the shadow alone shows the sheet). Sometimes dark clips sit on the
+    sheet's edge. The long straight edge, the shadow and the clips are what the net took for walls."""
+    ys, xs = np.nonzero(img < 250)
+    if not len(xs):
+        return img
+    x0, x1 = xs.min() - rnd.uniform(6, 60), xs.max() + rnd.uniform(6, 60)
+    y0, y1 = ys.min() - rnd.uniform(6, 60), ys.max() + rnd.uniform(6, 60)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+
+    def mask(deg):
+        c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        pts = [(cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c)
+               for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+        m = np.zeros(img.shape, np.uint8)
+        cv2.fillPoly(m, [ipoly(pts)], 1, cv2.LINE_8)
+        return m, pts
+
+    sheet, pts = mask(rnd.uniform(-1.5, 1.5))
+    if (img[sheet == 0] < 250).any():  # the turned sheet would cut the drawing
+        sheet, pts = mask(0.0)
+    if sheet.all():
+        return img
+    kind = rnd.choice(["dark", "mid", "light"])
+    tone = {"dark": rnd.randint(0, 90), "mid": rnd.randint(110, 200), "light": rnd.randint(232, 250)}[kind]
+    g = np.linspace(-1.0, 1.0, SIZE, dtype=np.float32)
+    bg = tone + rnd.uniform(-12, 12) * g[None, :] + rnd.uniform(-12, 12) * g[:, None]
+    if kind == "light" or rnd.random() < 0.5:
+        m = np.float32([[1, 0, rnd.uniform(-12, 12)], [0, 1, rnd.uniform(2, 12)]])
+        sh = cv2.warpAffine(sheet * 255, m, (SIZE, SIZE), flags=cv2.INTER_LINEAR, borderValue=0)
+        sh = cv2.GaussianBlur(sh, (0, 0), rnd.uniform(4, 14)).astype(np.float32) / 255
+        bg = bg * (1 - rnd.uniform(0.15, 0.5) * sh)
+    out = np.where(sheet > 0, img, np.clip(bg, 0, 255).astype(np.uint8))
+    if rnd.random() < 0.25:  # clips holding the sheet
+        for _ in range(rnd.randint(1, 4)):
+            k = rnd.randrange(4)
+            p, q = pts[k], pts[(k + 1) % 4]
+            s = rnd.uniform(0.1, 0.9)
+            ex, ey = p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s
+            w, h = (rnd.uniform(30, 90), rnd.uniform(18, 50)) if k % 2 == 0 else (rnd.uniform(18, 50), rnd.uniform(30, 90))
+            r0, r1 = (int(ex - w / 2), int(ey - h / 2)), (int(ex + w / 2), int(ey + h / 2))
+            clip = np.zeros(img.shape, np.uint8)
+            cv2.rectangle(clip, r0, r1, 1, -1)
+            if (img[(clip > 0) & (sheet > 0)] < 250).any():
+                continue
+            cv2.rectangle(out, r0, r1, rnd.randint(0, 45), -1)
+    _look("wall")
+    return out
 
 
 def _pick_wall_look(wall_mask, walls, rnd):
@@ -1280,10 +1388,17 @@ def _pick_wall_look(wall_mask, walls, rnd):
     ink = rnd.randint(0, 60)
     if P_PIERS and rnd.random() < P_PIERS:  # v37 (docs/adr/0017): no draw at all when off -- v36 plans unchanged
         style = "hollow-piers"
+    mix = rnd.random() < MIX_STYLES
+
+    def hollow_ok(outer):  # R17: an empty outline only where no wall of the group is thick
+        return all(w.t <= HOLLOW_T_MAX for w in walls if not w.pillar and (outer is None or w.outer == outer))
+
+    if style == "hollow" and not hollow_ok(True if mix else None):
+        style = rnd.choice([s for s in WALL_STYLES if s != "hollow"])
     in_style = style
-    if rnd.random() < MIX_STYLES:
+    if mix:
         in_style = "hollow" if rnd.random() < 0.65 else rnd.choice([s for s in WALL_STYLES if s != style])
-        if in_style == style:
+        if in_style == style or (in_style == "hollow" and not hollow_ok(False)):
             in_style = rnd.choice([s for s in WALL_STYLES if s not in (style, "hollow")])
         outer_mask = np.zeros_like(wall_mask)
         for wl in walls:
@@ -2070,6 +2185,66 @@ def furnish(img, walls, rooms, gap_mask, rnd, poly=None):
     if fill_tone is not None:
         img[fill & ~keep] = fill_tone
     np.minimum(img, lay, out=img)
+
+
+def wall_strips(img, walls, gap_mask, style_of, rnd):
+    """v41 (docs/adr/0028 R18): 1..4 outlined strips, NOT annotated, each glued along one face of a filled wall: 0.8..2
+    wall thicknesses deep, 3..12 depths long, empty, with a cross in every cell (shelves) or with a line along the
+    middle (a rod). Never at a hollow or a hollow-piers wall, never over a gap, a door swing, another wall or
+    anything already drawn. The wall, drawn later, covers the side that lies on its face."""
+    cand = [w for w in walls if not w.pillar and not is_tilted(w.p0, w.p1) and w.len >= 40 * PX
+            and style_of(w) not in ("hollow", "hollow-piers")]
+    if not cand:
+        return
+    forbid = (gap_mask > 0).astype(np.uint8)
+    for wl in walls:
+        cv2.fillPoly(forbid, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 1, cv2.LINE_8)
+    for kind, pp, _ in annotate(walls):
+        if kind in ("door", "door2", "door-f", "door-s", "opening"):
+            cv2.fillPoly(forbid, [ipoly(pp)], 1, cv2.LINE_8)
+    forbid = cv2.dilate(forbid, np.ones((3, 3), np.uint8))
+    col = rnd.randint(_WLOOK["ink"], 170)
+    need = rnd.randint(1, 4)
+    for _ in range(need * 8):
+        if need <= 0:
+            break
+        wl = rnd.choice(cand)
+        d = max(4.0, rnd.uniform(0.8, 2.0) * wl.t)
+        ln = rnd.uniform(3, 12) * d
+        if ln > wl.len - 2 * wl.t:
+            continue
+        a = rnd.uniform(wl.t, wl.len - wl.t - ln)
+        sgn = rnd.choice([1, -1])
+        h = wl.t / 2
+        n0, n1 = sorted((sgn * h, sgn * (h + d)))
+        t0, t1 = sorted((sgn * (h + 2), sgn * (h + d)))
+        rect = ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=a + ln, n0=n0, n1=n1))
+        if rect.min() < 2 or rect.max() > SIZE - 3:
+            continue
+        m = np.zeros_like(forbid)
+        cv2.fillPoly(m, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=a + ln, n0=t0, n1=t1))], 1, cv2.LINE_8)
+        v = img[m > 0]
+        if (m & forbid).any() or v.size == 0 or int(v.max()) - int(v.min()) > 25:
+            continue
+        cv2.polylines(img, [rect], True, col, 1, cv2.LINE_AA)
+        inner = rnd.choice(["empty", "cross", "rod"])
+        if inner == "rod":
+            q = sgn * (h + d / 2)
+            cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, a + ln, q)])[0], col, 1,
+                     cv2.LINE_AA)
+        elif inner == "cross":
+            k = max(1, round(ln / d))
+            for i in range(k):
+                s0, s1 = a + ln * i / k, a + ln * (i + 1) / k
+                for qa, qb in ((n0, n1), (n1, n0)):
+                    cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, qa)])[0], ipoly([at(wl.p0, wl.p1, s1, qb)])[0], col, 1,
+                             cv2.LINE_AA)
+                if i:
+                    cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, n0)])[0], ipoly([at(wl.p0, wl.p1, s0, n1)])[0], col, 1,
+                             cv2.LINE_AA)
+        forbid |= cv2.dilate(m, np.ones((5, 5), np.uint8))
+        _look("wall")
+        need -= 1
 
 
 def tile_floors(img, rooms, poly, rnd):

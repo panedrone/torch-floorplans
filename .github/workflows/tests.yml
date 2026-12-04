@@ -1,0 +1,17 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  generator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # the invariants of the synthetic plans need the generator only: numpy and OpenCV, no PyTorch, no GPU
+      - run: pip install numpy opencv-python-headless
+      - run: python -m unittest discover -s tests -v
