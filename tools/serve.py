@@ -121,8 +121,13 @@ class Engine:
 
     @property
     def winforms_name(self):
-        """the .NET viewer shows it in its title"""
-        return f"{os.path.splitext(to_rel(self.path))[0]}_{self.device}"
+        """the .NET viewer shows the file name in its title and what follows the last "_" in its two badges (the
+        checkpoint of the shown prediction, the checkpoint the server holds): runs/r50v2_1024_v41d2/e020.pt ->
+        runs/r50v2_1024_v41d2/cpu_v41d2-e020, the shipped weights -> weights/cpu_r50v2-1024"""
+        folder, stem = os.path.split(os.path.splitext(to_rel(self.path))[0])
+        run = os.path.basename(folder).rsplit("_", 1)[-1]
+        tag = f"{run}-{stem}" if re.fullmatch(r"e\d+", stem) else stem.replace("_", "-")
+        return f"{folder}/{self.device}_{tag}"
 
     def detect(self, bgr, image_name):
         t0 = time.time()
