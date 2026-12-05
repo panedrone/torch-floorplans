@@ -10,14 +10,28 @@ import {Gallery} from "./components/Gallery.jsx";
 import {Toolbar} from "./components/Toolbar.jsx";
 import {PlanView} from "./components/PlanView.jsx";
 import {VIEWS} from "./components/ViewButtons.jsx";
+import {BACKDROPS} from "./components/BackdropButtons.jsx";
 
 const sameImage = (a, b) => a.gallery === b.gallery && a.file === b.file && a.url === b.url;
+
+const BACKDROP_KEY = "torch-floorplans.backdrop";
+
+// the saved opacity when it is one of the buttons, the full drawing otherwise
+function loadBackdrop() {
+    const saved = Number(localStorage.getItem(BACKDROP_KEY) ?? 1);
+    return BACKDROPS.includes(saved) ? saved : 1;
+}
 
 export function App() {
     // {gallery: image} | {file: File, save, again} | {url: string, save, again}; again (a time stamp) makes every
     // click of Predict a new request, the same URL or file too
     const [picked, setPicked] = useState(null);
     const [view, setView] = useState(VIEWS.fitFit);
+    // the opacity of the drawing under the polygons, kept in the browser between visits
+    const [backdrop, setBackdrop] = useState(loadBackdrop);
+    useEffect(() => {
+        localStorage.setItem(BACKDROP_KEY, String(backdrop));
+    }, [backdrop]);
     const [galleryVersion, setGalleryVersion] = useState(0);
     const [deleteError, setDeleteError] = useState(null);
 
@@ -97,8 +111,10 @@ export function App() {
                     <ErrorBanner error={deleteError || gallery.error || result.error}/>
                     {saved && <Alert variant="success">Saved to the gallery: <b>{saved}</b></Alert>}
                     {shown && <Card className="shadow-sm">
-                        <Toolbar result={shown.result} view={view} onView={setView}/>
-                        <PlanView imageUrl={shown.imageUrl} result={shown.result} view={view}/>
+                        <Toolbar result={shown.result} view={view} onView={setView}
+                                 backdrop={backdrop} onBackdrop={setBackdrop}/>
+                        <PlanView imageUrl={shown.imageUrl} result={shown.result} view={view}
+                                  backdrop={backdrop}/>
                     </Card>}
                 </Col>
                 <Col xs={4} lg={3} className="h-100 overflow-auto py-2">

@@ -10,7 +10,7 @@ function Pane({mode, children}) {
 }
 
 // the original image and the same image with the predicted polygons
-export function PlanView({imageUrl, result, view}) {
+export function PlanView({imageUrl, result, view, backdrop = 1}) {
     return <Card.Body>
         <Legend objects={result.objects}/>
         <div className="d-flex gap-2">
@@ -18,7 +18,9 @@ export function PlanView({imageUrl, result, view}) {
                 <img src={imageUrl} alt={result.image} className="d-block"/>
             </Pane>}
             {view.result && <Pane mode={view.result}>
-                <img src={imageUrl} alt={result.image} className="d-block"/>
+                {/* the image keeps its place when hidden: it gives the stage, and so the polygons, their size */}
+                <img src={imageUrl} alt={result.image} className="d-block"
+                     style={{opacity: backdrop, visibility: backdrop ? "visible" : "hidden"}}/>
                 <Overlay result={result}/>
             </Pane>}
         </div>
