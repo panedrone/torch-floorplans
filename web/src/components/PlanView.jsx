@@ -9,7 +9,7 @@ function Pane({mode, children}) {
     </div>;
 }
 
-// the original image and the same image with the predicted polygons (none yet while the answer is pending)
+// the original image and the same image with the predicted polygons
 export function PlanView({imageUrl, result, view}) {
     return <Card.Body>
         <Legend objects={result.objects}/>
@@ -19,7 +19,7 @@ export function PlanView({imageUrl, result, view}) {
             </Pane>}
             {view.result && <Pane mode={view.result}>
                 <img src={imageUrl} alt={result.image} className="d-block"/>
-                {!result.pending && <Overlay result={result}/>}
+                <Overlay result={result}/>
             </Pane>}
         </div>
     </Card.Body>;

@@ -14,7 +14,9 @@ import {VIEWS} from "./components/ViewButtons.jsx";
 const sameImage = (a, b) => a.gallery === b.gallery && a.file === b.file && a.url === b.url;
 
 export function App() {
-    const [picked, setPicked] = useState(null); // {gallery: image} | {file: File, save} | {url: string, save}
+    // {gallery: image} | {file: File, save, again} | {url: string, save, again}; again (a time stamp) makes every
+    // click of Predict a new request, the same URL or file too
+    const [picked, setPicked] = useState(null);
     const [view, setView] = useState(VIEWS.fitFit);
     const [galleryVersion, setGalleryVersion] = useState(0);
     const [deleteError, setDeleteError] = useState(null);
@@ -28,11 +30,30 @@ export function App() {
         [request?.gallery, request?.file, request?.url, request?.save, request?.again]);
     const result = {...answer, data: answer.data?.data ?? null};
     const imageUrl = useImageUrl(request);
-    // what is on the screen is always the picked plan: with its answer when there is one (the old one stays while
-    // the same plan is predicted again), bare while its first answer is on the way
-    const shown = !request || !imageUrl ? null
-        : answer.data && sameImage(answer.data.request, request) ? answer.data.data
-            : {image: requestLabel(request), objects: [], pending: true};
+    // what is on the screen: the last plan whose answer AND image are both ready. A new request leaves it alone
+    // (title, badges, picture, polygons) until its own answer has come and its image has loaded, then the whole
+    // view switches at once; a failed request leaves it too, under the error
+    const [shown, setShown] = useState(null); // {imageUrl, result}
+    useEffect(() => {
+        if (!request) {
+            setShown(null); // nothing to show: the gallery is empty
+            return;
+        }
+        if (!answer.data || !imageUrl || !sameImage(answer.data.request, request)) {
+            return;
+        }
+        let live = true;
+        const next = {imageUrl, result: answer.data.data};
+        const img = new Image();
+        img.onload = img.onerror = () => live && setShown(next);
+        img.src = imageUrl;
+        return () => {
+            live = false;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [answer.data, imageUrl, !request]);
+    // the wait sign stays up until the view has switched
+    const waiting = request && (result.loading || (answer.data && shown?.result !== answer.data.data));
 
     // the name the server gave to an image saved into the gallery; the gallery is re-read to show it
     const saved = request?.save && !result.loading && result.data ? result.data.image : null;
@@ -66,18 +87,18 @@ export function App() {
 
     return <>
         {gallery.loading && <Wait message="Fetching the gallery ..."/>}
-        {request && result.loading && <Wait message={`${requestLabel(request)} → processing ...`}/>}
+        {waiting && <Wait message={`${requestLabel(request)} → processing ...`}/>}
 
         <Container fluid>
             <Row className="vh-100">
                 <Col className="h-100 overflow-auto py-2">
-                    <Header onFile={(file, save) => setPicked({file, save})}
-                            onUrl={(url, save) => setPicked({url, save})}/>
+                    <Header onFile={(file, save) => setPicked({file, save, again: Date.now()})}
+                            onUrl={(url, save) => setPicked({url, save, again: Date.now()})}/>
                     <ErrorBanner error={deleteError || gallery.error || result.error}/>
                     {saved && <Alert variant="success">Saved to the gallery: <b>{saved}</b></Alert>}
                     {shown && <Card className="shadow-sm">
-                        <Toolbar result={shown} view={view} onView={setView}/>
-                        <PlanView imageUrl={imageUrl} result={shown} view={view}/>
+                        <Toolbar result={shown.result} view={view} onView={setView}/>
+                        <PlanView imageUrl={shown.imageUrl} result={shown.result} view={view}/>
                     </Card>}
                 </Col>
                 <Col xs={4} lg={3} className="h-100 overflow-auto py-2">

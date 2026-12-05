@@ -1,6 +1,7 @@
 // The API of tools/serve.py. A prediction comes back as a COCO file (tools/plan_io.py coco()): info.description is
-// the checkpoint, images[0] the image, annotations the objects (category_id, score, one 4-corner segmentation).
-// fromCoco() turns it into what the components draw: {image, width, height, model, objects: [{class, score, poly}]}
+// the checkpoint, info.device where the server ran it ("cpu" | "cuda", not part of COCO), images[0] the image,
+// annotations the objects (category_id, score, one 4-corner segmentation).
+// fromCoco() turns it into what the components draw: {image, width, height, model, device, objects: [...]}
 
 export function fromCoco(coco) {
     const names = Object.fromEntries(coco.categories.map((c) => [c.id, c.name]));
@@ -10,6 +11,7 @@ export function fromCoco(coco) {
         width: image.width,
         height: image.height,
         model: coco.info.description,
+        device: coco.info.device,
         objects: coco.annotations.map((a) => ({class: names[a.category_id], score: a.score, poly: a.segmentation[0]})),
     };
 }
@@ -40,7 +42,8 @@ export const deleteFromGallery = (image) =>
     fetch(`api/gallery/${q(image)}`, {method: "DELETE"}).then((resp) => resp.ok ? null : json(resp));
 
 // request: {gallery: image} | {file: File, save} | {url: string, save}; save: also put the image into the gallery;
-// again (a time stamp, set by the "predict again" icon of a gallery card): the server's cached answer is not taken
+// again (a time stamp): a new request even for the same image; for a gallery image (the "predict again" icon of
+// its card) also the server's cached answer is not taken. A URL or a file is never cached on the server
 export const predict = (request) => predictCoco(request).then(fromCoco);
 
 function predictCoco(request) {
@@ -56,4 +59,15 @@ function predictCoco(request) {
     return get(`api/inference/by-url?url=${q(request.url)}${request.save ? "&save=true" : ""}`);
 }
 
-export const requestLabel = (request) => request.gallery || request.file?.name || request.url;
+// a short name of what is predicted; for a URL the last part of its path, the name the server gives it too
+export function requestLabel(request) {
+    if (request.gallery || request.file) {
+        return request.gallery || request.file.name;
+    }
+    const last = request.url.split(/[?#]/)[0].split("/").filter(Boolean).pop() || request.url;
+    try {
+        return decodeURIComponent(last);
+    } catch {
+        return last; // a stray "%"
+    }
+}
