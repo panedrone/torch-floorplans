@@ -9,13 +9,13 @@
 **Give it a floor plan, get the walls, windows and doors back as polygons.** A Mask R-CNN trained without a
 single labelled real plan: every training image is drawn by a generator, labels included.
 
-![A real plan and what the model finds on it: walls, windows, doors](assets/hero.jpg)
+![The viewer: a real plan and what the model finds on it — walls, windows, doors](assets/viewer.jpg)
 
-*Left: a German settlement house of 1951. Right: the same sheet after the model — walls blue, windows magenta, doors
-yellow. Nobody labelled this drawing, or any drawing like it.*
+*In the viewer, left: a German settlement house of 1951. Right: the same sheet after the model — walls blue, windows
+magenta, doors yellow. Nobody labelled this drawing, or any drawing like it.*
 <sub>"Grundriss Kleinsiedlung 1951", Arbeitsgemeinschaft für zeitgemäßes Bauen e.V., Kiel, CC BY-SA 2.5
 ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Grundriss_Kleinsiedlung_1951.png)); the picture above
-is under the same license.</sub>
+is under the same license. In the gallery also "Belton Plan" (public domain, credited below).</sub>
 
 > **Status: work in progress.** The shipped weights (`weights/r50v2_1024.pt`) are an intermediate checkpoint: good
 > on clean drawings, still learning the photographed and the unusual ones.
@@ -79,12 +79,8 @@ docker compose up --build           # open http://localhost:8080
 
 The viewer shows a plan and, next to it, the same plan with the predicted polygons in the class colours: the score
 on hover, the count per class, a gallery on the right. Upload your own image or paste a URL; the ↻ on a gallery card
-predicts it again. Without a GPU everything works, only slower (a couple of seconds a plan).
-
-![The viewer: a plan, the same plan with the predicted polygons, the count per class, the gallery](assets/viewer.jpg)
-
-<sub>In the viewer: "Grundriss Kleinsiedlung 1951" (CC BY-SA 2.5, credited at the top; this picture is under the
-same license) and "Belton Plan" (public domain, credited below).</sub>
+predicts it again. Without a GPU everything works, only slower (a couple of seconds a plan). The screenshot at the
+top is this viewer.
 
 No browser needed either:
 
