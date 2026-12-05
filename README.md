@@ -300,6 +300,8 @@ the weights are untouched. PyTorch, OpenCV 5.1 and ONNX Runtime give the same de
   logos) and dark area badges with white numbers, grey input. Masks are augmented, boxes are recomputed from them.
 - `tools/serve.py` picks the newest `eNNN.pt` of `${FP_RUN}` when there is one (on the CPU, so the GPU stays with the
   training) and the shipped weights otherwise — handy for watching a run grow up, checkpoint by checkpoint.
+  Its predictions of gallery images are kept in `preds_web_demo/cache/`, one file per checkpoint and image
+  version: a restart answers from there, another checkpoint or a changed image is predicted again.
 - `tools/probe_region.py` follows one known error across checkpoints:
   ```bash
   python tools/probe_region.py plan.png 680 585 760 650 e100=runs/r50v2_1024/e100.pt e200=runs/r50v2_1024/e200.pt
