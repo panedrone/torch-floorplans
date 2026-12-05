@@ -1,6 +1,7 @@
 import React from "react";
 import {Badge, Card} from "react-bootstrap";
 import {VIEWS, ViewButtons} from "./ViewButtons.jsx";
+import {BackdropButtons} from "./BackdropButtons.jsx";
 
 // three columns, the outer two of equal width: the title sits in the middle of the header, not in the middle of
 // what the two button groups (of different widths) leave; an outer column never gets narrower than its buttons
@@ -9,7 +10,7 @@ const COLUMNS = {
     gridTemplateColumns: "minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr)",
 };
 
-export function Toolbar({result, view, onView}) {
+export function Toolbar({result, view, onView, backdrop, onBackdrop}) {
     const badge = {pill: true, bg: "secondary-subtle", text: "secondary-emphasis"};
     return <Card.Header className="align-items-center gap-2" style={COLUMNS}>
         <div className="d-flex justify-content-start">
@@ -24,7 +25,8 @@ export function Toolbar({result, view, onView}) {
             {result.device && <Badge {...badge} title="where the server runs the model">
                 {result.device === "cuda" ? "GPU" : "CPU"}</Badge>}
         </div>
-        <div className="d-flex justify-content-end">
+        <div className="d-flex justify-content-end gap-2">
+            {view.result && <BackdropButtons backdrop={backdrop} onBackdrop={onBackdrop}/>}
             <ViewButtons views={[VIEWS.fitFit, VIEWS.noneFull]} view={view} onView={onView}/>
         </div>
     </Card.Header>;
