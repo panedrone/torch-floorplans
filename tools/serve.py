@@ -15,8 +15,9 @@ The viewer in web/:
     GET  /api/gallery                          [{name, image}] of the images in the gallery folders
     GET  /api/gallery/{image}                  the image itself
     DELETE /api/gallery/{image}                deletes the image file from its gallery folder
-    GET  /api/inference/by-gallery?image=...[&refresh=1]  prediction for a gallery image (cached until a reload;
-                                               refresh=1 predicts again)
+    GET  /api/inference/by-gallery?image=...[&refresh=1]  prediction for a gallery image (cached on disk in
+                                               preds_web_demo/cache/ per checkpoint and image version, so a restart
+                                               does not predict again; refresh=1 predicts again)
     POST /api/inference/by-uploaded            prediction for an uploaded image (multipart "file" [, "save"])
     GET  /api/inference/by-url?url=...[&save=1] prediction for an image downloaded from a URL
     save=1 also puts the image into the first gallery folder (a free name, never overwrites)
@@ -31,6 +32,8 @@ The .NET viewer:
     POST   /api/dnn/hot-reload?h5_path=...|last        loads one of them ("last" = the first)
 """
 import glob
+import hashlib
+import json
 import os
 import re
 import socket
@@ -60,6 +63,8 @@ WEB_DIST = os.path.join(ROOT, "web", "dist")
 WEIGHTS = os.path.join(ROOT, "weights")
 CKPT = os.path.join(WEIGHTS, "r50v2_1024.pt")  # the shipped weights
 GALLERY = [os.path.join(ROOT, "preds_web_demo", "commons")]  # the first folder also receives saved images
+# predictions of gallery images, kept across restarts (git-ignored); one JSON per (checkpoint, image) pair
+PRED_CACHE = os.path.join(ROOT, "preds_web_demo", "cache")
 # "localhost" listens on 127.0.0.1 and ::1 alike: the .NET client may try ::1 first, and on Windows a refused
 # connection is retried for seconds before it falls back; 0.0.0.0 in the container (docker/serve.Dockerfile)
 HOST = os.environ.get("FP_HOST", "localhost")
@@ -140,14 +145,11 @@ class Engine:
         self.device = device
         self.lock = threading.Lock()  # one request on the network at a time; also guards a reload
         self.net, self.size, self.path = None, 1024, ""
-        self.on_load = []  # called after a reload (the viewer's cache of predictions)
 
     def load(self, path):
         net, size, epoch = mdl.load(path, self.device, score_thresh=CONF)  # outside the lock: requests go on
         with self.lock:
             self.net, self.size, self.path = net, size, path
-        for f in self.on_load:
-            f()
         print(f"{to_rel(path)}: epoch {epoch}, input {size}, {self.device}")
 
     @property
@@ -192,9 +194,38 @@ def create_app(engine, gallery_dirs):
 
 
 # ... the viewer in web/ ..............................................................................................
+def file_stamp(path):
+    """what tells one version of a file from another without reading it"""
+    st = os.stat(path)
+    return f"{os.path.abspath(path)}|{st.st_size}|{st.st_mtime_ns}"
+
+
+def cache_file(model_path, image_path):
+    """the cache file of a prediction: another checkpoint, another score threshold or a changed image -> another
+    file, so nothing has to be invalidated; stale files are just never read again"""
+    key = f"{file_stamp(model_path)}|{CONF}|{file_stamp(image_path)}"
+    return os.path.join(PRED_CACHE, hashlib.sha1(key.encode("utf-8")).hexdigest() + ".json")
+
+
 def add_web_api(app, engine, gallery_dirs):
-    cache = {}
-    engine.on_load.append(cache.clear)  # another model: the cached predictions are not its
+    def cached_predict(path, image, refresh=False):
+        """a gallery image: the prediction from the cache on disk, or predicted and put there"""
+        model_path = engine.path
+        f = cache_file(model_path, path)
+        if not refresh and os.path.isfile(f):
+            try:
+                with open(f, encoding="utf-8") as fh:
+                    return json.load(fh)
+            except (OSError, ValueError):
+                pass  # a broken file: predict again and overwrite it
+        out = predict(cv2.imread(path, cv2.IMREAD_COLOR), image)
+        if engine.path == model_path:  # a hot reload during the prediction: the key is no longer the model's
+            os.makedirs(PRED_CACHE, exist_ok=True)
+            tmp = f"{f}.{threading.get_ident()}.tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(out, fh)
+            os.replace(tmp, f)
+        return out
 
     def gallery():
         # basename -> path; the first folder wins on equal names
@@ -234,8 +265,7 @@ def add_web_api(app, engine, gallery_dirs):
         bgr = decode(data)
         if save and bgr is not None:
             name = save_to_gallery(data, bgr, name)
-            cache[name] = predict(bgr, name)
-            return cache[name]
+            return cached_predict(gallery()[name], name)
         return predict(bgr, name)
 
     @app.get("/api/gallery", tags=["Gallery"])
@@ -255,7 +285,6 @@ def add_web_api(app, engine, gallery_dirs):
         if path is None:
             raise HTTPException(404, f"{image} is not in the gallery")
         os.remove(path)
-        cache.pop(image, None)
         print("deleted from the gallery:", path)
 
     @app.get("/api/inference/by-gallery", tags=["Inference"], response_model=CocoPrediction)
@@ -263,9 +292,7 @@ def add_web_api(app, engine, gallery_dirs):
         path = gallery().get(image)
         if path is None:
             raise HTTPException(404, f"{image} is not in the gallery")
-        if refresh or image not in cache:
-            cache[image] = predict(cv2.imread(path, cv2.IMREAD_COLOR), image)
-        return cache[image]
+        return cached_predict(path, image, refresh)
 
     @app.post("/api/inference/by-uploaded", tags=["Inference"], response_model=CocoPrediction)
     def by_uploaded(file: UploadFile = File(...), save: bool = Form(False)):
