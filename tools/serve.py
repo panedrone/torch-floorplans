@@ -5,11 +5,11 @@
     client calls, with the responses it expects (COCO JSON, category_id = index in its own 23-name class list).
 Both ports answer both APIs; API docs at /docs. A hot reload from the .NET viewer changes the model for both.
 
-    python tools/serve.py      no arguments: the settings are the constants below
+    python tools/serve.py          on the CPU (the GPU is left to a training that may be running)
+    python tools/serve.py --gpu    on the GPU (CUDA); the other settings are the constants below
 
 The model at the start: the newest eNNN.pt of ${FP_RUN} (paths.json) when there is one, otherwise the shipped
-weights. The device: $FP_DEVICE; unset -- the CPU when the model comes from a training run (the GPU is left to the
-training), otherwise CUDA when there is one.
+weights.
 
 The viewer in web/:
     GET  /api/gallery                          [{name, image}] of the images in the gallery folders
@@ -31,6 +31,7 @@ The .NET viewer:
     GET    /api/dnn/hot-reload                         eNNN.pt of ${FP_RUN}, newest first, then the shipped weights
     POST   /api/dnn/hot-reload?h5_path=...|last        loads one of them ("last" = the first)
 """
+import argparse
 import glob
 import hashlib
 import json
@@ -105,6 +106,7 @@ def checkpoints():
 
 class CocoInfo(BaseModel):
     description: str  # the checkpoint the prediction was made by
+    device: str = ""  # where the server runs it: "cpu" or "cuda" (not part of COCO; the viewer shows it as a badge)
 
 
 class CocoImage(BaseModel):
@@ -200,10 +202,11 @@ def file_stamp(path):
     return f"{os.path.abspath(path)}|{st.st_size}|{st.st_mtime_ns}"
 
 
-def cache_file(model_path, image_path):
-    """the cache file of a prediction: another checkpoint, another score threshold or a changed image -> another
-    file, so nothing has to be invalidated; stale files are just never read again"""
-    key = f"{file_stamp(model_path)}|{CONF}|{file_stamp(image_path)}"
+def cache_file(model_path, device, image_path):
+    """the cache file of a prediction: another checkpoint, device or score threshold, or a changed image -> another
+    file, so nothing has to be invalidated; stale files are just never read again. The device is in the key because
+    the GPU computes in another precision: its polygons may differ from the CPU's in the last digits"""
+    key = f"{file_stamp(model_path)}|{device}|{CONF}|{file_stamp(image_path)}"
     return os.path.join(PRED_CACHE, hashlib.sha1(key.encode("utf-8")).hexdigest() + ".json")
 
 
@@ -211,11 +214,13 @@ def add_web_api(app, engine, gallery_dirs):
     def cached_predict(path, image, refresh=False):
         """a gallery image: the prediction from the cache on disk, or predicted and put there"""
         model_path = engine.path
-        f = cache_file(model_path, path)
+        f = cache_file(model_path, engine.device, path)
         if not refresh and os.path.isfile(f):
             try:
                 with open(f, encoding="utf-8") as fh:
-                    return json.load(fh)
+                    out = json.load(fh)
+                out["info"]["device"] = engine.device  # the key holds the device; older files lack the field
+                return out
             except (OSError, ValueError):
                 pass  # a broken file: predict again and overwrite it
         out = predict(cv2.imread(path, cv2.IMREAD_COLOR), image)
@@ -238,7 +243,9 @@ def add_web_api(app, engine, gallery_dirs):
         if bgr is None:
             raise HTTPException(400, f"{image_name}: not an image")
         h, w = bgr.shape[:2]
-        return plan_io.coco(image_name, h, w, engine.detect(bgr, image_name), engine.name)
+        out = plan_io.coco(image_name, h, w, engine.detect(bgr, image_name), engine.name)
+        out["info"]["device"] = engine.device
+        return out
 
     def decode(data):
         return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
@@ -447,10 +454,14 @@ def listen(host, ports):
 
 
 def main():
+    ap = argparse.ArgumentParser(description="the inference server of the viewer in web/ and the .NET viewer")
+    ap.add_argument("--gpu", action="store_true", help="run the model on the GPU (CUDA); default: the CPU")
+    args = ap.parse_args()
+    if args.gpu and not torch.cuda.is_available():
+        raise SystemExit("--gpu: CUDA is not available to this torch (a CPU build, or no driver)")
     run = run_checkpoints()
     ckpt = run[0] if run else CKPT
-    device = os.environ.get("FP_DEVICE") or ("cpu" if run or not torch.cuda.is_available() else "cuda")
-    engine = Engine(device)
+    engine = Engine("cuda" if args.gpu else "cpu")
     engine.load(ckpt)
     app = create_app(engine, GALLERY)
     print(f"the viewer in web/: http://{HOST}:{PORT}, the .NET viewer: http://{HOST}:{WINFORMS_PORT}/api/")

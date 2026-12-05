@@ -298,10 +298,11 @@ the weights are untouched. PyTorch, OpenCV 5.1 and ONNX Runtime give the same de
   affine (tilt, stretch, any angle), a downscale round trip with a random interpolation (thin dashes alias the way
   they do on real downscaled requests), scan noise, grey paper and a camera in bad light, watermarks (site names and
   logos) and dark area badges with white numbers, grey input. Masks are augmented, boxes are recomputed from them.
-- `tools/serve.py` picks the newest `eNNN.pt` of `${FP_RUN}` when there is one (on the CPU, so the GPU stays with the
-  training) and the shipped weights otherwise — handy for watching a run grow up, checkpoint by checkpoint.
-  Its predictions of gallery images are kept in `preds_web_demo/cache/`, one file per checkpoint and image
-  version: a restart answers from there, another checkpoint or a changed image is predicted again.
+- `tools/serve.py` runs on the CPU by default, so the GPU stays with a training; `--gpu` puts it on CUDA. It picks
+  the newest `eNNN.pt` of `${FP_RUN}` when there is one and the shipped weights otherwise — handy for watching a run
+  grow up, checkpoint by checkpoint. Its predictions of gallery images are kept in `preds_web_demo/cache/`, one file
+  per checkpoint, device and image version: a restart answers from there, another checkpoint, the other device or a
+  changed image is predicted again.
 - `tools/probe_region.py` follows one known error across checkpoints:
   ```bash
   python tools/probe_region.py plan.png 680 585 760 650 e100=runs/r50v2_1024/e100.pt e200=runs/r50v2_1024/e200.pt

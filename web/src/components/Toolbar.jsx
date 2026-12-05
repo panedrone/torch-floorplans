@@ -2,18 +2,30 @@ import React from "react";
 import {Badge, Card} from "react-bootstrap";
 import {VIEWS, ViewButtons} from "./ViewButtons.jsx";
 
+// three columns, the outer two of equal width: the title sits in the middle of the header, not in the middle of
+// what the two button groups (of different widths) leave; an outer column never gets narrower than its buttons
+const COLUMNS = {
+    display: "grid",
+    gridTemplateColumns: "minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr)",
+};
+
 export function Toolbar({result, view, onView}) {
-    return <Card.Header className="d-flex flex-wrap align-items-center gap-2">
-        <ViewButtons views={[VIEWS.fitFit, VIEWS.fullFull, VIEWS.fullNone, VIEWS.fitNone]} view={view}
-                     onView={onView}/>
-        <div className="flex-grow-1 d-flex flex-wrap align-items-center justify-content-center gap-2">
-            <h5 className="mb-0">{result.image}</h5>
-            {!result.pending && <>
-                <Badge pill bg="secondary-subtle" text="secondary-emphasis">{result.objects.length} objects</Badge>
-                <Badge pill bg="secondary-subtle" text="secondary-emphasis">{result.width} x {result.height}</Badge>
-                <Badge pill bg="secondary-subtle" text="secondary-emphasis" title="checkpoint">{result.model}</Badge>
-            </>}
+    const badge = {pill: true, bg: "secondary-subtle", text: "secondary-emphasis"};
+    return <Card.Header className="align-items-center gap-2" style={COLUMNS}>
+        <div className="d-flex justify-content-start">
+            <ViewButtons views={[VIEWS.fitFit, VIEWS.fullFull, VIEWS.fullNone, VIEWS.fitNone]} view={view}
+                         onView={onView}/>
         </div>
-        <ViewButtons views={[VIEWS.fitFit, VIEWS.noneFull]} view={view} onView={onView}/>
+        <div className="d-flex flex-wrap align-items-center justify-content-center gap-2">
+            <h5 className="mb-0">{result.image}</h5>
+            <Badge {...badge}>{result.objects.length} objects</Badge>
+            <Badge {...badge}>{result.width} x {result.height}</Badge>
+            <Badge {...badge} title="checkpoint">{result.model}</Badge>
+            {result.device && <Badge {...badge} title="where the server runs the model">
+                {result.device === "cuda" ? "GPU" : "CPU"}</Badge>}
+        </div>
+        <div className="d-flex justify-content-end">
+            <ViewButtons views={[VIEWS.fitFit, VIEWS.noneFull]} view={view} onView={onView}/>
+        </div>
     </Card.Header>;
 }
