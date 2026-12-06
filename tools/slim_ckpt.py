@@ -11,15 +11,24 @@ import sys
 import torch
 
 
-def main():
-    src, dst = sys.argv[1], sys.argv[2]
+def slim(src, dst):
+    """the inference copy of checkpoint src written to dst (tools/train.py calls it at the end of a run,
+    docs/adr/0016)"""
     ck = torch.load(src, map_location="cpu", weights_only=False)
     out = {"model": {k: (v.half() if v.is_floating_point() else v) for k, v in ck["model"].items()},
            "epoch": ck.get("epoch"), "input_size": ck.get("input_size", 1024), "source": os.path.basename(src),
-           **({"classes": ck["classes"]} if ck.get("classes") else {})}
+           **({"classes": ck["classes"]} if ck.get("classes") else {}),
+           **({"colour": True} if ck.get("colour") else {}),
+           **({"pad": True} if ck.get("pad") else {})}  # docs/adr/0014: the black square
     os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
-    torch.save(out, dst)
-    print(f"{src} (epoch {out['epoch']}) -> {dst}: {os.path.getsize(dst) / 1e6:.1f} MB")
+    tmp = dst + ".tmp"  # the file the server and git see is never half-written
+    torch.save(out, tmp)
+    os.replace(tmp, dst)
+    print(f"{src} (epoch {out['epoch']}) -> {dst}: {os.path.getsize(dst) / 1e6:.1f} MB", flush=True)
+
+
+def main():
+    slim(sys.argv[1], sys.argv[2])
 
 
 if __name__ == "__main__":

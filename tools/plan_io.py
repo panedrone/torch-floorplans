@@ -29,19 +29,30 @@ def list_images(paths):
     return out
 
 
-def prepare(bgr, size):
-    """-> grey image (HxW uint8) with the longest side == size, and the scale applied. Down: INTER_AREA (other
+def prepare(bgr, size, colour=False, up=True):
+    """-> grey image (HxW uint8), or with colour the RGB image (HxWx3, docs/adr/0010), with the longest side == size,
+    and the scale applied. Down: INTER_AREA (other
     interpolations eat thin dashes (openings) and hatching when a big drawing is downscaled). Up: INTER_CUBIC, here
     and not by torchvision (bilinear): 29% fewer objects lost on drawings of ~600 px, measured with v36w1, which was
-    trained on torchvision's stretch (docs/adr/0018, 0021); train.py --cubic-up stretches the same way."""
-    g = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY) if bgr.ndim == 3 else bgr
-    h, w = g.shape
+    trained on torchvision's stretch (docs/adr/0003, 0003); train.py --cubic-up stretches the same way.
+    up=False (a model with the black square, docs/adr/0014: net.pad): a smaller image is left as it is."""
+    if colour:
+        g = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB if bgr.ndim == 3 else cv2.COLOR_GRAY2RGB)
+    else:
+        g = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY) if bgr.ndim == 3 else bgr
+    h, w = g.shape[:2]
     s = size / max(h, w)
     if s < 1:
         return cv2.resize(g, (round(w * s), round(h * s)), interpolation=cv2.INTER_AREA), s
-    if s > 1:
+    if s > 1 and up:
         return cv2.resize(g, (round(w * s), round(h * s)), interpolation=cv2.INTER_CUBIC), s
     return g, 1.0
+
+
+def chw(g):
+    """prepare()'s image -> the model input as float32 3xHxW in 0..1: grey repeated to three channels, RGB as it is"""
+    x = np.repeat(g[None], 3, 0) if g.ndim == 2 else g.transpose(2, 0, 1)
+    return np.ascontiguousarray(x, np.float32) / 255.0
 
 
 def mask_poly(mask):
@@ -73,7 +84,7 @@ def coco(path, h, w, objects, model):
 
 
 def out_class(name):
-    """the class the user sees: one 'wall' -- for the hatched class of docs/adr/0014 and the subclasses of 0007"""
+    """the class the user sees: one 'wall' -- for the hatched class of docs/adr/0001 and the subclasses of 0001"""
     return "wall" if name == "h-wall" or name.startswith("wall-") else name
 
 

@@ -38,8 +38,8 @@ def main():
             print("cannot read", path)
             continue
         h, w = bgr.shape[:2]
-        g, s = plan_io.prepare(bgr, size)
-        x = torch.from_numpy(np.repeat(g[None], 3, 0)).float().div(255).to(a.device)
+        g, s = plan_io.prepare(bgr, size, net.colour, up=not net.pad)
+        x = torch.from_numpy(plan_io.chw(g)).to(a.device)
         with torch.no_grad():
             r = net([x])[0]
         iid = len(coco["images"]) + 1

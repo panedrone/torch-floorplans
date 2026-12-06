@@ -1,7 +1,7 @@
 """
 === panedrone: how a training scene is made -- numpy and OpenCV only, no torch. A scene worker (tools/scene_worker.py)
 imports this module and nothing heavier: a process that has loaded torch commits 0.83 GB before it does anything, one
-with numpy, OpenCV and the augmentation 0.02 GB (docs/adr/0027). tools/data.py wraps the same functions for torch.
+with numpy, OpenCV and the augmentation 0.02 GB (docs/adr/0011). tools/data.py wraps the same functions for torch.
 
 Polygons first, boxes never: every annotation becomes a mask, augmentation (tools/augment.py) works on the masks only,
 and the GT boxes are recomputed from the augmented masks.
@@ -16,20 +16,20 @@ import augment
 import paths
 
 CLASSES = ["wall", "window", "door", "door-s", "door2", "opening", "door-f"]  # labels 1..7, see docs/adr/0001
-# train.py --wall-styles: "wall" split by its fill (docs/adr/0007), labels 1..9; merged back to "wall" at the output.
+# train.py --wall-styles: "wall" split by its fill (docs/adr/0001), labels 1..9; merged back to "wall" at the output.
 # Filled walls are one class whatever their tone: sharpness and shading in the augmentation turn black into grey
-# docs/adr/0010 (2026-12-03): the folding door is no class of its own any more -- a zigzag "W" and two leaves ajar
+# docs/adr/0001 (2026-12-03): the folding door is no class of its own any more -- a zigzag "W" and two leaves ajar
 # are one drawing to the eye and to the network. "door-f" labels are read as "door2" (any set, old or new); CLASSES
 # keeps its seven names only to name the outputs of the checkpoints trained with them
 TRAIN_CLASSES = CLASSES[:6]
-# docs/adr/0014 (2026-12-03): two wall classes -- "wall" (solid and hollow) and
-# "h-wall" (hatched); the three subclasses of 0007 (wall-solid / wall-hollow / wall-hatched) are gone from the
+# docs/adr/0001 (2026-12-03): two wall classes -- "wall" (solid and hollow) and
+# "h-wall" (hatched); the three subclasses of 0001 (wall-solid / wall-hollow / wall-hatched) are gone from the
 # training, their names live on in the checkpoints trained with them. A synthetic wall is "h-wall" by its "style",
 # a hand label by its category
 WALL_STYLE_CLASSES = ["wall", "h-wall"] + TRAIN_CLASSES[1:]
-WALL3_CLASSES = ["wall-solid", "wall-hollow", "wall-hatched"] + TRAIN_CLASSES[1:]  # 0007, v27s3 ... v35s3
+WALL3_CLASSES = ["wall-solid", "wall-hollow", "wall-hatched"] + TRAIN_CLASSES[1:]  # 0001, v27s3 ... v35s3
 WALL_SUBCLASS = {"solid": "solid", "grey": "solid", "grey-framed": "solid", "hollow": "hollow", "hatched": "hatched",
-                 "hollow-piers": "hollow"}  # v37, docs/adr/0017
+                 "hollow-piers": "hollow"}  # v37, docs/adr/0006
 AUG_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "augment.json")
 
 
@@ -55,7 +55,7 @@ def ann_mask(a, h, w, f=1.0):
 def class_name(name, a, classes):
     """the training class of an annotation. Walls: "h-wall" for a hatched one (the category of a hand label, the
     "style" of a synthetic one) when the classes have it, else "wall"; "wall-<style>" for the three subclasses of
-    docs/adr/0007"""
+    docs/adr/0001"""
     if name == "h-wall" or (name == "wall" and a.get("style") == "hatched" and "h-wall" in classes):
         return "h-wall" if "h-wall" in classes else "wall-hatched" if "wall-hatched" in classes else "wall"
     if name == "wall" and classes[0] != "wall":
@@ -83,10 +83,12 @@ def read_coco(json_path, img_dir, classes=CLASSES):
     return items
 
 
-def load_image(path, im, anns, up_to=None):
+def load_image(path, im, anns, up_to=None, down_to=None):
     """up_to: an image smaller than that (longest side) is stretched to it by INTER_CUBIC here, the masks drawn at the
     new size -- the same upscale as plan_io.prepare() at inference; torchvision's own (bilinear) is then a no-op
-    (docs/adr/0021). None: as up to v37 (torchvision stretches small images)"""
+    (docs/adr/0003). None: as up to v37 (torchvision stretches small images). down_to: an image bigger than that is
+    shrunk to it by INTER_AREA here, as plan_io.prepare() does at inference -- the masks and the augmentation then
+    work at the model's size, not at up to 2560 px (docs/adr/0012). None: as before"""
     rgb = cv2.cvtColor(cv2.imread(path, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
     h, w = rgb.shape[:2]
     f = 1.0
@@ -94,9 +96,37 @@ def load_image(path, im, anns, up_to=None):
         f = up_to / max(h, w)
         h, w = round(h * f), round(w * f)
         rgb = cv2.resize(rgb, (w, h), interpolation=cv2.INTER_CUBIC)
+    elif down_to and max(h, w) > down_to:
+        f = down_to / max(h, w)
+        h, w = round(h * f), round(w * f)
+        rgb = cv2.resize(rgb, (w, h), interpolation=cv2.INTER_AREA)
     masks = np.stack([ann_mask(a, h, w, f) for _, a in anns]) if anns else np.zeros((0, h, w), np.uint8)
     labels = np.array([c for c, _ in anns], np.int64)
     return im, rgb, masks, labels
+
+
+def ann_polys(a, f=1.0):
+    """-> the polygons of an annotation (a list of Kx2 float arrays, x y), scaled by f; bbox-only -> its rectangle.
+    Drawn by ann_mask()'s rule (augment.poly_mask())"""
+    seg = a.get("segmentation")
+    polys = [p for p in seg if len(p) >= 6] if isinstance(seg, list) else []
+    if not polys:
+        x, y, bw, bh = a["bbox"]
+        polys = [[x, y, x + bw, y, x + bw, y + bh, x, y + bh]]
+    return [np.array(p, np.float64).reshape(-1, 2) * f for p in polys]
+
+
+def load_image_polys(path, im, anns, size):
+    """load_image() for the pass of docs/adr/0012: a sheet bigger than size shrunk to it (INTER_AREA, as
+    plan_io.prepare()), a smaller one left as it is (docs/adr/0014: the model puts it in a black square), the objects
+    as polygons, no mask drawn
+    -> (im, rgb, polys, labels)"""
+    rgb = cv2.cvtColor(cv2.imread(path, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+    h, w = rgb.shape[:2]
+    f = min(1.0, size / max(h, w))
+    if f != 1.0:
+        rgb = cv2.resize(rgb, (round(w * f), round(h * f)), interpolation=cv2.INTER_AREA)
+    return im, rgb, [ann_polys(a, f) for _, a in anns], np.array([c for c, _ in anns], np.int64)
 
 
 def ram_gb():
@@ -165,16 +195,16 @@ def short_of_memory(mem_floor, gpu_floor):
     return False
 
 
-def scene(im, rgb, masks, labels, aug=None):
+def scene(im, rgb, masks, labels, aug=None, colour=False):
     """one plan (load_image()) -> (image HxWx3 uint8, boxes Nx4 float32 x1 y1 x2 y2 in pixels, labels int64, masks
     NxHxW bool, image id, areas float32). aug: an augment.Augment -- a training scene; None -- validation: grey, no
-    augmentation"""
+    augmentation; colour: the validation scene keeps its colour (a colour run, docs/adr/0010)"""
     h, w = rgb.shape[:2]
     if aug is not None:
         img, m, keep, boxes_n, area = aug.augment(rgb, masks)
         labels = labels[keep]
     else:
-        img = gray3(rgb)
+        img = rgb if colour else gray3(rgb)
         keep, boxes_n, area = augment.boxes_from_masks(masks, 0, 0)
         m, labels = masks[keep], labels[keep]
     boxes = boxes_n[:, [1, 0, 3, 2]] * np.array([w, h, w, h], np.float32)  # -> x1, y1, x2, y2 pixels

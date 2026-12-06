@@ -2,16 +2,19 @@
 === panedrone: one training set (images/ + instances_synth.json, as tools/data.py reads it) from a synthetic set and,
 optionally, a labelled set of real plans.
 
-    python tools/mix_sets.py OUT --synth data/train_x [--small 0.5 --small-side 640]
+    python tools/mix_sets.py OUT --synth data/train_x [--synth-tag data/train_y grand] [--small 0.5 --small-side 640]
         [--real '${FP_REAL}/annotations/instances_train.json' '${FP_REAL}/train' --only files.txt --repeat 23]
 
+--synth DIR    : a synthetic set, all its plans; repeatable.
+--synth-tag DIR TAG : a synthetic set, only its plans tagged TAG in their image entry ("grand": the large-scale
+                 plans of docs/adr/0006 R26); repeatable.
 --small P      : that share of the synthetic plans is downscaled (INTER_AREA) to the longest side --small-side, labels
                  scaled with it. Small requests are scaled up to the model input by torchvision; the model should see
                  the same blur in training as in use.
 --export-like  : the downscaled plans go the way of a labelling tool's export (640 x 640
                  JPEG): in P_STRETCH of them the canvas is cut to a non-square window around the plan and stretched
                  to a square (one axis x1..1.8, as a 16:9 sheet squeezed into 640 x 640), the downscale interpolation
-                 is random (AREA / LINEAR / CUBIC / NEAREST), and the result is written as JPEG 60..95 (v27, 0007:
+                 is random (AREA / LINEAR / CUBIC / NEAREST), and the result is written as JPEG 60..95 (v27, 0001:
                  the real plans left training, their resize dirt must not)
 --real         : real plans with their labels as they are (classes by name, other categories dropped).
 --repeat K     : every real plan listed K times (training draws plans at random, so K sets the real share).
@@ -24,6 +27,7 @@ import json
 import os
 import random
 import sys
+import time
 
 import cv2
 import numpy as np
@@ -31,6 +35,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths  # noqa: E402
 from plan_io import CLASSES  # noqa: E402
+from progress import progress  # noqa: E402
 
 
 P_STRETCH = 0.6
@@ -77,7 +82,9 @@ def export_like(g, objs, side, rnd):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
-    ap.add_argument("--synth", required=True)
+    ap.add_argument("--synth", action="append", default=[], help="a synthetic set, all its plans (repeatable)")
+    ap.add_argument("--synth-tag", action="append", nargs=2, default=[], metavar=("DIR", "TAG"),
+                    help="a synthetic set, only its plans tagged TAG in their image entry (repeatable)")
     ap.add_argument("--small", type=float, default=0.0)
     ap.add_argument("--small-side", type=int, default=640)
     ap.add_argument("--export-like", action="store_true")
@@ -86,6 +93,8 @@ def main():
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
+    if not a.synth and not a.synth_tag:
+        ap.error("--synth or --synth-tag is needed")
     rnd = random.Random(a.seed)
     img_out = os.path.join(a.out, "images")
     os.makedirs(img_out, exist_ok=True)
@@ -100,7 +109,7 @@ def main():
         images.append({"id": iid, "file_name": fn, "width": w, "height": h})
         for x in src_anns:
             n = names[x["category_id"]]
-            if n == "h-wall":  # docs/adr/0014: kept as a wall whose style is "hatched", the way synthetic walls say it
+            if n == "h-wall":  # docs/adr/0001: kept as a wall whose style is "hatched", the way synthetic walls say it
                 n, x = "wall", {**x, "style": "hatched"}
             if n not in CLASSES:
                 continue
@@ -114,35 +123,40 @@ def main():
     def rel(src):
         return os.path.relpath(src, img_out).replace(os.sep, "/")
 
-    d = json.load(open(os.path.join(a.synth, "instances_synth.json")))
-    names = {c["id"]: c["name"] for c in d["categories"]}
-    by_img = {}
-    for x in d["annotations"]:
-        by_img.setdefault(x["image_id"], []).append(x)
     n_small = 0
-    for im in d["images"]:
-        src = os.path.join(a.synth, "images", im["file_name"])
-        fn = im["file_name"]
-        f = 1.0
-        if a.export_like and rnd.random() < a.small and max(im["width"], im["height"]) > a.small_side:
-            objs = by_img.get(im["id"], [])
-            g, buf, fx, fy, ox, oy = export_like(cv2.imread(src, cv2.IMREAD_GRAYSCALE), objs, a.small_side, rnd)
-            fn = os.path.splitext(fn)[0] + f"_x{a.small_side}.jpg"
-            with open(os.path.join(img_out, fn), "wb") as fo:
-                fo.write(buf.tobytes())
-            n_small += 1
-            add(im, objs, names, fn, fx, fy, ox, oy, (g.shape[1], g.shape[0]))
-            continue
-        if not a.export_like and rnd.random() < a.small and max(im["width"], im["height"]) > a.small_side:
-            f = a.small_side / max(im["width"], im["height"])
-            g = cv2.imread(src, cv2.IMREAD_UNCHANGED)
-            g = cv2.resize(g, (round(im["width"] * f), round(im["height"] * f)), interpolation=cv2.INTER_AREA)
-            fn = os.path.splitext(fn)[0] + f"_s{a.small_side}.png"
-            cv2.imwrite(os.path.join(img_out, fn), g)
-            n_small += 1
-        else:
-            fn = rel(src)
-        add(im, by_img.get(im["id"], []), names, fn, f)
+    for synth, tag in [(x, None) for x in a.synth] + [tuple(x) for x in a.synth_tag]:
+        d = json.load(open(os.path.join(synth, "instances_synth.json")))
+        if tag is not None:
+            d["images"] = [im for im in d["images"] if tag in im.get("tags", [])]
+        names = {c["id"]: c["name"] for c in d["categories"]}
+        by_img = {}
+        for x in d["annotations"]:
+            by_img.setdefault(x["image_id"], []).append(x)
+        t0 = time.time()
+        for i_im, im in enumerate(d["images"]):
+            progress(i_im, len(d["images"]), t0, "images")
+            src = os.path.join(synth, "images", im["file_name"])
+            fn = im["file_name"]
+            f = 1.0
+            if a.export_like and rnd.random() < a.small and max(im["width"], im["height"]) > a.small_side:
+                objs = by_img.get(im["id"], [])
+                g, buf, fx, fy, ox, oy = export_like(cv2.imread(src, cv2.IMREAD_GRAYSCALE), objs, a.small_side, rnd)
+                fn = os.path.splitext(fn)[0] + f"_x{a.small_side}.jpg"
+                with open(os.path.join(img_out, fn), "wb") as fo:
+                    fo.write(buf.tobytes())
+                n_small += 1
+                add(im, objs, names, fn, fx, fy, ox, oy, (g.shape[1], g.shape[0]))
+                continue
+            if not a.export_like and rnd.random() < a.small and max(im["width"], im["height"]) > a.small_side:
+                f = a.small_side / max(im["width"], im["height"])
+                g = cv2.imread(src, cv2.IMREAD_UNCHANGED)
+                g = cv2.resize(g, (round(im["width"] * f), round(im["height"] * f)), interpolation=cv2.INTER_AREA)
+                fn = os.path.splitext(fn)[0] + f"_s{a.small_side}.png"
+                cv2.imwrite(os.path.join(img_out, fn), g)
+                n_small += 1
+            else:
+                fn = rel(src)
+            add(im, by_img.get(im["id"], []), names, fn, f)
     n_synth = len(images)
 
     if a.real:

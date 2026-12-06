@@ -1,10 +1,10 @@
 """
 Invariants of the synthetic plans (tools/synth_plans.py) against the rules and the recipe of
-docs/adr/0028-furniture-drawing-rules.md and the label rules of docs/adr/0001 / 0008 / 0010.
+docs/adr/0006-synthetic-set.md and the label rules of docs/adr/0001 / 0007 / 0010.
 
-The tests do not change the generator: they wrap its functions from outside (as the measurements of 0028 do), draw a
-small set once and check what came out. A failing test is a finding -- per CLAUDE.md it ends as a changed rule in the
-ADR or as the Python brought to the ADR, never as a loosened test.
+The tests do not change the generator: they wrap its functions from outside (as the measurements of 0006 do), draw a
+small set once and check what came out. A failing test is a finding -- by the project rules it ends as a changed rule
+in the ADR or as the Python brought to the ADR, never as a loosened test.
 
 Known departures from the ADR are marked @expectedFailure with the reason; when the generator is brought to the ADR,
 they turn into "unexpected success" and the marker is to be removed.
@@ -14,9 +14,12 @@ they turn into "unexpected success" and the marker is to be removed.
 Standard library + the generator's own dependencies (numpy, OpenCV); no pytest needed (pytest runs them as well).
 """
 import collections
+import contextlib
+import io
 import filecmp
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -30,7 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import synth_plans as sp  # noqa: E402
 
-ADR = os.path.join(ROOT, "docs", "adr", "0028-furniture-drawing-rules.md")
+ADR = os.path.join(ROOT, "docs", "adr", "0006-synthetic-set.md")
 N_PLANS, SEED = 30, 11
 GAP_CLASSES = ("window", "opening", "door-s")  # labelled as the rectangle of their wall gap
 DOOR_CLASSES = ("door", "door2", "door-f")  # labelled as gap + swing, with door_kp
@@ -91,7 +94,11 @@ def setUpModule():
             (img.copy(), list(sp._WLOOK["tones"])))),
     }
     try:
-        sp.generate(OUT, N_PLANS, SEED)
+        sheet_short, sp.SHEET_SHORT = sp.SHEET_SHORT, None  # the rules are checked in the drawing's pixels (R28 off)
+        try:
+            sp.generate(OUT, N_PLANS, SEED)
+        finally:
+            sp.SHEET_SHORT = sheet_short
     finally:
         for name, f in origs.items():
             setattr(sp, name, f)
@@ -116,44 +123,53 @@ def _mask(a):
     return m > 0
 
 
-# ... the command line and the recipe (CLAUDE.md: the ADR decides, the Python mirrors) ..............................
+# ... the command line and the recipe (the project rules: the ADR decides, the Python mirrors) .........................
 class TestCommandLine(unittest.TestCase):
     def test_no_rule_or_recipe_parameters(self):
-        """CLAUDE.md: the command line says where, how many, which seed (plus the preview) -- nothing else"""
+        """the project rules: the command line says where, how many, which seed (plus the preview) -- nothing else"""
         r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "synth_plans.py"), "--help"],
                            capture_output=True, text=True, check=True)
         opts = set(re.findall(r"(?<![\w-])(--?[a-zA-Z][\w-]*)", r.stdout))
         self.assertEqual(opts, {"-h", "--help", "--n", "--seed", "--preview", "--preview-n"})
 
 
-@unittest.skipUnless(os.path.isfile(ADR), "docs/adr/0028 is not in this checkout (docs/ is not published)")
+@unittest.skipUnless(os.path.isfile(ADR), "docs/adr/0006 is not in this checkout (docs/ is not published)")
 class TestRecipeMirrorsAdr(unittest.TestCase):
-    """every share of "The recipe of the set" in ADR 0028 equals its constant in tools/synth_plans.py"""
+    """every share of "The recipe of the set" in ADR 0006 equals its constant in tools/synth_plans.py"""
 
     # the row of the recipe table (its first cell starts so) -> the constants, in the order the numbers stand there
     ROWS = {
-        "canvas": lambda: [sp.SIZE / 640],  # "the plan's pixel scale 1 .. 1.6"; the dense range is checked below
+        "canvas": lambda: [sp.P_SQUARE, *sp.ASPECT, sp.SIZE / 640],  # square share, aspect, "pixel scale 1 .. 1.6"
         "plans over the whole frame; thick outer walls": lambda: [sp.P_TIGHT, sp.P_THICK],
         "chamfered corners": lambda: [sp.P_CHAMFER],
         "inner walls in their own style": lambda: [sp.MIX_STYLES],
-        "wall styles": lambda: [sp.P_PIERS],
+        "a faint pattern in solid walls": lambda: [sp.P_FAINT_FILL],
         "pillar rows": lambda: [sp.P_PILLAR_ROW],
         "strips glued": lambda: [sp.P_WALL_STRIP],
         "a sheet that does not fill the frame": lambda: [sp.P_SHEET],
         "a small picture blown up": lambda: [sp.P_SOFT],
         "dense plans": lambda: [sp.P_DENSE],
-        "closet strips": lambda: [sp.P_CLOSETS],
+        "closet strips": lambda: [sp.P_CLOSETS, sp.CLOSET_CLEAR],
         "a corridor ending in an empty passage": lambda: [sp.P_HALL],
         "a garage front; a patio outline": lambda: [sp.P_GARAGE, sp.P_PATIO],
-        "dimension chains": lambda: [sp.P_DIMS],
+        "dimension chains,": lambda: [sp.P_DIMS],
+        "dimension chains inside rooms": lambda: [sp.P_INNER_DIM],
+        "large-scale plans": lambda: [sp.P_GRAND, *sp.GRAND_T_IN],
         "floor tones per room": lambda: [sp.P_FLOOR],
+        "clean white plans": lambda: [sp.P_CLEAN],
         "tiled floors": lambda: [sp.P_TILES],
+        "small marks": lambda: [sp.P_MARKS, sp.MARK_LIGHT, sp.MARK_SOFT, sp.MARK_GREY_CIRCLE, sp.MARK_TEXTURE,
+                                sp.MARK_INK_SQUARE, sp.MARK_NO_OUTLINE, sp.MARK_PLAIN_FIRST],
         "door jambs": lambda: [sp.P_JAMBS],
         "clutter pressed to the walls": lambda: [sp.P_CLUTTER],
-        "text": lambda: [sp.P_TTF, sp.P_SLANT, sp.P_CYR, sp.P_DOOR_TEXT],
+        "text": lambda: [sp.P_TTF, sp.P_SLANT, sp.P_CYR, sp.P_EAST, sp.P_DOOR_TEXT],
         "sidelights; the whole sweep of a double door": lambda: [sp.P_SIDELIGHT, sp.P_DOOR2_SWEEP],
         "furniture": lambda: [*sp.FURN_SCALE, sp.P_FURN_STAMP],
+        "armchairs turned by an angle": lambda: [sp.P_TILT, sp.TILT_CORNER, sp.P_NEAR_GAP],
+        "arcs that are no door": lambda: [sp.P_ARC],
+        "doors with no opening": lambda: [sp.P_NOGAP_DOOR],
         "negative pieces": lambda: [sp.P_NEG],
+        "colour": lambda: [sp.P_COLOUR, sp.COLOUR_SAT[0], sp.P_ZONES],
     }
 
     @classmethod
@@ -169,7 +185,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
 
     def _cell(self, key):
         hits = [v for k, v in self.cells.items() if k.startswith(key)]
-        self.assertEqual(len(hits), 1, f"recipe row {key!r} not found once in ADR 0028")
+        self.assertEqual(len(hits), 1, f"recipe row {key!r} not found once in ADR 0006")
         return hits[0]
 
     def test_shares(self):
@@ -178,18 +194,70 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
                 cell = re.sub(r"`[^`]*`", "", self._cell(key))  # paths in backticks carry digits of their own
                 adr = [float(x) for x in re.findall(r"\d+\.\d+", cell)]
                 if key == "canvas":
-                    adr = adr[:1]
-                self.assertEqual(adr, [float(c) for c in consts()], f"ADR 0028: {self._cell(key)!r}")
+                    adr = adr[:4]
+                self.assertEqual(adr, [float(c) for c in consts()], f"ADR 0006: {self._cell(key)!r}")
+
+    def test_resolution(self):
+        """R28: the sheet's sides and the limits of the objects in pixels"""
+        cell = self._cell("the sheet's resolution").replace("R28", "")
+        ints = [int(x) for x in re.findall(r"\d+", cell)]
+        o = sp.OBJ_PX
+        self.assertEqual(ints, [*sp.SHEET_SHORT, *o["wall"], *o["door"], sp.LONG_MAX])
 
     def test_canvas_and_wall_styles(self):
         self.assertIn(f"{sp.SIZE} px", self._cell("canvas"))
         self.assertEqual(re.findall(r"[\w-]+", self._cell("wall styles").split(" equally")[0]), sp.WALL_STYLES)
-        self.assertTrue(sp.PILLARS_FILLED)
-        self.assertIn("never hollow", self._cell("pillars"))
+        self.assertIn("no group is hatched", self._cell("pillars"))  # R43
+        self.assertEqual(re.findall(r"\d+\.\d+", self._cell("wall styles")), [])  # no share: the styles are equal
+        self.assertIn(f"free-standing pillar at most {sp.GREY_FREE_PILLAR_MAX},", self._cell("pillars"))  # R41
+        self.assertIn("{}-{} levels".format(*sp.FAINT_DEPTH), self._cell("a faint pattern in solid walls"))  # R44
 
     def test_piece_folders(self):
         self.assertIn(f"`{sp.FURN_DIR}`", self._cell("furniture"))
         self.assertIn(f"`{sp.NEG_DIR}`", self._cell("negative pieces"))
+
+
+class TestSheetResolution(unittest.TestCase):
+    """R28: the sheet resampled to a short side in SHEET_SHORT (the long side at most LONG_MAX), the labels with it"""
+
+    def test_sizes_and_labels(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "r28")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                sp.generate(out, 6, 11)
+            with open(os.path.join(out, "instances_synth.json"), encoding="utf-8") as f:
+                coco = json.load(f)
+            for im in coco["images"]:
+                w, h = im["width"], im["height"]
+                g = cv2.imread(os.path.join(out, "images", im["file_name"]), cv2.IMREAD_UNCHANGED)
+                self.assertEqual(g.shape[:2], (h, w))
+                self.assertLessEqual(max(w, h), sp.LONG_MAX)
+                capped = max(w, h) >= sp.LONG_MAX - 1
+                self.assertTrue(min(w, h) >= sp.SHEET_SHORT[0] - 1 or capped, (w, h))
+                walls = []
+                for a in coco["annotations"]:
+                    if a["image_id"] == im["id"]:
+                        p = np.array(a["segmentation"][0]).reshape(-1, 2)
+                        self.assertTrue((p >= -0.5).all() and (p[:, 0] <= w + 0.5).all() and (p[:, 1] <= h + 0.5).all())
+                        if sp.CATS[a["category_id"]] == "wall":
+                            walls.append(min(cv2.minAreaRect(np.float32(p))[1]))
+                # the object limits of R28: the median wall not under its minimum (rounding of the resample aside)
+                self.assertTrue(capped or np.median(walls) >= sp.OBJ_PX["wall"][0] - 0.5, (w, h, np.median(walls)))
+
+    def test_colour_keeps_brightness(self):
+        """R30: a colour plan greys back to its grey plan (the zones aside); black and white stay"""
+        rnd = random.Random(3)
+        g = np.tile(np.arange(256, dtype=np.uint8), (64, 1))
+        roles = (np.arange(64)[:, None] * len(sp.ROLES) // 64).repeat(256, 1).astype(np.uint8)
+        zones, sp.P_ZONES = sp.P_ZONES, 0.0
+        try:
+            for _ in range(20):
+                c = sp.colourize(g, roles.copy(), [], [(0, 0), (1, 0), (1, 1)], rnd)
+                back = cv2.cvtColor(c, cv2.COLOR_BGR2GRAY).astype(int)
+                self.assertLessEqual(np.abs(back - g).max(), 8)  # the paper cast: a few levels on the light
+                self.assertTrue((c[:, 0] <= 1).all())
+        finally:
+            sp.P_ZONES = zones
 
 
 # ... the set as a file ................................................................................................
@@ -206,6 +274,19 @@ class TestDeterminism(unittest.TestCase):
             self.assertEqual((mismatch, errors), ([], []))
 
 
+class TestAudit(unittest.TestCase):
+    """tools/audit_synth.py runs over a set and reports every check of ADR 0006 (the audit of a built set)"""
+
+    def test_report(self):
+        import audit_synth
+        with contextlib.redirect_stderr(io.StringIO()):
+            report, failed = audit_synth.audit(OUT)
+        self.assertEqual(report["plans"], N_PLANS)
+        self.assertEqual(set(report["checks"]), set(audit_synth.LIMITS))
+        self.assertEqual(failed, [k for k, c in report["checks"].items() if c["over"]])
+        self.assertEqual(report["checks"]["no_labels"]["count"], 0)
+
+
 class TestCoco(unittest.TestCase):
     def test_categories(self):
         self.assertEqual(COCO["categories"], [{"id": i, "name": c} for i, c in enumerate(sp.CATS)])
@@ -216,8 +297,10 @@ class TestCoco(unittest.TestCase):
         for im in COCO["images"]:
             g = cv2.imread(os.path.join(OUT, "images", im["file_name"]), cv2.IMREAD_UNCHANGED)
             self.assertIsNotNone(g, im["file_name"])
-            self.assertEqual((g.shape, g.dtype), ((sp.SIZE, sp.SIZE), np.uint8))
-            self.assertEqual((im["width"], im["height"]), (sp.SIZE, sp.SIZE))
+            self.assertEqual((g.shape[:2], g.dtype), ((im["height"], im["width"]), np.uint8))  # R30: grey or BGR
+            w, h = im["width"], im["height"]  # R27: the long side SIZE, square or an aspect within ASPECT
+            self.assertEqual(max(w, h), sp.SIZE)
+            self.assertTrue(w == h or sp.ASPECT[0] - 0.01 <= max(w, h) / min(w, h) <= sp.ASPECT[1] + 0.01, (w, h))
             self.assertTrue(ANNS[im["id"]], f"{im['file_name']} has no labels")
 
     def test_polygons(self):
@@ -237,7 +320,7 @@ class TestCoco(unittest.TestCase):
                     self.assertEqual(len(p), 4, "a wall piece or a gap is a 4-corner polygon")
 
     def test_attributes(self):
-        styles = set(sp.WALL_STYLES) | {"hollow-piers"}
+        styles = set(sp.WALL_STYLES)
         for a in COCO["annotations"]:
             name = sp.CATS[a["category_id"]]
             with self.subTest(id=a["id"], cls=name):
@@ -250,7 +333,7 @@ class TestCoco(unittest.TestCase):
                     self.assertNotIn("style", a)
 
     def test_no_folding_door_class(self):
-        """ADR 0010: the folding door is door2; door-f stays in CATS for the ids only and is never labelled"""
+        """ADR 0001: the folding door is door2; door-f stays in CATS for the ids only and is never labelled"""
         self.assertNotIn(sp.CATS.index("door-f"), {a["category_id"] for a in COCO["annotations"]})
 
 
@@ -288,16 +371,38 @@ class TestLabels(unittest.TestCase):
                         iou = inter / (ms[j][1] | ms[k][1]).sum()
                         self.assertLess(iou, 0.5, f"plan {i}: {ms[j][0]} and {ms[k][0]} are one drawing")
 
-    def test_pillars_never_hollow(self):
-        """ADR 0008 / the recipe: a hollow pillar is the outline of a furniture box -- pillars are filled"""
+    def test_faint_fill_stays_a_dark_wall(self):
+        """R44: the pattern only lightens the ink, by FAINT_DEPTH at most, inside the mask only; darker than any grey"""
+        self.assertLess(60 + sp.FAINT_DEPTH[1], 110)  # the darkest grey wall (render(): 110..190)
+        mask = np.zeros((sp.SIZE, sp.SIZE), np.uint8)
+        mask[100:140, 50:600] = 255
+        for kind in sp.FAINT_KINDS:
+            for ink, depth in ((0, sp.FAINT_DEPTH[0]), (60, sp.FAINT_DEPTH[1])):
+                with self.subTest(kind=kind, ink=ink):
+                    img = np.full((sp.SIZE, sp.SIZE), 255, np.uint8)
+                    img[mask > 0] = ink
+                    sp.faint_fill(img, mask, ink, kind, depth, random.Random(3))
+                    inside = img[mask > 0]
+                    self.assertTrue((img[mask == 0] == 255).all())
+                    self.assertGreaterEqual(int(inside.min()), ink)
+                    self.assertLessEqual(int(inside.max()), ink + depth)
+                    self.assertGreater(int(inside.max()), int(inside.min()), "no pattern drawn")
         for i, plan in enumerate(PLANS):
             for wl in plan["walls"]:
-                if wl.pillar:
-                    self.assertNotEqual(wl.style, "hollow", f"plan {i}")
+                if wl.faint:
+                    self.assertEqual(wl.style, "solid", f"plan {i}")
+                    self.assertIn(wl.faint, sp.FAINT_KINDS)
+
+    def test_no_hollow_no_hatched_wall(self):
+        """R42, R43: no wall is an empty outline and none is hatched -- solid, grey or grey-framed only"""
+        self.assertEqual(sp.WALL_STYLES, ["solid", "grey", "grey-framed"])
+        for i, plan in enumerate(PLANS):
+            for wl in plan["walls"]:
+                self.assertIn(wl.style, sp.WALL_STYLES, f"plan {i}")
 
     @unittest.expectedFailure  # 2026-12-04: ~0.7 empty gaps per labelled one in inner walls, ~0.85 in outer
     def test_as_many_empty_gaps_as_labelled(self):
-        """ADR 0028 recipe / 0008: as many unlabelled empty gaps as labelled ones, outer and inner walls apart"""
+        """ADR 0006 recipe / 0007: as many unlabelled empty gaps as labelled ones, outer and inner walls apart"""
         for outer in (True, False):
             empty = labelled = 0
             for plan in PLANS:
@@ -309,12 +414,15 @@ class TestLabels(unittest.TestCase):
                 self.assertGreaterEqual(empty, 0.9 * labelled, f"{empty} empty against {labelled} labelled")
 
 
-# ... the drawing rules of ADR 0028 ......................................................................................
+# ... the drawing rules of ADR 0006 ......................................................................................
 class TestFurnitureRules(unittest.TestCase):
     def test_pieces_were_made(self):
         self.assertGreater(len(PIECES), 4 * N_PLANS)  # 5 to 10 a plan, by the seed
-        if os.path.isfile(os.path.join(sp.FURN_DIR, "index.json")):
-            self.assertTrue(any(src == "stamp" for src, *_ in PIECES), "no real piece used")
+        stamps = any(src == "stamp" for src, *_ in PIECES)
+        if not sp.P_FURN_STAMP:  # R29: none of the old hand-labelled set
+            self.assertFalse(stamps, "a real piece used though its share is 0")
+        elif os.path.isfile(os.path.join(sp.FURN_DIR, "index.json")):
+            self.assertTrue(stamps, "no real piece used")
 
     def test_r10_short_side(self):
         """R10: the short side of a piece is at least max(8 px, two median wall thicknesses of its plan)"""
@@ -350,9 +458,13 @@ class TestFloorRules(unittest.TestCase):
         self.assertTrue(FLOORS, "no plan with floor tones in the test set")
         for n, (img, tones) in enumerate(FLOORS):
             lo = min(248, max(tones + [0]) + 40)
-            flat = cv2.medianBlur(img, 5)  # one-pixel lines (a tile grid can cover a quarter of a room) are not floors
+            # one-pixel lines are not floors: a tile grid (3 px apart on a dense plan) and threshold lines go under a
+            # max filter wider than the grid, the floors (large areas) stay
+            flat = cv2.medianBlur(cv2.dilate(img, np.ones((7, 7), np.uint8)), 5)
             vals, cnt = np.unique(flat[flat < 255], return_counts=True)
             floors = vals[cnt > 0.02 * cnt.sum()]
+            if not floors.size:  # every room skipped: no floor tone on this plan
+                continue
             with self.subTest(plan=n):
                 self.assertGreaterEqual(int(floors.min()), lo)
 

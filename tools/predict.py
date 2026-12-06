@@ -1,7 +1,7 @@
 """
 === panedrone: run a trained checkpoint (tools/train.py) on floor-plan images with PyTorch. For every image:
 <out>/<name>.json (COCO: 4-corner polygons in the image's own pixels, category, score) and <out>/<name>.png (overlay).
-The image is greyed and, when bigger than the model input, downscaled with INTER_AREA (tools/plan_io.py).
+The image is greyed (kept in colour for a colour checkpoint, docs/adr/0010) and, when bigger than the model input, downscaled with INTER_AREA (tools/plan_io.py).
 
     python tools/predict.py runs/r50v2_1024/e200.pt plans/ [more images or dirs] --out preds [--conf 0.5]
 """
@@ -21,8 +21,8 @@ import plan_io  # noqa: E402
 
 def detect(net, bgr, size, device):
     """BGR image -> objects of plan_io.obj (polygons in the image's own pixels)"""
-    g, s = plan_io.prepare(bgr, size)
-    x = torch.from_numpy(np.repeat(g[None], 3, 0)).float().div(255).to(device)
+    g, s = plan_io.prepare(bgr, size, getattr(net, "colour", False), up=not getattr(net, "pad", False))
+    x = torch.from_numpy(plan_io.chw(g)).to(device)
     with torch.no_grad():
         r = net([x])[0]
     objects = []

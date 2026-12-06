@@ -1,4 +1,5 @@
 {
   "FP_REAL": "../my_labelled_real_plans",
-  "FP_RUN": "runs/r50v2_1024"
+  "FP_RUN": "runs/r50v2_1024",
+  "FP_CHECKPOINTS": "runs"
 }
