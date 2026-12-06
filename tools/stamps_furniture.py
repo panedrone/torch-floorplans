@@ -1,5 +1,5 @@
 """
-=== panedrone: furniture stamps (docs/adr/0007): every furniture / fixture box of a hand-labelled COCO set (beds,
+=== panedrone: furniture stamps (docs/adr/0001): every furniture / fixture box of a hand-labelled COCO set (beds,
 sofas, bath, toilet, sink, vanity, shower, stove, stairs -- any category that is not one of our classes) is cut out as a
 background stamp for tools/synth_plans.py --furniture. Whatever is labelled as a wall, window, door or opening inside
 the box is whitened first: a pasted stamp must bring no unlabelled wall or opening (0001). Index: index.json, one
@@ -73,7 +73,7 @@ def main():
     only = {l.strip() for l in open(a.only) if l.strip()} if a.only else None
     d = json.load(open(a.gt, encoding="utf-8"))
     names = {c["id"]: c["name"] for c in d["categories"]}
-    ours = set(CLASSES) | {"h-wall"}  # a hatched wall is no furniture (docs/adr/0014)
+    ours = set(CLASSES) | {"h-wall"}  # a hatched wall is no furniture (docs/adr/0001)
     by_img = {}
     for an in d["annotations"]:
         by_img.setdefault(an["image_id"], []).append(an)

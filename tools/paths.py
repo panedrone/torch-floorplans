@@ -9,9 +9,10 @@ A path may contain ${NAME}; NAME comes from
 
     FP_REAL   the folder with the labelled real plans (train/, val/, test/, annotations/), used by tools/mix_sets.py,
               tools/data.py and tools/eval_coco.py
-    FP_RUN    the run folder of the current training: tools/train.py writes eNNN.pt / last.pt there (and resumes from
-              last.pt) when no run folder is given; tools/serve.py starts with its newest eNNN.pt and offers
-              them for a hot reload
+    FP_RUN    the run folder tools/train.py writes eNNN.pt / last.pt to (and resumes from last.pt) when no run
+              folder is given on the command line
+    FP_CHECKPOINTS the working folder of checkpoints (default runs/): tools/serve.py offers the eNNN.pt of every
+              run folder in it, newest first, and starts with the newest; it stays the same from run to run
     FP_WINFORMS the folder the .NET viewer's image paths are relative to (front-end/static/pool/shared/<name>),
               used by the .NET viewer API of tools/serve.py
 
@@ -48,6 +49,15 @@ def value(name):
     if v is None:
         raise KeyError(f"${{{name}}} is not set: set the environment variable {name} or add it to {SETTINGS}")
     return v if os.path.isabs(v) else os.path.join(ROOT, v)
+
+
+def checkpoints_dir():
+    """the working folder of checkpoints: ${FP_CHECKPOINTS}, default runs/ of the repository (docs/adr/0016). The
+    viewer's server offers what is in it, for both viewers; train.py starts a run only in it and keeps it clean"""
+    try:
+        return os.path.normpath(value("FP_CHECKPOINTS"))
+    except KeyError:
+        return os.path.join(ROOT, "runs")
 
 
 def expand(path):

@@ -7,9 +7,14 @@ Both ports answer both APIs; API docs at /docs. A hot reload from the .NET viewe
 
     python tools/serve.py          on the CPU (the GPU is left to a training that may be running)
     python tools/serve.py --gpu    on the GPU (CUDA); the other settings are the constants below
+    python tools/serve.py --newest    on the newest checkpoint of the training runs (with --gpu too)
 
-The model at the start: the newest eNNN.pt of ${FP_RUN} (paths.json) when there is one, otherwise the shipped
-weights.
+The model at the start: the shipped weights (weights/r50v2_1024.pt), the ones a clone of the repository has; with
+--newest, the newest eNNN.pt of the working folder of checkpoints (the shipped weights when it has none). A hot
+reload may pick a run's checkpoint either way.
+The working folder is ${FP_CHECKPOINTS} (paths.json; default runs/): every run folder in it, one level down. It
+stays the same from run to run: a new run is a new folder in it, and docs/adr/0016 keeps there only the runs of the
+current synthetic set and the "keep" ones.
 
 The viewer in web/:
     GET  /api/gallery                          [{name, image}] of the images in the gallery folders
@@ -28,7 +33,8 @@ The .NET viewer:
     GET    /api/inference/by-rel-path/as-json?rel_path=...   prediction as COCO JSON, coordinates in the image
                                                        downscaled to the model input (the client's "norm size")
     GET    /api/dnn/current-model-path                 the name shown in the client's title
-    GET    /api/dnn/hot-reload                         eNNN.pt of ${FP_RUN}, newest first, then the shipped weights
+    GET    /api/dnn/hot-reload                         eNNN.pt of the runs in ${FP_CHECKPOINTS}, newest first, then
+                                                       the shipped weights
     POST   /api/dnn/hot-reload?h5_path=...|last        loads one of them ("last" = the first)
 """
 import argparse
@@ -89,13 +95,11 @@ def to_rel(path):
 
 
 def run_checkpoints():
-    """eNNN.pt of ${FP_RUN} (paths.json, read again on every call), newest first. last.pt is skipped: train.py
-    replaces it every epoch, and on Windows a file held open by the server would make that replace fail."""
+    """eNNN.pt of every run folder in the working folder of checkpoints, ${FP_CHECKPOINTS} (paths.json, read again
+    on every call; default runs/), newest first. last.pt is skipped: train.py replaces it every epoch, and on Windows
+    a file held open by the server would make that replace fail."""
     paths.reload()
-    try:
-        out = glob.glob(os.path.join(paths.value("FP_RUN"), "e*.pt"))
-    except KeyError:
-        return []
+    out = glob.glob(os.path.join(paths.checkpoints_dir(), "*", "e*.pt"))
     return sorted(out, key=os.path.getmtime, reverse=True)
 
 
@@ -456,10 +460,13 @@ def listen(host, ports):
 def main():
     ap = argparse.ArgumentParser(description="the inference server of the viewer in web/ and the .NET viewer")
     ap.add_argument("--gpu", action="store_true", help="run the model on the GPU (CUDA); default: the CPU")
+    ap.add_argument("--newest", action="store_true",
+                    help="start on the newest eNNN.pt of the training runs instead of the shipped weights "
+                         "(weights/r50v2_1024.pt)")
     args = ap.parse_args()
     if args.gpu and not torch.cuda.is_available():
         raise SystemExit("--gpu: CUDA is not available to this torch (a CPU build, or no driver)")
-    run = run_checkpoints()
+    run = run_checkpoints() if args.newest else []
     ckpt = run[0] if run else CKPT
     engine = Engine("cuda" if args.gpu else "cpu")
     engine.load(ckpt)

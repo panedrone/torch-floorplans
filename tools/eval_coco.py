@@ -11,6 +11,7 @@ where the error is largest). AP hardly sees this: a 700 px wall 30 px too long s
 
     python tools/eval_coco.py GT.json IMAGES_DIR e130=runs/x/e130.pt e140=runs/x/e140.pt \
         [--only files.txt] [--merge-f] [--save preds_eval]
+    python tools/eval_coco.py GT.json IMAGES_DIR runs/x      (every eNNN.pt of the run, docs/adr/0015)
 
 --only     : a text file with image file names to evaluate (one per line); default: every image of GT.json on disk
 --merge-f  : door-f counted as door2 in ground truth and predictions
@@ -51,7 +52,7 @@ def ground_truth(path, images_dir, only, merge_f):
         n = names[a["category_id"]]
         if merge_f and n == "door-f":
             n = "door2"
-        if n == "h-wall":  # docs/adr/0014: a class of its own in training, one "wall" on the ruler and at the output
+        if n == "h-wall":  # docs/adr/0001: a class of its own in training, one "wall" on the ruler and at the output
             n = "wall"
         if a["image_id"] not in keep or n not in classes:
             continue
@@ -79,11 +80,11 @@ def predict(ckpt, gt, images_dir, device, no_upscale=False, shrink=0):
         if shrink and max(bgr.shape[:2]) > shrink:
             f = shrink / max(bgr.shape[:2])
             bgr = cv2.resize(bgr, (round(bgr.shape[1] * f), round(bgr.shape[0] * f)), interpolation=cv2.INTER_AREA)
-        g, s = plan_io.prepare(bgr, size)
+        g, s = plan_io.prepare(bgr, size, net.colour, up=not net.pad)
         s *= f
         if no_upscale:  # min_size / max_size of the request itself == scale 1 inside the model
-            net.transform.min_size, net.transform.max_size = (min(g.shape),), max(g.shape)
-        x = torch.from_numpy(np.repeat(g[None], 3, 0)).float().div(255).to(device)
+            net.transform.min_size, net.transform.max_size = (min(g.shape[:2]),), max(g.shape[:2])
+        x = torch.from_numpy(plan_io.chw(g)).to(device)
         with torch.no_grad():
             r = net([x])[0]
         for lab, sc, box, m in zip(r["labels"].cpu(), r["scores"].cpu(), r["boxes"].cpu().numpy(),
@@ -177,7 +178,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("gt")
     ap.add_argument("images")
-    ap.add_argument("ckpts", nargs="+", help="name=path.pt")
+    ap.add_argument("ckpts", nargs="+", help="name=path.pt, or a run folder: every eNNN.pt in it")
     ap.add_argument("--only")
     ap.add_argument("--merge-f", action="store_true")
     ap.add_argument("--save")
@@ -192,7 +193,15 @@ def main():
     print(f"{len(gt.imgs)} images, objects: " + " ".join(f"{c} {k}" for c, k in n.items()))
     print(f"{'model':14s} | bbox AP  AP50 | poly AP  AP50 | poly AP50 per class: " + " ".join(classes)
           + " | wall ends >1T over under, long over under")
+    specs = []
     for spec in a.ckpts:
+        if "=" not in spec and os.path.isdir(spec):  # a run: its epochs in order
+            run = os.path.basename(os.path.normpath(spec))
+            specs += [f"{run[-6:]}:{f[:-3]}={os.path.join(spec, f)}" for f in sorted(os.listdir(spec))
+                      if f.startswith("e") and f.endswith(".pt")]
+        else:
+            specs.append(spec)
+    for spec in specs:
         name, path = spec.split("=", 1)
         preds, epoch = predict(path, gt, a.images, a.device, a.no_upscale, a.shrink)
         if a.merge_f:

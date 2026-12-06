@@ -44,7 +44,7 @@ def main():
     net, size, epoch = mdl.load(ckpt, "cpu", score_thresh=min_conf)
     if net.class_names != plan_io.CLASSES[:len(net.class_names)]:
         raise SystemExit(f"{ckpt}: classes {net.class_names} -- the ONNX path knows only plan_io.CLASSES "
-                         "(wall subclasses, docs/adr/0007, are not exported yet)")
+                         "(wall subclasses, docs/adr/0001, are not exported yet)")
     x = torch.rand(3, size * 3 // 4, size)
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     torch.onnx.export(net, ([x],), out, opset_version=17, input_names=["image"],

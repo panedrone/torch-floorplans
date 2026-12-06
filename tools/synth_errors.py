@@ -1,6 +1,6 @@
 """
 === panedrone: label-by-label errors of a checkpoint on a labelled set (made for the synthetic validation set,
-docs/adr/0008): what the network misses and what it makes up, with crops to look at.
+docs/adr/0007): what the network misses and what it makes up, with crops to look at.
 
 Every prediction (score >= --score) and every label is rasterised at the image size and matched within its class
 (mask IoU >= --iou, greedy by score). What is left is sorted:

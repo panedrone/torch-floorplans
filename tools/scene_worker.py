@@ -5,7 +5,7 @@ for the cache (started by data.ScenePool, never by hand). numpy and OpenCV only:
 Before every scene it asks the guard (scenes.short_of_memory(): system memory or the card's memory short). Short ->
 no scene is made: it sleeps scenes.SKIP_SLEEP and looks again. Asleep it holds no scene -- the last one was sent off
 before. A scene that was made is always sent: nothing is thrown away. When the cache is full the send simply waits.
-The number of workers never changes for memory (docs/adr/0027).
+The number of workers never changes for memory (docs/adr/0011).
 
     python tools/scene_worker.py ADDRESS        # the key of the connection: environment variable FP_SCENE_KEY
 """

@@ -1,5 +1,5 @@
 """
-=== panedrone: negative examples from unlabelled real plans (docs/adr/0008). A checkpoint runs over a folder of plans;
+=== panedrone: negative examples from unlabelled real plans (docs/adr/0007). A checkpoint runs over a folder of plans;
 a person looks at numbered sheets and marks what is NOT the object the network called it; the marked pieces are cut
 out with their surroundings, to be pasted into synthetic plans as unlabelled background.
 
