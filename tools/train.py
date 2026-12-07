@@ -35,6 +35,7 @@ import collections
 import gc
 import itertools
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -92,8 +93,9 @@ def audit_sets(data_dirs):
 
 def clean_old_runs(run_dir):
     """docs/adr/0016: the checkpoints of every other run in the folder of run_dir go to the Recycle Bin, whatever set
-    they were trained on (a run on the same set too: the run that starts is the one that is looked at). A run with
-    "keep": true in its run.json (the shipped weights' run) is never touched, nor a run without run.json"""
+    they were trained on (a run on the same set too: the run that starts is the one that is looked at). Of a run with
+    "keep": true in its run.json (the shipped weights' run) only its newest eNNN.pt is kept; a run without run.json is
+    never touched"""
     gone, size, unknown = [], 0, []
     me = os.path.abspath(run_dir)
     root = os.path.dirname(me)
@@ -110,7 +112,10 @@ def clean_old_runs(run_dir):
             unknown.append(name)
             continue
         if info.get("keep"):
-            continue
+            epochs = sorted(f for f in cks if re.fullmatch(r"e\d+\.pt", os.path.basename(f)))
+            cks = [f for f in cks if f not in epochs[-1:]]
+            if not cks:
+                continue
         size += sum(os.path.getsize(f) for f in cks)
         if to_recycle_bin(cks):
             gone.append(name)

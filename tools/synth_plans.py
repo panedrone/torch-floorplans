@@ -67,6 +67,25 @@ MIX_STYLES = 0.4  # share of plans whose inner walls have their own style
 P_FAINT_FILL = 0.4
 FAINT_KINDS = ["hatch", "grain", "mottle"]
 FAINT_DEPTH = (10, 40)
+# docs/adr/0006 R45: a window is the band of its parallel lines, one look of the windows a plan
+WIN_LINES = (2, 3, 4)  # parallel lines of a window ...
+WIN_LINES_W = (0.3, 0.45, 0.25)  # ... and how often
+P_WIN_ONE_LINE = 0.05  # one line on the axis instead (a sketch)
+P_WIN_INSET = 0.5  # the band thinner than the wall ...
+WIN_INSET_W = (0.25, 0.6)  # ... this share of the thickness ...
+P_WIN_TO_FACE = 0.4  # ... pressed to one face in this share of those, else in the middle
+P_WIN_ENDS = 0.5  # lines across the band at its ends
+P_WIN_BOSS = 0.3  # ink blocks of the frame at the ends of an inset band
+P_WIN_SILL = 0.25  # a sill line off one face, a little longer than the gap, unlabelled
+WIN_MARGIN = 1.0  # the label: the band plus this a side (px), never past the faces
+P_WIN_MULLION = 0.5  # docs/adr/0006 R48: plans whose windows are split by mullions ...
+WIN_MULLIONS_W = (0.6, 0.3, 0.1)  # ... 1, 2 or 3 of them, as many as leave sections of 6 px ...
+P_MULLION_BOX = 0.5  # ... a small box across the band, else two close lines; inside the window's label
+P_WIN_BALCONY = 0.3  # docs/adr/0006 R47: plans with balcony outlines off the outer face ...
+BALCONY_GAPS = 0.5  # ... at this share of the windows and doors of their outer walls ...
+P_BALCONY_CROSS = 0.5  # ... with a cross in this share of them; unlabelled
+P_DOOR_SILL = 0.5  # docs/adr/0006 R46: plans with sills in door gaps, drawn as the plan's windows ...
+DOOR_SILL_GAPS = 0.6  # ... in this share of the gaps of their swing doors
 P_DOOR_TEXT = 0.6  # share of plans with room labels lying over door swings (each door then 0.35)
 P_TTF = 0.65  # share of plans whose text is drawn with a real (TrueType / OpenType) font instead of OpenCV Hershey
 P_SIDELIGHT = 0.3  # share of outer doors with narrow windows right next to them (sidelights)
@@ -1542,7 +1561,8 @@ def phantom(lay, walls, rooms, cls, ink, rnd, wm):
         if (m.astype(bool) & wm).any():
             continue
         if cls == "window":
-            draw_window(lay, wl, 0, L, ink, rnd, rnd.choices([0, 1, 2], [0.55, 0.3, 0.15])[0])
+            look = window_look(rnd)
+            draw_window(lay, wl, 0, L, ink, rnd, look, window_band(t, look))
         elif cls == "door-s":
             draw_sliding(lay, wl, 0, L, rnd.choice([0, 0, 1, 2]), ink, rnd)
         elif cls == "opening":
@@ -1696,6 +1716,13 @@ def render(walls, rooms, poly, rnd):
     TEXT_SLANT = rnd.uniform(0.18, 0.35) if P_SLANT and rnd.random() < P_SLANT else 0.0
     img = np.full((SIZE, SIZE), 255, np.uint8)
     _LOOK.clear()
+    win_look = window_look(rnd)  # R45: before anything asks annotate() for a window's label
+    for wl in walls:
+        wl.win = {(c[0], c[1]): window_band(wl.t, win_look) for c in wl.cuts if c[2] == "window"}
+    sills = bool(P_DOOR_SILL) and rnd.random() < P_DOOR_SILL  # R46; no random number drawn when off
+    for wl in walls:
+        wl.sill = {(c[0], c[1]) for c in wl.cuts
+                   if sills and c[2] in ("door", "door2") and rnd.random() < DOOR_SILL_GAPS}
     for wl in walls:  # empty gaps: outer ones look like windows, inner ones like doors
         for c in wl.cuts:
             if c[2] == "empty":
@@ -1776,15 +1803,16 @@ def render(walls, rooms, poly, rnd):
         hollow_jambs(img, walls, ink, rnd)
     mark("walls")
     roles[wall_mask > 0] = ROLES.index("walls")
-    # window look, one per plan: frame + 1..2 panes (as before), only two thin lines, or one line; in 30% of the
-    # plans the windows are drawn lighter than the walls (light grey thin lines in a dark wall)
-    win_style = rnd.choices([0, 1, 2], [0.55, 0.3, 0.15])[0]
+    # the window look is chosen at the start (R45); in 30% of the plans the windows are drawn lighter than the walls
+    # (light grey thin lines in a dark wall)
     win_ink = rnd.randint(110, 190) if rnd.random() < 0.3 else ink
     lw = 1
     for wl in walls:
         for a, b, kind, side, hinge in wl.cuts:
             if kind == "window":
-                draw_window(img, wl, a, b, win_ink, rnd, win_style)
+                draw_window(img, wl, a, b, win_ink, rnd, win_look, wl.win[(a, b)])
+                if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47
+                    draw_balcony(img, wl, a, b, win_ink, rnd, poly, wall_mask)
             elif kind == "opening":
                 if hinge == 1:  # open-plan boundary
                     draw_boundary(img, wl, a, b, ink, rnd)
@@ -1792,13 +1820,20 @@ def render(walls, rooms, poly, rnd):
                     draw_opening(img, wl, a, b, ink, rnd)
             elif kind == "door-s":
                 draw_sliding(img, wl, a, b, hinge, ink, rnd)
+                if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47: a door out to it
+                    draw_balcony(img, wl, a, b, win_ink, rnd, poly, wall_mask)
             elif kind == "empty":  # nothing drawn in the gap -- but for the door line of a garage bay
                 if hinge in (2, 3):
                     q = (wl.t / 2 - 0.5) * (1 if hinge == 2 else -1)
                     cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, b, q)])[0], ink, 1,
                              cv2.LINE_AA)
             else:
+                if (a, b) in wl.sill:  # R46: a sill drawn as the windows of the plan, under the leaf
+                    draw_window(img, wl, a, b, win_ink, rnd, dict(win_look, sill=False), window_band(wl.t, win_look))
                 draw_door(img, wl, a, b, kind, side, hinge, ink, lw)
+                if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47: a door out to it
+                    draw_balcony(img, wl, a, b, win_ink, rnd, poly, wall_mask,
+                                 avoid=door_geom(wl, a, b, kind, side, hinge)[0])
     if P_NOGAP_DOOR and rnd.random() < P_NOGAP_DOOR:  # R24
         doors_without_opening(img, walls, rooms, poly, ink, lw, rnd)
     mark("openings")
@@ -2042,22 +2077,122 @@ def label_doors(img, walls, gap_mask, poly, rnd):
     np.minimum(img, lay, out=img)
 
 
-def draw_window(img, wl, a, b, ink, rnd, style=0):
-    """style 0: the gap rectangle + 1..2 pane lines; 1: two thin lines along the faces only; 2: one line along the
-    axis. The jambs (gap ends) belong to the wall either way."""
-    t = wl.t
-    if style == 1:
-        for q in (-t / 2 + t * 0.2, t / 2 - t * 0.2):
-            cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, b, q)])[0], ink, 1, cv2.LINE_AA)
+def window_look(rnd):
+    """docs/adr/0006 R45: the look of the windows of a plan"""
+    k = 1 if rnd.random() < P_WIN_ONE_LINE else rnd.choices(WIN_LINES, WIN_LINES_W)[0]
+    inset = rnd.uniform(*WIN_INSET_W) if rnd.random() < P_WIN_INSET else None
+    face = rnd.choice([-1, 1]) if inset is not None and rnd.random() < P_WIN_TO_FACE else 0
+    look = {"k": k, "inset": inset, "face": face, "ends": rnd.random() < P_WIN_ENDS,
+            "boss": rnd.random() < P_WIN_BOSS, "sill": rnd.random() < P_WIN_SILL,
+            "balcony": rnd.random() < P_WIN_BALCONY}  # R47
+    mull = rnd.random() < P_WIN_MULLION  # R48
+    look["mull"] = rnd.choices((1, 2, 3), WIN_MULLIONS_W)[0] if mull else 0
+    look["mbox"] = mull and rnd.random() < P_MULLION_BOX
+    return look
+
+
+def window_mullions(L, look, band):
+    """R48: the mullions a window of length L takes -- the look's count, as many as leave sections of 6 px; none on
+    a one-line window"""
+    if band[2] < 2:
+        return 0
+    return max(0, min(look.get("mull", 0), int(L // 6) - 1))
+
+
+def window_band(t, look):
+    """R45: (n0, n1, k) -- the band across a wall of thickness t where the k lines of a window run. The lines stay
+    2 px apart at least (fewer of them on a thin wall); an inset band that would leave no 1 px of reveal is flush"""
+    k = max(1, min(look["k"], 1 + int(t // 2)))
+    if k == 1:
+        return 0.0, 0.0, 1
+    w = t if look["inset"] is None else max(2.0 * (k - 1), look["inset"] * t)
+    if w > t - 2:
+        w = t
+    c = look["face"] * (t - w) / 2
+    return max(-t / 2, c - w / 2), min(t / 2, c + w / 2), k
+
+
+def window_label(wl, a, b):
+    """R45: the label of the window cut [a, b] -- its band plus WIN_MARGIN a side, never past the faces; the whole
+    gap while no band is chosen yet (before render())"""
+    band = getattr(wl, "win", {}).get((a, b))
+    if band is None:
+        return seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b)
+    h = wl.t / 2
+    return seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=max(-h, band[0] - WIN_MARGIN), n1=min(h, band[1] + WIN_MARGIN))
+
+
+def draw_balcony(img, wl, a, b, ink, rnd, poly, walls_mask, avoid=None):
+    """R47: a balcony outline off the outer face of a window or a door (the face whose point 3 px off it is outside
+    the plan's outline), about as long as the gap, 0.3-1 of its length deep, a cross in P_BALCONY_CROSS of them; not
+    drawn over another wall, over avoid (the label of a door that swings out) or off the canvas. Unlabelled"""
+    L, t = b - a, wl.t
+    pg = np.array(poly, np.float32)
+    mid = (a + b) / 2
+    out = [s for s in (-1, 1)
+           if cv2.pointPolygonTest(pg, tuple(float(v) for v in at(wl.p0, wl.p1, mid, s * (t / 2 + 3))), False) < 0]
+    if not out:
         return
-    if style == 2:
-        cv2.line(img, ipoly([at(wl.p0, wl.p1, a, 0)])[0], ipoly([at(wl.p0, wl.p1, b, 0)])[0], ink, 1, cv2.LINE_AA)
+    s = out[0]
+    depth = max(6.0, rnd.uniform(0.3, 1.0) * L)
+    e0, e1 = rnd.uniform(-0.1, 0.15) * L, rnd.uniform(-0.1, 0.15) * L
+    q0, q1 = sorted((s * t / 2, s * (t / 2 + depth)))
+    r = seg_rect(wl.p0, wl.p1, t, a=a - e0, b=b + e1, n0=q0, n1=q1)
+    inner = seg_rect(wl.p0, wl.p1, t, a=a - e0 + 1, b=b + e1 - 1, n0=q0 + (1.5 if s > 0 else 0),
+                     n1=q1 - (0 if s > 0 else 1.5))
+    m = np.zeros(walls_mask.shape, np.uint8)
+    cv2.fillPoly(m, [ipoly(inner)], 1)
+    if avoid is not None:
+        sw = np.zeros_like(m)
+        cv2.fillPoly(sw, [ipoly(avoid)], 1)
+        if (m.astype(bool) & (sw > 0)).any():
+            return
+    if (m.astype(bool) & (walls_mask > 0)).any() or not np.all((np.float32(r) >= 0) & (np.float32(r) < SIZE)):
         return
-    cv2.polylines(img, [ipoly(seg_rect(wl.p0, wl.p1, t, a=a, b=b))], True, ink, 1, cv2.LINE_AA)
-    k = rnd.choice([1, 1, 2])
-    for j in range(1, k + 1):
-        q = -t / 2 + t * j / (k + 1)
-        cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, b, q)])[0], ink, 1, cv2.LINE_AA)
+    p = ipoly(r)
+    cv2.polylines(img, [p], True, ink, 1, cv2.LINE_AA)
+    if rnd.random() < P_BALCONY_CROSS:
+        cv2.line(img, tuple(int(v) for v in p[0]), tuple(int(v) for v in p[2]), ink, 1, cv2.LINE_AA)
+        cv2.line(img, tuple(int(v) for v in p[1]), tuple(int(v) for v in p[3]), ink, 1, cv2.LINE_AA)
+
+
+def draw_window(img, wl, a, b, ink, rnd, look, band):
+    """R45: k parallel lines along the band (n0, n1) from jamb to jamb; by the look, lines across the band at its
+    ends, ink blocks of the frame at the ends of an inset band, a sill line off one face (outside the label). The
+    jambs belong to the wall."""
+    t, (n0, n1, k) = wl.t, band
+    h = t / 2 - 0.5  # a line on a face is drawn just inside the gap
+
+    def line(s0, q0, s1, q1):
+        cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, q0)])[0], ipoly([at(wl.p0, wl.p1, s1, q1)])[0], ink, 1, cv2.LINE_AA)
+
+    qs = [0.0] if k == 1 else [min(h, max(-h, n0 + (n1 - n0) * j / (k - 1))) for j in range(k)]
+    for q in qs:
+        line(a, q, b, q)
+    if k > 1 and look["ends"]:
+        for s in (a, b):
+            line(s, qs[0], s, qs[-1])
+    if k > 1 and look["boss"] and n1 - n0 < t:  # on a flush band a block would be the wall going on
+        bl = min(0.15 * (b - a), max(1.5, 0.6 * (n1 - n0)))
+        for s0, s1 in ((a, a + bl), (b - bl, b)):
+            cv2.fillPoly(img, [ipoly(seg_rect(wl.p0, wl.p1, t, a=s0, b=s1, n0=qs[0], n1=qs[-1]))], ink, cv2.LINE_AA)
+    m = window_mullions(b - a, look, band)  # R48: across the band, inside the label
+    if m:
+        sec = (b - a) / (m + 1)
+        for j in range(1, m + 1):
+            s = a + j * sec + rnd.uniform(-0.05, 0.05) * sec
+            if look["mbox"]:
+                g = rnd.uniform(2.0, 5.0)
+                cv2.polylines(img, [ipoly(seg_rect(wl.p0, wl.p1, t, a=s - g / 2, b=s + g / 2, n0=qs[0], n1=qs[-1]))],
+                              True, ink, 1, cv2.LINE_AA)
+            else:
+                g = rnd.uniform(1.5, 3.0)
+                for u in (s - g / 2, s + g / 2):
+                    line(u, qs[0], u, qs[-1])
+    if look["sill"]:
+        q = rnd.choice([-1, 1]) * (t / 2 + rnd.uniform(1.5, 3.0))
+        e = rnd.uniform(1.0, 3.0)
+        line(a - e, q, b + e, q)
 
 
 def draw_sliding(img, wl, a, b, style, ink, rnd):
@@ -3648,10 +3783,14 @@ def annotate(walls):
         for a, b, kind, side, hinge in wl.cuts:
             if kind == "empty":  # an empty passage is not annotated
                 continue
-            if kind in ("window", "opening", "door-s"):  # door-s = the wall gap, like a window
+            if kind == "window":  # R45: the band of its lines
+                anns.append((kind, window_label(wl, a, b), None))
+            elif kind in ("opening", "door-s"):  # the wall gap
                 anns.append((kind, seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b), None))
             else:
                 poly, kp, _ = door_geom(wl, a, b, kind, side, hinge)
+                if (a, b) in getattr(wl, "sill", ()):  # R46: the door says it carries a sill
+                    kp = dict(kp, sill=True)
                 # a bi-fold "door2" (hinge field 2) is annotated as "door-f"
                 anns.append((cut_class(kind, hinge), poly, kp))
     return anns
@@ -3727,6 +3866,9 @@ def _one_plan(job):
             if kp["faint"]:  # R44: the kind of the faint pattern in a solid fill
                 a["faint"] = kp["faint"]
         elif kp:
+            kp = dict(kp)
+            if kp.pop("sill", False):  # R46
+                a["sill"] = True
             a["door_kp"] = {k: [[round(pt[0] * fx, 2), round(pt[1] * fy, 2)] for pt in v] for k, v in kp.items()}
         anns.append(a)
         ang = cv2.minAreaRect(arr)[2] % 90
