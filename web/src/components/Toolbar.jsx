@@ -1,5 +1,5 @@
 import React from "react";
-import {Badge, Card} from "react-bootstrap";
+import {Badge, Button, Card} from "react-bootstrap";
 import {VIEWS, ViewButtons} from "./ViewButtons.jsx";
 import {BackdropButtons} from "./BackdropButtons.jsx";
 
@@ -10,7 +10,9 @@ const COLUMNS = {
     gridTemplateColumns: "minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr)",
 };
 
-export function Toolbar({result, view, onView, backdrop, onBackdrop}) {
+// onAgain: the plan through the current checkpoint once more (a gallery plan only); it sits after the badges,
+// far from the delete icons of the gallery cards
+export function Toolbar({result, view, onView, backdrop, onBackdrop, onAgain}) {
     const badge = {pill: true, bg: "secondary-subtle", text: "secondary-emphasis"};
     return <Card.Header className="align-items-center gap-2" style={COLUMNS}>
         <div className="d-flex justify-content-start">
@@ -24,6 +26,8 @@ export function Toolbar({result, view, onView, backdrop, onBackdrop}) {
             <Badge {...badge} title="checkpoint">{result.model}</Badge>
             {result.device && <Badge {...badge} title="where the server runs the model">
                 {result.device === "cuda" ? "GPU" : "CPU"}</Badge>}
+            {onAgain && <Button variant="outline-secondary" size="sm" className="py-0" onClick={onAgain}
+                                title="Predict again with the server's checkpoint">↻</Button>}
         </div>
         <div className="d-flex justify-content-end gap-2">
             {view.result && <BackdropButtons backdrop={backdrop} onBackdrop={onBackdrop}/>}

@@ -10,8 +10,9 @@ Both ports answer both APIs; API docs at /docs. A hot reload from the .NET viewe
     python tools/serve.py --newest    on the newest checkpoint of the training runs (with --gpu too)
 
 The model at the start: the shipped weights (weights/r50v2_1024.pt), the ones a clone of the repository has; with
---newest, the newest eNNN.pt of the working folder of checkpoints (the shipped weights when it has none). A hot
-reload may pick a run's checkpoint either way.
+--newest, the newest eNNN.pt of the working folder of checkpoints (the shipped weights when it has none), and the
+re-infer button of the viewer in web/ first moves the server to the newest one again (a training goes on writing
+them). A hot reload may pick a run's checkpoint either way.
 The working folder is ${FP_CHECKPOINTS} (paths.json; default runs/): every run folder in it, one level down. It
 stays the same from run to run: a new run is a new folder in it, and docs/adr/0016 keeps there only the runs of the
 current synthetic set and the "keep" ones.
@@ -151,6 +152,7 @@ class Engine:
         self.device = device
         self.lock = threading.Lock()  # one request on the network at a time; also guards a reload
         self.net, self.size, self.path = None, 1024, ""
+        self.newest = False  # --newest: a re-infer of the viewer in web/ first loads the newest run checkpoint
 
     def load(self, path):
         net, size, epoch = mdl.load(path, self.device, score_thresh=CONF)  # outside the lock: requests go on
@@ -172,6 +174,16 @@ class Engine:
         run = os.path.basename(folder).rsplit("_", 1)[-1]
         tag = f"{run}-{stem}" if re.fullmatch(r"e\d+", stem) else stem.replace("_", "-")
         return f"{folder}/{self.device}_{tag}"
+
+    def follow(self):
+        """--newest: on the newest eNNN.pt of the runs; a checkpoint that does not load (still being written)
+        leaves the model as it is"""
+        run = run_checkpoints() if self.newest else []
+        if run and os.path.normcase(os.path.abspath(run[0])) != os.path.normcase(os.path.abspath(self.path)):
+            try:
+                self.load(run[0])
+            except Exception as err:  # noqa: BLE001 -- the next re-infer tries again
+                print(f"{to_rel(run[0])}: not loaded ({err}); staying on {self.name}")
 
     def detect(self, bgr, image_name):
         t0 = time.time()
@@ -214,26 +226,67 @@ def cache_file(model_path, device, image_path):
     return os.path.join(PRED_CACHE, hashlib.sha1(key.encode("utf-8")).hexdigest() + ".json")
 
 
+def latest_file(device, image_path):
+    """the cache file of the last prediction of an image, whatever checkpoint made it: a gallery click shows it
+    when the server's checkpoint has none of its own, so a new checkpoint does not re-infer the whole gallery
+    behind the author's back; the re-infer button of the viewer (refresh) is what runs the new one"""
+    key = f"latest|{device}|{CONF}|{file_stamp(image_path)}"
+    return os.path.join(PRED_CACHE, hashlib.sha1(key.encode("utf-8")).hexdigest() + ".json")
+
+
+def read_json(f):
+    try:
+        with open(f, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None  # missing or broken: the next candidate
+
+
+def write_json(f, out):
+    os.makedirs(PRED_CACHE, exist_ok=True)
+    tmp = f"{f}.{threading.get_ident()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(out, fh)
+    os.replace(tmp, f)
+
+
 def add_web_api(app, engine, gallery_dirs):
-    def cached_predict(path, image, refresh=False):
-        """a gallery image: the prediction from the cache on disk, or predicted and put there"""
-        model_path = engine.path
-        f = cache_file(model_path, engine.device, path)
-        if not refresh and os.path.isfile(f):
+    def cached(path):
+        """the prediction of a gallery image already on disk, or None: the server's checkpoint's own, else the
+        last one of any checkpoint (its badge in the viewer names the checkpoint that made it). Files written
+        before the "latest" file existed are found by the keys of the checkpoints at hand, the newest file wins"""
+        own = cache_file(engine.path, engine.device, path)
+        if (out := read_json(own)) is not None:
+            return out
+        latest = latest_file(engine.device, path)
+        if (out := read_json(latest)) is not None:
+            return out
+        found = []
+        for ck in [CKPT] + run_checkpoints():
             try:
-                with open(f, encoding="utf-8") as fh:
-                    out = json.load(fh)
-                out["info"]["device"] = engine.device  # the key holds the device; older files lack the field
-                return out
-            except (OSError, ValueError):
-                pass  # a broken file: predict again and overwrite it
+                f = cache_file(ck, engine.device, path)
+            except OSError:
+                continue  # a checkpoint removed meanwhile
+            if os.path.isfile(f):
+                found.append(f)
+        for f in sorted(found, key=os.path.getmtime, reverse=True):
+            if (out := read_json(f)) is not None:
+                return out  # read only: the cache is written by a prediction, never by a lookup
+        return None
+
+    def cached_predict(path, image, refresh=False):
+        """a gallery image: the prediction from the cache on disk (cached()), or predicted and put there; refresh
+        (the re-infer button) always predicts with the server's checkpoint"""
+        if not refresh and (out := cached(path)) is not None:
+            out["info"]["device"] = engine.device  # the key holds the device; older files lack the field
+            return out
+        if refresh:
+            engine.follow()
+        model_path = engine.path
         out = predict(cv2.imread(path, cv2.IMREAD_COLOR), image)
         if engine.path == model_path:  # a hot reload during the prediction: the key is no longer the model's
-            os.makedirs(PRED_CACHE, exist_ok=True)
-            tmp = f"{f}.{threading.get_ident()}.tmp"
-            with open(tmp, "w", encoding="utf-8") as fh:
-                json.dump(out, fh)
-            os.replace(tmp, f)
+            write_json(cache_file(model_path, engine.device, path), out)
+            write_json(latest_file(engine.device, path), out)
         return out
 
     def gallery():
@@ -469,6 +522,7 @@ def main():
     run = run_checkpoints() if args.newest else []
     ckpt = run[0] if run else CKPT
     engine = Engine("cuda" if args.gpu else "cpu")
+    engine.newest = args.newest
     engine.load(ckpt)
     app = create_app(engine, GALLERY)
     print(f"the viewer in web/: http://{HOST}:{PORT}, the .NET viewer: http://{HOST}:{WINFORMS_PORT}/api/")

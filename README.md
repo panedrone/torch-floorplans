@@ -15,7 +15,7 @@ single labelled real plan: every training image is drawn by a generator, labels 
 magenta, doors yellow. Nobody labelled this drawing, or any drawing like it.*
 <sub>"Grundriss Kleinsiedlung 1951", Arbeitsgemeinschaft für zeitgemäßes Bauen e.V., Kiel, CC BY-SA 2.5
 ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Grundriss_Kleinsiedlung_1951.png)); the picture above
-is under the same license. In the gallery also "Belton Plan" (public domain, credited below).</sub>
+is under the same license.</sub>
 
 > **Status: work in progress.** The shipped weights (`weights/r50v2_1024.pt`) are an intermediate checkpoint: good
 > on clean drawings, weaker on photographed and unusual ones.
@@ -86,11 +86,6 @@ No browser needed either:
 ```bash
 python tools/predict.py weights/r50v2_1024.pt my_plan.png --out preds    # preds/my_plan.json + preds/my_plan.png
 ```
-
-![Another real plan with the predicted walls and windows](assets/belton.jpg)
-
-<sub>"Belton Plan", Giano at English Wikipedia, public domain
-([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Belton_Plan.jpg)).</sub>
 
 ## 2. What you get back
 

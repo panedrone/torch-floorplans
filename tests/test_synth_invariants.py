@@ -18,6 +18,7 @@ import contextlib
 import io
 import filecmp
 import json
+import math
 import os
 import random
 import re
@@ -144,6 +145,11 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "chamfered corners": lambda: [sp.P_CHAMFER],
         "inner walls in their own style": lambda: [sp.MIX_STYLES],
         "a faint pattern in solid walls": lambda: [sp.P_FAINT_FILL],
+        "windows with mullions": lambda: [sp.P_WIN_MULLION, *sp.WIN_MULLIONS_W, sp.P_MULLION_BOX],
+        "balconies": lambda: [sp.P_WIN_BALCONY, sp.BALCONY_GAPS, sp.P_BALCONY_CROSS],
+        "sills in door gaps": lambda: [sp.P_DOOR_SILL, sp.DOOR_SILL_GAPS],
+        "windows (R45)": lambda: [sp.P_WIN_ONE_LINE, *sp.WIN_LINES_W, sp.P_WIN_INSET, *sp.WIN_INSET_W,
+                                  sp.P_WIN_TO_FACE, sp.P_WIN_ENDS, sp.P_WIN_BOSS, sp.P_WIN_SILL],
         "pillar rows": lambda: [sp.P_PILLAR_ROW],
         "strips glued": lambda: [sp.P_WALL_STRIP],
         "a sheet that does not fill the frame": lambda: [sp.P_SHEET],
@@ -335,6 +341,50 @@ class TestCoco(unittest.TestCase):
     def test_no_folding_door_class(self):
         """ADR 0001: the folding door is door2; door-f stays in CATS for the ids only and is never labelled"""
         self.assertNotIn(sp.CATS.index("door-f"), {a["category_id"] for a in COCO["annotations"]})
+
+
+class TestWindowBand(unittest.TestCase):
+    """docs/adr/0006 R45: a window is labelled as the band of its lines; nothing of it but the sill is drawn outside"""
+
+    def test_drawn_inside_the_label(self):
+        rnd = random.Random(5)
+        for i in range(400):
+            look = dict(sp.window_look(rnd), sill=False)
+            t, L = rnd.uniform(3, 30), rnd.uniform(20, 150)
+            ang = math.radians(rnd.choice([0, 90, rnd.uniform(0, 180)]))
+            wl = sp.Wall((256.0, 256.0), (256 + L * math.cos(ang), 256 + L * math.sin(ang)), t)
+            band = sp.window_band(t, look)
+            wl.win = {(0, wl.len): band}
+            img = np.full((512, 512), 255, np.uint8)
+            sp.draw_window(img, wl, 0, wl.len, 0, rnd, look, band)
+            lab = np.zeros_like(img)
+            cv2.fillPoly(lab, [np.round(np.float32(sp.window_label(wl, 0, wl.len))).astype(np.int32)], 1)
+            # an antialiased line spills a pixel, a tilted one rounded to whole pixels half a pixel more
+            lab = cv2.dilate(lab, np.ones((5, 5), np.uint8))
+            n0, n1, k = band
+            with self.subTest(i=i, look=look, t=round(t, 1)):
+                self.assertFalse(((img < 200) & (lab == 0)).any(), "ink outside the label")
+                self.assertTrue(-t / 2 <= n0 <= n1 <= t / 2)
+                self.assertTrue(k == 1 or (n1 - n0) / (k - 1) >= 2 - 1e-9, "lines closer than 2 px")
+                if k > 1 and look["inset"] is None:
+                    self.assertEqual((n0, n1), (-t / 2, t / 2), "a flush window is the whole gap")
+
+    def test_sills_on_swing_doors_only(self):
+        """R46: a sill is flagged on swing doors only, and the set of the tests has some"""
+        flagged = [sp.CATS[a["category_id"]] for a in COCO["annotations"] if a.get("sill")]
+        self.assertTrue(flagged, "no door with a sill in the set of the tests")
+        self.assertLessEqual(set(flagged), {"door", "door2", "door-f"})
+
+    def test_sill_outside_the_label(self):
+        rnd = random.Random(6)
+        look = {"k": 3, "inset": None, "face": 0, "ends": False, "boss": False, "sill": True}
+        wl = sp.Wall((100.0, 200.0), (300.0, 200.0), 10.0)
+        band = sp.window_band(10.0, look)
+        wl.win = {(0, wl.len): band}
+        img = np.full((400, 400), 255, np.uint8)
+        sp.draw_window(img, wl, 0, wl.len, 0, rnd, look, band)
+        ys = np.nonzero((img < 200).any(1))[0]
+        self.assertTrue(ys.min() < 195 or ys.max() > 205, "the sill stands off a face")
 
 
 # ... labels against what is drawn ......................................................................................

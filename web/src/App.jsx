@@ -5,7 +5,7 @@ import {useAsync} from "./hooks/useAsync.js";
 import {useImageUrl} from "./hooks/useImageUrl.js";
 import {Header} from "./components/Header.jsx";
 import {ErrorBanner} from "./components/ErrorBanner.jsx";
-import {Wait} from "./components/Wait.jsx";
+import {Film} from "./components/Wait.jsx";
 import {Gallery} from "./components/Gallery.jsx";
 import {Toolbar} from "./components/Toolbar.jsx";
 import {PlanView} from "./components/PlanView.jsx";
@@ -47,7 +47,7 @@ export function App() {
     // what is on the screen: the last plan whose answer AND image are both ready. A new request leaves it alone
     // (title, badges, picture, polygons) until its own answer has come and its image has loaded, then the whole
     // view switches at once; a failed request leaves it too, under the error
-    const [shown, setShown] = useState(null); // {imageUrl, result}
+    const [shown, setShown] = useState(null); // {imageUrl, result, request}
     useEffect(() => {
         if (!request) {
             setShown(null); // nothing to show: the gallery is empty
@@ -57,7 +57,7 @@ export function App() {
             return;
         }
         let live = true;
-        const next = {imageUrl, result: answer.data.data};
+        const next = {imageUrl, result: answer.data.data, request: answer.data.request};
         const img = new Image();
         img.onload = img.onerror = () => live && setShown(next);
         img.src = imageUrl;
@@ -68,6 +68,9 @@ export function App() {
     }, [answer.data, imageUrl, !request]);
     // the wait sign stays up until the view has switched
     const waiting = request && (result.loading || (answer.data && shown?.result !== answer.data.data));
+    // the film over the page and the spinner of the header, while anything is on its way
+    const busy = gallery.loading ? "Fetching the gallery ..."
+        : waiting ? `${requestLabel(request)} → processing ...` : null;
 
     // the name the server gave to an image saved into the gallery; the gallery is re-read to show it
     const saved = request?.save && !result.loading && result.data ? result.data.image : null;
@@ -100,8 +103,7 @@ export function App() {
     }
 
     return <>
-        {gallery.loading && <Wait message="Fetching the gallery ..."/>}
-        {waiting && <Wait message={`${requestLabel(request)} → processing ...`}/>}
+        {busy && <Film message={busy}/>}
 
         <Container fluid>
             <Row className="vh-100">
@@ -112,6 +114,7 @@ export function App() {
                     {saved && <Alert variant="success">Saved to the gallery: <b>{saved}</b></Alert>}
                     {shown && <Card className="shadow-sm">
                         <Toolbar result={shown.result} view={view} onView={setView}
+                                 onAgain={shown.request.gallery ? () => onAgain(shown.request.gallery) : null}
                                  backdrop={backdrop} onBackdrop={setBackdrop}/>
                         <PlanView imageUrl={shown.imageUrl} result={shown.result} view={view}
                                   backdrop={backdrop}/>
