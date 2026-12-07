@@ -55,18 +55,34 @@ def chw(g):
     return np.ascontiguousarray(x, np.float32) / 255.0
 
 
+POLY_TOL, POLY_TOL_MIN, POLY_TOL_MAX = 0.15, 2.0, 3.0  # docs/adr/0020: of the short side, px at least, px at most
+
+
 def mask_poly(mask):
-    """binary mask -> 4-corner polygon (minAreaRect of the largest contour) or None"""
+    """binary mask -> the polygon of its largest outer contour (docs/adr/0020) as a flat array x0, y0, x1, y1 ..., or
+    None: the rotated rectangle (4 corners) when no point of the contour lies deeper inside it than the tolerance
+    (POLY_TOL of the short side, POLY_TOL_MIN to POLY_TOL_MAX px), else the contour simplified by approxPolyDP with
+    the same tolerance"""
     cnts, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not cnts:
         return None
-    return cv2.boxPoints(cv2.minAreaRect(max(cnts, key=cv2.contourArea))).reshape(-1)
+    c = max(cnts, key=cv2.contourArea)
+    rect = cv2.minAreaRect(c)
+    box = cv2.boxPoints(rect)
+    tol = min(POLY_TOL_MAX, max(POLY_TOL_MIN, POLY_TOL * min(rect[1])))
+    deep = max(cv2.pointPolygonTest(box, (float(x), float(y)), True) for x, y in c.reshape(-1, 2))
+    if deep <= tol:
+        return box.reshape(-1)
+    p = cv2.approxPolyDP(c, tol, True).reshape(-1, 2)
+    if len(p) < 4:
+        return box.reshape(-1)
+    return p.astype(np.float32).reshape(-1)
 
 
 def coco(path, h, w, objects, model):
     """objects of obj() -> the prediction for one image as a COCO file: the format of the labels, plus "score" in
     every annotation (the usual extension of COCO results) and the model's name in info.description. bbox is
-    [x, y, width, height] of the polygon, cut to the image; segmentation is the 4-corner polygon itself"""
+    [x, y, width, height] of the polygon, cut to the image; segmentation is the polygon itself (docs/adr/0020)"""
     anns = []
     for i, o in enumerate(objects):
         p = o["poly"]

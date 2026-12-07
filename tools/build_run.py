@@ -6,7 +6,7 @@ The steps, each skipped when its result is already there (so a stopped build goe
   1. data/synth_VER (4000 plans, seed 1) and data/synth_val_VER (300, seed 2) by tools/synth_plans.py, each checked
      by tools/audit_synth.py (a failed audit stops the build); the generator is copied next to the set;
   2. data/train_VER and data/val_VER by tools/mix_sets.py (docs/adr/0006: the recipe of the set);
-  3. data/aug_VER, the pass of the whole run (docs/adr/0014, runs/augment_v53.json);
+  3. data/aug_VER, the pass of the whole run (docs/adr/0014, runs/augment_v68.json);
   4. with --train: runs/r50v2_1024_VER, grey, from scratch, 200 epochs, the schedule of docs/adr/0015 and 0019
      (--resume: a run stopped by an outage goes on from last.pt). --run NAME: the run folder is runs/r50v2_1024_NAME,
      for another run on the same data (another schedule, docs/adr/0019). The viewer's server finds its checkpoints
@@ -22,7 +22,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLANS, VAL_PLANS = 4000, 300
-AUGMENT = "runs/augment_v53.json"
+AUGMENT = "runs/augment_v68.json"  # docs/adr/0008: v53 with the watermark over the walls (v53 and before: augment_v53)
 EPOCHS, STEPS = 200, 318
 TRAIN_FLAGS = ["--amp", "--ema", "0.999", "--batch", "4", "--gpu-mem", "11", "--val-every", "10", "--say", "10",
                "--workers", "6", "--resume"]
