@@ -1,6 +1,6 @@
 """
 === panedrone: run a trained checkpoint (tools/train.py) on floor-plan images with PyTorch. For every image:
-<out>/<name>.json (COCO: 4-corner polygons in the image's own pixels, category, score) and <out>/<name>.png (overlay).
+<out>/<name>.json (COCO: the polygons of the masks in the image's own pixels, category, score) and <out>/<name>.png (overlay).
 The image is greyed (kept in colour for a colour checkpoint, docs/adr/0010) and, when bigger than the model input, downscaled with INTER_AREA (tools/plan_io.py).
 
     python tools/predict.py runs/r50v2_1024/e200.pt plans/ [more images or dirs] --out preds [--conf 0.5]

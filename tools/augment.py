@@ -57,6 +57,7 @@ DEFAULTS = {
     "p_rescale": 0.0,  # docs/adr/0014: smudge is not taught (0.5 before)
     "rescale_side": [0.7, 0.95],  # x the image's own longest side
     "p_watermark": 0.0,  # light-grey site name / logo over the plan (tools/augment.json turns it on)
+    "wm_over": 0.485,  # docs/adr/0008 S3: share of watermarks laid over the lines (they lighten the walls)
     "p_badge": 0.0,  # dark filled badges with a white number (room areas) away from the labelled objects
     "p_dust": 0.0,  # docs/adr/0009: specks, crumbs, hairs, tiny open marks away from the labelled objects
     "gray": True,
@@ -92,11 +93,13 @@ def _wm_word(rng):
     return w + rng.choice([".com", ".ru", ".net", ".de", ".co.uk"]) if r < 0.3 else ("www." + w.lower() if r < 0.4 else w)
 
 
-def watermark(img, rng):
-    """a light-grey site name and / or logo rings, big once or small tiled, at an angle; under the lines (darken) or
-    over them (semi-transparent, the walls stay dark)"""
+def watermark(img, rng, over=0.485):
+    """a light-grey site name and / or logo rings, big once or small tiled, at an angle; laid over the lines in over
+    of the draws (white and nearly transparent, or grey and semi-transparent: the walls get lighter), else printed
+    under them (only the paper gets grey); docs/adr/0008 S3"""
     h, w = img.shape[:2]
     S = max(h, w)
+    y0, x0 = S - h // 2, S - w // 2  # the image in the layer
     tile = rng.random() < 0.3
     layer = np.zeros((2 * S, 2 * S), np.uint8)  # drawn big, rotated, cropped to the image
     font = int(rng.choice(_WM_FONTS))
@@ -119,6 +122,8 @@ def watermark(img, rng):
         if hollow:  # outline letters
             cv2.putText(layer, word, (x0, y0), font, scale, 0, max(1, thick - max(2, thick // 2)), cv2.LINE_AA)
 
+    ang = rng.choice([0.0, rng.uniform(-45, 45)]) if not tile else rng.uniform(-45, 45)
+    m = cv2.getRotationMatrix2D((S, S), float(ang), 1.0)
     if tile:
         step_x, step_y = target * rng.uniform(1.4, 2.0), th * scale * rng.uniform(4, 8)
         for j, y in enumerate(np.arange(0, 2 * S, step_y)):
@@ -126,26 +131,19 @@ def watermark(img, rng):
                 stamp(x, y)
     else:
         stamp(S + rng.uniform(-0.25, 0.25) * w, S + rng.uniform(-0.25, 0.25) * h)
-    ang = rng.choice([0.0, rng.uniform(-45, 45)]) if not tile else rng.uniform(-45, 45)
-    m = cv2.getRotationMatrix2D((S, S), float(ang), 1.0)
     layer = cv2.warpAffine(layer, m, (2 * S, 2 * S))
-    y0, x0 = S - h // 2, S - w // 2
     a = layer[y0:y0 + h, x0:x0 + w].astype(np.float32)[..., None] / 255.0
     if rng.random() < 0.5:
         a = cv2.GaussianBlur(a, (0, 0), rng.uniform(0.5, 2.0))[..., None]
     f = img.astype(np.float32)
-    mode = rng.random()
-    if mode < 0.35:  # white, nearly transparent, laid over: invisible on the paper, lightens black walls 0 -> 10..60
-        k = rng.uniform(0.04, 0.25)
-        return np.clip(f * (1 - a * k) + rng.uniform(235, 255) * a * k, 0, 255).astype(np.uint8)
-    hard = mode < 0.55  # a dark mark: grey 90..170, always under the lines (the lines stay black)
-    grey = rng.uniform(90, 170) if hard else rng.uniform(170, 240)
-    if hard or rng.random() < 0.7:  # printed under the drawing: only the paper gets grey
-        out = np.minimum(f, f * (1 - a) + grey * a)
-    else:  # laid over: semi-transparent
-        k = rng.uniform(0.25, 0.6)
-        out = f * (1 - a * k) + grey * a * k
-    return np.clip(out, 0, 255).astype(np.uint8)
+    if rng.random() < over:  # laid over the lines: the walls get lighter
+        if rng.random() < 0.7:  # white, nearly transparent: invisible on the paper, black walls 0 -> 10..60
+            k = rng.uniform(0.04, 0.25)
+            return np.clip(f * (1 - a * k) + rng.uniform(235, 255) * a * k, 0, 255).astype(np.uint8)
+        k = rng.uniform(0.25, 0.6)  # grey, semi-transparent
+        return np.clip(f * (1 - a * k) + rng.uniform(170, 240) * a * k, 0, 255).astype(np.uint8)
+    grey = rng.uniform(90, 170) if rng.random() < 0.4 else rng.uniform(170, 240)  # a dark mark, or a pale one
+    return np.clip(np.minimum(f, f * (1 - a) + grey * a), 0, 255).astype(np.uint8)  # under: only the paper
 
 
 def badges(img, occupied, rng):
@@ -737,7 +735,7 @@ class Augment:
         if cfg["p_dust"] and rng.random() < cfg["p_dust"]:  # no random draw while p_dust is 0 (as up to v41)
             img2 = dust(img2, occupied, rng)
         if rng.random() < cfg["p_watermark"]:
-            img2 = watermark(img2, rng)
+            img2 = watermark(img2, rng, cfg["wm_over"])
         if rng.random() < cfg["p_rescale"]:
             img2 = rescale_roundtrip(img2, rng, cfg)
         img2 = scan_noise(img2, rng, cfg)
@@ -779,7 +777,7 @@ class Augment:
         if cfg["p_dust"] and rng.random() < cfg["p_dust"]:
             img2 = dust(img2, occupied, rng)
         if rng.random() < cfg["p_watermark"]:
-            img2 = watermark(img2, rng)
+            img2 = watermark(img2, rng, cfg["wm_over"])
         if rng.random() < cfg["p_rescale"]:
             img2 = rescale_roundtrip(img2, rng, cfg)
         img2 = scan_noise(img2, rng, cfg)

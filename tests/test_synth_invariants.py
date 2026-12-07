@@ -148,8 +148,16 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "windows with mullions": lambda: [sp.P_WIN_MULLION, *sp.WIN_MULLIONS_W, sp.P_MULLION_BOX],
         "balconies": lambda: [sp.P_WIN_BALCONY, sp.BALCONY_GAPS, sp.P_BALCONY_CROSS],
         "sills in door gaps": lambda: [sp.P_DOOR_SILL, sp.DOOR_SILL_GAPS],
+        "passages kept clear": lambda: [sp.CLEAR_DEPTH, sp.CLEAR_MIN, sp.CLEAR_MAX],
+        "anything right against a window": lambda: [sp.P_AT_WIN, sp.AT_WIN_TOILET, sp.AT_WIN_SMALL, sp.AT_WIN_TOILET_BIG, sp.AT_WIN_OUT, *sp.AT_WIN_OUT_ALONG],
+        "figured gaps": lambda: [sp.P_FIG, sp.FIG_GAPS, *sp.FIG_NARROW, *sp.FIG_WIDEN, sp.FIG_KEEP, sp.FIG_SPLAY],
+        "windows with ends of their own": lambda: [sp.P_WIN_FLUSH, sp.P_WIN_DOOR, *sp.WIN_DOOR_POST],
+        "door look-alikes glued to walls": lambda: [sp.P_DOOR_GLUED, sp.GLUED_DOOR_F],
+        "window look-alikes glued to walls": lambda: [sp.P_WIN_GLUED, sp.GLUED_AT_WINDOW, *sp.GLUED_DEPTH],
+        "framed outer walls": lambda: [sp.P_FRAMED_WALL, sp.FRAMED_WALLS, *sp.FRAMED_STRIP_W, *sp.FRAMED_RIB_STEP,
+                                       sp.FRAMED_RUN_MIN],
         "windows (R45)": lambda: [sp.P_WIN_ONE_LINE, *sp.WIN_LINES_W, sp.P_WIN_INSET, *sp.WIN_INSET_W,
-                                  sp.P_WIN_TO_FACE, sp.P_WIN_ENDS, sp.P_WIN_BOSS, sp.P_WIN_SILL],
+                                  sp.P_WIN_TO_FACE, sp.P_WIN_RIMS, sp.P_WIN_ENDS, sp.P_WIN_BOSS, sp.P_WIN_SILL],
         "pillar rows": lambda: [sp.P_PILLAR_ROW],
         "strips glued": lambda: [sp.P_WALL_STRIP],
         "a sheet that does not fill the frame": lambda: [sp.P_SHEET],
@@ -320,10 +328,14 @@ class TestCoco(unittest.TestCase):
                 self.assertAlmostEqual(a["area"], float(cv2.contourArea(p)), delta=0.01 * cv2.arcLength(p, True))
                 # the box is of the corners rounded to whole pixels before they were rounded to 0.01 px: 1 px off
                 box = cv2.boundingRect(np.round(p).astype(np.int32))
-                self.assertLessEqual(max(abs(u - v) for u, v in zip(a["bbox"], box)), 1, (a["bbox"], box))
+                corners = lambda r: (r[0], r[1], r[0] + r[2], r[1] + r[3])  # noqa: E731  (each corner 1 px off at most)
+                self.assertLessEqual(max(abs(u - v) for u, v in zip(corners(a["bbox"]), corners(box))), 1,
+                                     (a["bbox"], box))
                 self.assertEqual(a["iscrowd"], 0)
-                if name == "wall" or name in GAP_CLASSES:
-                    self.assertEqual(len(p), 4, "a wall piece or a gap is a 4-corner polygon")
+                if name in GAP_CLASSES:
+                    self.assertEqual(len(p), 4, "a gap is a 4-corner polygon")
+                elif name == "wall":  # R55: less the niche of a figured gap at each end, a step or a splay
+                    self.assertIn(len(p), range(4, 9), "a wall piece is a polygon of 4 to 8 corners")
 
     def test_attributes(self):
         styles = set(sp.WALL_STYLES)
@@ -343,13 +355,232 @@ class TestCoco(unittest.TestCase):
         self.assertNotIn(sp.CATS.index("door-f"), {a["category_id"] for a in COCO["annotations"]})
 
 
+class TestGluedLookalikes(unittest.TestCase):
+    """docs/adr/0006 R50: a window look-alike is glued off a wall face, never in a gap, a wall or a window's label"""
+
+    def test_off_the_wall_and_the_gap(self):
+        rnd = random.Random(4)
+        drawn = 0
+        for i in range(40):
+            t = rnd.uniform(4, 20)
+            y = 300.0
+            wl = sp.Wall((100.0, y), (900.0, y), t, outer=True)
+            a = rnd.uniform(250, 600)
+            wl.cuts = [(a, a + rnd.uniform(40, 120), "window", 0, 0)]
+            wl.win = {(wl.cuts[0][0], wl.cuts[0][1]): sp.window_band(t, sp.window_look(rnd))}
+            poly = [(100, y), (900, y), (900, 900), (100, 900)]  # the outside is above the wall
+            img = np.full((1024, 1024), 255, np.uint8)
+            gap = np.zeros_like(img)
+            cv2.fillPoly(gap, [sp.ipoly(sp.seg_rect(wl.p0, wl.p1, t + 2, a=wl.cuts[0][0], b=wl.cuts[0][1]))], 255)
+            wall = np.zeros_like(img)
+            cv2.fillPoly(wall, [sp.ipoly(sp.seg_rect(wl.p0, wl.p1, t))], 1)
+            img[(wall > 0) & (gap == 0)] = 0
+            before = img.copy()
+            old = (sp.CW, sp.CH)
+            sp.CW = sp.CH = 1024
+            try:
+                drawn += sp.glued_lookalikes(img, [wl], gap, poly, 0, rnd)
+            finally:
+                sp.CW, sp.CH = old
+            changed = (img != before) & (img < 200)
+            core = cv2.erode(wall, np.ones((3, 3), np.uint8))  # the wall less its face pixels
+            with self.subTest(i=i, t=round(t, 1)):
+                self.assertFalse((changed & (core > 0)).any(), "drawn inside a wall or its gap")
+        self.assertGreater(drawn, 20, "hardly any look-alike drawn")
+
+
+class TestFlushWindow(unittest.TestCase):
+    """docs/adr/0006 R52: a flush window ends at the face of a joint, never over it, the rest kept free"""
+
+    def test_ends_at_a_joint_face(self):
+        rnd = random.Random(6)
+        found = 0
+        for i in range(200):
+            t, tp = rnd.uniform(4, 20), rnd.uniform(3, 20)
+            wl = sp.Wall((0.0, 0.0), (600.0, 0.0), t, outer=True)
+            other = [sp.Wall((0.0, 0.0), (0.0, 400.0), tp), sp.Wall((600.0, 0.0), (600.0, 400.0), tp),
+                     sp.Wall((rnd.uniform(150, 450), 0.0), (rnd.uniform(150, 450), 300.0), tp)]
+            other[2].p1 = (other[2].p0[0], 300.0)
+            sp.block_junctions([wl] + other)
+            L = rnd.uniform(20, 160)
+            got = sp.flush_window(wl, L, rnd)
+            if got is None:
+                continue
+            found += 1
+            a, b = got
+            faces = [j1 - 2 for _, j1 in wl.blocked] + [j0 + 2 for j0, _ in wl.blocked]
+            with self.subTest(i=i):
+                self.assertTrue(min(abs(a - f) for f in faces) < 1 or min(abs(b - f) for f in faces) < 1,
+                                "no end at a joint's face")
+                for j0, j1 in wl.blocked:  # never over a joint (its 2 px of slack aside)
+                    self.assertTrue(b <= j0 + 2.5 or a >= j1 - 2.5, f"over the joint {j0:.1f}-{j1:.1f}")
+                self.assertLessEqual(b - a, L + 1e-6)
+        self.assertGreater(found, 100)
+
+
+class TestFiguredGaps(unittest.TestCase):
+    """docs/adr/0006 R55: the niche of a figured gap is on its side, out of the wall's label and of the window's, keeps
+    its distance; a door keeps its swing"""
+
+    def test_niches(self):
+        rnd = random.Random(55)
+        old = (sp.P_FIG, sp.FIG_GAPS, sp.PX)
+        sp.P_FIG, sp.FIG_GAPS, sp.PX = 1.0, 1.0, 1.0
+        poly = [(80.0, 500.0), (920.0, 500.0), (920.0, 950.0), (80.0, 950.0)]  # the wall is the top of the outline
+        figured = splayed = 0
+        try:
+            for i in range(60):
+                t = rnd.uniform(8, 24)
+                wl = sp.Wall((100.0, 500.0), (900.0, 500.0), t, outer=True)
+                ends = [sp.Wall((100.0, 500.0), (100.0, 900.0), t), sp.Wall((900.0, 500.0), (900.0, 900.0), t)]
+                walls = [wl] + ends
+                sp.block_junctions(walls)
+                s0, cuts = 40.0, []
+                for kind in rnd.sample(["window", "door", "door2", "door-s", "opening", "window"], 6):
+                    L = rnd.uniform(30, 90)
+                    s0 += rnd.uniform(0, 40)
+                    if s0 + L > wl.len - 30:
+                        break
+                    cuts.append((s0, s0 + L, kind, rnd.choice([-1, 1]), rnd.choice([0, 1])))
+                    s0 += L + rnd.uniform(4, 30)
+                wl.cuts = cuts
+                look = sp.window_look(rnd)
+                wl.win = {(c[0], c[1]): sp.window_band(t, look) for c in cuts if c[2] == "window"}
+                wl.sill = set()
+                sp.figure_gaps(walls, poly, look, rnd)
+                anns = [p for k, p, _ in sp.annotate(walls) if k == "wall"]
+                labels = np.zeros((1024, 1024), np.uint8)
+                for p in anns:
+                    cv2.fillPoly(labels, [sp.ipoly(p)], 1)
+                keep = max(2.0, sp.FIG_KEEP * t)
+                spans = sorted(sp.fig_span(wl, c[0], c[1]) for c in cuts)
+                for c in cuts:
+                    a, b, kind, side, hinge = c
+                    f = wl.fig.get((a, b))
+                    if not f:
+                        continue
+                    figured += 1
+                    splayed += f[4]
+                    sg, edge, w0, w1, _ = f
+                    with self.subTest(i=i, kind=kind):
+                        niche = np.zeros_like(labels)
+                        q = sg * t / 2  # the niche itself, not the 1 px past the face of the gap mask
+                        pts = [(a, edge), (b, edge), (b + w1, q), (a - w0, q)] if f[4] else \
+                            [(a - w0, edge), (b + w1, edge), (b + w1, q), (a - w0, q)]
+                        cv2.fillPoly(niche, [sp.ipoly([sp.at(wl.p0, wl.p1, u, v) for u, v in pts])], 1)
+                        core = cv2.erode(niche, np.ones((3, 3), np.uint8))  # off the rounded edge
+                        self.assertEqual(int((core & labels).sum()), 0, "the niche is in a wall label")
+                        narrow = abs(edge + sg * t / 2)  # from the other face to the edge
+                        self.assertGreaterEqual(narrow, sp.FIG_NARROW[0] * t - 1e-6)
+                        self.assertLessEqual(narrow, sp.FIG_NARROW[1] * t + 1e-6)
+                        if kind == "window":
+                            self.assertEqual(sg, 1, "a window's niche is inside the plan")
+                            lab = np.zeros_like(labels)
+                            cv2.fillPoly(lab, [sp.ipoly(sp.window_label(wl, a, b))], 1)
+                            self.assertEqual(int((cv2.erode(lab, np.ones((3, 3), np.uint8)) & niche).sum()), 0,
+                                             "the window's label reaches into the niche")
+                        if kind in ("door", "door2"):
+                            self.assertEqual(sg, -side, "a door's niche is on the side of its swing")
+                        lo, hi = sp.fig_span(wl, a, b)
+                        j = spans.index((lo, hi))
+                        if j and w0:  # a side not widened keeps the gap as it was
+                            self.assertGreaterEqual(lo - spans[j - 1][1], keep - 1e-6, "too close to the gap before")
+                        if j + 1 < len(spans) and w1:
+                            self.assertGreaterEqual(spans[j + 1][0] - hi, keep - 1e-6, "too close to the gap after")
+                        for j0, j1 in wl.blocked:
+                            self.assertTrue(hi <= j0 - keep + 1e-6 or lo >= j1 + keep - 1e-6 or (b <= j0 and not w1) or
+                                            (a >= j1 and not w0), "over a joint")
+                for p in anns:
+                    self.assertGreater(cv2.contourArea(np.float32(p)), 0)
+                    self.assertIn(len(p), range(4, 9))
+        finally:
+            sp.P_FIG, sp.FIG_GAPS, sp.PX = old
+        self.assertGreater(figured, 100)
+        self.assertGreater(splayed, 20)
+
+
+class TestGluedDoors(unittest.TestCase):
+    """docs/adr/0006 R51: a sliding or a folding door look-alike is glued off a wall face, never in the wall"""
+
+    def test_off_the_wall(self):
+        rnd = random.Random(5)
+        drawn = {"door-s": 0, "door-f": 0}
+        old = (sp.CW, sp.CH)
+        sp.CW = sp.CH = 1024
+        try:
+            for i in range(40):
+                t = rnd.uniform(4, 20)
+                wl = sp.Wall((100.0, 500.0), (900.0, 500.0), t)
+                img = np.full((1024, 1024), 255, np.uint8)
+                wall = np.zeros_like(img)
+                cv2.fillPoly(wall, [sp.ipoly(sp.seg_rect(wl.p0, wl.p1, t))], 1)
+                img[wall > 0] = 0
+                before = img.copy()
+                del sp._GLUED[:]
+                sp.glued_doors(img, [wl], np.zeros_like(img), 0, 1, rnd)
+                for c, _ in sp._GLUED:
+                    drawn[c] += 1
+                changed = img != before
+                core = cv2.erode(wall, np.ones((3, 3), np.uint8))
+                with self.subTest(i=i, t=round(t, 1)):
+                    self.assertFalse((changed & (core > 0)).any(), "drawn inside the wall")
+        finally:
+            sp.CW, sp.CH = old
+        self.assertGreater(drawn["door-s"], 10, "hardly any sliding look-alike drawn")
+        self.assertGreater(drawn["door-f"], 10, "hardly any folding look-alike drawn")
+
+
+class TestFramedWall(unittest.TestCase):
+    """docs/adr/0006 R49: a framed outer wall stays inside its wall label, the room side, the jambs and the outer
+    face line solid"""
+
+    def setUp(self):
+        old = sp.FRAMED_WALLS
+        sp.FRAMED_WALLS = 1.0  # every wall that may be framed is
+        self.addCleanup(setattr, sp, "FRAMED_WALLS", old)
+
+    def test_runs_keep_off_gaps_and_junctions(self):
+        wl = sp.Wall((0.0, 0.0), (400.0, 0.0), 16.0, outer=True)
+        wl.cuts = [(100.0, 140.0, "window", 0, 0)]
+        wl.blocked = [(250.0, 260.0)]
+        self.assertEqual(sp.framed_runs(wl, 20.0), [(160.0, 230.0), (280.0, 380.0)])  # 20..80 is under 4 t (64 px)
+
+    def test_inside_the_wall_and_solid_at_the_gaps(self):
+        rnd = random.Random(3)
+        for i in range(60):
+            t = rnd.uniform(sp.FRAMED_T_MIN, 26)
+            y = 200.0
+            wl = sp.Wall((100.0, y), (900.0, y), t, outer=True)
+            a = rnd.uniform(200, 600)
+            wl.cuts = [(a, a + rnd.uniform(30, 120), "window", 0, 0)]
+            poly = [(100, y), (900, y), (900, 900), (100, 900)]  # the outside is above the wall
+            img = np.full((1024, 1024), 255, np.uint8)
+            cv2.fillPoly(img, [sp.ipoly(sp.seg_rect(wl.p0, wl.p1, t))], 0)
+            before = img.copy()
+            sp.framed_walls(img, [wl], poly, 0, rnd)
+            lab = np.zeros_like(img)
+            cv2.fillPoly(lab, [sp.ipoly(sp.seg_rect(wl.p0, wl.p1, t))], 1)
+            lab = cv2.dilate(lab, np.ones((3, 3), np.uint8))  # the antialiased face line spills a pixel
+            changed = img != before
+            with self.subTest(i=i, t=round(t, 1)):
+                self.assertTrue(changed.any(), "an 800 px wall drawn without a framed run")
+                self.assertFalse((changed & (lab == 0)).any(), "drawn outside the wall")
+                ys, xs = np.nonzero(changed)
+                face = img[int(y - t / 2):int(y - t / 2) + 2, xs.min():xs.max() + 1]
+                self.assertTrue((face.min(axis=0) < 100).all(), "the outer face line is lost")
+                self.assertLessEqual(ys.max(), y + t / 2 - 0.25 * t + 2, "the room side is not solid")
+                s0, s1 = wl.cuts[0][:2]  # 2 thicknesses at either side of the gap stay as they were
+                for u0, u1 in ((s0 - 2 * t + 2, s0), (s1, s1 + 2 * t - 2)):  # 2 px for the antialiasing
+                    self.assertFalse(changed[:, int(u0) + 101:int(u1) + 100].any(), "a jamb drawn framed")
+
+
 class TestWindowBand(unittest.TestCase):
     """docs/adr/0006 R45: a window is labelled as the band of its lines; nothing of it but the sill is drawn outside"""
 
     def test_drawn_inside_the_label(self):
         rnd = random.Random(5)
         for i in range(400):
-            look = dict(sp.window_look(rnd), sill=False)
+            look = dict(sp.window_look(rnd), sill=False, rims=False)  # both outside the label by design
             t, L = rnd.uniform(3, 30), rnd.uniform(20, 150)
             ang = math.radians(rnd.choice([0, 90, rnd.uniform(0, 180)]))
             wl = sp.Wall((256.0, 256.0), (256 + L * math.cos(ang), 256 + L * math.sin(ang)), t)
@@ -368,6 +599,28 @@ class TestWindowBand(unittest.TestCase):
                 self.assertTrue(k == 1 or (n1 - n0) / (k - 1) >= 2 - 1e-9, "lines closer than 2 px")
                 if k > 1 and look["inset"] is None:
                     self.assertEqual((n0, n1), (-t / 2, t / 2), "a flush window is the whole gap")
+                if k > 1:  # never one thin line at the edge of the gap: the garage door
+                    self.assertGreaterEqual(n1 - n0, min(t, sp.WIN_BAND_MIN) - 1e-9, "a band thinner than 3 px")
+
+    def test_face_lines_outside_the_band_only(self):
+        """the faces drawn over the gap (a narrow sill and reveal) lie on the faces, never inside the band's label"""
+        rnd = random.Random(8)
+        for i in range(200):
+            look = dict(sp.window_look(rnd), sill=False, ends=False, boss=False, mull=0, rims=True,
+                        inset=rnd.uniform(*sp.WIN_INSET_W))
+            t, L = rnd.uniform(8, 30), 100.0
+            wl = sp.Wall((100.0, 256.0), (100.0 + L, 256.0), t)
+            band = sp.window_band(t, look)
+            wl.win = {(0, L): band}
+            img = np.full((512, 512), 255, np.uint8)
+            sp.draw_window(img, wl, 0, L, 0, rnd, look, band)
+            lab = np.zeros_like(img)
+            cv2.fillPoly(lab, [np.round(np.float32(sp.window_label(wl, 0, L))).astype(np.int32)], 1)
+            lab = cv2.dilate(lab, np.ones((3, 3), np.uint8))
+            rows = np.nonzero(((img < 200) & (lab == 0))[:, 110:190].any(axis=1))[0]
+            with self.subTest(i=i, t=round(t, 1), band=band):
+                for r in rows:  # ink outside the band: only on a face row
+                    self.assertTrue(min(abs(r - (256 - t / 2)), abs(r - (256 + t / 2))) <= 2.0, f"row {r}")  # antialiasing
 
     def test_sills_on_swing_doors_only(self):
         """R46: a sill is flagged on swing doors only, and the set of the tests has some"""

@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from "react";
+import React, {useEffect, useRef, useState} from "react";
 import {Alert, Card, Col, Container, Row} from "react-bootstrap";
 import {deleteFromGallery, fetchGallery, predict, requestLabel} from "./api.js";
 import {useAsync} from "./hooks/useAsync.js";
@@ -34,6 +34,8 @@ export function App() {
     }, [backdrop]);
     const [galleryVersion, setGalleryVersion] = useState(0);
     const [deleteError, setDeleteError] = useState(null);
+    // the column of the plans: the wait spinner stands in its middle
+    const plansRef = useRef(null);
 
     const gallery = useAsync(fetchGallery, [galleryVersion]);
     // the first gallery plan is predicted until something else is picked
@@ -103,11 +105,11 @@ export function App() {
     }
 
     return <>
-        {busy && <Film message={busy}/>}
+        {busy && <Film message={busy} areaRef={plansRef}/>}
 
         <Container fluid>
             <Row className="vh-100">
-                <Col className="h-100 overflow-auto py-2">
+                <Col ref={plansRef} className="h-100 overflow-auto py-2">
                     <Header onFile={(file, save) => setPicked({file, save, again: Date.now()})}
                             onUrl={(url, save) => setPicked({url, save, again: Date.now()})}/>
                     <ErrorBanner error={deleteError || gallery.error || result.error}/>

@@ -1,6 +1,6 @@
 """
 === panedrone: the ruler -- COCO AP of checkpoints on a labelled set of real plans (COCO JSON + images): bbox AP and
-poly AP (the 4-corner polygon of the mask, what a client draws), overall and per class. Ground truth: an object's
+poly AP (the polygon of the mask, what a client draws), overall and per class. Ground truth: an object's
 polygon, or the rectangle of a bbox-only object. Classes are matched by name; other categories are ignored.
 
 Wall ends (the last columns): every elongated axis-aligned ground-truth wall (length >= 3 x thickness) is matched to

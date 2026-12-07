@@ -133,7 +133,7 @@ class CocoAnnotation(BaseModel):
     score: float
     bbox: list[float]  # [x, y, width, height]
     area: float
-    segmentation: list[list[float]]  # one 4-corner polygon: [[x1, y1, ... x4, y4]]
+    segmentation: list[list[float]]  # one polygon, 4 corners or more (docs/adr/0020): [[x1, y1, ... xn, yn]]
     iscrowd: int
 
 
@@ -398,7 +398,7 @@ def shared_path(rel_path):
 
 
 def coco_json(h, w, objects, model_name):
-    """the format of the old Mask R-CNN server: bbox [x, y, w, h], segmentation [[4 corners]]"""
+    """the format of the old Mask R-CNN server: bbox [x, y, w, h], segmentation [[the polygon]] (docs/adr/0020)"""
     now = datetime.now().isoformat()
     anns = []
     for i, o in enumerate(objects):

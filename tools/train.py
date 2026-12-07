@@ -344,6 +344,46 @@ def gpu_used_gb():
         return None
 
 
+PIN_DEPTH = 2  # batches pinned ahead of the step (docs/adr/0012, amended 2026-12-07)
+
+
+def _pinned(v):
+    """a batch (tuples, lists, dicts of tensors) with every tensor in pinned memory"""
+    if torch.is_tensor(v):
+        return v.pin_memory()
+    if isinstance(v, (list, tuple)):
+        return type(v)(_pinned(x) for x in v)
+    if isinstance(v, dict):
+        return {k: _pinned(x) for k, x in v.items()}
+    return v
+
+
+def pinned_ahead(it, depth):
+    """the batches of `it`, each pinned by a thread of its own `depth` batches ahead of the step: the copy to the card
+    stays asynchronous (non_blocking), and the pinned memory is a few batches -- the DataLoader's own pin_memory
+    pinned every batch its workers had made, 24 at 6 workers x prefetch 4, 1.9 GB of shared GPU memory in the Task
+    Manager (docs/adr/0012, amended 2026-12-07). An error of the loader is raised in the trainer"""
+    import queue
+    q, end = queue.Queue(maxsize=depth), object()
+
+    def run():
+        try:
+            for batch in it:
+                q.put(_pinned(batch))
+            q.put(end)
+        except BaseException as e:  # noqa: BLE001 -- handed over to the trainer as it is
+            q.put(e)
+
+    threading.Thread(target=run, name="pin", daemon=True).start()
+    while True:
+        v = q.get()
+        if v is end:
+            return
+        if isinstance(v, BaseException):
+            raise v
+        yield v
+
+
 def cap_gpu_memory(dev, cap_gb):
     """a hard limit on the GPU memory of this process (docs/adr/0011). Without it Windows lets a step that does not fit
     spill into "shared GPU memory" -- system RAM -- and the training crawls on, 20 times slower, instead of failing
@@ -695,8 +735,10 @@ def main():
         train = torch.utils.data.DataLoader(
             train_ds, batch_size=a.batch, sampler=sampler, num_workers=a.workers, collate_fn=collate,
             worker_init_fn=worker_init, prefetch_factor=a.prefetch if a.workers else None,
-            pin_memory=dev.type == "cuda")  # compact scenes (data.PreScenes) from pinned memory: an async copy
+            pin_memory=False)  # pinned by pinned_ahead() instead, two batches deep (docs/adr/0012, amended 2026-12-07)
         pre_batches = iter(train)  # one iteration over the whole run, n_steps batches taken each epoch
+        if dev.type == "cuda":
+            pre_batches = pinned_ahead(pre_batches, PIN_DEPTH)
     else:
         train_ds = PlanDataset(a.data, train=True, steps_per_epoch=n_steps * a.batch, classes=classes,
                                compact=bool(a.cache), up_to=up_to, **floors, **aug)

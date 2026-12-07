@@ -108,8 +108,8 @@ already reads COCO, so a prediction needs no converter.
 }
 ```
 
-- `segmentation` is one four-corner polygon in the pixels of *your* image — a wall may be tilted, so this, not the
-  `bbox`, is what to draw.
+- `segmentation` is one polygon in the pixels of *your* image, four corners or more — a wall may be tilted or
+  stepped, so this, not the `bbox`, is what to draw.
 - `score` is the one thing plain COCO labels do not have; it is the usual extension of COCO results.
 - `categories` are the ones the generator writes into its labels, ids included.
 - `info.description` is the checkpoint that made the prediction.
@@ -237,7 +237,7 @@ python tools/mix_sets.py data/train_mix --synth data/synth \
     --real '${FP_REAL}/annotations/train.json' '${FP_REAL}/train' --repeat 23
 python tools/train.py runs/mix --data data/train_mix --val data/val --amp --ema 0.999
 
-# bbox AP and polygon AP (the 4-corner polygon a client draws) on your real test plans, per class
+# bbox AP and polygon AP (the polygon a client draws) on your real test plans, per class
 python tools/eval_coco.py '${FP_REAL}/annotations/test.json' '${FP_REAL}/test' e200=runs/mix/e200.pt --merge-f
 ```
 
