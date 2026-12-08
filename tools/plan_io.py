@@ -11,7 +11,7 @@ import numpy as np
 CLASSES = ["wall", "window", "door", "door-s", "door2", "opening", "door-f"]  # labels 1..7
 # BGR overlay colours per class
 COLORS = {"wall": (255, 120, 0), "window": (255, 0, 255), "door": (0, 200, 255), "door2": (0, 0, 255),
-          "opening": (0, 200, 0), "door-s": (0, 160, 0), "door-f": (160, 0, 160)}
+          "opening": (45, 82, 160), "door-s": (0, 160, 0), "door-f": (160, 0, 160)}
 # the categories of a prediction file: the names, the order and the ids (0..6) of the labels the generator writes
 # (tools/synth_plans.py CATS; tests/test_predictions_coco.py holds the two together), so a prediction opens
 # wherever the labels do. Not the order of CLASSES: that one is the order of the model's outputs

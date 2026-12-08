@@ -216,9 +216,18 @@ if TTY and os.name == "nt":
     os.system("")  # switches the Windows console to ANSI escape codes
 
 
+def val_text(v, prev):
+    """the validation loss of the epoch line: bright blue when it fell since the last validation, bold yellow when it
+    rose (the author: the steady magenta read as an alarm when the loss was falling), bold when there is none before"""
+    if prev is None:
+        return col(f"  val {v:.4f}", 1)
+    d = v - prev
+    return col(f"  val {v:.4f}", "1;94" if d <= 0 else "1;33") + col(f" ({d:+.4f})", 94 if d <= 0 else 33)
+
+
 def col(text, code):
-    """1 bold, 2 dim, 90 grey, 32 green, 33 yellow, 35 magenta, 36 cyan; "1;32" = bold green. No red (the author): a
-    log that looks like an alarm is read as one; what needs attention is bold yellow"""
+    """1 bold, 2 dim, 90 grey, 32 green, 33 yellow, 35 magenta, 36 cyan, 94 bright blue; "1;32" = bold green. No red
+    (the author): a log that looks like an alarm is read as one; what needs attention is bold yellow"""
     return f"[{code}m{text}[0m" if TTY else str(text)
 
 
@@ -786,7 +795,7 @@ def main():
 
     again0 = (0, 0)  # the cache counters at the start of the epoch
     writer = Writer()
-    prev_loss = None
+    prev_loss = prev_val = None
     epoch = start - 1  # a resume of a finished run trains nothing, and it still counts as finished (ship())
     for epoch in range(start, a.epochs + 1):
         stage, lr = stage_of(schedule, epoch)
@@ -914,7 +923,7 @@ def main():
             print(col(f"EPOCH {epoch}/{a.epochs}", "1;36") + f"  {rec['sec']:.0f}s  "
                   + col(f"loss {rec['loss']:.4f}", "1;32" if d <= 0 else "1;33")
                   + (col(f" ({d:+.4f})", 32 if d <= 0 else 33) if prev_loss is not None else "")
-                  + (col(f"  val {rec['val_loss']:.4f}", "1;35") if do_val else "")
+                  + (val_text(rec["val_loss"], prev_val) if do_val else "")
                   + f"  mask {rec['loss_mask']:.4f} cls {rec['loss_classifier']:.4f} box {rec['loss_box_reg']:.4f}"
                   + col(f"  {stage} lr {lr:g}", 2)
                   + (col(f"  wait {rec['sec_wait']:.0f}s", 33) if rec["sec_wait"] > 2 else "")
@@ -922,6 +931,8 @@ def main():
         else:
             print(f"EPOCH {json.dumps(rec)}", flush=True)
         prev_loss = rec["loss"]
+        if do_val:
+            prev_val = rec["val_loss"]
         if a.say and (epoch % a.say == 0 or epoch == a.epochs):
             say(f"Epoch {epoch} of {a.epochs}. Loss {rec['loss']:.2f}."
                 + (f" Validation {rec['val_loss']:.2f}." if do_val else "")

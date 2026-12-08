@@ -5,7 +5,7 @@ export const CLASS_COLORS = {
     "door": "#ffc800",
     "door-s": "#00a000",
     "door2": "#ff0000",
-    "opening": "#00c800",
+    "opening": "#a0522d",
     "door-f": "#a000a0",
 };
 

@@ -5,7 +5,7 @@ A plan: an outer outline with chamfers at 45 and 30/60 degrees and bays, inner w
 styles solid / grey / grey-framed (docs/adr/0006 R42, R43: no hollow and no hatched wall) -- one per plan, or in 40% of the
 plans the inner walls in their own style. Cut into the walls:
   - windows of any length (small ones too, on tilted walls too), piers between windows, sidelights right next to
-    doors; one window look per plan (frame + panes / two thin lines / one line), sometimes lighter than the walls;
+    doors; one window look per plan (2-4 parallel lines, docs/adr/0006 R45; never one line, R56), sometimes lighter than the walls;
   - doors: single "door" and double "door2" swing doors, fully or partially open, with a short arc, no arc, or the
     whole sweep back to the gap centre (a W touching the wall in the middle -- still "door2"); folding
     "door-f" (zigzag W in front of the gap); sliding / pocket "door-s" (thin staggered leaves in the gap);
@@ -70,7 +70,6 @@ FAINT_DEPTH = (10, 40)
 # docs/adr/0006 R45: a window is the band of its parallel lines, one look of the windows a plan
 WIN_LINES = (2, 3, 4)  # parallel lines of a window ...
 WIN_LINES_W = (0.3, 0.45, 0.25)  # ... and how often
-P_WIN_ONE_LINE = 0.05  # one line on the axis instead (a sketch)
 P_WIN_INSET = 0.5  # the band thinner than the wall ...
 WIN_INSET_W = (0.15, 1.0)  # ... this share of the thickness (any width, R45) ...
 P_WIN_TO_FACE = 0.4  # ... pressed to one face in this share of those (a sill, no outer reveal), else anywhere between
@@ -80,6 +79,8 @@ P_WIN_BOSS = 0.3  # ink blocks of the frame at the ends of an inset band
 P_WIN_SILL = 0.25  # a sill line off one face, a little longer than the gap, unlabelled
 WIN_MARGIN = 1.0  # the label: the band plus this a side (px), never past the faces
 WIN_BAND_MIN = 3.0  # an inset band is this wide (px) at least: never one thin line at the edge (a garage door)
+WIN_FACE_MIN = (5.0, 0.2)  # R56: a band pressed to a face is this wide at least (px, share of the thickness)
+SLIDE_MARGIN = 1.0  # docs/adr/0006 R58: the label of a sliding door is its leaves plus this across a side (px)
 P_WIN_MULLION = 0.5  # docs/adr/0006 R48: plans whose windows are split by mullions ...
 WIN_MULLIONS_W = (0.6, 0.3, 0.1)  # ... 1, 2 or 3 of them, as many as leave sections of 6 px ...
 P_MULLION_BOX = 0.5  # ... a small box across the band, else two close lines; inside the window's label
@@ -278,6 +279,16 @@ LOOK_BALANCE = True
 # v32: share of plans with a garage front (add_garage_front()); 0 == none, as up to v31
 P_GARAGE = 0.35
 GARAGE_T = 7  # px (x PX): the thinnest wall on which a line along a face is not a line along the axis
+# docs/adr/0006 R56: thin lines at the edge of a gap are no window
+P_LOGGIA = 0.35  # plans with a loggia: a long empty gap of an outer wall with an edge ...
+LOGGIA_WALLS = (1, 2)  # ... in this many outer walls ...
+LOGGIA_LEN = (0.4, 0.9)  # ... this share of the longest run free of junctions and gaps
+EDGE_T_MIN = 7  # px (x PX, never under 7 px: the dense plans' PX is below 1): only walls this thick get an edge
+EDGE_GAPS = 0.3  # share of the other empty gaps of such outer walls given an edge, in the plans with a loggia
+EDGE_STICK_K = (1, 3)  # the stick: 1-3 hair lines 1 px apart along a face, unlabelled ...
+EDGE_SOLID = 0.35  # ... or, in this share, a solid stroke of the walls' ink along the face, labelled wall ...
+EDGE_SOLID_W = (0.25, 0.5)  # ... this share of the thickness ...
+EDGE_SOLID_MIN = 4.0  # ... this wide (px) at least
 # v34: share of plans with a solid thin patio / porch outline outside the plan (distract()); 0 == none
 P_PATIO = 1.0  # docs/adr/0006 R35: every plan (was 0.3)
 # v36 (docs/adr/0006): share of DENSE plans -- many small rooms (subdivide(): 8..30 instead of up to 4), thin walls
@@ -1041,7 +1052,58 @@ def add_garage_front(walls, rnd):
     return done
 
 
-def balance_empty(walls, rnd):
+def edge_spec(wl, rnd):
+    """R56: the edge of an empty gap of wl -> (side, hinge) fields of its cut: (k, 4 | 5) a stick of k hair lines on
+    the +/- face, unlabelled; (w, 6 | 7) a solid stroke w px wide on the +/- face, labelled wall"""
+    f = rnd.choice([0, 1])
+    if rnd.random() < EDGE_SOLID:
+        w = max(EDGE_SOLID_MIN, rnd.uniform(*EDGE_SOLID_W) * wl.t)
+        if w <= wl.t - 2:
+            return round(w, 2), 6 + f
+    return rnd.randint(*EDGE_STICK_K), 4 + f
+
+
+def edge_band(wl, side, hinge):
+    """R56: (n0, n1) of the solid stroke of an empty cut with hinge 6 / 7 across wl"""
+    h = wl.t / 2
+    return (h - side, h) if hinge == 6 else (-h, -h + side)
+
+
+def add_loggias(walls, rnd):
+    """R56: a loggia -- in LOGGIA_WALLS outer walls EDGE_T_MIN thick or more one long empty gap, LOGGIA_LEN of the
+    longest run free of junctions and other gaps (the margin of Wall.free()), with an edge (edge_spec()). Runs before
+    place_openings(), after the garage front -> how many were cut"""
+    block_junctions(walls)
+    cand = [w for w in walls if w.outer and not w.pillar and not is_tilted(w.p0, w.p1)
+            and w.t >= EDGE_T_MIN * max(1.0, PX)
+            and w.len > 0.15 * SIZE]
+    rnd.shuffle(cand)
+    need, done = rnd.randint(*LOGGIA_WALLS), 0
+    for wl in cand:
+        if done >= need:
+            break
+        m = wl.t + 3
+        stops = sorted([(c[0], c[1]) for c in wl.cuts] + list(wl.blocked))
+        runs, s = [], m
+        for c0, c1 in stops:
+            runs.append((s, c0 - m))
+            s = max(s, c1 + m)
+        runs.append((s, wl.len - m))
+        s0, s1 = max(runs, key=lambda r: r[1] - r[0])
+        if s1 - s0 < 0.08 * SIZE:
+            continue
+        L = rnd.uniform(*LOGGIA_LEN) * (s1 - s0)
+        a = rnd.uniform(s0, s1 - L)
+        side, hinge = edge_spec(wl, rnd)
+        wl.cuts.append((a, a + L, "empty", side, hinge))
+        wl.cuts.sort(key=lambda c: c[0])
+        done += 1
+    for w in walls:  # place_openings() finds the junctions itself
+        w.blocked = []
+    return done
+
+
+def balance_empty(walls, rnd, edges=False):
     """v30 (docs/adr/0007): as many EMPTY (unlabelled) gaps as labelled ones, outer and inner walls apart -- up to v29
     one empty gap per ~20 labelled, none in outer walls, so any gap read as a window or a door. Their lengths are
     drawn from the labelled gaps of the same group; they get no symbol, only what the floor tones and thresholds give
@@ -1062,10 +1124,12 @@ def balance_empty(walls, rnd):
             if wl.free(a, a + L, wl.t + 3):
                 # v34 (docs/adr/0006): with garage fronts on, 3 in 10 of the empty gaps of thick outer walls carry the
                 # door line on a face too -- the bays of a front alone were a handful against thousands of windows
-                line = 0
+                side, line = 0, 0
                 if P_GARAGE and outer and wl.t >= GARAGE_T * PX and rnd.random() < 0.3:
                     line = rnd.choice([2, 3])
-                wl.cuts.append((a, a + L, "empty", 0, line))
+                elif edges and outer and wl.t >= EDGE_T_MIN * max(1.0, PX) and rnd.random() < EDGE_GAPS:  # R56
+                    side, line = edge_spec(wl, rnd)
+                wl.cuts.append((a, a + L, "empty", side, line))
                 wl.cuts.sort()
                 need -= 1
 
@@ -1907,6 +1971,15 @@ def render(walls, rooms, poly, rnd):
                     q = (wl.t / 2 - 0.5) * (1 if hinge == 2 else -1)
                     cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, b, q)])[0], ink, 1,
                              cv2.LINE_AA)
+                elif hinge in (4, 5):  # R56: the stick, hair lines at a face (unlabelled)
+                    for j in range(int(side)):
+                        q = (wl.t / 2 - 0.5 - j) * (1 if hinge == 4 else -1)
+                        cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, b, q)])[0],
+                                 win_ink, 1, cv2.LINE_AA)
+                elif hinge in (6, 7):  # R56: the solid stroke at a face (labelled wall)
+                    n0, n1 = edge_band(wl, side, hinge)
+                    cv2.fillPoly(img, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=n0, n1=n1))], ink,
+                                 cv2.LINE_AA)
             else:
                 if (a, b) in wl.sill:  # R46: a sill drawn as the windows of the plan, under the leaf
                     draw_window(img, wl, a, b, win_ink, rnd, dict(win_look, sill=False), window_band(wl.t, win_look))
@@ -2091,7 +2164,7 @@ def figure_gaps(walls, poly, look, rnd):
         last = -wl.e0  # what came before along the wall ends here
         for i, (a, b, kind, side, hinge) in enumerate(cuts):
             nxt = cuts[i + 1][0] if i + 1 < len(cuts) else wl.len + wl.e1
-            if (kind == "empty" and hinge in (2, 3)) or (kind == "opening" and hinge == 1) or \
+            if (kind == "empty" and hinge >= 2) or (kind == "opening" and hinge == 1) or \
                     rnd.random() >= FIG_GAPS:
                 last = b
                 continue
@@ -2312,7 +2385,7 @@ def label_doors(img, walls, gap_mask, poly, rnd):
 
 def window_look(rnd):
     """docs/adr/0006 R45: the look of the windows of a plan"""
-    k = 1 if rnd.random() < P_WIN_ONE_LINE else rnd.choices(WIN_LINES, WIN_LINES_W)[0]
+    k = rnd.choices(WIN_LINES, WIN_LINES_W)[0]  # R56: never one line
     inset = rnd.uniform(*WIN_INSET_W) if rnd.random() < P_WIN_INSET else None
     face = 0  # where the band stands across the wall: -1 / 1 pressed to a face, between: anywhere, never past one
     if inset is not None:
@@ -2342,6 +2415,8 @@ def window_band(t, look):
     if k == 1:
         return 0.0, 0.0, 1
     w = t if look["inset"] is None else max(2.0 * (k - 1), WIN_BAND_MIN, look["inset"] * t)
+    if look["inset"] is not None and abs(look["face"]) == 1:  # R56: at a face, no stick
+        w = max(w, WIN_FACE_MIN[0], WIN_FACE_MIN[1] * t)
     if w > t - 2:
         w = t
     c = look["face"] * (t - w) / 2
@@ -2703,6 +2778,11 @@ def draw_sliding(img, wl, a, b, style, ink, rnd):
                   (b - 0.3 * L, b, -q)]
     else:
         leaves = [(a, a + 0.85 * L, 0.0)]
+    # R58: the label is the leaves, the last one taken to the far jamb (a pocket door: the passage it closes)
+    last = max(range(len(leaves)), key=lambda j: leaves[j][1])
+    if not hasattr(wl, "slide"):
+        wl.slide = {}
+    wl.slide[(a, b)] = (lt, [(s0, b if j == last else s1, q) for j, (s0, s1, q) in enumerate(leaves)])
     for s0, s1, q in leaves:
         r = seg_rect(wl.p0, wl.p1, lt, a=s0, b=s1, n0=q - lt / 2, n1=q + lt / 2)
         if fill is not None:
@@ -2712,6 +2792,31 @@ def draw_sliding(img, wl, a, b, style, ink, rnd):
         for s in (a, b):
             cv2.line(img, ipoly([at(wl.p0, wl.p1, s, -t / 2)])[0], ipoly([at(wl.p0, wl.p1, s, t / 2)])[0], ink, 1,
                      cv2.LINE_AA)
+
+
+def sliding_label(wl, a, b):
+    """R58: the label of the sliding door [a, b] -- its leaves (each SLIDE_MARGIN wider a side across, never past a
+    face) and, where two leaves overlap along the wall, the band between them: rasterised in the wall's frame at 4
+    samples a px, the outer contour taken back to the sheet. The whole gap while no leaves are drawn (before
+    render()); the box of the leaves if they would not make one piece"""
+    got = getattr(wl, "slide", {}).get((a, b))
+    if got is None:
+        return seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b)
+    lt, leaves = got
+    h, k = wl.t / 2, 4.0
+    rects = sorted((s0, s1, max(-h, q - lt / 2 - SLIDE_MARGIN), min(h, q + lt / 2 + SLIDE_MARGIN))
+                   for s0, s1, q in leaves)
+    for r0, r1 in zip(list(rects), rects[1:]):
+        o0, o1 = max(r0[0], r1[0]), min(r0[1], r1[1])
+        if o1 > o0:
+            rects.append((o0, o1, min(r0[2], r1[2]), max(r0[3], r1[3])))
+    m = np.zeros((int(math.ceil(2 * h * k)) + 1, int(math.ceil((b - a) * k)) + 1), np.uint8)
+    for s0, s1, n0, n1 in rects:
+        m[int(round((n0 + h) * k)):int(round((n1 + h) * k)), int(round((s0 - a) * k)):int(round((s1 - a) * k))] = 1
+    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if len(cs) != 1 or len(cs[0]) < 3:
+        return seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=min(r[2] for r in rects), n1=max(r[3] for r in rects))
+    return [at(wl.p0, wl.p1, a + (x + 0.5) / k, -h + (y + 0.5) / k) for x, y in cs[0].reshape(-1, 2)]
 
 
 def robe_label(img, wl, a, b, rnd):
@@ -2810,15 +2915,45 @@ def door_geom(wl, a, b, kind, side, hinge):
     return poly, kp, leaves
 
 
+def fold_points(wl, a, b, side):
+    """the five points of the zigzag W of a folding door in front of the gap [a, b]"""
+    t, L = wl.t, b - a
+    d = 0.18 * L
+    # the middle of the W stays off the wall line (folded panels meet in front of the gap), so that a
+    # folding door is never "two V's touching the wall" -- that is how two partially open double doors look
+    mid = d * (0.45 if (a + b) % 2 < 1 else 0.6)
+    depth_k = [0, d, mid, d, 0]
+    return [at(wl.p0, wl.p1, a + L * k / 4, side * (t / 2 + depth_k[k])) for k in range(5)]
+
+
+def door_label(wl, a, b, kind, side, hinge):
+    """docs/adr/0006 R57: the label of a swing or a folding door as it is drawn -- the gap across the wall and in
+    front of it the swing of every leaf (from the leaf closed along the wall round the arc to its tip, back along the
+    leaf to the hinge; the chord where the arc is drawn as a straight line, arc mode 3), or the zigzag of a folding
+    door; not the box of them (door_geom()'s polygon, kept for every other use)"""
+    t = wl.t
+
+    def far(u):
+        return at(wl.p0, wl.p1, u, -side * t / 2)
+
+    code, _, mode = door_code(hinge)
+    if kind == "door2" and code == 2:
+        return [far(a), far(b), *reversed(fold_points(wl, a, b, side))]
+    leaves = door_geom(wl, a, b, kind, side, hinge)[2]
+
+    def swing(lf):  # the closed position, round to the tip, the hinge
+        h, tip, arc = lf
+        return [arc[-1], tip, h] if mode == 3 else [*reversed(arc), h]
+
+    if kind == "door":
+        hs, es = (a, b) if code == 0 else (b, a)
+        return [far(hs), far(es), *swing(leaves[0])]
+    return [far(a), far(b), *reversed(swing(leaves[1])), *swing(leaves[0])]
+
+
 def draw_door(img, wl, a, b, kind, side, hinge, ink, lw):
     if kind == "door2" and door_code(hinge)[0] == 2:  # bi-fold zigzag
-        t, L = wl.t, b - a
-        d = 0.18 * L
-        # the middle of the W stays off the wall line (folded panels meet in front of the gap), so that a
-        # folding door is never "two V's touching the wall" -- that is how two partially open double doors look
-        mid = d * (0.45 if (a + b) % 2 < 1 else 0.6)
-        depth_k = [0, d, mid, d, 0]
-        pts = [at(wl.p0, wl.p1, a + L * k / 4, side * (t / 2 + depth_k[k])) for k in range(5)]
+        pts = fold_points(wl, a, b, side)
         cv2.polylines(img, [ipoly(pts)], False, ink, lw, cv2.LINE_AA)  # thin, as on the real plans
         if (a * 7) % 10 < 5:  # small hinge knobs at the folds on about half of them (real ones often have them)
             for k in (1, 3):
@@ -4286,14 +4421,22 @@ def annotate(walls):
                              {"style": getattr(wl, "style", None), "pillar": wl.pillar,
                               "faint": getattr(wl, "faint", None)}))
         for a, b, kind, side, hinge in wl.cuts:
-            if kind == "empty":  # an empty passage is not annotated
+            if kind == "empty":  # an empty passage is not annotated -- but for the solid stroke at its edge (R56)
+                if hinge in (6, 7):
+                    n0, n1 = edge_band(wl, side, hinge)
+                    anns.append(("wall", seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=n0, n1=n1),
+                                 {"style": getattr(wl, "style", None), "pillar": False,
+                                  "faint": getattr(wl, "faint", None)}))
                 continue
             if kind == "window":  # R45: the band of its lines
                 anns.append((kind, window_label(wl, a, b), None))
-            elif kind in ("opening", "door-s"):  # the wall gap
+            elif kind == "door-s":  # R58: its leaves
+                anns.append((kind, sliding_label(wl, a, b), None))
+            elif kind == "opening":  # the wall gap
                 anns.append((kind, seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b), None))
             else:
-                poly, kp, _ = door_geom(wl, a, b, kind, side, hinge)
+                _, kp, _ = door_geom(wl, a, b, kind, side, hinge)
+                poly = door_label(wl, a, b, kind, side, hinge)  # R57: as drawn, not the box
                 if (a, b) in getattr(wl, "sill", ()):  # R46: the door says it carries a sill
                     kp = dict(kp, sill=True)
                 # a bi-fold "door2" (hinge field 2) is annotated as "door-f"
@@ -4331,9 +4474,12 @@ def _one_plan(job):
         poly, walls, rooms, _ = make_plan(rnd, dense)
         if P_GARAGE and rnd.random() < P_GARAGE:
             add_garage_front(walls, rnd)
+        loggia = bool(P_LOGGIA) and rnd.random() < P_LOGGIA  # R56; no random number drawn when off
+        if loggia:
+            add_loggias(walls, rnd)
         place_openings(walls, rnd)
         if GAP_BALANCE:
-            balance_empty(walls, rnd)
+            balance_empty(walls, rnd, edges=loggia)
         if P_HALL and rnd.random() < P_HALL:
             add_hall_passage(walls, poly, rnd)
         add_small_walls(walls, rooms, poly, rnd)
@@ -4367,6 +4513,7 @@ def _one_plan(job):
         if not clip_ok(pp):
             continue
         arr = np.array(pp, np.float32) * np.array([fx, fy], np.float32)  # R28: with the sheet's resolution
+        arr = np.round(arr, 2).astype(np.float32)  # as written: the audit measures the stored polygon
         if cv2.contourArea(arr) < 4:  # R28: a sliver left by the resample is not labelled
             continue
         x, y, w, h = cv2.boundingRect(np.round(arr).astype(np.int32))
