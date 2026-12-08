@@ -36,7 +36,7 @@ import synth_plans as sp  # noqa: E402
 
 ADR = os.path.join(ROOT, "docs", "adr", "0006-synthetic-set.md")
 N_PLANS, SEED = 30, 11
-GAP_CLASSES = ("window", "opening", "door-s")  # labelled as the rectangle of their wall gap
+GAP_CLASSES = ("window", "opening")  # labelled as a rectangle in their wall gap (R45: the window's band)
 DOOR_CLASSES = ("door", "door2", "door-f")  # labelled as gap + swing, with door_kp
 
 # filled in by setUpModule
@@ -156,8 +156,10 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "window look-alikes glued to walls": lambda: [sp.P_WIN_GLUED, sp.GLUED_AT_WINDOW, *sp.GLUED_DEPTH],
         "framed outer walls": lambda: [sp.P_FRAMED_WALL, sp.FRAMED_WALLS, *sp.FRAMED_STRIP_W, *sp.FRAMED_RIB_STEP,
                                        sp.FRAMED_RUN_MIN],
-        "windows (R45)": lambda: [sp.P_WIN_ONE_LINE, *sp.WIN_LINES_W, sp.P_WIN_INSET, *sp.WIN_INSET_W,
-                                  sp.P_WIN_TO_FACE, sp.P_WIN_RIMS, sp.P_WIN_ENDS, sp.P_WIN_BOSS, sp.P_WIN_SILL],
+        "thin lines at the edge of a gap": lambda: [sp.P_LOGGIA, *sp.LOGGIA_LEN, sp.EDGE_GAPS, sp.EDGE_SOLID,
+                                                    *sp.EDGE_SOLID_W],
+        "windows (R45)": lambda: [*sp.WIN_LINES_W, sp.P_WIN_INSET, *sp.WIN_INSET_W,
+                                  sp.P_WIN_TO_FACE, sp.WIN_FACE_MIN[1], sp.P_WIN_RIMS, sp.P_WIN_ENDS, sp.P_WIN_BOSS, sp.P_WIN_SILL],
         "pillar rows": lambda: [sp.P_PILLAR_ROW],
         "strips glued": lambda: [sp.P_WALL_STRIP],
         "a sheet that does not fill the frame": lambda: [sp.P_SHEET],
@@ -334,6 +336,8 @@ class TestCoco(unittest.TestCase):
                 self.assertEqual(a["iscrowd"], 0)
                 if name in GAP_CLASSES:
                     self.assertEqual(len(p), 4, "a gap is a 4-corner polygon")
+                elif name == "door-s":  # R58: its leaves, a stepped strip -- right angles only
+                    self.assertTrue(len(p) >= 4 and len(p) % 2 == 0, f"{len(p)} corners")
                 elif name == "wall":  # R55: less the niche of a figured gap at each end, a step or a splay
                     self.assertIn(len(p), range(4, 9), "a wall piece is a polygon of 4 to 8 corners")
 
