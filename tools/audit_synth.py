@@ -3,7 +3,8 @@
 
 Every plan of the set is read (labels and image) and checked against the rules that the labels and the pictures
 can show: glued walls (R25), a hollow or a hatched wall (R42, R43, R44), a wall through a door (R24), the object
-limits in pixels (R28), polygons off the sheet or degenerate, plans with no label, as many marks as pillars (R37).
+limits in pixels (R28), polygons off the sheet or degenerate, plans with no label, as many marks as pillars (R37),
+and per gap class the objects drawn unlabelled off the openings against the labelled ones (R65, OFFGAP_MIN).
 The report goes to <set>/audit.json; the exit code is 1 when a check is over its limit, so that a build stops
 before the mixes; tools/train.py calls ensure() on every synthetic set behind its data and does not start on a
 failed one.
@@ -33,6 +34,10 @@ LIMITS = {
     "no_labels": ("plans", 0.0),
     "pillar_balance": ("plans", 0.005),
 }
+# R65: class -> the least share of its objects drawn unlabelled off the openings (the image entry's "offgap"), counted
+# against the labelled ones of the set; a check fails when the share is UNDER it
+OFFGAP_MIN = {"door": 0.5, "door2": 0.5, "door-s": 0.5, "window": 0.5, "opening": 0.5}
+CHECKS = [*LIMITS, *(f"offgap_{c}" for c in OFFGAP_MIN)]
 EXAMPLES = 20  # kept per check in the report
 
 
@@ -119,12 +124,20 @@ def audit(set_dir):
         by.setdefault(a["image_id"], []).append(a)
     found = {k: [] for k in LIMITS}
     n_doors = 0
+    n_lab = {c: 0 for c in OFFGAP_MIN}
+    n_off = {c: 0 for c in OFFGAP_MIN}
     t0 = time.time()
     for k, im in enumerate(coco["images"]):
         W, H = im["width"], im["height"]
         f = max(W, H) / sp.SIZE  # sheet px per drawing px (R27: the drawing's long side is SIZE)
         anns = by.get(im["id"], [])
         name = im["file_name"]
+        for a in anns:
+            if cats[a["category_id"]] in n_lab:
+                n_lab[cats[a["category_id"]]] += 1
+        for o in im.get("offgap", []):
+            if o["cls"] in n_off:
+                n_off[o["cls"]] += 1
         if not anns:
             found["no_labels"].append({"plan": name})
             progress(k, len(coco["images"]), t0, "plans")
@@ -177,6 +190,13 @@ def audit(set_dir):
                                  "over": over, "examples": hits[:EXAMPLES]}
         if over:
             failed.append(key)
+    for c, least in OFFGAP_MIN.items():  # R65
+        share = n_off[c] / max(1, n_lab[c])
+        over = n_lab[c] > 0 and share < least
+        report["checks"][f"offgap_{c}"] = {"count": n_off[c], "of": f"{n_lab[c]} labelled", "share": round(share, 5),
+                                           "least": least, "over": over, "examples": []}
+        if over:
+            failed.append(f"offgap_{c}")
     return report, failed
 
 
@@ -186,7 +206,8 @@ def run(set_dir):
     with open(os.path.join(set_dir, "audit.json"), "w", encoding="utf-8") as fh:
         json.dump(report, fh, indent=1)
     for key, c in report["checks"].items():
-        print(f"{key:18s} {c['count']:5d} {c['of']:7s} {100 * c['share']:6.2f}%  (limit {100 * c['limit']:.1f}%)"
+        bound = f"limit {100 * c['limit']:.1f}%" if "limit" in c else f"at least {100 * c['least']:.0f}%"
+        print(f"{key:18s} {c['count']:5d} {c['of']:7s} {100 * c['share']:6.2f}%  ({bound})"
               f"{'  OVER' if c['over'] else ''}")
     if failed:
         print(f"audit failed: {', '.join(failed)} -- see {set_dir}/audit.json")
@@ -197,14 +218,14 @@ def run(set_dir):
 
 def ensure(set_dir):
     """the audit before a training (docs/adr/0006 R37): audit.json is taken as it is when it is newer than the set's
-    labels and this file and has every check of LIMITS; else the set is audited again -> the failed checks"""
+    labels and this file and has every check of CHECKS; else the set is audited again -> the failed checks"""
     f = os.path.join(set_dir, "audit.json")
     if os.path.exists(f) and os.path.getmtime(f) > max(os.path.getmtime(os.path.join(set_dir, "instances_synth.json")),
                                                       os.path.getmtime(os.path.abspath(__file__))):
         with open(f, encoding="utf-8") as fh:
             checks = json.load(fh).get("checks", {})
-        if set(LIMITS) <= set(checks):
-            return [k for k in LIMITS if checks[k]["over"]]
+        if set(CHECKS) <= set(checks):
+            return [k for k in CHECKS if checks[k]["over"]]
     return run(set_dir)
 
 

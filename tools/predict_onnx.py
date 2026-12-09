@@ -18,12 +18,13 @@ import plan_io  # noqa: E402
 OUTS = ["boxes", "labels", "scores", "masks"]
 
 
-def paste_poly(mask28, box):
-    """28x28 mask probabilities -> polygon in image pixels (mask pasted into its box)"""
+def paste_poly(mask28, box, cls):
+    """28x28 mask probabilities -> polygon in image pixels (mask pasted into its box); docs/adr/0021: the polygon
+    for a class of plan_io.POLY_CLASSES, the rectangle for the rest"""
     x0, y0, x1, y1 = box
     bw, bh = max(int(round(x1 - x0)), 1), max(int(round(y1 - y0)), 1)
     m = cv2.resize(mask28.astype(np.float32), (bw, bh), interpolation=cv2.INTER_LINEAR) >= 0.5
-    p = plan_io.mask_poly(m)
+    p = plan_io.mask_poly(m, cls)
     if p is None:
         return None
     p = p.reshape(-1, 2)
@@ -65,7 +66,7 @@ def main():
         for b, c, sc, m in zip(boxes, labels, scores, masks):
             if sc < a.conf:
                 continue
-            poly = paste_poly(m[0], [float(v) for v in b])
+            poly = paste_poly(m[0], [float(v) for v in b], plan_io.out_class(plan_io.CLASSES[int(c) - 1]))
             if poly is not None:
                 objects.append(plan_io.obj(c, sc, poly, s))
         plan_io.save(a.out, path, bgr, objects, os.path.basename(a.onnx))

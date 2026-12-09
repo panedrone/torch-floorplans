@@ -56,19 +56,23 @@ def chw(g):
 
 
 POLY_TOL, POLY_TOL_MIN, POLY_TOL_MAX = 0.15, 2.0, 3.0  # docs/adr/0020: of the short side, px at least, px at most
+POLY_CLASSES = ("door", "door2", "door-f")  # docs/adr/0021: given out as the polygon, the rest as the rectangle
 
 
-def mask_poly(mask):
+def mask_poly(mask, cls=None):
     """binary mask -> the polygon of its largest outer contour (docs/adr/0020) as a flat array x0, y0, x1, y1 ..., or
     None: the rotated rectangle (4 corners) when no point of the contour lies deeper inside it than the tolerance
     (POLY_TOL of the short side, POLY_TOL_MIN to POLY_TOL_MAX px), else the contour simplified by approxPolyDP with
-    the same tolerance"""
+    the same tolerance. cls (docs/adr/0021, what the backend gives out): a class not in POLY_CLASSES gets the
+    rotated rectangle whatever the mask; None (labels, measures) the polygon for every class"""
     cnts, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not cnts:
         return None
     c = max(cnts, key=cv2.contourArea)
     rect = cv2.minAreaRect(c)
     box = cv2.boxPoints(rect)
+    if cls is not None and cls not in POLY_CLASSES:
+        return box.reshape(-1)
     tol = min(POLY_TOL_MAX, max(POLY_TOL_MIN, POLY_TOL * min(rect[1])))
     deep = max(cv2.pointPolygonTest(box, (float(x), float(y)), True) for x, y in c.reshape(-1, 2))
     if deep <= tol:

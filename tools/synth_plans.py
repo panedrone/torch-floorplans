@@ -76,14 +76,28 @@ P_WIN_TO_FACE = 0.4  # ... pressed to one face in this share of those (a sill, n
 P_WIN_RIMS = 0.5  # the faces drawn across the gap as lines, in this share of the plans with an inset band (unlabelled)
 P_WIN_ENDS = 0.5  # lines across the band at its ends
 P_WIN_BOSS = 0.3  # ink blocks of the frame at the ends of an inset band
+P_WIN_SUNK = 0.25  # R66: plans whose inset windows are sunk into the wall ends
+WIN_SUNK_DEPTH = (0.5, 1.0)  # R66: how far a sunk window runs into each wall end, share of the thickness
 P_WIN_SILL = 0.25  # a sill line off one face, a little longer than the gap, unlabelled
 WIN_MARGIN = 1.0  # the label: the band plus this a side (px), never past the faces
 WIN_BAND_MIN = 3.0  # an inset band is this wide (px) at least: never one thin line at the edge (a garage door)
 WIN_FACE_MIN = (5.0, 0.2)  # R56: a band pressed to a face is this wide at least (px, share of the thickness)
-SLIDE_MARGIN = 1.0  # docs/adr/0006 R58: the label of a sliding door is its leaves plus this across a side (px)
+SLIDE_N_W = (0.5, 0.2, 0.3)  # R61: 2, 3 or 4 leaves of a sliding door that is no wardrobe
+SLIDE_OVER = (0.06, 0.15)  # R61: each leaf overlaps the next by this share of a leaf
+SLIDE_TRACK3 = 0.3  # R61: three tracks (a triple snake) in this share of the doors of 3 leaves or more
+SLIDE_TEX_W = (0.25, 0.25, 0.1, 0.25, 0.15)  # R61: outline, outline grey, the ink, one hair line, two hair lines
+SLIDE_STILE = 0.3  # R61: of the hair-line doors (no wardrobe) one line jamb to jamb with a stile box in the middle
+SLIDE_BOX = (0.25, 0.45)  # R61: the stile and the jamb boxes, share of the thickness across (3 px at least)
+SLIDE_JAMB_BOX = 0.5  # R61: white squares at the jambs of a sliding door (any texture, no wardrobe)
+SLIDE_JAMB_SIZE = (0.6, 1.0)  # R61: the side of a jamb square, share of the thickness
+INK_CONTRAST = 60  # R62: a labelled line in a gap is at least this many levels darker than the paper under it
+SLIDE_FRAME = 0.35  # R61: both faces drawn across the gap around the snake, pale only (the dark frame withdrawn)
+SLIDE_FRAME_PALE = (25, 60)  # R61: the frame's lines, levels under the paper of the gap
+SLIDE_FRAME_GAP = 40  # R61: the frame at least this many levels lighter than the snake's lightest line
 P_WIN_MULLION = 0.5  # docs/adr/0006 R48: plans whose windows are split by mullions ...
 WIN_MULLIONS_W = (0.6, 0.3, 0.1)  # ... 1, 2 or 3 of them, as many as leave sections of 6 px ...
 P_MULLION_BOX = 0.5  # ... a small box across the band, else two close lines; inside the window's label
+MULLION_BOX_FILL = 0.5  # R48: of the plans with boxes, the box filled with the window's ink
 P_WIN_BALCONY = 0.3  # docs/adr/0006 R47: plans with balcony outlines off the outer face ...
 BALCONY_GAPS = 0.5  # ... at this share of the windows and doors of their outer walls ...
 P_BALCONY_CROSS = 0.5  # ... with a cross in this share of them; unlabelled
@@ -108,6 +122,11 @@ P_SIDELIGHT = 0.3  # share of outer doors with narrow windows right next to them
 CLEAR_DEPTH = 0.6  # docs/adr/0006 R54: the clearance before a passage, this share of its length deep ...
 CLEAR_MIN = 1.6  # ... at least this many wall thicknesses ...
 CLEAR_MAX = 0.05  # ... at most this share of the sheet
+P_ENTRY = 0.5  # docs/adr/0006 R68: plans with the mark of an entrance (a step, an arrow in) at an outer gap ...
+ENTRY_TWO = 0.3  # ... two marks in this share of them, else one ...
+ENTRY_STEP_ALONG = (1.0, 1.6)  # ... the step this many gap lengths along the face ...
+ENTRY_STEP_DEPTH = (0.3, 0.8)  # ... this many gap lengths deep (a wall thickness at least) ...
+ENTRY_AT_DOOR = 0.4  # ... this share of the marks at an outer swing door (labelled as ever), the rest at an empty gap
 P_AT_WIN = 0.5  # docs/adr/0006 R53: plans whose windows have no zone: anything may stand right at one, either side
 AT_WIN_OUT = 0.3  # ... and this share of the windows of the outer walls a piece pressed to the outer face ...
 AT_WIN_OUT_ALONG = (0.6, 1.4)  # ... this many window lengths long
@@ -200,7 +219,7 @@ P_WALL_STRIP = 1.0  # docs/adr/0006 R35: every plan (was 0.4)
 P_SHEET = 0.3
 # v41 (docs/adr/0006 R20): share of plans drawn as a small picture blown up -- a Gaussian blur of 1..2.5 px or a
 # downscale to 0.3..0.5 with JPEG and back. v40d2 lost a quarter of the windows there, a wall over half of the lost
-P_SOFT = 0.25
+P_SOFT = 0.0  # R59: withdrawn (0014: a small sheet is no longer blown up)
 # docs/adr/0006 R30, docs/adr/0010: share of plans drawn in colour -- every pixel keeps its grey level and gets the
 # hue of its role; in P_ZONES of them the rooms are painted by zone (a light tint on the empty floor)
 P_COLOUR = 0.0  # withdrawn 2026-12-05 (docs/adr/0010): no colour plan
@@ -296,9 +315,11 @@ P_PATIO = 1.0  # docs/adr/0006 R35: every plan (was 0.3)
 P_DENSE = 0.4
 _CLUTTER = False  # the current plan has clutter against the walls (P_CLUTTER)
 _GRAND = False  # the current plan is large-scale (docs/adr/0006 R26)
+_HAIR = 1  # docs/adr/0006 R63: the width of a thin line of the gap kind, round(1 / f) when the sheet shrinks
 CW, CH = SIZE, SIZE  # the frame of the current plan (docs/adr/0006 R27): the image is cut to it
 _DK = 1.0  # scale of the opening lengths of the current plan: 1 == as ever, 0.45..0.7 on a dense plan
 _LOOK = {}
+_OFFGAP = []  # R65: (class, gap rectangle) of the objects drawn unlabelled off the openings, for tools/audit_synth.py
 _GLUED = []  # R50, R51: (class, outline) of the look-alikes glued to walls in the current plan, for tools/eval_glued.py
 
 
@@ -691,7 +712,7 @@ def add_closets(rooms, walls, poly, box, t_in, t_out, rnd):
                 if L >= 10 * PX:
                     at = rnd.uniform(s0 + m, s1 - m - L)
                     if kind == "door-s":
-                        front.cuts.append((at, at + L, kind, 0, rnd.choice([0, 0, 1, 2])))
+                        front.cuts.append((at, at + L, kind, 0, 0))
                     else:
                         front.cuts.append((at, at + L, kind, rnd.choice([-1, 1]), rnd.choice([0, 1])))
         walls.append(front)
@@ -995,7 +1016,7 @@ def place_openings(walls, rnd):
                     continue
                 a = rnd.uniform(0, wl.len - L)
                 if wl.free(a, a + L, wl.t + 3):
-                    wl.cuts.append((a, a + L, "door-s", 0, 3 if robe else rnd.choice([0, 0, 1, 2])))
+                    wl.cuts.append((a, a + L, "door-s", 0, 3 if robe else 0))
                     break
         wl.cuts = [c if len(c) == 5 else c + (0, 0) for c in wl.cuts]
         wl.cuts.sort()
@@ -1695,7 +1716,7 @@ def phantom(lay, walls, rooms, cls, ink, rnd, wm):
             look = window_look(rnd)
             draw_window(lay, wl, 0, L, ink, rnd, look, window_band(t, look))
         elif cls == "door-s":
-            draw_sliding(lay, wl, 0, L, rnd.choice([0, 0, 1, 2]), ink, rnd)
+            draw_sliding(lay, wl, 0, L, 0, ink, rnd)
         elif cls == "opening":
             draw_opening(lay, wl, 0, L, ink, rnd)
         else:
@@ -1741,10 +1762,11 @@ def _nogap_door_kind(rnd):
     return ("door2" if double else "door"), hinge
 
 
-def doors_without_opening(img, walls, rooms, poly, ink, lw, rnd):
+def doors_without_opening(img, walls, rooms, poly, ink, lw, rnd, win_ink, win_look):
     """docs/adr/0006 R24: unlabelled doors drawn exactly as the plan's real doors (the walls' ink, the same weight),
-    where no wall has a gap: in the air or in a corner (no longer on a blank wall). Never over a labelled object, a drawn thing or
-    text, never outside the outline."""
+    where no wall has a gap: in the air, in a corner or outside the outline, equally (no longer on a blank wall); as many
+    as the plan's labelled swing doors, at least two. Never over a labelled object, a drawn thing or text; outside the
+    outline only in the third place."""
     wall_px = np.zeros(img.shape, np.uint8)
     for wl in walls:
         cv2.fillPoly(wall_px, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 1)
@@ -1752,15 +1774,16 @@ def doors_without_opening(img, walls, rooms, poly, ink, lw, rnd):
     for kind, pp, _ in annotate(walls):
         if kind != "wall":
             cv2.fillPoly(lab, [ipoly(pp)], 1)
+    n_swing = sum(kind in ("door", "door2") for kind, _, _ in annotate(walls))
     lab = cv2.dilate(lab, np.ones((3, 3), np.uint8), iterations=max(2, round(3 * PX))) > 0
     near_wall = _wall_zone(walls)
     straight = [w for w in walls if not w.pillar and w.len > 40 * PX]
-    goal, done = rnd.randint(2, 6), 0
-    for _ in range(10 * goal):  # up to 10 tries a door
+    goal, done = max(2, n_swing), 0
+    for _ in range(20 * goal):  # up to 20 tries a door
         if done >= goal:
             break
         kind, hinge = _nogap_door_kind(rnd)
-        place = rnd.choice(("air", "corner"))  # R24: no longer on a blank wall (it taught walls through doors)
+        place = rnd.choice(("air", "corner", "outside"))  # R24: no longer on a blank wall (it taught walls through doors)
         L = rnd.uniform(*PHANTOM_LEN[kind]) * SIZE
         side = rnd.choice([-1, 1])
         if place == "air":
@@ -1779,6 +1802,12 @@ def doors_without_opening(img, walls, rooms, poly, ink, lw, rnd):
                     continue
                 x, y = rnd.uniform(x0 + mg + L, x1 - mg - L), rnd.uniform(y0 + mg, y1 - mg - L)
                 wl, a = Wall((x, y), (x, y + L), t), 0.0
+        elif place == "outside":  # on the free paper around the plan
+            if CW < 3 * L or CH < 3 * L:
+                continue
+            t = rnd.choice([w.t for w in straight] or [6 * PX])
+            x, y = rnd.uniform(L, CW - 2 * L), rnd.uniform(L, CH - 2 * L)
+            wl, a = (Wall((x, y), (x + L, y), t) if rnd.random() < 0.5 else Wall((x, y), (x, y + L), t)), 0.0
         else:
             if not straight:
                 continue
@@ -1801,26 +1830,88 @@ def doors_without_opening(img, walls, rooms, poly, ink, lw, rnd):
         foot = np.zeros(img.shape, np.uint8)
         cv2.fillPoly(foot, [ipoly(door_geom(wl, a, a + L, kind, side, hinge)[0])], 1)
         own = np.zeros(img.shape, np.uint8)
-        if place != "air":
+        if place == "corner":
             cv2.fillPoly(own, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 1)
         out = (foot > 0) & (own == 0)  # the sweep, off its own wall
         if not out.any():
             continue
-        if place == "air" and (out & near_wall).any():
+        if place != "corner" and (out & near_wall).any():
             continue
         others = cv2.dilate(wall_px * (own == 0), np.ones((3, 3), np.uint8)) > 0
-        if place != "air" and (out & others).any():
+        if place == "corner" and (out & others).any():
             continue  # the sweep would cross another wall (or the wall goes on through a junction)
         if (out & lab).any() or (img[out] < np.median(img[out]) - 40).mean() > 0.01:  # a floor tone is no thing
             continue
         ys, xs = np.nonzero(out)
-        if poly is not None and not all(inside(poly, c, 2 * PX) for c in
-                                        ((xs.min(), ys.min()), (xs.max(), ys.min()), (xs.min(), ys.max()),
-                                         (xs.max(), ys.max()))):
+        corners = ((xs.min(), ys.min()), (xs.max(), ys.min()), (xs.min(), ys.max()), (xs.max(), ys.max()))
+        if place == "outside":
+            if xs.min() < 2 or ys.min() < 2 or xs.max() >= CW - 2 or ys.max() >= CH - 2:
+                continue  # the sheet is cut to the frame (R27)
+            if poly is not None and any(inside(poly, c, -2 * PX) for c in corners):
+                continue
+        elif poly is not None and not all(inside(poly, c, 2 * PX) for c in corners):
             continue
         draw_door(img, wl, a, a + L, kind, side, hinge, ink, lw)
         _look("door2" if kind == "door2" else "door")
+        _OFFGAP.append((kind, np.array(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=a + L), np.float32)))
         done += 1
+    gap_objects_without_opening(img, walls, poly, ink, lw, rnd, win_ink, win_look, lab, near_wall, straight)
+
+
+def gap_objects_without_opening(img, walls, poly, ink, lw, rnd, win_ink, win_look, lab, near_wall, straight):
+    """docs/adr/0006 R65 (and R24 for the snakes): every gap class but the swing doors drawn unlabelled, exactly as
+    the plan's labelled ones (draw_sliding(), draw_window(), draw_opening(), a bi-fold draw_door()), on an invisible
+    wall of the plan's thickness, in the air or outside the outline equally, clear of every wall; per class as many as
+    the plan's labelled objects of it, at least one, the lengths of the plan's own cuts"""
+    def is_fold(c):
+        return c[2] == "door2" and door_code(c[4])[0] == 2
+    cuts = [c for w in walls for c in w.cuts]
+    lens = {"door-s": [c[1] - c[0] for c in cuts if c[2] == "door-s"],
+            "window": [c[1] - c[0] for c in cuts if c[2] == "window"],
+            "opening": [c[1] - c[0] for c in cuts if c[2] == "opening"],
+            "door-f": [c[1] - c[0] for c in cuts if is_fold(c)]}
+    span = {"door-s": "door-s", "window": "window", "opening": "window", "door-f": "door2"}
+    for cls in ("door-s", "window", "opening", "door-f"):
+        goal, done = max(1, len(lens[cls])), 0
+        for _ in range(20 * goal):  # up to 20 tries an object
+            if done >= goal:
+                break
+            L = rnd.choice(lens[cls]) if lens[cls] else rnd.uniform(*PHANTOM_LEN[span[cls]]) * SIZE
+            t = rnd.choice([w.t for w in straight] or [6 * PX])
+            place = rnd.choice(("air", "outside"))
+            m_ = 0.25 * L + 2 * t
+            if CW < L + 2 * m_ or CH < L + 2 * m_:
+                continue
+            x, y = rnd.uniform(m_, CW - m_ - L), rnd.uniform(m_, CH - m_ - L)
+            wl = Wall((x, y), (x + L, y), t) if rnd.random() < 0.5 else Wall((x, y), (x, y + L), t)
+            side = rnd.choice([-1, 1])
+            foot = np.zeros(img.shape, np.uint8)
+            if cls == "door-f":
+                cv2.fillPoly(foot, [ipoly(door_geom(wl, 0, L, "door2", side, 2)[0])], 1)
+            cv2.fillPoly(foot, [ipoly(seg_rect(wl.p0, wl.p1, t + 4))], 1)
+            out = foot > 0
+            if (out & near_wall).any() or (out & lab).any() or (img[out] < np.median(img[out]) - 40).mean() > 0.01:
+                continue
+            ys, xs = np.nonzero(out)
+            corners = ((xs.min(), ys.min()), (xs.max(), ys.min()), (xs.min(), ys.max()), (xs.max(), ys.max()))
+            if poly is not None:
+                if place == "air" and not all(inside(poly, c, 2 * PX) for c in corners):
+                    continue
+                if place == "outside" and any(inside(poly, c, -2 * PX) for c in corners):
+                    continue
+            if cls == "door-s":
+                draw_sliding(img, wl, 0, L, 0, ink, rnd, win_ink)
+            elif cls == "window":
+                draw_window(img, wl, 0, L, win_ink, rnd, dict(win_look, sill=False), window_band(t, win_look))
+            elif cls == "opening":
+                draw_opening(img, wl, 0, L, ink, rnd)
+            else:
+                draw_door(img, wl, 0, L, "door2", side, 2, ink, lw)
+            _look("door2" if cls == "door-f" else cls)
+            _OFFGAP.append(("door2" if cls == "door-f" else cls,  # ADR 0001: a folding door is labelled door2
+                            np.array(seg_rect(wl.p0, wl.p1, t, a=0, b=L), np.float32)))
+            lab |= out
+            done += 1
 
 
 def cut_class(kind, hinge):
@@ -1848,6 +1939,7 @@ def render(walls, rooms, poly, rnd):
     img = np.full((SIZE, SIZE), 255, np.uint8)
     _LOOK.clear()
     _GLUED.clear()
+    _OFFGAP.clear()
     win_look = window_look(rnd)  # R45: before anything asks annotate() for a window's label
     for wl in walls:
         wl.win = {(c[0], c[1]): window_band(wl.t, win_look) for c in wl.cuts if c[2] == "window"}
@@ -1963,19 +2055,20 @@ def render(walls, rooms, poly, rnd):
                 else:
                     draw_opening(img, wl, a, b, ink, rnd)
             elif kind == "door-s":
-                draw_sliding(img, wl, a, b, hinge, ink, rnd)
+                wl.slide = getattr(wl, "slide", {})
+                wl.slide[(a, b)] = draw_sliding(img, wl, a, b, hinge, ink, rnd, win_ink)  # R67: its label
                 if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47: a door out to it
                     draw_balcony(img, wl, a, b, win_ink, rnd, poly, wall_mask)
             elif kind == "empty":  # nothing drawn in the gap -- but for the door line of a garage bay
                 if hinge in (2, 3):
                     q = (wl.t / 2 - 0.5) * (1 if hinge == 2 else -1)
-                    cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, b, q)])[0], ink, 1,
+                    cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, b, q)])[0], ink, _HAIR,
                              cv2.LINE_AA)
                 elif hinge in (4, 5):  # R56: the stick, hair lines at a face (unlabelled)
                     for j in range(int(side)):
-                        q = (wl.t / 2 - 0.5 - j) * (1 if hinge == 4 else -1)
+                        q = (wl.t / 2 - 0.5 - j * _HAIR) * (1 if hinge == 4 else -1)
                         cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, b, q)])[0],
-                                 win_ink, 1, cv2.LINE_AA)
+                                 win_ink, _HAIR, cv2.LINE_AA)
                 elif hinge in (6, 7):  # R56: the solid stroke at a face (labelled wall)
                     n0, n1 = edge_band(wl, side, hinge)
                     cv2.fillPoly(img, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=n0, n1=n1))], ink,
@@ -1987,6 +2080,8 @@ def render(walls, rooms, poly, rnd):
                 if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47: a door out to it
                     draw_balcony(img, wl, a, b, win_ink, rnd, poly, wall_mask,
                                  avoid=door_geom(wl, a, b, kind, side, hinge)[0])
+    if P_ENTRY and rnd.random() < P_ENTRY:  # R68; no random number drawn when off
+        entry_marks(img, walls, gap_mask, poly, rnd)
     if P_WIN_GLUED and rnd.random() < P_WIN_GLUED:  # R50; no random number drawn when off
         glued_lookalikes(img, walls, gap_mask, poly, win_ink, rnd)
     if P_DOOR_GLUED and rnd.random() < P_DOOR_GLUED:  # R51; no random number drawn when off
@@ -1994,7 +2089,7 @@ def render(walls, rooms, poly, rnd):
     if at_win:  # R53: outside too
         pieces_at_windows(img, walls, gap_mask, poly, rnd)
     if P_NOGAP_DOOR and rnd.random() < P_NOGAP_DOOR:  # R24
-        doors_without_opening(img, walls, rooms, poly, ink, lw, rnd)
+        doors_without_opening(img, walls, rooms, poly, ink, lw, rnd, win_ink, win_look)
     mark("openings")
     if not clean and rnd.random() < P_SHEET:
         img = sheet_in_air(img, rnd)
@@ -2393,10 +2488,12 @@ def window_look(rnd):
     rims = inset is not None and rnd.random() < P_WIN_RIMS  # a narrow sill and reveal: the faces over the gap
     look = {"k": k, "inset": inset, "face": face, "rims": rims, "ends": rnd.random() < P_WIN_ENDS,
             "boss": rnd.random() < P_WIN_BOSS, "sill": rnd.random() < P_WIN_SILL,
-            "balcony": rnd.random() < P_WIN_BALCONY}  # R47
+            "balcony": rnd.random() < P_WIN_BALCONY,  # R47
+            "sunk": inset is not None and rnd.random() < P_WIN_SUNK}  # R66
     mull = rnd.random() < P_WIN_MULLION  # R48
     look["mull"] = rnd.choices((1, 2, 3), WIN_MULLIONS_W)[0] if mull else 0
     look["mbox"] = mull and rnd.random() < P_MULLION_BOX
+    look["mfill"] = look["mbox"] and rnd.random() < MULLION_BOX_FILL  # R48
     return look
 
 
@@ -2411,10 +2508,10 @@ def window_mullions(L, look, band):
 def window_band(t, look):
     """R45: (n0, n1, k) -- the band across a wall of thickness t where the k lines of a window run. The lines stay
     2 px apart at least (fewer of them on a thin wall); an inset band that would leave no 1 px of reveal is flush"""
-    k = max(1, min(look["k"], 1 + int(t // 2)))
+    k = max(1, min(look["k"], 1 + int(t // (2 * _HAIR))))  # R63: 2 hair widths apart
     if k == 1:
         return 0.0, 0.0, 1
-    w = t if look["inset"] is None else max(2.0 * (k - 1), WIN_BAND_MIN, look["inset"] * t)
+    w = t if look["inset"] is None else max(2.0 * _HAIR * (k - 1), WIN_BAND_MIN, look["inset"] * t)
     if look["inset"] is not None and abs(look["face"]) == 1:  # R56: at a face, no stick
         w = max(w, WIN_FACE_MIN[0], WIN_FACE_MIN[1] * t)
     if w > t - 2:
@@ -2470,20 +2567,52 @@ def draw_balcony(img, wl, a, b, ink, rnd, poly, walls_mask, avoid=None):
         cv2.line(img, tuple(int(v) for v in p[1]), tuple(int(v) for v in p[3]), ink, 1, cv2.LINE_AA)
 
 
+def seen_ink(img, wl, a, b, ink):
+    """R62: the ink of the lines in the gap [a, b] of wl, darkened where needed to stay INK_CONTRAST levels under
+    the median of the paper there (a floor tone, a tile)"""
+    m = np.zeros(img.shape[:2], np.uint8)
+    cv2.fillPoly(m, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b))], 1)
+    px = img[m > 0]
+    if px.size == 0:
+        return ink
+    paper = int(np.median(px if px.ndim == 1 else px.mean(axis=1)))
+    return int(min(ink, max(0, paper - INK_CONTRAST)))
+
+
 def draw_window(img, wl, a, b, ink, rnd, look, band):
     """R45: k parallel lines along the band (n0, n1) from jamb to jamb; by the look, lines across the band at its
     ends, ink blocks of the frame at the ends of an inset band, the faces of the wall over the gap where the band
     leaves them paper, a sill line off one face (the last two outside the label). The jambs belong to the wall."""
     t, (n0, n1, k) = wl.t, band
     h = t / 2 - 0.5  # a line on a face is drawn just inside the gap
+    ink = seen_ink(img, wl, a, b, ink)  # R62
 
     def line(s0, q0, s1, q1):
-        cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, q0)])[0], ipoly([at(wl.p0, wl.p1, s1, q1)])[0], ink, 1, cv2.LINE_AA)
+        cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, q0)])[0], ipoly([at(wl.p0, wl.p1, s1, q1)])[0], ink, _HAIR, cv2.LINE_AA)
 
     qs = [0.0] if k == 1 else [min(h, max(-h, n0 + (n1 - n0) * j / (k - 1))) for j in range(k)]
     for q in qs:
         line(a, q, b, q)
     fig = getattr(wl, "fig", {}).get((a, b))
+    if look.get("sunk") and k > 1 and n1 - n0 < t and not fig:  # R66: sunk into both wall ends
+        e = rnd.uniform(*WIN_SUNK_DEPTH) * t
+        ends = [c for c in wl.cuts if c[:2] != (a, b)]
+        left = a - max([c[1] for c in ends if c[1] <= a] + [0.0])
+        right = min([c[0] for c in ends if c[0] >= b] + [wl.len]) - b
+        if min(left, right) >= e + t:
+            bw = n1 - n0
+            sb = 0.5 * bw
+            for s0, s1, sq, bx in ((a - e, a, (a - e, a - e + bw), (a - e + bw, a - e + bw + sb)),
+                                   (b, b + e, (b + e - bw, b + e), (b + e - bw - sb, b + e - bw))):
+                cv2.fillPoly(img, [ipoly(seg_rect(wl.p0, wl.p1, t, a=s0, b=s1, n0=n0, n1=n1))], 255, cv2.LINE_AA)
+                cv2.polylines(img, [ipoly(seg_rect(wl.p0, wl.p1, t, a=sq[0], b=sq[1], n0=n0, n1=n1))], True, ink,
+                              _HAIR, cv2.LINE_AA)
+                m_ = (n0 + n1) / 2
+                cv2.polylines(img, [ipoly(seg_rect(wl.p0, wl.p1, t, a=bx[0], b=bx[1], n0=m_ - sb / 2, n1=m_ + sb / 2))],
+                              True, ink, _HAIR, cv2.LINE_AA)
+            for q in qs:
+                line(a - e + bw + sb, q, a, q)
+                line(b, q, b + e - bw - sb, q)
     if look.get("rims") and k > 1:  # the sill and the reveal: the faces run on across the gap, outside the label
         for f in (-h, h):
             if min(abs(f - q) for q in qs) >= 1.5:
@@ -2505,8 +2634,10 @@ def draw_window(img, wl, a, b, ink, rnd, look, band):
             s = a + j * sec + rnd.uniform(-0.05, 0.05) * sec
             if look["mbox"]:
                 g = rnd.uniform(2.0, 5.0)
-                cv2.polylines(img, [ipoly(seg_rect(wl.p0, wl.p1, t, a=s - g / 2, b=s + g / 2, n0=qs[0], n1=qs[-1]))],
-                              True, ink, 1, cv2.LINE_AA)
+                r = ipoly(seg_rect(wl.p0, wl.p1, t, a=s - g / 2, b=s + g / 2, n0=qs[0], n1=qs[-1]))
+                if look.get("mfill"):  # R48: the box filled
+                    cv2.fillPoly(img, [r], ink, cv2.LINE_AA)
+                cv2.polylines(img, [r], True, ink, _HAIR, cv2.LINE_AA)
             else:
                 g = rnd.uniform(1.5, 3.0)
                 for u in (s - g / 2, s + g / 2):
@@ -2532,7 +2663,8 @@ def glued_lookalikes(img, walls, gap_mask, poly, ink, rnd):
     need, drawn = rnd.randint(*GLUED_N), 0
 
     def line(wl, s0, q0, s1, q1):
-        cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, q0)])[0], ipoly([at(wl.p0, wl.p1, s1, q1)])[0], ink, 1, cv2.LINE_AA)
+        cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, q0)])[0], ipoly([at(wl.p0, wl.p1, s1, q1)])[0], ink, _HAIR,
+                 cv2.LINE_AA)
 
     for _ in range(need * 10):
         if drawn >= need:
@@ -2570,7 +2702,7 @@ def glued_lookalikes(img, walls, gap_mask, poly, ink, rnd):
                 line(wl, a, n0, a, n1)
                 line(wl, a + L, n0, a + L, n1)
         else:  # an outline of cells, as a window with mullions
-            cv2.polylines(img, [rect], True, ink, 1, cv2.LINE_AA)
+            cv2.polylines(img, [rect], True, ink, _HAIR, cv2.LINE_AA)
             cells = rnd.randint(2, 4)
             for j in range(1, cells):
                 s = a + L * j / cells
@@ -2642,6 +2774,87 @@ def pieces_at_windows(img, walls, gap_mask, poly, rnd):
             forbid |= cv2.dilate(m, np.ones((5, 5), np.uint8))
             _look("wall")
             drawn += 1
+    return drawn
+
+
+def entry_marks(img, walls, gap_mask, poly, rnd):
+    """R68: the mark of an entrance on the outer face of a gap of an outer wall -- the step (a rectangle along the gap,
+    open to the wall when it stands on the face), the arrow pointing in, or both; at an empty gap from a door's width
+    to a double door's, or (ENTRY_AT_DOOR) at an outer swing door. Unlabelled, on free paper only -> how many drawn"""
+    forbid = (gap_mask > 0).astype(np.uint8)
+    for wl in walls:
+        cv2.fillPoly(forbid, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 1, cv2.LINE_8)
+    for kind, pp, _ in annotate(walls):
+        if kind != "wall":
+            cv2.fillPoly(forbid, [ipoly(pp)], 1, cv2.LINE_8)
+    forbid = cv2.dilate(forbid, np.ones((3, 3), np.uint8))
+    pg = np.array(poly, np.float32)
+    S = SIZE * _DK
+    empty, doors = [], []
+    for wl in walls:
+        if not wl.outer or wl.pillar:
+            continue
+        for a, b, kind, side, hinge in wl.cuts:
+            if kind == "empty" and hinge == 0 and 0.025 * S <= b - a <= 0.15 * S:
+                empty.append((wl, a, b, kind))
+            elif kind in ("door", "door2"):
+                doors.append((wl, a, b, kind))
+    rnd.shuffle(empty)
+    rnd.shuffle(doors)
+    ink = _WLOOK["ink"] if rnd.random() < 0.5 else rnd.randint(max(60, _WLOOK["ink"] + 40), 170)
+    drawn = 0
+    for _ in range(2 if rnd.random() < ENTRY_TWO else 1):
+        pool = doors if rnd.random() < ENTRY_AT_DOOR else empty
+        while pool:
+            wl, a, b, kind = pool.pop()
+            h, L, mid = wl.t / 2, b - a, (a + b) / 2
+            out = [s for s in (-1, 1) if cv2.pointPolygonTest(
+                pg, tuple(float(v) for v in at(wl.p0, wl.p1, mid, s * (h + 3))), False) < 0]
+            if len(out) != 1:
+                continue
+            sgn = out[0]
+            what = rnd.choice(("step", "arrow", "both"))
+            sl = L * rnd.uniform(*ENTRY_STEP_ALONG)
+            s0 = mid - sl / 2 + rnd.uniform(-0.1, 0.1) * L
+            depth = max(wl.t, L * rnd.uniform(*ENTRY_STEP_DEPTH))
+            off = rnd.choice((0.0, 0.0, rnd.uniform(2, 4) * _HAIR))  # 0: the step's side is the face itself
+            am = mid + rnd.uniform(-0.15, 0.15) * L  # the arrow
+            if what == "both":
+                tail = off + depth * rnd.uniform(0.7, 0.95)
+            else:
+                tail = max(2 * wl.t, 8.0, L * rnd.uniform(0.4, 0.9))
+            tip = h if kind != "empty" or rnd.random() < 0.5 else h * rnd.uniform(0.2, 1.0)  # at the face or in the gap
+            head = max(3.0 * _HAIR + 2, 0.3 * (tail + h - tip))
+            hw = head * np.tan(np.radians(rnd.uniform(20, 35)))
+            lo = min(s0, am - hw) if what != "arrow" else am - hw
+            hi = max(s0 + sl, am + hw) if what != "arrow" else am + hw
+            reach = max(off + depth if what != "arrow" else 0.0, tail)
+            if _glued_place(img, forbid, wl, lo - 2, hi - lo + 4, sgn, reach + 2, start=5.0) is None:
+                continue
+
+            def P(s, q):  # wall coordinates, q off the axis on the outer side
+                return ipoly([at(wl.p0, wl.p1, s, sgn * q)])[0]
+
+            if what != "arrow":
+                q0, q1 = h + off, h + off + depth
+                pts = [P(s0, q0), P(s0, q1), P(s0 + sl, q1), P(s0 + sl, q0)]
+                cv2.polylines(img, [np.array(pts)], off > 0, ink, _HAIR, cv2.LINE_AA)
+            if what != "step":
+                style = rnd.choice(("open", "filled", "head"))
+                t0, base = P(am, tip), tip + head
+                hl, hr = P(am - hw, base), P(am + hw, base)
+                if style != "head":
+                    cv2.line(img, P(am, h + tail), t0 if style == "open" else P(am, base), ink, _HAIR, cv2.LINE_AA)
+                if style == "open" or (style == "head" and rnd.random() < 0.5):
+                    cv2.polylines(img, [np.array([hl, t0, hr])], False, ink, _HAIR, cv2.LINE_AA)
+                else:
+                    cv2.fillPoly(img, [np.array([hl, t0, hr])], ink, cv2.LINE_AA)
+            m = np.zeros_like(forbid)
+            cv2.fillPoly(m, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=lo - 2, b=hi + 2, n0=min(sgn * h, sgn * (h + reach)),
+                                            n1=max(sgn * h, sgn * (h + reach))))], 1, cv2.LINE_8)
+            forbid |= cv2.dilate(m, np.ones((5, 5), np.uint8))
+            drawn += 1
+            break
     return drawn
 
 
@@ -2746,7 +2959,7 @@ def glued_doors(img, walls, gap_mask, ink, lw, rnd):
         else:  # sliding leaves in a strip d thick laid against the face
             q = sgn * (h + 1 + d / 2)  # 1 px off the face: the grey leaves antialiased stay off the wall
             vw = Wall(at(wl.p0, wl.p1, a, q), at(wl.p0, wl.p1, a + L, q), d)
-            draw_sliding(img, vw, 0, L, rnd.choice([0, 0, 1, 2]), ink, rnd)
+            draw_sliding(img, vw, 0, L, 0, ink, rnd)
             _look("door-s")
         n0, n1 = sorted((sgn * h, sgn * (h + d)))
         _GLUED.append((cls, np.array(seg_rect(wl.p0, wl.p1, t, a=a, b=a + L, n0=n0, n1=n1), np.float32)))
@@ -2755,68 +2968,92 @@ def glued_doors(img, walls, gap_mask, ink, lw, rnd):
     return drawn
 
 
-def draw_sliding(img, wl, a, b, style, ink, rnd):
-    """door-s as on real plans -- thin leaves staggered across the wall thickness:
-    style 0: two leaves (~0.55 of the gap each, overlapping in the middle), 1: four leaves (two pairs meeting in the
-    middle), 2: pocket door (one leaf along the middle of the gap), 3: wardrobe / linen sliders (2..4 staggered
-    leaves along a long gap, a ROBE / LINEN label next to the gap). Leaves: outlined rectangles, often filled grey;
-    jambs: short lines across the wall at both gap ends. v18: thicker leaves, staggered right up to the wall faces --
-    the step in the middle is what tells a sliding door from a window, and at 0.22 of a thin wall it was 1..2 px."""
+def draw_sliding(img, wl, a, b, style, ink, rnd, hair_ink=None):
+    """door-s as on real plans, docs/adr/0006 R61 -- the snake: n leaves of equal length along the gap, each
+    overlapping the next, every leaf on the next track across the wall (two tracks, or three: 0, 1, 2, 1, 0 ...).
+    style 0: 2-4 leaves (SLIDE_N_W); style 3: a wardrobe slider, 2-4 leaves along a long gap and a ROBE / LINEN label
+    beside it. The texture, one a door (SLIDE_TEX_W): outline, outline filled grey, the ink, one hair line, two hair
+    lines; a hair-line door that is no wardrobe is in SLIDE_STILE one line from jamb to jamb with a stile box in the
+    middle; any door but a wardrobe has white jamb squares in SLIDE_JAMB_BOX (SLIDE_JAMB_SIZE); the jamb lines across the wall otherwise in 0.6; the faces drawn
+    across the gap (the frame, unlabelled) in SLIDE_FRAME, pale only (SLIDE_FRAME_PALE, SLIDE_FRAME_GAP). No one-bar pocket
+    door (R60). -> (j0, j1, lo, hi): the snake's rectangle, along between the jamb squares, across the outer edges of
+    the outer tracks (the stile's box on a one-line door) -- the label (R67)"""
     t, L = wl.t, b - a
-    lt = max(1.5 * PX, t * rnd.uniform(0.25, 0.45))
-    fill = rnd.randint(140, 215) if rnd.random() < 0.6 else None
-    q = (t / 2 - lt / 2) * rnd.uniform(0.6, 1.0)
+    hair_ink = seen_ink(img, wl, a, b, ink if hair_ink is None else hair_ink)  # R62
+    paper = seen_ink(img, wl, a, b, 255) + INK_CONTRAST  # the paper of the gap before the snake (R61, the frame)
+    n = rnd.choice([2, 3, 4]) if style == 3 else rnd.choices([2, 3, 4], SLIDE_N_W)[0]
+    tex = rnd.choices(range(5), SLIDE_TEX_W)[0]
+    hair = tex >= 3
+    lt = (float(_HAIR) if tex == 3 else rnd.uniform(2.0, 4.0) * _HAIR if tex == 4
+          else max(1.5 * PX, t * rnd.uniform(0.15, 0.45)))
+    m = 3 if n >= 3 and rnd.random() < SLIDE_TRACK3 else 2
+    if m == 3 and 3 * min(lt, 2.0) + 2 > t - 2:  # three tracks do not fit: two
+        m = 2
+    lt = max(float(_HAIR), min(lt, (t - 2 - (m - 1) * _HAIR) / m))  # the tracks never merge into one bar (R60)
+    if tex == 4 and lt < 2.0 * _HAIR:  # two hair lines need paper between them
+        tex, lt = 3, float(_HAIR)
+    room = max(0.0, t / 2 - lt / 2 - 1)  # the outer tracks stay off the faces
+    Q = max((lt + _HAIR) / 2 * (m - 1), room * rnd.uniform(0.6, 1.0))  # past the faces only on a wall too thin
+    qs = [-Q + 2 * Q * j / (m - 1) for j in range(m)]
+    order = [k % (2 * m - 2) for k in range(n)]
+    order = [o if o < m else 2 * m - 2 - o for o in order]
+    if rnd.random() < 0.5:
+        qs = qs[::-1]
+    box = max(3.0, rnd.uniform(*SLIDE_BOX) * t)
+    box = min(box, max(1.0, t - 2))
     if style == 3:
-        n = rnd.choice([2, 3, 4])
-        w_ = L / n * 1.08
-        leaves = [(a + k * (L - w_) / (n - 1), a + k * (L - w_) / (n - 1) + w_, q if k % 2 else -q) for k in range(n)]
         robe_label(img, wl, a, b, rnd)
-    elif style == 0:
-        leaves = [(a, a + 0.56 * L, -q), (b - 0.56 * L, b, q)]
-    elif style == 1:
-        leaves = [(a, a + 0.3 * L, -q), (a + 0.22 * L, a + 0.52 * L, q), (b - 0.52 * L, b - 0.22 * L, q),
-                  (b - 0.3 * L, b, -q)]
+    jbox = style != 3 and rnd.random() < SLIDE_JAMB_BOX
+    jb = min(max(3.0, rnd.uniform(*SLIDE_JAMB_SIZE) * t), max(1.0, t - 1)) if jbox else 0.0
+    q0 = rnd.uniform(-0.15, 0.15) * t * 0.5 if hair else 0.0
+    j0, j1 = (a + jb, b - jb) if jbox else (a, b)
+    if hair and style != 3 and rnd.random() < SLIDE_STILE:  # one line, the meeting stile in the middle
+        mid = (a + b) / 2
+        cv2.line(img, ipoly([at(wl.p0, wl.p1, j0, q0)])[0], ipoly([at(wl.p0, wl.p1, j1, q0)])[0], hair_ink, _HAIR,
+                 cv2.LINE_AA)
+        r = seg_rect(wl.p0, wl.p1, box, a=mid - box / 2, b=mid + box / 2, n0=q0 - box / 2, n1=q0 + box / 2)
+        cv2.fillPoly(img, [ipoly(r)], 255, cv2.LINE_AA)
+        cv2.polylines(img, [ipoly(r)], True, hair_ink, _HAIR, cv2.LINE_AA)
+        lo, hi = q0 - box / 2, q0 + box / 2
     else:
-        leaves = [(a, a + 0.85 * L, 0.0)]
-    # R58: the label is the leaves, the last one taken to the far jamb (a pocket door: the passage it closes)
-    last = max(range(len(leaves)), key=lambda j: leaves[j][1])
-    if not hasattr(wl, "slide"):
-        wl.slide = {}
-    wl.slide[(a, b)] = (lt, [(s0, b if j == last else s1, q) for j, (s0, s1, q) in enumerate(leaves)])
-    for s0, s1, q in leaves:
-        r = seg_rect(wl.p0, wl.p1, lt, a=s0, b=s1, n0=q - lt / 2, n1=q + lt / 2)
-        if fill is not None:
-            cv2.fillPoly(img, [ipoly(r)], fill, cv2.LINE_AA)
-        cv2.polylines(img, [ipoly(r)], True, ink, 1, cv2.LINE_AA)
-    if rnd.random() < 0.6:
+        qq = [q0 + qs[o] for o in order]
+        e = lt / 2 + (_HAIR / 2 if tex in (3, 4) else 0)  # a hair line stands half its width past its axis
+        lo, hi = min(qq) - e, max(qq) + e
+        ov = rnd.uniform(*SLIDE_OVER)
+        w_ = (j1 - j0) / (n - (n - 1) * ov)
+        fill = rnd.randint(140, 215) if tex == 1 else ink if tex == 2 else None
+        for k in range(n):
+            s0 = j0 + k * w_ * (1 - ov)
+            s1 = j1 if k == n - 1 else s0 + w_
+            q = q0 + qs[order[k]]
+            if tex == 3:
+                cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, q)])[0], ipoly([at(wl.p0, wl.p1, s1, q)])[0], hair_ink, _HAIR,
+                         cv2.LINE_AA)
+            elif tex == 4:
+                for e in (-lt / 2, lt / 2):
+                    cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, q + e)])[0], ipoly([at(wl.p0, wl.p1, s1, q + e)])[0],
+                             hair_ink, _HAIR, cv2.LINE_AA)
+            else:
+                r = seg_rect(wl.p0, wl.p1, lt, a=s0, b=s1, n0=q - lt / 2, n1=q + lt / 2)
+                if fill is not None:
+                    cv2.fillPoly(img, [ipoly(r)], fill, cv2.LINE_AA)
+                cv2.polylines(img, [ipoly(r)], True, ink, _HAIR, cv2.LINE_AA)
+    if jbox:  # white squares at the jambs, the snake between them
+        for s in (a, b - jb):
+            r = seg_rect(wl.p0, wl.p1, jb, a=s, b=s + jb, n0=-jb / 2, n1=jb / 2)
+            cv2.fillPoly(img, [ipoly(r)], 255, cv2.LINE_AA)
+            cv2.polylines(img, [ipoly(r)], True, hair_ink if hair else ink, _HAIR, cv2.LINE_AA)
+    elif rnd.random() < 0.6:
         for s in (a, b):
-            cv2.line(img, ipoly([at(wl.p0, wl.p1, s, -t / 2)])[0], ipoly([at(wl.p0, wl.p1, s, t / 2)])[0], ink, 1,
+            cv2.line(img, ipoly([at(wl.p0, wl.p1, s, -t / 2)])[0], ipoly([at(wl.p0, wl.p1, s, t / 2)])[0], ink, _HAIR,
                      cv2.LINE_AA)
-
-
-def sliding_label(wl, a, b):
-    """R58: the label of the sliding door [a, b] -- its leaves (each SLIDE_MARGIN wider a side across, never past a
-    face) and, where two leaves overlap along the wall, the band between them: rasterised in the wall's frame at 4
-    samples a px, the outer contour taken back to the sheet. The whole gap while no leaves are drawn (before
-    render()); the box of the leaves if they would not make one piece"""
-    got = getattr(wl, "slide", {}).get((a, b))
-    if got is None:
-        return seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b)
-    lt, leaves = got
-    h, k = wl.t / 2, 4.0
-    rects = sorted((s0, s1, max(-h, q - lt / 2 - SLIDE_MARGIN), min(h, q + lt / 2 + SLIDE_MARGIN))
-                   for s0, s1, q in leaves)
-    for r0, r1 in zip(list(rects), rects[1:]):
-        o0, o1 = max(r0[0], r1[0]), min(r0[1], r1[1])
-        if o1 > o0:
-            rects.append((o0, o1, min(r0[2], r1[2]), max(r0[3], r1[3])))
-    m = np.zeros((int(math.ceil(2 * h * k)) + 1, int(math.ceil((b - a) * k)) + 1), np.uint8)
-    for s0, s1, n0, n1 in rects:
-        m[int(round((n0 + h) * k)):int(round((n1 + h) * k)), int(round((s0 - a) * k)):int(round((s1 - a) * k))] = 1
-    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    if len(cs) != 1 or len(cs[0]) < 3:
-        return seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=min(r[2] for r in rects), n1=max(r[3] for r in rects))
-    return [at(wl.p0, wl.p1, a + (x + 0.5) / k, -h + (y + 0.5) / k) for x, y in cs[0].reshape(-1, 2)]
+    if SLIDE_FRAME and rnd.random() < SLIDE_FRAME:  # R61: the pale frame around the snake, the faces across the gap
+        tone = paper - rnd.randint(*SLIDE_FRAME_PALE)
+        if tone >= max(ink, hair_ink) + SLIDE_FRAME_GAP:  # else the snake is too light for a pale frame: none
+            for e in (-t / 2 + 0.5, t / 2 - 0.5):
+                cv2.line(img, ipoly([at(wl.p0, wl.p1, a, e)])[0], ipoly([at(wl.p0, wl.p1, b, e)])[0], tone, _HAIR,
+                         cv2.LINE_AA)
+    return j0, j1, max(-t / 2, lo), min(t / 2, hi)
 
 
 def robe_label(img, wl, a, b, rnd):
@@ -2845,14 +3082,15 @@ def draw_boundary(img, wl, a, b, ink, rnd):
     """open-plan boundary as on real plans -- a dashed (or dash-dot) line along the wall axis, or two
     dashed lines along its faces; no wall fill"""
     t = wl.t
-    dash, gap = rnd.uniform(4, 9) * PX, rnd.uniform(3, 5) * PX
+    dash, gap = rnd.uniform(4, 9) * PX * _HAIR, rnd.uniform(3, 5) * PX * _HAIR  # R63: the gaps survive the shrink
     dot = rnd.random() < 0.3
     qs = [0.0] if rnd.random() < 0.6 else [-t / 2, t / 2]
     for q in qs:
         s = a
         while s < b:
             e = min(s + dash, b)
-            cv2.line(img, ipoly([at(wl.p0, wl.p1, s, q)])[0], ipoly([at(wl.p0, wl.p1, e, q)])[0], ink, 1, cv2.LINE_AA)
+            cv2.line(img, ipoly([at(wl.p0, wl.p1, s, q)])[0], ipoly([at(wl.p0, wl.p1, e, q)])[0], ink, _HAIR,
+                     cv2.LINE_AA)
             if dot and e + gap / 2 < b:
                 pt = ipoly([at(wl.p0, wl.p1, e + gap / 2, q)])[0]
                 cv2.circle(img, (int(pt[0]), int(pt[1])), 0, ink, -1)
@@ -2864,13 +3102,14 @@ def draw_opening(img, wl, a, b, ink, rnd):
     dashed -- one dashed line along the wall axis or two along its faces; no solid
     lines (solid lines in a gap are a window), no hatching, no end ticks"""
     t = wl.t
-    dash, gap = rnd.uniform(3, 7) * PX, rnd.uniform(2, 4) * PX
+    dash, gap = rnd.uniform(3, 7) * PX * _HAIR, rnd.uniform(2, 4) * PX * _HAIR  # R63: the gaps survive the shrink
     qs = [0.0] if rnd.random() < 0.4 else [-t / 2, t / 2]
     for q in qs:
         s = a + rnd.uniform(0, gap)
         while s < b:
             e = min(s + dash, b)
-            cv2.line(img, ipoly([at(wl.p0, wl.p1, s, q)])[0], ipoly([at(wl.p0, wl.p1, e, q)])[0], ink, 1, cv2.LINE_AA)
+            cv2.line(img, ipoly([at(wl.p0, wl.p1, s, q)])[0], ipoly([at(wl.p0, wl.p1, e, q)])[0], ink, _HAIR,
+                     cv2.LINE_AA)
             s = e + gap
 
 
@@ -4430,9 +4669,15 @@ def annotate(walls):
                 continue
             if kind == "window":  # R45: the band of its lines
                 anns.append((kind, window_label(wl, a, b), None))
-            elif kind == "door-s":  # R58: its leaves
-                anns.append((kind, sliding_label(wl, a, b), None))
-            elif kind == "opening":  # the wall gap
+            elif kind == "door-s":  # R67: the snake's band, the whole gap while nothing is drawn yet
+                sl = getattr(wl, "slide", {}).get((a, b))
+                if sl is None:
+                    anns.append((kind, seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b), None))
+                else:
+                    j0, j1, lo, hi = sl
+                    anns.append((kind, seg_rect(wl.p0, wl.p1, wl.t, a=j0, b=j1, n0=max(-wl.t / 2, lo - WIN_MARGIN),
+                                                n1=min(wl.t / 2, hi + WIN_MARGIN)), None))
+            elif kind == "opening":  # the wall gap (R64)
                 anns.append((kind, seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b), None))
             else:
                 _, kp, _ = door_geom(wl, a, b, kind, side, hinge)
@@ -4454,7 +4699,7 @@ def _one_plan(job):
     its own random stream, seeded by (seed, i): the plans are drawn in any order and in any process, the set stays
     the same"""
     out, seed, i = job
-    global PX, _DK, _CLUTTER, _GRAND, CW, CH
+    global PX, _DK, _CLUTTER, _GRAND, CW, CH, _HAIR
     rnd = random.Random(f"{seed}:{i}")
     if rnd.random() < P_SQUARE:  # R27
         CW = CH = SIZE
@@ -4487,9 +4732,11 @@ def _one_plan(job):
         clear_sweeps(walls)  # R31
         if all(clip_ok(pp) for _, pp, _ in annotate(walls)):
             break
-    img = render(walls, rooms, poly, rnd)[:CH, :CW]  # R27: the sheet cut to the frame
-    # R28: any resolution -- the short side log-uniform in SHEET_SHORT, the long side at most LONG_MAX
+    # R28: any resolution -- the short side log-uniform in SHEET_SHORT, the long side at most LONG_MAX; R63: the
+    # factor is drawn before the plan is drawn, a shrink widens the thin lines of the gaps
     f = sheet_scale(walls, rnd) if SHEET_SHORT else 1.0  # None: the drawing scale kept (the tests: its pixels)
+    _HAIR = max(1, round(1 / f)) if f < 1 else 1
+    img = render(walls, rooms, poly, rnd)[:CH, :CW]  # R27: the sheet cut to the frame
     W, H = max(1, int(round(CW * f))), max(1, int(round(CH * f)))
     fx, fy = W / CW, H / CH
     interp = rnd.choice([cv2.INTER_AREA, cv2.INTER_LINEAR, cv2.INTER_CUBIC] if f < 1 else
@@ -4505,6 +4752,9 @@ def _one_plan(job):
               for wl in walls for c in wl.cuts if c[2] == "empty" and c[4] in (2, 3)]
     if garage:
         entry["garage"] = garage
+    if _OFFGAP:  # R65: the gap objects drawn unlabelled off the openings, for tools/audit_synth.py
+        entry["offgap"] = [{"cls": c, "poly": [round(float(v), 2) for v in (r * np.array([fx, fy], np.float32)).reshape(-1)]}
+                           for c, r in _OFFGAP]
     if _GLUED:  # R50, R51: the look-alikes glued to walls (unlabelled), for tools/eval_glued.py
         entry["glued"] = [{"cls": c, "poly": [round(float(v), 2) for v in (r * np.array([fx, fy], np.float32)).reshape(-1)]}
                           for c, r in _GLUED]

@@ -36,8 +36,8 @@ import synth_plans as sp  # noqa: E402
 
 ADR = os.path.join(ROOT, "docs", "adr", "0006-synthetic-set.md")
 N_PLANS, SEED = 30, 11
-GAP_CLASSES = ("window", "opening")  # labelled as a rectangle in their wall gap (R45: the window's band)
-DOOR_CLASSES = ("door", "door2", "door-f")  # labelled as gap + swing, with door_kp
+GAP_CLASSES = ("window", "opening", "door-s")  # a rectangle in the gap (R45: the window's band; R64)
+DOOR_CLASSES = ("door", "door2", "door-f")  # labelled as gap + swing (R57), with door_kp
 
 # filled in by setUpModule
 OUT = None  # folder of the set
@@ -145,12 +145,15 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "chamfered corners": lambda: [sp.P_CHAMFER],
         "inner walls in their own style": lambda: [sp.MIX_STYLES],
         "a faint pattern in solid walls": lambda: [sp.P_FAINT_FILL],
-        "windows with mullions": lambda: [sp.P_WIN_MULLION, *sp.WIN_MULLIONS_W, sp.P_MULLION_BOX],
+        "windows with mullions": lambda: [sp.P_WIN_MULLION, *sp.WIN_MULLIONS_W, sp.P_MULLION_BOX, sp.MULLION_BOX_FILL],
         "balconies": lambda: [sp.P_WIN_BALCONY, sp.BALCONY_GAPS, sp.P_BALCONY_CROSS],
         "sills in door gaps": lambda: [sp.P_DOOR_SILL, sp.DOOR_SILL_GAPS],
         "passages kept clear": lambda: [sp.CLEAR_DEPTH, sp.CLEAR_MIN, sp.CLEAR_MAX],
         "anything right against a window": lambda: [sp.P_AT_WIN, sp.AT_WIN_TOILET, sp.AT_WIN_SMALL, sp.AT_WIN_TOILET_BIG, sp.AT_WIN_OUT, *sp.AT_WIN_OUT_ALONG],
         "figured gaps": lambda: [sp.P_FIG, sp.FIG_GAPS, *sp.FIG_NARROW, *sp.FIG_WIDEN, sp.FIG_KEEP, sp.FIG_SPLAY],
+        "windows sunk into the wall": lambda: [sp.P_WIN_SUNK, *sp.WIN_SUNK_DEPTH],
+        "the mark of an entrance": lambda: [sp.P_ENTRY, sp.ENTRY_TWO, *sp.ENTRY_STEP_ALONG, *sp.ENTRY_STEP_DEPTH,
+                                            sp.ENTRY_AT_DOOR],
         "windows with ends of their own": lambda: [sp.P_WIN_FLUSH, sp.P_WIN_DOOR, *sp.WIN_DOOR_POST],
         "door look-alikes glued to walls": lambda: [sp.P_DOOR_GLUED, sp.GLUED_DOOR_F],
         "window look-alikes glued to walls": lambda: [sp.P_WIN_GLUED, sp.GLUED_AT_WINDOW, *sp.GLUED_DEPTH],
@@ -164,6 +167,8 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "strips glued": lambda: [sp.P_WALL_STRIP],
         "a sheet that does not fill the frame": lambda: [sp.P_SHEET],
         "a small picture blown up": lambda: [sp.P_SOFT],
+        "the snake of a sliding door": lambda: [*sp.SLIDE_N_W, *sp.SLIDE_OVER, sp.SLIDE_TRACK3, *sp.SLIDE_TEX_W,
+                                                sp.SLIDE_STILE, *sp.SLIDE_BOX, sp.SLIDE_JAMB_BOX, *sp.SLIDE_JAMB_SIZE, sp.SLIDE_FRAME],
         "dense plans": lambda: [sp.P_DENSE],
         "closet strips": lambda: [sp.P_CLOSETS, sp.CLOSET_CLEAR],
         "a corridor ending in an empty passage": lambda: [sp.P_HALL],
@@ -298,7 +303,7 @@ class TestAudit(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()):
             report, failed = audit_synth.audit(OUT)
         self.assertEqual(report["plans"], N_PLANS)
-        self.assertEqual(set(report["checks"]), set(audit_synth.LIMITS))
+        self.assertEqual(set(report["checks"]), set(audit_synth.CHECKS))
         self.assertEqual(failed, [k for k, c in report["checks"].items() if c["over"]])
         self.assertEqual(report["checks"]["no_labels"]["count"], 0)
 
@@ -336,8 +341,6 @@ class TestCoco(unittest.TestCase):
                 self.assertEqual(a["iscrowd"], 0)
                 if name in GAP_CLASSES:
                     self.assertEqual(len(p), 4, "a gap is a 4-corner polygon")
-                elif name == "door-s":  # R58: its leaves, a stepped strip -- right angles only
-                    self.assertTrue(len(p) >= 4 and len(p) % 2 == 0, f"{len(p)} corners")
                 elif name == "wall":  # R55: less the niche of a figured gap at each end, a step or a splay
                     self.assertIn(len(p), range(4, 9), "a wall piece is a polygon of 4 to 8 corners")
 
