@@ -97,8 +97,8 @@ def to_rel(path):
 
 def run_checkpoints():
     """eNNN.pt of every run folder in the working folder of checkpoints, ${FP_CHECKPOINTS} (paths.json, read again
-    on every call; default runs/), newest first. last.pt is skipped: train.py replaces it every epoch, and on Windows
-    a file held open by the server would make that replace fail."""
+    on every call; default runs/), newest first. (train.py writes no last.pt
+    since 2026-12-08; one left by an older run is skipped: it is not an inference checkpoint.)"""
     paths.reload()
     out = glob.glob(os.path.join(paths.checkpoints_dir(), "*", "e*.pt"))
     return sorted(out, key=os.path.getmtime, reverse=True)

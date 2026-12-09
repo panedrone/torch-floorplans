@@ -8,7 +8,7 @@ The steps, each skipped when its result is already there (so a stopped build goe
   2. data/train_VER and data/val_VER by tools/mix_sets.py (docs/adr/0006: the recipe of the set);
   3. data/aug_VER, the pass of the whole run (docs/adr/0014, runs/augment_v68.json);
   4. with --train: runs/r50v2_1024_VER, grey, from scratch, 200 epochs, the schedule of docs/adr/0015 and 0019
-     (--resume: a run stopped by an outage goes on from last.pt). --run NAME: the run folder is runs/r50v2_1024_NAME,
+     (--resume: a run stopped by an outage goes on from the newest eNNN.pt). --run NAME: the run folder is runs/r50v2_1024_NAME,
      for another run on the same data (another schedule, docs/adr/0019). The viewer's server finds its checkpoints
      by itself: it looks into every run folder of runs/ (tools/serve.py, FP_CHECKPOINTS).
 

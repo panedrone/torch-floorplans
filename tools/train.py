@@ -13,7 +13,9 @@ neither this run nor a "keep" run are deleted.
 A run that trains its last epoch writes the inference copy of that checkpoint to weights/r50v2_1024.pt and becomes
 the "keep" run (docs/adr/0016; --no-ship: not this run).
 --ema D keeps an exponential moving average of the weights; eNNN.pt then hold the EMA weights as "model" (what
-predict.py loads) and the raw ones as "model_raw"; last.pt keeps both for --resume.
+predict.py loads) and the raw ones as "model_raw". eNNN.pt is written every --keep-every epochs, at the ends of the
+stages and at the last epoch; there is no last.pt: --resume goes on from the newest eNNN.pt (fresh momentum), so a
+power cut costs at most --keep-every epochs; the shipped weights are made from the last eNNN.pt.
 
     python tools/synth_plans.py data/train --n 10000 --seed 1
     python tools/synth_plans.py data/val --n 300 --seed 2
@@ -290,6 +292,12 @@ def save_durable(obj, path):
     os.replace(path + ".tmp", path)
 
 
+def newest_kept(run_dir):
+    """-> the eNNN.pt of the highest epoch in run_dir, or None"""
+    kept = [f for f in os.listdir(run_dir) if re.fullmatch(r"e\d+\.pt", f)] if os.path.isdir(run_dir) else []
+    return os.path.join(run_dir, max(kept, key=lambda f: int(f[1:-3]))) if kept else None
+
+
 def append_durable(path, line):
     """one line appended and on the disk (the same power loss left zero bytes at the end of epochs.jsonl)"""
     with open(path, "a") as f:
@@ -299,29 +307,27 @@ def append_durable(path, line):
 
 
 class Writer(threading.Thread):
-    """writes last.pt (and eNNN.pt) from a snapshot; not a daemon: a file is never left half-written at exit.
-    join() raises in the trainer whatever the writing failed with (a full disk must stop the run, not pass unseen)"""
+    """writes eNNN.pt from a snapshot; not a daemon: a file is never left half-written at exit.
+    join() raises in the trainer whatever the writing failed with (a full disk must stop the run, not pass unseen).
+    There is no last.pt (the author, 2026-12-08): --resume goes on from the newest eNNN.pt, and the shipped weights
+    are made from the last one -- the EMA weights the viewer showed (last.pt held the raw ones under "model", so the
+    shipped copy was the raw weights)"""
 
-    def __init__(self, ck=None, ema=None, ema_n=0, last=None, kept=None, decay=0.0):
+    def __init__(self, ck=None, ema=None, ema_n=0, kept=None, decay=0.0):
         super().__init__()
-        self.args, self.error = (ck, ema, ema_n, last, kept, decay), None
+        self.args, self.error = (ck, ema, ema_n, kept, decay), None
         if ck is not None:
             self.start()
 
     def run(self):
-        ck, ema, ema_n, last, kept, decay = self.args
+        ck, ema, ema_n, kept, decay = self.args
+        keep = None
         try:
-            if ema is not None:
-                ck["ema"] = {"sd": {k: v.cpu() for k, v in ema.items()}, "n": ema_n}
-            save_durable(ck, last)
-            if kept:
-                keep = {"model": ck["model"], "epoch": ck["epoch"], "input_size": ck["input_size"],
-                        "classes": ck["classes"], "colour": ck["colour"], "pad": ck["pad"]}
-                if ema is not None:  # viewer / predict.py load "model" -> the EMA weights
-                    keep = {"model": ck["ema"]["sd"], "model_raw": ck["model"], "epoch": ck["epoch"], "ema": decay,
-                            "input_size": ck["input_size"], "classes": ck["classes"], "colour": ck["colour"],
-                            "pad": ck["pad"]}
-                save_durable(keep, kept)
+            keep = dict(ck)
+            if ema is not None:  # viewer / predict.py load "model" -> the EMA weights; --resume takes "model_raw"
+                keep.update(model={k: v.cpu() for k, v in ema.items()}, model_raw=ck["model"], ema=decay,
+                            ema_n=ema_n)
+            save_durable(keep, kept)
         except BaseException as e:
             self.error = e
         # let the snapshot go, now: left to the cyclic garbage collector it stayed on the GPU for epochs (the device
@@ -692,23 +698,24 @@ def main():
     if a.channels_last:
         net = net.to(memory_format=torch.channels_last)
     start = 1
-    opt_state = scaler_state = ema_state = None
-    last = os.path.join(a.run_dir, "last.pt")
-    if a.init and not (a.resume and os.path.exists(last)):
+    ema_state = None
+    last = newest_kept(a.run_dir) if a.resume else None  # no last.pt: the newest eNNN.pt (Writer)
+    if a.init and not last:
         ck = torch.load(a.init, map_location="cpu", weights_only=False)
         net.load_state_dict(ck["model"])
         start = ck["epoch"] + 1
         print(f"init from {a.init} (epoch {ck['epoch']})", flush=True)
-    if a.resume and os.path.exists(last):
+    if last:
         ck = torch.load(last, map_location="cpu", weights_only=False)
         if bool(ck.get("pad")) != pad:
             raise SystemExit(f"{last} was trained {'with' if ck.get('pad') else 'without'} the black square of "
                              f"docs/adr/0014, the pass {a.pre} is the other kind")
-        net.load_state_dict(ck["model"])
-        start, opt_state = ck["epoch"] + 1, ck.get("optimizer")
-        scaler_state = ck.get("scaler")
-        ema_state = ck.get("ema")
-        print(f"resumed from epoch {ck['epoch']}", flush=True)
+        net.load_state_dict(ck.get("model_raw", ck["model"]))
+        start = ck["epoch"] + 1
+        if "model_raw" in ck:  # an EMA run: "model" is the EMA; a file before 2026-12-08 has no ema_n
+            ema_state = {"sd": ck["model"], "n": ck.get("ema_n", ck["epoch"] * n_steps)}
+        # the optimizer starts with fresh momentum, as at every change of stage; the AMP scaler finds its scale
+        print(f"resumed from {os.path.basename(last)} (epoch {ck['epoch']})", flush=True)
     print(f"{n_steps * a.batch} images per epoch in batches of {a.batch}, amp {a.amp}, LR x{lr_scale}, "
           f"workers {a.workers}, "
           f"prefetch {a.prefetch}", flush=True)
@@ -723,8 +730,6 @@ def main():
         print(f"EMA decay {a.ema} ({'resumed' if ema_state else 'from the start weights'})", flush=True)
     if a.lr_drop_epoch:
         print(f"LR x{a.lr_drop} from epoch {a.lr_drop_epoch}", flush=True)
-    if a.resume and os.path.exists(last) and scaler_state:
-        scaler.load_state_dict(scaler_state)
     up_to = a.size if a.cubic_up else None
     floors = {"mem_floor": a.mem_floor if a.workers else 0.0,
               "gpu_floor": a.gpu_floor if a.workers and dev.type == "cuda" else 0.0}
@@ -804,12 +809,7 @@ def main():
             lr *= a.lr_drop
         if stage != cur_stage or opt is None:
             params = mdl.set_stage(net, stage)
-            opt = torch.optim.SGD(params, lr=lr, momentum=0.9, weight_decay=1e-4)
-            if opt_state is not None and epoch == start:
-                try:
-                    opt.load_state_dict(opt_state)
-                except ValueError:
-                    pass  # stage changed at the resume point: fresh momentum
+            opt = torch.optim.SGD(params, lr=lr, momentum=0.9, weight_decay=1e-4)  # fresh momentum, a resume too
             cur_stage = stage
             n_tr = sum(p.numel() for p in params)
             print(f"epoch {epoch}: stage '{stage}' LR {lr} trainable params {n_tr / 1e6:.1f}M", flush=True)
@@ -939,16 +939,16 @@ def main():
                 + (" Training finished." if epoch == a.epochs else ""))
         append_durable(os.path.join(a.run_dir, "epochs.jsonl"), json.dumps(rec) + "\n")
         # the files are written by another thread (docs/adr/0011): this one only takes a snapshot on the device (the
-        # weights go on changing) and returns to the steps; the copy to the CPU and the disk no longer stop the GPU
-        ck = {"model": _snap(net.state_dict()), "optimizer": _snap(opt.state_dict()), "epoch": epoch,
-              "scaler": scaler.state_dict(), "input_size": a.size, "classes": classes, "colour": train_ds.colour, "pad": pad}
-        ema_snap = _snap(ema) if ema is not None else None
-        kept = None
-        if epoch in keep_epochs or epoch % a.keep_every == 0:
-            kept = os.path.join(a.run_dir, f"e{epoch:03d}.pt")
-        writer.join()  # one at a time, in order; raises what the previous one failed with
-        writer = Writer(ck, ema_snap, ema_n, last, kept, a.ema)
-        ck = ema_snap = None  # the writer owns the snapshot now
+        # weights go on changing) and returns to the steps; the copy to the CPU and the disk no longer stop the GPU.
+        # Only eNNN.pt, no last.pt (Writer): a power cut costs at most keep_every epochs of 20-50 s
+        end = epoch == a.epochs or (a.max_steps and total_steps >= a.max_steps)
+        if epoch in keep_epochs or epoch % a.keep_every == 0 or end:
+            ck = {"model": _snap(net.state_dict()), "epoch": epoch, "input_size": a.size, "classes": classes,
+                  "colour": train_ds.colour, "pad": pad}
+            ema_snap = _snap(ema) if ema is not None else None
+            writer.join()  # one at a time, in order; raises what the previous one failed with
+            writer = Writer(ck, ema_snap, ema_n, os.path.join(a.run_dir, f"e{epoch:03d}.pt"), a.ema)
+            ck = ema_snap = None  # the writer owns the snapshot now
         if dev.type == "cuda":
             # the blocks the validation and the snapshot needed go back to the driver, and the "gpu" figure of the
             # log is the peak of ONE epoch: a memory that really grows shows as a rising number, not as a maximum
@@ -960,7 +960,7 @@ def main():
     writer.join()
     finished = epoch == a.epochs and not (a.max_steps and total_steps >= a.max_steps)
     if finished and not a.no_ship:  # docs/adr/0016: the last checkpoint of a finished run is what a user pulls
-        ship(a.run_dir, last)
+        ship(a.run_dir, newest_kept(a.run_dir))  # eNNN.pt of the last epoch: its "model" is the EMA when --ema
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ A path may contain ${NAME}; NAME comes from
 
     FP_REAL   the folder with the labelled real plans (train/, val/, test/, annotations/), used by tools/mix_sets.py,
               tools/data.py and tools/eval_coco.py
-    FP_RUN    the run folder tools/train.py writes eNNN.pt / last.pt to (and resumes from last.pt) when no run
+    FP_RUN    the run folder tools/train.py writes eNNN.pt to (and resumes from the newest) when no run
               folder is given on the command line
     FP_CHECKPOINTS the working folder of checkpoints (default runs/): tools/serve.py offers the eNNN.pt of every
               run folder in it, newest first, and starts with the newest; it stays the same from run to run
