@@ -1,0 +1,769 @@
+"""
+=== panedrone: part of the synthetic plan generator (tools/synth_plans.py) -- the sheet: rendering one plan, colour, the sheet in the air, the scale of the resample, the labels, the set and its preview.
+
+Not a module of its own: tools/synth_plans.py runs every part of tools/synth/ in its own namespace, in the order of
+its PARTS, so the parts see one another's names as the single file did, and `synth_plans.NAME` is what each of them
+sees. What is drawn and how often is decided by docs/adr/0006; the constants here mirror its rules and recipe.
+"""
+# flake8: noqa: F821
+
+PAR_MIN_PLANS = 50  # generate(): a pool of processes only from this many plans a process (a test set is drawn here)
+
+
+# docs/adr/0006 R28: the sheet resampled to a short side in this range (log-uniform), its long side at most LONG_MAX
+SHEET_SHORT = (320, 1280)  # 2026-12-09: blown up by 1.25 at most (2048 before)
+
+
+# docs/adr/0006 R28: the size of the objects in the sheet's pixels after the resample, (min, max) of the plan's median:
+# the thickness of a wall, the width of a door (its longer side). The resolution is drawn inside the scales that keep
+# both, never blind to the detail
+OBJ_PX = {"wall": (3.0, 40.0), "door": (12.0, 240.0)}
+
+
+P_TURN = 0.5  # R91 (the author, 2026-12-10: any turn of a drawing is thrown at us): plans turned whole ...
+TURN_DEG = (0.0, 360.0)  # ... by an angle uniform here, at the drawing's resolution, the labels with it; never mirrored
+_LT = 0.0  # R91: the long side of the plan's turned drawing, set by _one_plan()
+LONG_MAX = 1280  # 2026-12-10: 1640 tried and withdrawn (spec_simulator_sheet R28); 2026-12-09: the augmentation shrinks a larger sheet back to the model's side (2560 before)
+
+
+# v41 (docs/adr/0006 R19): share of plans drawn as a sheet that does not fill the frame -- its edge, its shadow and
+# the clips on it against a background; v40d2 found walls along the edges of photographed and scanned sheets
+P_SHEET = 0.3
+
+
+# v41 (docs/adr/0006 R20): share of plans drawn as a small picture blown up -- a Gaussian blur of 1..2.5 px or a
+# downscale to 0.3..0.5 with JPEG and back. v40d2 lost a quarter of the windows there, a wall over half of the lost
+P_SOFT = 0.0  # R59: withdrawn (0014: a small sheet is no longer blown up)
+
+
+# docs/adr/0006 R30, docs/adr/0010: share of plans drawn in colour -- every pixel keeps its grey level and gets the
+# hue of its role; in P_ZONES of them the rooms are painted by zone (a light tint on the empty floor)
+P_COLOUR = 0.0  # withdrawn 2026-12-05 (docs/adr/0010): no colour plan
+
+
+COLOUR_SAT = (0.25, 1.0)  # the saturation of a role that gets a hue (2/3 of them)
+
+
+_WINLOOK = None  # the look of the windows of the plan being drawn, set by _one_plan() before make_plan()
+
+
+ROLES = ("other", "floor", "decor", "furniture", "labels", "walls", "openings", "background")
+
+
+def render(walls, rooms, poly, rnd):
+    global TEXT_FONT
+    fonts = font_files()
+    TEXT_FONT = rnd.choice(fonts) if fonts and rnd.random() < P_TTF else None
+    global TEXT_SLANT, TEXT_CYR, TEXT_EAST, TEXT_EAST_SALT
+    TEXT_EAST, TEXT_CYR = None, False
+    if P_EAST and rnd.random() < P_EAST:  # R21: every text in one Eastern script, in a face that draws it
+        script = rnd.choice(sorted(EAST_SCRIPTS))
+        faces = east_fonts(script)
+        if faces:
+            TEXT_EAST, TEXT_FONT, TEXT_EAST_SALT = script, rnd.choice(faces), rnd.getrandbits(32)
+    if TEXT_EAST is None:
+        TEXT_CYR = bool(P_CYR) and rnd.random() < P_CYR and any(FONT_CYR.search(os.path.basename(f)) for f in fonts)
+    if TEXT_CYR:  # Hershey has no Cyrillic: a TrueType face that has it
+        TEXT_FONT = rnd.choice([f for f in fonts if FONT_CYR.search(os.path.basename(f))])
+    TEXT_SLANT = rnd.uniform(0.18, 0.35) if P_SLANT and rnd.random() < P_SLANT else 0.0
+    img = np.full((SIZE, SIZE), 255, np.uint8)
+    _LOOK.clear()
+    _GLUED.clear()
+    _OFFGAP.clear()
+    win_look = _WINLOOK or window_look(rnd)  # R45: drawn with the plan (_one_plan()), before anything asks annotate() for a label
+    _LOOK["win"] = win_look  # the look itself, for window_type() in the image entry
+    _LOOK["wtype"] = win_look["type"]  # the type of the plan's windows, for the image entry ...
+    _LOOK["wuneven"] = bool(win_look.get("uneven"))  # ... and type 3 with the wide paper at the faces ...
+    _LOOK["wmid"] = "dash" if win_look["dash"] else "knots" if win_look["knots"] else "bar" if win_look["thick"] else ""  # ... type 1's middle ...
+    _LOOK["wface"] = "sill" if win_look["sill"] else "faces" if win_look["rims"] else "bare"  # ... type 4's faces and sill ...
+    _LOOK["wboss"] = bool(win_look["boss"])  # ... and its frame blocks; types 3 and 4: joints, lines across the ends
+    _LOOK["wjoint"], _LOOK["wends"] = bool(win_look["mull"]), bool(win_look["ends"])
+    _LOOK["slide"] = slide_subtype(rnd)  # the subtype of the plan's sliding doors
+    for wl in walls:
+        wl.bare = set()  # R82 (amended): the windows drawn with no faces across the gap
+        wl.win = {(c[0], c[1]): window_band(wl.t, win_look) for c in wl.cuts if c[2] == "window"}
+        wl.wfull = bool(win_look.get("uneven"))  # type 3 with wide paper at the faces: its inner band labelled face to face
+        wl.thick = {}  # R75: filled as the windows are drawn
+        wl.sunk = {}  # R66: filled as the windows are drawn
+        wl.ssub = {}  # the subtypes of the sliding doors as drawn
+        wl.pale = set()  # how it looks: marked again at every drawing
+    sills = bool(P_DOOR_SILL) and rnd.random() < P_DOOR_SILL  # R46; no random number drawn when off
+    for wl in walls:
+        wl.sill = {(c[0], c[1]) for c in wl.cuts
+                   if sills and c[2] in ("door", "door2") and rnd.random() < DOOR_SILL_GAPS}
+    figure_gaps(walls, poly, win_look, rnd)  # R55
+    for wl in walls:  # R86 (amended): the lines a window lost to the sheet's paper stay lost in every pass
+        for ab, cap in getattr(wl, "kcap", {}).items():
+            if ab in wl.win:
+                n0, n1, k = wl.win[ab]
+                wl.win[ab] = (n0, n1, min(k, cap))
+    for wl in walls:  # empty gaps: outer ones look like windows, inner ones like doors
+        for c in wl.cuts:
+            if c[2] == "empty":
+                _look("window" if wl.outer else "door")
+    wall_mask = np.zeros((SIZE, SIZE), np.uint8)
+    gap_mask = np.zeros((SIZE, SIZE), np.uint8)
+    for wl in walls:
+        cv2.fillPoly(wall_mask, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 255, cv2.LINE_8)
+        for a, b, *_ in wl.cuts:
+            cv2.fillPoly(gap_mask, [ipoly(seg_rect(wl.p0, wl.p1, wl.t + 2, a=a, b=b))], 255, cv2.LINE_8)
+            if (a, b) in wl.fig:  # R55: the niche is part of the gap
+                cv2.fillPoly(gap_mask, [ipoly(fig_poly(wl, a, b))], 255, cv2.LINE_8)
+    wall_mask[gap_mask > 0] = 0
+    # v40 (docs/adr/0006 R7): the walls' look is chosen before anything is drawn under them. Wall styles equally
+    # likely; piers, stubs and pillars are walls too and get the style of their wall group. In MIX_STYLES of the plans
+    # the inner walls (incl. stubs and pillars) get their own style
+    global _WLOOK
+    style, ink, in_style, parts = _pick_wall_look(wall_mask, walls, rnd)
+    def grey_max(k):  # R41: a group with a free-standing pillar is never lighter than GREY_FREE_PILLAR_MAX
+        outer = None if len(parts) == 1 else k == 0
+        free = any(w.pillar and w.blocked != [(-1e9, 1e9)] and (outer is None or w.outer == outer) for w in walls)
+        return GREY_FREE_PILLAR_MAX if free else 190
+
+    tones = [rnd.randint(110, grey_max(k)) if st in ("grey", "grey-framed") else None
+             for k, (_, st) in enumerate(parts)]
+    # R44: a solid group may carry a faint pattern -- (kind, depth) or None, chosen here with the look
+    faint = [(rnd.choice(FAINT_KINDS), rnd.randint(*FAINT_DEPTH)) if st == "solid" and rnd.random() < P_FAINT_FILL
+             else None for _, st in parts]
+    fills = [(ink + (f[1] if f else 0)) if t is None else t  # the lightest tone of every fill (R14's margins)
+             for (m, st), t, f in zip(parts, tones, faint) if m.any()]
+    if any(w.pillar for w in walls):
+        fills.append(ink)
+    ts = [w.t for w in walls if not w.pillar]
+    _WLOOK = {"tones": fills, "ink": ink, "t_med": float(np.median(ts)), "t_max": float(max(ts))}
+    roles = np.zeros((SIZE, SIZE), np.uint8)  # R30: what every pixel belongs to, for the colour plans
+    snap = img.copy()
+
+    def mark(role):  # the pixels changed since the last mark belong to role
+        nonlocal snap
+        roles[snap != img] = ROLES.index(role)
+        snap = img.copy()
+
+    clean = rnd.random() < P_CLEAN  # R36
+    if not clean and P_FLOOR and rnd.random() < P_FLOOR:
+        floor_fills(img, walls, rooms, poly, rnd)
+    if not clean:
+        if P_TILES and rnd.random() < P_TILES:  # no random draw while off: plans up to v37 unchanged
+            tile_floors(img, rooms, poly, rnd)
+        elif P_PARQUET and rnd.random() < P_PARQUET:  # R33: a plan has tiles or parquet, not both
+            parquet_floors(img, rooms, poly, rnd)
+    for pts, (sx, sy) in _JOGS:  # R70: the strip a jog moved into another room takes that room's floor
+        x, y = int(round(sx)), int(round(sy))
+        if 0 <= x < SIZE and 0 <= y < SIZE:
+            cv2.fillPoly(img, [ipoly(pts)], int(img[y, x]), cv2.LINE_8)
+    mark("floor")
+    floor = img.copy()  # R37: the marks keep off what is drawn on the floor, not off the floor's own pattern
+    decorate(img, rooms, poly, rnd, max(w.t for w in walls if w.outer) / 2)
+    mark("decor")
+    at_win = bool(P_AT_WIN) and rnd.random() < P_AT_WIN  # R53; no random number drawn when off
+    win_gaps = np.zeros_like(gap_mask)  # R53: the window gaps, kept free when nothing else is kept from them
+    if at_win:
+        for wl in walls:
+            for a, b, kind, *_ in wl.cuts:
+                if kind == "window":
+                    cv2.fillPoly(win_gaps, [ipoly(seg_rect(wl.p0, wl.p1, wl.t + 2, a=a, b=b))], 255, cv2.LINE_8)
+    distract(img, rooms, poly, gap_mask, rnd, win_gaps if at_win else None)
+    furnish(img, walls, rooms, gap_mask, rnd, poly, win_gaps if at_win else None)
+    mark("furniture")
+    if P_MARKS and rnd.random() < P_MARKS:  # R34
+        _look("pillar", small_marks(img, walls, rooms, wall_mask, gap_mask, ink, rnd,
+                                    sum(1 for wl in walls if wl.pillar), floor))
+    mark("furniture")
+    if P_INNER_DIM and rnd.random() < P_INNER_DIM:  # R25
+        inner_dims(img, walls, rooms, rnd)
+    mark("decor")
+    if rnd.random() < P_WALL_STRIP:
+        wall_strips(img, walls, gap_mask, lambda w: style if w.outer else in_style, rnd)
+    mark("furniture")
+    label_doors(img, walls, gap_mask, poly, rnd)
+    mark("labels")
+    for wl in walls:  # the fill of every wall, written into its labels (wall subclasses, docs/adr/0001)
+        wl.style = style if wl.outer else in_style
+        f = faint[0 if len(parts) == 1 or wl.outer else 1]
+        wl.faint = f[0] if f else None  # R44, written into the labels too
+    img[wall_mask > 0] = 255  # decoration never shows through walls
+    for (mask, st), tone, f in zip(parts, tones, faint):
+        draw_wall_style(img, mask, st, ink, rnd, walls, tone)
+        if f:
+            faint_fill(img, mask, ink, f[0], f[1], rnd)
+    if P_JAMBS and rnd.random() < P_JAMBS:  # no random draw while off: plans up to v37 unchanged
+        hollow_jambs(img, walls, ink, rnd)
+    if P_FRAMED_WALL and rnd.random() < P_FRAMED_WALL:  # R49; no random number drawn when off
+        framed_walls(img, walls, poly, ink, rnd)
+    mark("walls")
+    roles[wall_mask > 0] = ROLES.index("walls")
+    # the window look is chosen at the start (R45); in 30% of the plans the windows are drawn lighter than the walls
+    # (light grey thin lines in a dark wall)
+    win_ink = ink  # R62 (2026-12-09): the walls' ink; the light windows' ink is withdrawn
+
+    u = rnd.randrange(len(WIN_INK_SOLID))  # R78 (2026-12-10): the plan's windows against their walls, as the real
+
+    def wall_dark(wl):  # R78: the darkest of a wall -- its ink where it has one (a frame is ink), its grey where not
+        g = 0 if len(parts) == 1 or wl.outer else 1
+        st = parts[g][1]
+        return max(ink, tones[g]) if st == "grey" and tones[g] is not None else ink
+
+    def win_dark(wl):  # R78: the windows' lines this much paler than the darkest of their wall (the real plans)
+        g = 0 if len(parts) == 1 or wl.outer else 1
+        over = WIN_INK_SOLID[u] if parts[g][1] == "solid" else WIN_INK_GREY[u]
+        return int(min(max(0, wall_dark(wl) + over), WIN_PAPER_TONE - WIN_BG_OVER))
+
+    def wall_grey(wl):  # R78: a window darker than its grey wall, marked for the audit
+        g = 0 if len(parts) == 1 or wl.outer else 1
+        return parts[g][1] != "solid" and tones[g] is not None and win_dark(wl) < tones[g]
+
+    lw = 1
+    for wl in walls:
+        wd = win_dark(wl)
+        wl.dark = wall_grey(wl)
+        for a, b, kind, side, hinge in wl.cuts:
+            if kind == "window":
+                draw_window(img, wl, a, b, wd, rnd, win_look, wl.win[(a, b)], solid=ink)  # R78
+                if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47
+                    draw_balcony(img, wl, a, b, win_ink, rnd, poly, wall_mask)
+            elif kind == "opening":
+                if hinge == 1:  # open-plan boundary
+                    draw_boundary(img, wl, a, b, ink, rnd)
+                else:
+                    draw_opening(img, wl, a, b, ink, rnd)
+            elif kind == "door-s":
+                wl.slide = getattr(wl, "slide", {})
+                wl.slide[(a, b)] = draw_sliding(img, wl, a, b, hinge, ink, rnd, win_ink, sub=_LOOK["slide"])  # R67: its label
+                if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47: a door out to it
+                    draw_balcony(img, wl, a, b, win_ink, rnd, poly, wall_mask)
+            elif kind == "empty":  # nothing drawn in the gap -- but for the door line of a garage bay
+                if hinge in (2, 3):
+                    q = (wl.t / 2 - 0.5) * (1 if hinge == 2 else -1)
+                    cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, b, q)])[0], ink, _GAP_HAIR,
+                             cv2.LINE_AA)
+                elif hinge in (4, 5):  # R56: the stick, hair lines at a face (unlabelled)
+                    for j in range(int(side)):
+                        q = (wl.t / 2 - 0.5 - j * _GAP_HAIR) * (1 if hinge == 4 else -1)
+                        cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, b, q)])[0],
+                                 win_ink, _GAP_HAIR, cv2.LINE_AA)
+                elif hinge in (6, 7):  # R56: the solid stroke at a face (labelled wall)
+                    n0, n1 = edge_band(wl, side, hinge)
+                    cv2.fillPoly(img, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=n0, n1=n1))], ink,
+                                 cv2.LINE_AA)
+                elif hinge >= 20:  # R72: a bay -- every leg a window band of 2 or 3 hair lines
+                    P, tb = bay_legs(wl, a, b, side, hinge), bay_band(wl)
+                    nl = rnd.choice([2, 3][:bay_lines(tb) - 1])
+                    for p, q in zip(P, P[1:]):
+                        d = math.dist(p, q)
+                        for j in range(nl):
+                            off = -tb / 2 + 0.5 + j * (tb - 1) / (nl - 1)
+                            cv2.line(img, ipoly([at(p, q, 0, off)])[0], ipoly([at(p, q, d, off)])[0], wd, _HAIR,
+                                     cv2.LINE_AA)
+            else:
+                if (a, b) in wl.sill:  # R46: a sill drawn as the windows of the plan, under the leaf
+                    look_s = dict(win_look, sill=False, thick=False)  # R46: never a thick window under the leaf
+                    draw_window(img, wl, a, b, wd, rnd, look_s, window_band(wl.t, look_s))
+                draw_door(img, wl, a, b, kind, side, hinge, ink, lw)
+                if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47: a door out to it
+                    draw_balcony(img, wl, a, b, win_ink, rnd, poly, wall_mask,
+                                 avoid=door_geom(wl, a, b, kind, side, hinge)[0])
+    if P_FACE_LINE and rnd.random() < P_FACE_LINE:  # R69; no random number drawn when off
+        face_lines(img, walls, poly, win_ink, rnd)
+    if P_WALL_PLANT and rnd.random() < P_WALL_PLANT:  # R73; no random number drawn when off
+        wall_plants(img, walls, rnd)
+    if P_WALL_LETTERS and rnd.random() < P_WALL_LETTERS:  # R74; no random number drawn when off
+        wall_letters(img, walls, rnd)
+    if P_ENTRY and rnd.random() < P_ENTRY:  # R68; no random number drawn when off
+        entry_marks(img, walls, gap_mask, poly, rnd)
+    if P_WIN_GLUED and rnd.random() < P_WIN_GLUED:  # R50; no random number drawn when off
+        glued_lookalikes(img, walls, gap_mask, poly, win_ink, rnd)
+    if P_DOOR_GLUED and rnd.random() < P_DOOR_GLUED:  # R51; no random number drawn when off
+        glued_doors(img, walls, gap_mask, ink, lw, rnd)
+    if at_win:  # R53: outside too
+        pieces_at_windows(img, walls, gap_mask, poly, rnd)
+    if P_NOGAP_DOOR and rnd.random() < P_NOGAP_DOOR:  # R24
+        doors_without_opening(img, walls, rooms, poly, ink, lw, rnd, win_ink, win_look)
+    mark("openings")
+    if not clean and rnd.random() < P_SHEET:
+        img = sheet_in_air(img, rnd)
+        mark("background")
+    if rnd.random() < P_SOFT:  # R20; the strength is held back on thin walls: a wall stays 1.5 px or more
+        t_med = _WLOOK["t_med"]
+        if rnd.random() < 0.5:
+            img = cv2.GaussianBlur(img, (0, 0), rnd.uniform(1.0, min(2.5, 1.0 + 0.25 * t_med)))
+        else:
+            k = rnd.uniform(max(0.3, min(0.5, 1.5 / t_med)), 0.5)
+            small = cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+            small = cv2.imdecode(cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, rnd.randint(40, 75)])[1], 0)
+            img = cv2.resize(small, (SIZE, SIZE), interpolation=rnd.choice([cv2.INTER_LINEAR, cv2.INTER_CUBIC]))
+    elif rnd.random() < 0.5:
+        img = cv2.GaussianBlur(img, (3, 3), rnd.uniform(0.3, 0.8))
+    if P_COLOUR and rnd.random() < P_COLOUR:  # R30, the last step: the blur and the JPEG above stay grey
+        img = colourize(img, roles, rooms, poly, rnd)
+    return img
+
+
+# BT.601, the weights of cv2's BGR -> grey: a colour along a direction of zero brightness keeps the grey level (R30)
+_LUMA = np.float32([0.114, 0.587, 0.299])  # B, G, R
+
+
+def _hue_dir(rnd):
+    """a BGR direction of zero brightness, of length 1 in its largest channel, for a random hue"""
+    h = rnd.random()
+    rgb = np.float32([max(0.0, min(1.0, abs((h * 6 + k) % 6 - 3) - 1)) for k in (0, 4, 2)])  # pure hue, R G B
+    d = rgb[::-1] - float(rgb[::-1] @ _LUMA)
+    return d / max(1e-6, float(np.abs(d).max()))
+
+
+def _tint(g, d, sat):
+    """grey levels g (float32) -> BGR with the hue d at saturation sat, the grey level kept: the shift is scaled by
+    the room between g and black or white, so that black and white stay as they are"""
+    room = np.minimum(g, 255.0 - g)[..., None]
+    return g[..., None] + sat * room * d[None, None, :]
+
+
+def colourize(img, roles, rooms, poly, rnd):
+    """R30 (docs/adr/0010): the grey plan -> a colour plan of the same brightness. Every role of ROLES gets a hue and
+    a saturation (none in a third of the cases); the paper a slight warm or cool cast; rooms painted by zone in P_ZONES
+    of the plans: a light tint (215..245) on their empty floor, which is the one change of brightness, at the level of
+    the floor fills of R14"""
+    g = img.astype(np.float32)
+    zone = zoned = None
+    if P_ZONES and rnd.random() < P_ZONES:
+        plan = np.zeros(img.shape, np.uint8)
+        cv2.fillPoly(plan, [ipoly(poly)], 1)
+        empty = (plan > 0) & (img >= 250) & np.isin(roles, (ROLES.index("other"), ROLES.index("floor")))
+        zone = np.zeros(img.shape, np.uint8)
+        for k, (x0, y0, x1, y1) in enumerate(rooms):
+            if rnd.random() < 0.8:
+                cv2.rectangle(zone, (int(round(x0)), int(round(y0))), (int(round(x1)), int(round(y1))), k + 1, -1)
+        zoned = empty & (zone > 0)
+        for k in np.unique(zone[zoned]):
+            g[zoned & (zone == k)] = rnd.randint(215, 245)
+    out = np.empty(img.shape + (3,), np.float32)
+    for r in range(len(ROLES)):
+        m = roles == r
+        if not m.any():
+            continue
+        sat = 0.0 if rnd.random() < 1 / 3 else rnd.uniform(*COLOUR_SAT)
+        out[m] = _tint(g[m][None], _hue_dir(rnd), sat)[0]
+    if zoned is not None:  # a hue per zone, over the hue of its role
+        for k in np.unique(zone[zoned]):
+            m = zoned & (zone == k)
+            out[m] = _tint(g[m][None], _hue_dir(rnd), rnd.uniform(0.3, 1.0))[0]
+    paper = rnd.random()
+    if paper < 0.5:  # a warm or cool cast on the light pixels, a few levels
+        cast = np.float32([rnd.uniform(-6, 0), rnd.uniform(-3, 0), rnd.uniform(-1, 0)])
+        if rnd.random() < 0.5:
+            cast = cast[::-1]
+        out += cast[None, None, :] * (g[..., None] / 255.0)
+    return np.clip(out + 0.5, 0, 255).astype(np.uint8)
+
+
+def sheet_in_air(img, rnd):
+    """v41 (docs/adr/0006 R19): the drawing as a sheet that does not fill the frame, NOT annotated. The sheet is the
+    box of everything drawn plus 6..60 px a side, turned by up to 1.5 degrees; outside it lies a background -- dark
+    (a scanner bed, a table), mid-grey, or almost white -- with a slow gradient; a soft shadow of the sheet falls on
+    it (always on the almost white one: there the shadow alone shows the sheet). Sometimes dark clips sit on the
+    sheet's edge. The long straight edge, the shadow and the clips are what the net took for walls."""
+    ys, xs = np.nonzero(img < 250)
+    if not len(xs):
+        return img
+    x0, x1 = xs.min() - rnd.uniform(6, 60), xs.max() + rnd.uniform(6, 60)
+    y0, y1 = ys.min() - rnd.uniform(6, 60), ys.max() + rnd.uniform(6, 60)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+
+    def mask(deg):
+        c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        pts = [(cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c)
+               for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+        m = np.zeros(img.shape, np.uint8)
+        cv2.fillPoly(m, [ipoly(pts)], 1, cv2.LINE_8)
+        return m, pts
+
+    sheet, pts = mask(rnd.uniform(-1.5, 1.5))
+    if (img[sheet == 0] < 250).any():  # the turned sheet would cut the drawing
+        sheet, pts = mask(0.0)
+    if sheet.all():
+        return img
+    kind = rnd.choice(["dark", "mid", "light"])
+    tone = {"dark": rnd.randint(0, 90), "mid": rnd.randint(110, 200), "light": rnd.randint(232, 250)}[kind]
+    g = np.linspace(-1.0, 1.0, SIZE, dtype=np.float32)
+    bg = tone + rnd.uniform(-12, 12) * g[None, :] + rnd.uniform(-12, 12) * g[:, None]
+    if kind == "light" or rnd.random() < 0.5:
+        m = np.float32([[1, 0, rnd.uniform(-12, 12)], [0, 1, rnd.uniform(2, 12)]])
+        sh = cv2.warpAffine(sheet * 255, m, (SIZE, SIZE), flags=cv2.INTER_LINEAR, borderValue=0)
+        sh = cv2.GaussianBlur(sh, (0, 0), rnd.uniform(4, 14)).astype(np.float32) / 255
+        bg = bg * (1 - rnd.uniform(0.15, 0.5) * sh)
+    out = np.where(sheet > 0, img, np.clip(bg, 0, 255).astype(np.uint8))
+    if rnd.random() < 0.25:  # clips holding the sheet
+        for _ in range(rnd.randint(1, 4)):
+            k = rnd.randrange(4)
+            p, q = pts[k], pts[(k + 1) % 4]
+            s = rnd.uniform(0.1, 0.9)
+            ex, ey = p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s
+            w, h = (rnd.uniform(30, 90), rnd.uniform(18, 50)) if k % 2 == 0 else (rnd.uniform(18, 50), rnd.uniform(30, 90))
+            r0, r1 = (int(ex - w / 2), int(ey - h / 2)), (int(ex + w / 2), int(ey + h / 2))
+            clip = np.zeros(img.shape, np.uint8)
+            cv2.rectangle(clip, r0, r1, 1, -1)
+            if (img[(clip > 0) & (sheet > 0)] < 250).any():
+                continue
+            cv2.rectangle(out, r0, r1, rnd.randint(0, 45), -1)
+    _look("wall")
+    return out
+
+
+# ... annotation .........................................................................................
+
+def sheet_scale(walls, rnd):
+    """R28: the factor of the resample. The scales allowed by the sheet (short side in SHEET_SHORT, long side at most
+    LONG_MAX) are cut to those that keep the plan's median wall thickness and median door width inside OBJ_PX; the
+    factor is log-uniform in what is left. Where nothing is left the detail wins: the smallest factor that keeps
+    the minimum, the long side still at most LONG_MAX"""
+    sizes = {"wall": [], "door": []}
+    for kind, pp, _ in annotate(walls):
+        (_, _), (w, h), _ = cv2.minAreaRect(np.float32(pp).reshape(-1, 2))
+        if kind == "wall":
+            sizes["wall"].append(min(w, h))
+        elif kind.startswith("door"):
+            sizes["door"].append(max(w, h))
+    cap = LONG_MAX / _LT  # R91: the long side of the turned drawing
+    lo, hi = SHEET_SHORT[0] / min(CW, CH), min(SHEET_SHORT[1] / min(CW, CH), cap)
+    for k, (a, b) in OBJ_PX.items():
+        if sizes[k]:
+            m = float(np.median(sizes[k]))
+            lo, hi = max(lo, a / m), min(hi, b / m)
+    if lo >= hi:
+        return min(lo, cap)
+    return math.exp(rnd.uniform(math.log(lo), math.log(hi)))
+
+
+def reach_scale(walls):
+    """R28, R81: the largest factor the sheet may take -- the long side at most LONG_MAX, the median wall and door
+    inside OBJ_PX; what a window's lines may count on (2026-12-10)"""
+    sizes = {"wall": [], "door": []}
+    for kind, pp, _ in annotate(walls):
+        (_, _), (w, h), _ = cv2.minAreaRect(np.float32(pp).reshape(-1, 2))
+        if kind == "wall":
+            sizes["wall"].append(min(w, h))
+        elif kind.startswith("door"):
+            sizes["door"].append(max(w, h))
+    hi = LONG_MAX / _LT  # R91
+    for k, (_, b) in OBJ_PX.items():
+        if sizes[k]:
+            hi = min(hi, b / float(np.median(sizes[k])))
+    return hi
+
+
+def wall_floor_scale(walls):
+    """R28: the least factor that keeps the plan's median wall at OBJ_PX's least -- the windows that became wall in
+    the sheet's loop (thin_windows()) leave fewer and longer pieces, and the median moves to the thin inner walls"""
+    ts = [min(w, h) for kind, pp, _ in annotate(walls) if kind == "wall"
+          for (_, _), (w, h), _ in [cv2.minAreaRect(np.float32(pp).reshape(-1, 2))]]
+    return OBJ_PX["wall"][0] / float(np.median(ts)) if ts else 0.0
+
+
+def annotate(walls):
+    anns = []
+    for wl in walls:
+        fig = getattr(wl, "fig", {})
+        pieces, s, ns = [], -wl.e0, None
+        for a, b, *_ in wl.cuts:
+            f = fig.get((a, b))  # R55: (side, edge, before, after, splayed)
+            pieces.append((s, a, ns, (f[0], f[1], f[2], f[4]) if f and f[2] else None))
+            s, ns = b, ((f[0], f[1], f[3], f[4]) if f and f[3] else None)
+        pieces.append((s, wl.len + wl.e1, ns, None))
+        for a, b, n0, n1 in pieces:
+            if b - a > 3:
+                anns.append(("wall", wall_piece(wl, a, b, n0, n1),
+                             {"style": getattr(wl, "style", None), "pillar": wl.pillar,
+                              "faint": getattr(wl, "faint", None)}))
+        for a, b, kind, side, hinge in wl.cuts:
+            if kind == "empty":  # an empty passage is not annotated -- but for the solid stroke at its edge (R56)
+                if hinge in (6, 7):
+                    n0, n1 = edge_band(wl, side, hinge)
+                    anns.append(("wall", seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=n0, n1=n1),
+                                 {"style": getattr(wl, "style", None), "pillar": False,
+                                  "faint": getattr(wl, "faint", None)}))
+                if hinge >= 20:  # R72: a bay, every leg a window
+                    P = bay_legs(wl, a, b, side, hinge)
+                    for p, q in zip(P, P[1:]):
+                        anns.append(("window", seg_rect(p, q, bay_band(wl)), None))
+                continue
+            if kind == "window":  # R45: the band of its lines
+                anns.append((kind, window_label(wl, a, b), None))
+            elif kind == "door-s":  # R67: the snake's band, the whole gap while nothing is drawn yet
+                sl = getattr(wl, "slide", {}).get((a, b))
+                if sl is None:
+                    anns.append((kind, seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b), None))
+                else:
+                    j0, j1, lo, hi = sl
+                    h_ = wl.t / 2  # never past a face -- but where the leaves hang on it (the subtype on the face)
+                    n0 = lo - WIN_MARGIN if lo < -h_ - 1e-6 else max(-h_, lo - WIN_MARGIN)
+                    n1 = hi + WIN_MARGIN if hi > h_ + 1e-6 else min(h_, hi + WIN_MARGIN)
+                    anns.append((kind, seg_rect(wl.p0, wl.p1, wl.t, a=j0, b=j1, n0=n0, n1=n1), None))
+            elif kind == "opening":  # the wall gap (R64)
+                anns.append((kind, seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b), None))
+            else:
+                _, kp, _ = door_geom(wl, a, b, kind, side, hinge)
+                poly = door_label(wl, a, b, kind, side, hinge)  # R57: as drawn, not the box
+                if (a, b) in getattr(wl, "sill", ()):  # R46: the door says it carries a sill
+                    kp = dict(kp, sill=True)
+                # a bi-fold "door2" (hinge field 2) is annotated as "door-f"
+                anns.append((cut_class(kind, hinge), poly, kp))
+    return anns
+
+
+def clip_ok(poly):
+    p = np.array(poly)
+    return (p >= 0).all() and (p[:, 0] <= CW - 1).all() and (p[:, 1] <= CH - 1).all()  # R27: inside the frame
+
+
+def _one_plan(job):
+    """plan i of the set of the given seed -> (image entry, labels without ids, tilted walls/windows). Every plan has
+    its own random stream, seeded by (seed, i): the plans are drawn in any order and in any process, the set stays
+    the same"""
+    out, seed, i = job
+    global PX, _DK, _CLUTTER, _GRAND, CW, CH, _HAIR, _GAP_HAIR, _TSCALE, _PALE_SHARE, _NET_CAP, _GX, _GY, _LT
+    rnd = random.Random(f"{seed}:{i}")
+    _HAIR = _GAP_HAIR = 1  # R63: every plan is built at the drawing's hair -- the one before leaves nothing (the bands of R45 read it)
+    if rnd.random() < P_SQUARE:  # R27
+        CW = CH = SIZE
+    else:
+        short = int(round(SIZE / rnd.uniform(*ASPECT)))
+        CW, CH = (SIZE, short) if rnd.random() < 0.5 else (short, SIZE)
+    PX = rnd.uniform(1.0, SIZE / 640)
+    global _WINLOOK
+    _WINLOOK = window_look(rnd)  # the windows' type first: type 4 has thick outer walls, never a dense plan
+    four = _WINLOOK["type"] == 4
+    # P_DENSE of all the plans, every one among those not of type 4; no random number drawn when off
+    dense = not four and bool(P_DENSE) and rnd.random() < P_DENSE / (1 - WIN_TYPES_W[3])
+    _DK = rnd.uniform(0.45, 0.7) if dense else 1.0
+    if dense:
+        PX = _DK  # the absolute sizes (furniture, pillars, text) shrink with the rooms
+    _GRAND = not dense and rnd.random() < P_GRAND  # R26
+    if _GRAND:
+        PX = rnd.uniform(*GRAND_PX)
+    _CLUTTER = bool(P_CLUTTER) and rnd.random() < P_CLUTTER  # no random number drawn when off
+    while True:  # a plan sticking out of the image would be drawn but not annotated: draw another one
+        poly, walls, rooms, _ = make_plan(rnd, dense, thick=four)
+        _JOGS.clear()
+        if P_JOG and rnd.random() < P_JOG:  # R70; no random number drawn when off
+            add_jogs(walls, poly, rnd)
+        if P_GARAGE and rnd.random() < P_GARAGE:
+            add_garage_front(walls, rnd)
+        loggia = bool(P_LOGGIA) and rnd.random() < P_LOGGIA  # R56; no random number drawn when off
+        if loggia:
+            add_loggias(walls, rnd)
+        place_openings(walls, rnd)
+        if GAP_BALANCE:
+            balance_empty(walls, rnd, edges=loggia)
+        if P_HALL and rnd.random() < P_HALL:
+            add_hall_passage(walls, poly, rnd)
+        add_small_walls(walls, rooms, poly, rnd)
+        unglue(walls)  # R25
+        clear_sweeps(walls)  # R31
+        if P_BAY and rnd.random() < P_BAY:  # R72; no random number drawn when off
+            add_bays(walls, poly, rnd)
+        if all(clip_ok(pp) for _, pp, _ in annotate(walls)):
+            break
+    # R28: any resolution -- the short side log-uniform in SHEET_SHORT, the long side at most LONG_MAX; R63: the
+    # factor is drawn before the plan is drawn, a shrink widens the thin lines of the gaps
+    _WIN_LOST["walls"] = 0
+    global _WIN_CEIL
+    tr = random.Random(f"{seed}:{i}:turn")  # R91: its own dice, the plan's stream untouched
+    turn = tr.uniform(*TURN_DEG) if tr.random() < P_TURN else 0.0
+    co, si = abs(math.cos(math.radians(turn))), abs(math.sin(math.radians(turn)))
+    LT = _LT = max(CW * co + CH * si, CW * si + CH * co)  # the long side of the turned drawing
+    f = sheet_scale(walls, rnd) if SHEET_SHORT else 1.0  # None: the drawing scale kept (the tests: its pixels)
+    _WIN_CEIL = max(f, reach_scale(walls)) if SHEET_SHORT else 0.0  # R81: what a window's lines may ask (two where three do not fit)
+    _NET_CAP = SIZE / LT  # dense windows: the sheet at the network's input (win_net())
+    _PALE_SHARE = rnd.choice(WIN_PALE_SHARES) if rnd.random() < P_WIN_PALE else 0.0  # pale windows, once a plan
+    state = rnd.getstate()
+    for _ in range(5):  # R28 (2026-12-09), R86: every sheet keeps the paper between the lines of every window ...
+        # R63, R81; a window's lines by the thickness of its wall at the network's input
+        _HAIR, _TSCALE = hair_of(f), f * min(1.0, SIZE / (LT * f))
+        _GAP_HAIR = max(1, round(1 / f)) if f < 1 else 1  # R63: the doors, openings, look-alikes
+        W_, H_ = max(1, int(round(CW * f))), max(1, int(round(CH * f)))  # the sheet, then the network's input
+        k_ = min(1.0, SIZE / max(W_, H_))  # (scenes.load_image_polys(): round(w * k))
+        _GX, _GY = (round(W_ * k_) if k_ < 1 else W_) / CW, (round(H_ * k_) if k_ < 1 else H_) / CH
+        if turn:  # R91: a turned sheet's lines as drawn
+            _GX = _GY = 0.0
+        rnd.setstate(state)
+        img = render(walls, rooms, poly, rnd)[:CH, :CW]  # R27: the sheet cut to the frame
+        if not SHEET_SHORT:
+            break
+        f2 = min(max(f, window_paper_scale(walls), wall_floor_scale(walls)), max(f, _WIN_CEIL))  # never past the object limits
+        dropped = drop_tight_windows(walls, f2)  # R86: what does not fit at the ceiling becomes wall
+        dropped += thin_windows(walls, f2 * min(1.0, SIZE / (_LT * f2)), f"{seed}:{i}")  # few in thin walls
+        if GAP_BALANCE:
+            dropped += trim_empty(walls, f"{seed}:{i}")  # 0007: the empty gaps no more than the labelled left
+        if f2 == f and not dropped:
+            break
+        f = f2
+        # ... and a raised factor wants thinner hair lines (R63): the same plan drawn again, the same dice
+    M = np.float64([[1, 0, 0], [0, 1, 0]])  # R91: the drawing -> the turned drawing (DW x DH)
+    DW, DH, fs = CW, CH, f
+    if turn:
+        M = cv2.getRotationMatrix2D(((CW - 1) / 2, (CH - 1) / 2), turn, 1.0)
+        cs = np.float64([[0, 0], [CW - 1, 0], [0, CH - 1], [CW - 1, CH - 1]]) @ M[:, :2].T + M[:, 2]
+        M[:, 2] -= cs.min(0)
+        DW, DH = (int(math.ceil(v)) + 1 for v in cs.max(0) - cs.min(0))
+        img = cv2.warpAffine(img, M, (DW, DH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=255)
+        if SHEET_SHORT:
+            fs = min(f, LONG_MAX / max(DW, DH))  # the long side kept at most LONG_MAX
+    W, H = max(1, int(round(DW * fs))), max(1, int(round(DH * fs)))
+    fx, fy = W / DW, H / DH
+
+    def T(pts):  # R91, R28: drawing points -> the sheet's (turned, resampled)
+        arr = np.asarray(pts, np.float64).reshape(-1, 2)
+        return ((arr @ M[:, :2].T + M[:, 2]) * (fx, fy)).astype(np.float32)
+
+    interp = rnd.choice([cv2.INTER_AREA, cv2.INTER_LINEAR, cv2.INTER_CUBIC] if f < 1 else
+                        [cv2.INTER_LINEAR, cv2.INTER_CUBIC])
+    img = cv2.resize(img, (W, H), interpolation=interp)
+    fn = f"synth_{seed}_{i:05d}.png"
+    cv2.imwrite(f"{out}/images/{fn}", img)
+    entry = {"id": i, "file_name": fn, "width": W, "height": H, **({"tags": ["grand"]} if _GRAND else {}),
+             **({"turn": round(turn, 2)} if turn else {}),
+             "marks": _LOOK.get("pillar", 0), "wtype": _LOOK.get("wtype", 0),
+             "wuneven": _LOOK.get("wuneven", False), "wmid": _LOOK.get("wmid", ""),
+             "wface": _LOOK.get("wface", ""), "wboss": _LOOK.get("wboss", False),
+             "wjoint": _LOOK.get("wjoint", False), "wends": _LOOK.get("wends", False)}  # R37: the unlabelled irregular pillars drawn (small_marks())
+    # R45: the gaps drawn with the garage door's one line at a face (unlabelled), for tools/eval_garage.py
+    garage = [[round(float(v), 2) for v in T(seg_rect(wl.p0, wl.p1, wl.t, a=c[0], b=c[1])).reshape(-1)]
+              for wl in walls for c in wl.cuts if c[2] == "empty" and c[4] in (2, 3)]
+    if garage:
+        entry["garage"] = garage
+    wins = []  # R45, R75: every window with what is drawn in its label, for tools/evaluate_windows.py
+    for wl in walls:
+        for (a, b), (n0, n1, k) in getattr(wl, "win", {}).items():
+            if not any(cu[0] == a and cu[1] == b and cu[2] == "window" for cu in wl.cuts) or not clip_ok(
+                    window_label(wl, a, b)):
+                continue
+            w_ = {"poly": [round(float(v), 2) for v in T(window_label(wl, a, b)).reshape(-1)],
+                  "t": round(wl.t * fx, 2), "k": k, "fig": (a, b) in getattr(wl, "fig", {}),
+                  "axis": [round(float(v), 2) for v in T([at(wl.p0, wl.p1, a, 0), at(wl.p0, wl.p1, b, 0)]).reshape(-1)],
+                  "tilted": bool(is_tilted(wl.p0, wl.p1)) or bool(turn)}  # the gap's middle line; R91: turned
+            if (a, b) not in getattr(wl, "thick", {}) and (a, b) not in getattr(wl, "fig", {}):
+                w_["lines"] = band_lines(wl.t, (n0, n1, k)) - 2 * ((a, b) in wl.bare)  # R82: drawn across the gap
+                w_["lost"] = getattr(wl, "klost", {}).get((a, b), 0)  # lines lost to the sheet's paper: none
+            w_["type"] = window_type(wl.t, _LOOK["win"], (n0, n1, k))  # as drawn, not as the plan's look asked
+            if (a, b) in getattr(wl, "sunk", {}):
+                w_["sunk"] = True
+            if (a, b) in getattr(wl, "pale", ()):
+                w_["pale"] = True  # how it looks: a dense window of a thin wall, its lines pale  # R66: the frame in the wall ends, in the label
+            if getattr(wl, "dark", False):
+                w_["dark"] = True  # R78 (amended): drawn darker than its grey wall on purpose
+            if (a, b) in getattr(wl, "thick", {}):
+                c, w, nk, _ = wl.thick[(a, b)]
+                w_.update(thick=True, c=round(c / wl.t, 3), w=round(w / wl.t, 3), knots=nk)
+            wins.append(w_)
+    if wins:
+        entry["wins"] = wins
+    slides = [{"sub": wl.ssub[ab], "axis": [round(float(v), 2) for v in T([at(wl.p0, wl.p1, ab[0], 0), at(wl.p0, wl.p1, ab[1], 0)]).reshape(-1)],
+               "t": round(wl.t * fx, 2)}
+              for wl in walls for ab in getattr(wl, "ssub", {})
+              if any(cu[0] == ab[0] and cu[1] == ab[1] and cu[2] == "door-s" for cu in wl.cuts)]
+    if slides:
+        entry["slides"] = slides  # the sliding doors by subtype, as drawn
+    if _WIN_LOST["walls"]:
+        entry["win_walls"] = _WIN_LOST["walls"]  # R86: windows that became wall at the sheet's ceiling
+    if _OFFGAP:  # R65: the gap objects drawn unlabelled off the openings, for tools/audit_synth.py
+        entry["offgap"] = [{"cls": c, "poly": [round(float(v), 2) for v in T(r).reshape(-1)]}
+                           for c, r in _OFFGAP]
+    if _GLUED:  # R50, R51: the look-alikes glued to walls (unlabelled), for tools/eval_glued.py
+        entry["glued"] = [{"cls": c, "poly": [round(float(v), 2) for v in T(r).reshape(-1)]}
+                          for c, r in _GLUED]
+    anns, n_tilted = [], 0
+    for kind, pp, kp in annotate(walls):
+        if not clip_ok(pp):
+            continue
+        arr = T(pp)  # R28: with the sheet's resolution; R91: turned
+        arr = np.round(arr, 2).astype(np.float32)  # as written: the audit measures the stored polygon
+        if cv2.contourArea(arr) < 4:  # R28: a sliver left by the resample is not labelled
+            continue
+        x, y, w, h = cv2.boundingRect(np.round(arr).astype(np.int32))
+        a = {"image_id": i, "category_id": CATS.index(kind),
+             "segmentation": [[round(float(v), 2) for v in arr.reshape(-1)]], "bbox": [x, y, w, h],
+             "area": float(cv2.contourArea(arr)), "iscrowd": 0}
+        if kind == "wall":
+            a["style"] = kp["style"]
+            if kp["pillar"]:  # R37: the audit balances the pillars against the marks
+                a["pillar"] = True
+            if kp["faint"]:  # R44: the kind of the faint pattern in a solid fill
+                a["faint"] = kp["faint"]
+        elif kp:
+            kp = dict(kp)
+            if kp.pop("sill", False):  # R46
+                a["sill"] = True
+            a["door_kp"] = {k: [[round(float(x_), 2), round(float(y_), 2)] for x_, y_ in T(v)] for k, v in kp.items()}
+        anns.append(a)
+        ang = cv2.minAreaRect(arr)[2] % 90
+        n_tilted += kind in ("wall", "window") and min(ang, 90 - ang) > 5
+    return entry, anns, n_tilted
+
+
+def generate(out, n, seed, preview=None, preview_n=24):
+    """n plans into out. On a big set the plans are drawn by a pool of processes (one per core but two); a small one
+    (the tests) is drawn here, in this process, where a test may have changed a constant. Both give the same set"""
+    os.makedirs(f"{out}/images", exist_ok=True)
+    coco = {"images": [], "annotations": [], "categories": [{"id": i, "name": c} for i, c in enumerate(CATS)]}
+    n_tilted = 0
+    for d, what, share in ((FURN_DIR, "real furniture pieces", P_FURN_STAMP), (NEG_DIR, "negative pieces", P_NEG)):
+        if share and not os.path.isfile(os.path.join(d, "index.json")):
+            print(f"warning: {d} is not there -- the set is drawn without the {what}, not by the recipe of docs/adr/0006")
+    t0 = time.time()
+    jobs = [(out, seed, i) for i in range(n)]
+    workers = min(max(1, (os.cpu_count() or 1) - 2), n // PAR_MIN_PLANS)
+    pool = multiprocessing.get_context("spawn").Pool(workers) if workers > 1 else None
+    try:
+        results = pool.imap(_one_plan, jobs, chunksize=4) if pool else map(_one_plan, jobs)
+        for i, (entry, anns, tilted) in enumerate(results):
+            coco["images"].append(entry)
+            for a in anns:
+                coco["annotations"].append({"id": len(coco["annotations"]), **a})
+            n_tilted += tilted
+            progress(i, n, t0, "plans")
+    finally:
+        if pool:
+            pool.close()
+            pool.join()
+    with open(f"{out}/instances_synth.json", "w", encoding="utf-8") as fh:
+        json.dump(coco, fh)
+    print(f"{n} plans, {len(coco['annotations'])} objects ({n_tilted} tilted walls/windows) -> {out}")
+    if preview:
+        write_preview(out, coco, preview, preview_n)
+
+
+COL = {"wall": (255, 120, 0), "window": (255, 0, 255), "door": (0, 200, 255), "door2": (0, 0, 255),
+       "opening": (0, 200, 0), "door-s": (0, 160, 0), "door-f": (160, 0, 160)}
+
+
+def write_preview(out, coco, pdir, k):
+    """image | the same with filled annotations (class colours), door hinges as red dots"""
+    os.makedirs(pdir, exist_ok=True)
+    by = {}
+    for a in coco["annotations"]:
+        by.setdefault(a["image_id"], []).append(a)
+    for im in coco["images"][:k]:
+        g = cv2.imread(f"{out}/images/{im['file_name']}", cv2.IMREAD_COLOR)
+        ov = g.copy()
+        for a in by.get(im["id"], []):
+            name = CATS[a["category_id"]]
+            p = np.round(np.array(a["segmentation"][0]).reshape(-1, 2)).astype(np.int32)
+            cv2.fillPoly(ov, [p], COL[name])
+        mix = cv2.addWeighted(g, 0.4, ov, 0.6, 0)
+        for a in by.get(im["id"], []):
+            for h in a.get("door_kp", {}).get("hinge", []):
+                cv2.circle(mix, (int(h[0]), int(h[1])), 3, (0, 0, 220), -1)
+        cv2.imwrite(f"{pdir}/{os.path.splitext(im['file_name'])[0]}.jpg", np.hstack([g, mix]),
+                    [cv2.IMWRITE_JPEG_QUALITY, 88])
+    print(f"preview: {min(k, len(coco['images']))} -> {pdir}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="synthetic floor plans by the rules and the recipe of docs/adr/0006; "
+                                             "there is no rule or recipe parameter")
+    ap.add_argument("out")
+    ap.add_argument("--n", type=int, default=400)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--preview")
+    ap.add_argument("--preview-n", type=int, default=24)
+    a = ap.parse_args()
+    generate(a.out, a.n, a.seed, a.preview, a.preview_n)

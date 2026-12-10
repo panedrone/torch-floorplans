@@ -51,6 +51,7 @@ import torch
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import model as mdl  # noqa: E402
 import paths  # noqa: E402
+import full_speed  # noqa: E402,F401  (no power throttling of a hidden window)
 from data import (TRAIN_CLASSES, WALL_STYLE_CLASSES, PlanDataset, PreScenes, ScenePool, collate,  # noqa: E402
                   gpu_free_gb, ram_gb, unpack)
 
@@ -212,8 +213,9 @@ def stage_of(schedule, epoch):
     return schedule[-1][1], schedule[-1][2]
 
 
-# colours on a terminal only: a log written to a file stays plain text (and keeps the EPOCH {json} line)
-TTY = sys.stdout.isatty()
+# colours on a terminal, and in a log when FP_COLOR=1 (build_run.py --detach: the log is watched in a terminal tab,
+# which shows the colours); else a log written to a file stays plain text (and keeps the EPOCH {json} line)
+TTY = sys.stdout.isatty() or os.environ.get("FP_COLOR") == "1"
 if TTY and os.name == "nt":
     os.system("")  # switches the Windows console to ANSI escape codes
 
@@ -640,6 +642,8 @@ def main():
     ap.add_argument("--keep-every", type=int, default=10, help="keep eNNN.pt every N epochs")
     ap.add_argument("--init", help="fine-tune: start from this checkpoint's weights, epoch = its epoch + 1")
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--val-unaudited", action="store_true",
+                    help="train even when the validation set failed its audit (the author's call for that run)")
     ap.add_argument("--wall-styles", action="store_true",
                     help="two wall classes: wall and h-wall (hatched), docs/adr/0001; one wall at the output")
     ap.add_argument("--max-steps", type=int, default=0, help="stop after N steps in total (smoke run)")
@@ -672,15 +676,16 @@ def main():
     if os.path.normcase(os.path.dirname(os.path.abspath(a.run_dir))) != os.path.normcase(os.path.abspath(work)):
         sys.exit(f"{a.run_dir}: a run folder is made in the working folder of checkpoints, {work} (FP_CHECKPOINTS, "
                  "docs/adr/0016), one level down")
+    # docs/adr/0014: a pass made with small sheets kept as they are trains the model with the black square
+    pass_json = json.load(open(os.path.join(a.pre, "pass.json"))) if a.pre else {}
+    pad = bool(pass_json.get("pad"))
+    # before anything is written or cleaned, and before the card is touched: a failed audit leaves the GPU alone
+    audit_sets([pass_json.get("data") or a.data] + ([] if a.val_unaudited else [a.val]))
     os.makedirs(a.run_dir, exist_ok=True)
     dev = torch.device(a.device)
     classes = WALL_STYLE_CLASSES if a.wall_styles else TRAIN_CLASSES
     print(f"classes {classes}", flush=True)
     gpu_cap = cap_gpu_memory(dev, a.gpu_mem)
-    # docs/adr/0014: a pass made with small sheets kept as they are trains the model with the black square
-    pass_json = json.load(open(os.path.join(a.pre, "pass.json"))) if a.pre else {}
-    pad = bool(pass_json.get("pad"))
-    audit_sets([pass_json.get("data") or a.data, a.val])  # before anything is written or cleaned
     # docs/adr/0016: the run says its synthetic set; every other run loses its checkpoints
     run_json = os.path.join(a.run_dir, "run.json")
     info = json.load(open(run_json, encoding="utf-8")) if os.path.exists(run_json) else {}

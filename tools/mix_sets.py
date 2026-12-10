@@ -36,6 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths  # noqa: E402
 from plan_io import CLASSES  # noqa: E402
 from progress import progress  # noqa: E402
+import full_speed  # noqa: E402,F401  (no power throttling of a hidden window)
 
 
 P_STRETCH = 0.6

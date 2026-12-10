@@ -65,17 +65,18 @@ if __name__ == "__main__":
 
 
 class TestPolygonForDoorsOnly(unittest.TestCase):
-    """docs/adr/0021: what the backend gives out -- the polygon for a swing or folding door, the rectangle for every other class"""
+    """docs/adr/0021: what the backend gives out -- the polygon for a swing or folding door, the rectangle for every other
+    class (a double door too, 2026-12-10)"""
 
     def test_by_class(self):
         # a stepped strip: the snake of a sliding door, or a window band with a step
         m = filled([(50, 100), (150, 100), (150, 106), (250, 106), (250, 116), (150, 116), (150, 110), (50, 110)])
         cn = max(cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0], key=cv2.contourArea)
         box = cv2.boxPoints(cv2.minAreaRect(cn)).reshape(-1)
-        for cls in ("wall", "window", "opening", "door-s"):
+        for cls in ("wall", "window", "opening", "door-s", "door2"):
             with self.subTest(cls=cls):
                 np.testing.assert_allclose(plan_io.mask_poly(m > 0, cls), box)
-        for cls in ("door", "door2", "door-f"):
+        for cls in ("door", "door-f"):
             with self.subTest(cls=cls):
                 self.assertGreater(len(plan_io.mask_poly(m > 0, cls)) // 2, 4, "a door keeps its polygon")
         self.assertGreater(len(plan_io.mask_poly(m > 0)) // 2, 4, "no class (labels, measures): the polygon")

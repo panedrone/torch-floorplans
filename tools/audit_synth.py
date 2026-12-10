@@ -1,13 +1,15 @@
 """
 === panedrone: the audit of a built synthetic set by docs/adr/0006 ("The audit of a built set").
 
-Every plan of the set is read (labels and image) and checked against the rules that the labels and the pictures
-can show: glued walls (R25), a hollow or a hatched wall (R42, R43, R44), a wall through a door (R24), the object
-limits in pixels (R28), polygons off the sheet or degenerate, plans with no label, as many marks as pillars (R37),
-and per gap class the objects drawn unlabelled off the openings against the labelled ones (R65, OFFGAP_MIN).
-The report goes to <set>/audit.json; the exit code is 1 when a check is over its limit, so that a build stops
-before the mixes; tools/train.py calls ensure() on every synthetic set behind its data and does not start on a
-failed one.
+Every plan of the set is read (labels and image) and handed to the evaluator of every class of drawn objects,
+tools/evaluate_<class>.py, which holds that class's checks and their limits (LIMITS: the share of what is counted
+that may break it; LEAST: the share that must be there): the sheet (polygons off the sheet or degenerate, plans with
+no label, the object limits of R28), the walls (glued walls R25, a hollow or a hatched wall R42-R44, as many marks as
+pillars R37), the doors (a wall through a door R24), the windows (R28, R45, R63, R75, R77), the look-alikes (R65,
+OFFGAP_MAX: none since 2026-12-10), and the plan, the furniture, the floors and the text (no check yet). The report goes to
+<set>/audit.json; the exit code is 1 when a check is over its limit, so that a build stops before the mixes;
+tools/train.py calls ensure() on every synthetic set behind its data and does not start on a failed one. An evaluator
+alone audits a set with its own checks (python tools/evaluate_walls.py <set>).
 
     python tools/audit_synth.py data/synth_v46
 """
@@ -16,195 +18,111 @@ import json
 import os
 import sys
 import time
+import types
 
 import cv2
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import evaluate_doors  # noqa: E402
+import evaluate_floors  # noqa: E402
+import evaluate_furniture  # noqa: E402
+import evaluate_lookalikes  # noqa: E402
+import evaluate_plan  # noqa: E402
+import evaluate_sheet  # noqa: E402
+import evaluate_text  # noqa: E402
+import evaluate_walls  # noqa: E402
+import evaluate_windows  # noqa: E402
 import synth_plans as sp  # noqa: E402
 from progress import progress  # noqa: E402
+import full_speed  # noqa: E402,F401  (no power throttling of a hidden window)
 
-# check -> (what is counted, the limit as a share of it); docs/adr/0006 "The audit of a built set"
-LIMITS = {
-    "glued_walls": ("plans", 0.005),
-    "wall_look": ("plans", 0.0),
-    "wall_through_door": ("doors", 0.005),
-    "object_px": ("plans", 0.005),
-    "bad_polygon": ("plans", 0.0),
-    "no_labels": ("plans", 0.0),
-    "pillar_balance": ("plans", 0.005),
-}
-# R65: class -> the least share of its objects drawn unlabelled off the openings (the image entry's "offgap"), counted
-# against the labelled ones of the set; a check fails when the share is UNDER it
-OFFGAP_MIN = {"door": 0.5, "door2": 0.5, "door-s": 0.5, "window": 0.5, "opening": 0.5}
-CHECKS = [*LIMITS, *(f"offgap_{c}" for c in OFFGAP_MIN)]
+# in this order every plan is read: the look-alikes count a plan with no label too; the sheet stops at one
+MODULES = [evaluate_lookalikes, evaluate_sheet, evaluate_walls, evaluate_doors, evaluate_windows, evaluate_plan,
+           evaluate_furniture, evaluate_floors, evaluate_text]
+CHECKS = [k for m in MODULES for k in (*m.LIMITS, *getattr(m, "LEAST", {}))]
 EXAMPLES = 20  # kept per check in the report
 
 
-def rect(seg):
-    """polygon -> (centre, unit long axis, length, thickness) of its min-area rectangle"""
-    p = np.float32(seg).reshape(-1, 2)
-    (cx, cy), (w, h), ang = cv2.minAreaRect(p)
-    a = np.deg2rad(ang)
-    u = np.float32([np.cos(a), np.sin(a)])
-    if h > w:
-        u, w, h = np.float32([-u[1], u[0]]), h, w
-    return np.float32([cx, cy]), u, float(w), float(h)
+def plan_of(set_dir, im, anns, cats):
+    """-> what the evaluators read of one plan: name, im (its image entry), W, H, f (sheet px per drawing px), anns,
+    cls(a), walls, doors (the swing and folding ones), ids() (the wall index at every pixel), image() (grey)"""
+    p = types.SimpleNamespace(name=im["file_name"], im=im, W=im["width"], H=im["height"], anns=anns)
+    p.f = max(p.W, p.H) / sp.SIZE  # R27: the drawing's long side is SIZE
+    p.cls = lambda a: cats[a["category_id"]]
+    p.walls = [a for a in anns if p.cls(a) == "wall"]
+    p.doors = [a for a in anns if p.cls(a).startswith("door") and p.cls(a) != "door-s"]
+    cache = {}
+
+    def ids():
+        if "ids" not in cache:
+            cache["ids"] = evaluate_walls.wall_ids(p.walls, p.H, p.W)
+        return cache["ids"]
+
+    def image():
+        if "img" not in cache:
+            cache["img"] = cv2.imread(os.path.join(set_dir, "images", p.name), cv2.IMREAD_GRAYSCALE)
+        return cache["img"]
+
+    p.ids, p.image = ids, image
+    return p
 
 
-def wall_ids(walls, h, w):
-    """-> the index + 1 of the wall at every pixel (0: no wall; where walls overlap, the last one)"""
-    m = np.zeros((h, w), np.int32)
-    for k, a in enumerate(walls):
-        cv2.fillPoly(m, [np.round(np.float32(a["segmentation"][0]).reshape(-1, 2)).astype(np.int32)], k + 1)
-    return m
-
-
-def glued(walls, ids):
-    """pairs of labelled parallel walls closer than CLOSET_CLEAR thicknesses of the thicker, face to face, along more
-    than two thicknesses (R25). Pillars (pieces under two thicknesses long) are left out, and so are the pairs whose strip
-    between the faces is mostly wall: a wall that goes on past a crossing wall a little off its line"""
-    rs = [rect(w["segmentation"][0]) for w in walls]
-    out = []
-    for i in range(len(rs)):
-        ci, ui, li, ti = rs[i]
-        if li < 2 * ti:
-            continue
-        for j in range(i + 1, len(rs)):
-            cj, uj, lj, tj = rs[j]
-            if lj < 2 * tj or abs(float(ui @ uj)) < 0.996:  # parallel within 5 degrees
-                continue
-            d = cj - ci
-            along, across = float(d @ ui), abs(float(d @ np.float32([-ui[1], ui[0]])))
-            overlap = min(li / 2, along + lj / 2) - max(-li / 2, along - lj / 2)
-            t = max(ti, tj)
-            gap = across - (ti + tj) / 2  # face to face
-            # side by side (touching or overlapping too), not one line; 1 px: the rounding of the resample
-            if overlap > 2 * t and across > 0.5 * min(ti, tj) and gap < sp.CLOSET_CLEAR * t - 1.0:
-                # the midline between the two axes, over the overlap: across a crossing wall it lies in a third wall
-                nrm = np.float32([-ui[1], ui[0]]) * (1 if float(d @ np.float32([-ui[1], ui[0]])) > 0 else -1)
-                mid = ci + nrm * (across / 2)
-                s0, s1 = max(-li / 2, along - lj / 2), min(li / 2, along + lj / 2)
-                pts = np.round([mid + ui * s for s in np.linspace(s0, s1, 16)]).astype(int)
-                hgt, wid = ids.shape
-                pts = pts[(pts[:, 0] >= 0) & (pts[:, 0] < wid) & (pts[:, 1] >= 0) & (pts[:, 1] < hgt)]
-                v = ids[pts[:, 1], pts[:, 0]] if len(pts) else np.zeros(0, np.int32)
-                if len(v) and np.mean((v != 0) & (v != i + 1) & (v != j + 1)) > 0.5:
-                    continue
-                out.append({"walls": [walls[i]["id"], walls[j]["id"]], "gap_px": round(gap, 1),
-                            "need_px": round(sp.CLOSET_CLEAR * t, 1), "at": [round(float(x)) for x in (ci + cj) / 2]})
-    return out
-
-
-def through_doors(ids, doors):
-    """doors whose box a labelled wall spans from side to side (the measure used on the predictions)"""
-    m = (ids > 0).astype(np.uint8)
-    h, w = m.shape
-    out = []
-    for a in doors:
-        p = np.float32(a["segmentation"][0]).reshape(-1, 2)
-        lo, hi = p.min(0), p.max(0)
-        k = np.maximum(2.0, 0.1 * (hi - lo))  # in from the edges: a wall face may run along the box's side
-        x0, y0 = np.clip(np.ceil(lo + k).astype(int), 0, [w - 1, h - 1])
-        x1, y1 = np.clip(np.floor(hi - k).astype(int), 0, [w - 1, h - 1])
-        if x1 - x0 < 4 or y1 - y0 < 4:
-            continue
-        box = m[y0:y1 + 1, x0:x1 + 1]
-        if (box.mean(1) >= 0.9).any() or (box.mean(0) >= 0.9).any():
-            out.append({"door": a["id"], "at": [int((x0 + x1) / 2), int((y0 + y1) / 2)]})
-    return out
-
-
-def audit(set_dir):
+def audit(set_dir, modules=None):
+    """-> (report, the failed checks) of the set by the checks of modules (default all)"""
+    modules = MODULES if modules is None else modules
     with open(os.path.join(set_dir, "instances_synth.json"), encoding="utf-8") as fh:
         coco = json.load(fh)
     cats = {c["id"]: c["name"] for c in coco["categories"]}
     by = {}
     for a in coco["annotations"]:
         by.setdefault(a["image_id"], []).append(a)
-    found = {k: [] for k in LIMITS}
-    n_doors = 0
-    n_lab = {c: 0 for c in OFFGAP_MIN}
-    n_off = {c: 0 for c in OFFGAP_MIN}
+    limits = {k: v for m in modules for k, v in m.LIMITS.items()}
+    least = {k: v for m in modules for k, v in getattr(m, "LEAST", {}).items()}
+    found = {k: [] for k in limits}
+    n = {}
     t0 = time.time()
     for k, im in enumerate(coco["images"]):
-        W, H = im["width"], im["height"]
-        f = max(W, H) / sp.SIZE  # sheet px per drawing px (R27: the drawing's long side is SIZE)
-        anns = by.get(im["id"], [])
-        name = im["file_name"]
-        for a in anns:
-            if cats[a["category_id"]] in n_lab:
-                n_lab[cats[a["category_id"]]] += 1
-        for o in im.get("offgap", []):
-            if o["cls"] in n_off:
-                n_off[o["cls"]] += 1
-        if not anns:
-            found["no_labels"].append({"plan": name})
-            progress(k, len(coco["images"]), t0, "plans")
-            continue
-        walls = [a for a in anns if cats[a["category_id"]] == "wall"]
-        doors = [a for a in anns if cats[a["category_id"]].startswith("door") and cats[a["category_id"]] != "door-s"]
-        n_doors += len(doors)
-        bad = []
-        for a in anns:
-            p = np.float32(a["segmentation"][0]).reshape(-1, 2)
-            if (p < -0.5).any() or (p[:, 0] > W + 0.5).any() or (p[:, 1] > H + 0.5).any() or cv2.contourArea(p) < 4:
-                bad.append(a["id"])
-        if bad:
-            found["bad_polygon"].append({"plan": name, "objects": bad[:10]})
-        ids = wall_ids(walls, H, W)
-        g = glued(walls, ids)
-        if g:
-            found["glued_walls"].append({"plan": name, "pairs": g[:5], "n": len(g)})
-        look = [a["id"] for a in walls  # R42, R43: not hollow, not hatched; R44: a faint pattern in a solid fill only
-                if a.get("style") not in sp.WALL_STYLES or (a.get("faint") and a.get("style") != "solid")]
-        if look:
-            found["wall_look"].append({"plan": name, "walls": look[:10]})
-        pillars = [a for a in walls if a.get("pillar")]
-        marks = im.get("marks", 0)
-        if abs(marks - len(pillars)) > max(1, 0.1 * len(pillars)):  # R37: as many irregular as regular ones
-            found["pillar_balance"].append({"plan": name, "pillars": len(pillars), "marks": marks})
-        for d in through_doors(ids, doors):
-            found["wall_through_door"].append({"plan": name, **d})
-        capped = max(W, H) >= sp.LONG_MAX - 1
-        if not capped and walls:
-            mw = float(np.median([rect(a["segmentation"][0])[3] for a in walls]))
-            md = float(np.median([rect(a["segmentation"][0])[2] for a in doors])) if doors else None
-            (w0, w1), (d0, d1) = sp.OBJ_PX["wall"], sp.OBJ_PX["door"]
-            out = []
-            if not w0 - 0.5 <= mw <= w1 + 0.5:
-                out.append(f"median wall {mw:.1f} px")
-            if md is not None and not d0 - 0.5 <= md <= d1 + 0.5:
-                out.append(f"median door {md:.1f} px")
-            if out:
-                found["object_px"].append({"plan": name, "what": out, "size": [W, H]})
+        p = plan_of(set_dir, im, by.get(im["id"], []), cats)
+        for m in MODULES:  # the order of MODULES; the sheet's False ends the plan
+            if m in modules or m is evaluate_sheet:
+                go = m.audit_plan(p, found if m in modules else {kk: [] for kk in m.LIMITS}, n)
+                if go is False:
+                    break
         progress(k, len(coco["images"]), t0, "plans")
     n_plans = len(coco["images"])
-    report, failed = {"set": set_dir, "plans": n_plans, "doors": n_doors, "checks": {}}, []
-    for key, (unit, limit) in LIMITS.items():
+    report, failed = {"set": set_dir, "plans": n_plans, "doors": n.get("doors", 0), "checks": {}}, []
+    for key, (unit, limit) in limits.items():
         hits = found[key]
-        n = len({h["plan"] for h in hits}) if unit == "plans" else len(hits)
-        share = n / max(1, n_plans if unit == "plans" else n_doors)
+        cnt = len({h["plan"] for h in hits}) if unit == "plans" else len(hits)
+        share = cnt / max(1, n_plans if unit == "plans" else n.get(unit, 0))
         over = share > limit
-        report["checks"][key] = {"count": n, "of": unit, "share": round(share, 5), "limit": limit,
+        report["checks"][key] = {"count": cnt, "of": unit, "share": round(share, 5), "limit": limit,
                                  "over": over, "examples": hits[:EXAMPLES]}
         if over:
             failed.append(key)
-    for c, least in OFFGAP_MIN.items():  # R65
-        share = n_off[c] / max(1, n_lab[c])
-        over = n_lab[c] > 0 and share < least
-        report["checks"][f"offgap_{c}"] = {"count": n_off[c], "of": f"{n_lab[c]} labelled", "share": round(share, 5),
-                                           "least": least, "over": over, "examples": []}
+    for key, (got, of, at_least) in least.items():
+        share = n.get(got, 0) / max(1, n.get(of, 0))
+        over = n.get(of, 0) > 0 and share < at_least
+        report["checks"][key] = {"count": n.get(got, 0), "of": f"{n.get(of, 0)} labelled", "share": round(share, 5),
+                                 "least": at_least, "over": over, "examples": []}
         if over:
-            failed.append(f"offgap_{c}")
+            failed.append(key)
     return report, failed
 
 
-def run(set_dir):
-    """audits the set, writes audit.json, prints the checks -> the failed checks"""
-    report, failed = audit(set_dir)
+def run(set_dir, modules=None):
+    """audits the set (with the checks of modules, default all), writes audit.json, prints the checks -> the failed
+    checks"""
+    report, failed = audit(set_dir, modules)
     with open(os.path.join(set_dir, "audit.json"), "w", encoding="utf-8") as fh:
         json.dump(report, fh, indent=1)
+    show(report, failed, set_dir)
+    return failed
+
+
+def show(report, failed, set_dir):
+    """prints the checks of a report"""
     for key, c in report["checks"].items():
         bound = f"limit {100 * c['limit']:.1f}%" if "limit" in c else f"at least {100 * c['least']:.0f}%"
         print(f"{key:18s} {c['count']:5d} {c['of']:7s} {100 * c['share']:6.2f}%  ({bound})"
@@ -213,20 +131,31 @@ def run(set_dir):
         print(f"audit failed: {', '.join(failed)} -- see {set_dir}/audit.json")
     else:
         print(f"audit passed: {set_dir}, {report['plans']} plans")
-    return failed
 
 
 def ensure(set_dir):
     """the audit before a training (docs/adr/0006 R37): audit.json is taken as it is when it is newer than the set's
-    labels and this file and has every check of CHECKS; else the set is audited again -> the failed checks"""
+    labels, this file and the evaluators and has every check of CHECKS; else the set is audited again -> the failed checks"""
     f = os.path.join(set_dir, "audit.json")
+    code = [os.path.abspath(__file__), *(m.__file__ for m in MODULES)]
     if os.path.exists(f) and os.path.getmtime(f) > max(os.path.getmtime(os.path.join(set_dir, "instances_synth.json")),
-                                                      os.path.getmtime(os.path.abspath(__file__))):
+                                                      *map(os.path.getmtime, code)):
         with open(f, encoding="utf-8") as fh:
             checks = json.load(fh).get("checks", {})
         if set(CHECKS) <= set(checks):
             return [k for k in CHECKS if checks[k]["over"]]
     return run(set_dir)
+
+
+def main_for(module):
+    """the command line of one evaluator: the set audited with its checks alone (audit.json is not written)"""
+    ap = argparse.ArgumentParser(description=module.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("set", help="a set of tools/synth_plans.py (instances_synth.json, images/)")
+    a = ap.parse_args()
+    report, failed = audit(a.set, [module])
+    show(report, failed, a.set)
+    if failed:
+        sys.exit(1)
 
 
 def main():
