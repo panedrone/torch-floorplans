@@ -73,6 +73,7 @@ CKPT = os.path.join(WEIGHTS, "r50v2_1024.pt")  # the shipped weights
 GALLERY = [os.path.join(ROOT, "preds_web_demo", "commons")]  # the first folder also receives saved images
 # predictions of gallery images, kept across restarts (git-ignored); one JSON per (checkpoint, image) pair
 PRED_CACHE = os.path.join(ROOT, "preds_web_demo", "cache")
+SHAPES = ",".join(plan_io.POLY_CLASSES)  # in the cache keys: another list of polygon classes (docs/adr/0021), another file
 # "localhost" listens on 127.0.0.1 and ::1 alike: the .NET client may try ::1 first, and on Windows a refused
 # connection is retried for seconds before it falls back; 0.0.0.0 in the container (docker/serve.Dockerfile)
 HOST = os.environ.get("FP_HOST", "localhost")
@@ -222,7 +223,7 @@ def cache_file(model_path, device, image_path):
     """the cache file of a prediction: another checkpoint, device or score threshold, or a changed image -> another
     file, so nothing has to be invalidated; stale files are just never read again. The device is in the key because
     the GPU computes in another precision: its polygons may differ from the CPU's in the last digits"""
-    key = f"{file_stamp(model_path)}|{device}|{CONF}|{file_stamp(image_path)}"
+    key = f"{file_stamp(model_path)}|{device}|{CONF}|{file_stamp(image_path)}|{SHAPES}"
     return os.path.join(PRED_CACHE, hashlib.sha1(key.encode("utf-8")).hexdigest() + ".json")
 
 
@@ -230,7 +231,7 @@ def latest_file(device, image_path):
     """the cache file of the last prediction of an image, whatever checkpoint made it: a gallery click shows it
     when the server's checkpoint has none of its own, so a new checkpoint does not re-infer the whole gallery
     behind the author's back; the re-infer button of the viewer (refresh) is what runs the new one"""
-    key = f"latest|{device}|{CONF}|{file_stamp(image_path)}"
+    key = f"latest|{device}|{CONF}|{file_stamp(image_path)}|{SHAPES}"
     return os.path.join(PRED_CACHE, hashlib.sha1(key.encode("utf-8")).hexdigest() + ".json")
 
 
@@ -255,8 +256,13 @@ def add_web_api(app, engine, gallery_dirs):
         """the prediction of a gallery image already on disk, or None: the server's checkpoint's own, else the
         last one of any checkpoint (its badge in the viewer names the checkpoint that made it). Files written
         before the "latest" file existed are found by the keys of the checkpoints at hand, the newest file wins"""
-        own = cache_file(engine.path, engine.device, path)
-        if (out := read_json(own)) is not None:
+        if not os.path.isfile(engine.path):  # the server's checkpoint removed (docs/adr/0016: a new run cleans
+            engine.follow()  # the old ones): --newest moves to the newest; else the cache of others answers
+        try:
+            own = cache_file(engine.path, engine.device, path)
+        except OSError:
+            own = None
+        if own and (out := read_json(own)) is not None:
             return out
         latest = latest_file(engine.device, path)
         if (out := read_json(latest)) is not None:
@@ -284,8 +290,8 @@ def add_web_api(app, engine, gallery_dirs):
             engine.follow()
         model_path = engine.path
         out = predict(cv2.imread(path, cv2.IMREAD_COLOR), image)
-        if engine.path == model_path:  # a hot reload during the prediction: the key is no longer the model's
-            write_json(cache_file(model_path, engine.device, path), out)
+        if engine.path == model_path and os.path.isfile(model_path):  # a hot reload during the prediction, or the
+            write_json(cache_file(model_path, engine.device, path), out)  # checkpoint's file gone: no key for it
             write_json(latest_file(engine.device, path), out)
         return out
 

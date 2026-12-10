@@ -10,8 +10,8 @@ import numpy as np
 
 CLASSES = ["wall", "window", "door", "door-s", "door2", "opening", "door-f"]  # labels 1..7
 # BGR overlay colours per class
-COLORS = {"wall": (255, 120, 0), "window": (255, 0, 255), "door": (0, 200, 255), "door2": (0, 0, 255),
-          "opening": (45, 82, 160), "door-s": (0, 160, 0), "door-f": (160, 0, 160)}
+COLORS = {"wall": (255, 120, 0), "window": (255, 0, 255), "door": (0, 200, 255), "door2": (226, 43, 138),
+          "opening": (45, 82, 160), "door-s": (0, 100, 0), "door-f": (160, 0, 160)}
 # the categories of a prediction file: the names, the order and the ids (0..6) of the labels the generator writes
 # (tools/synth_plans.py CATS; tests/test_predictions_coco.py holds the two together), so a prediction opens
 # wherever the labels do. Not the order of CLASSES: that one is the order of the model's outputs
@@ -56,7 +56,7 @@ def chw(g):
 
 
 POLY_TOL, POLY_TOL_MIN, POLY_TOL_MAX = 0.15, 2.0, 3.0  # docs/adr/0020: of the short side, px at least, px at most
-POLY_CLASSES = ("door", "door2", "door-f")  # docs/adr/0021: given out as the polygon, the rest as the rectangle
+POLY_CLASSES = ("door", "door-f")  # docs/adr/0021: given out as the polygon, the rest as the rectangle (door2 since 2026-12-10)
 
 
 def mask_poly(mask, cls=None):

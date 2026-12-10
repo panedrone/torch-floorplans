@@ -34,7 +34,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import synth_plans as sp  # noqa: E402
 
-ADR = os.path.join(ROOT, "docs", "adr", "0006-synthetic-set.md")
+SPECS = os.path.join(ROOT, "docs", "specs", "simulator")  # the specs of the simulator (ADR 0006 until 2026-12-09)
 N_PLANS, SEED = 30, 11
 GAP_CLASSES = ("window", "opening", "door-s")  # a rectangle in the gap (R45: the window's band; R64)
 DOOR_CLASSES = ("door", "door2", "door-f")  # labelled as gap + swing (R57), with door_kp
@@ -91,15 +91,18 @@ def setUpModule():
         "furnish": _wrap("furnish", drop),
         "paste_negatives": _wrap("paste_negatives", before=drop),
         "phantom": _wrap("phantom", before=drop),
+        # R1: a piece refused for a solid stroke is never placed; without this it waited for the next _look("wall")
+        "solid_stroke": _wrap("solid_stroke", lambda r, *a: drop() if r else None),
         "floor_fills": _wrap("floor_fills", lambda _, img, *a: FLOORS.append(
             (img.copy(), list(sp._WLOOK["tones"])))),
     }
     try:
         sheet_short, sp.SHEET_SHORT = sp.SHEET_SHORT, None  # the rules are checked in the drawing's pixels (R28 off)
+        turn, sp.P_TURN = sp.P_TURN, 0.0  # ... and its axes (R91 off; TestSheetResolution draws turned sheets)
         try:
             sp.generate(OUT, N_PLANS, SEED)
         finally:
-            sp.SHEET_SHORT = sheet_short
+            sp.SHEET_SHORT, sp.P_TURN = sheet_short, turn
     finally:
         for name, f in origs.items():
             setattr(sp, name, f)
@@ -134,51 +137,77 @@ class TestCommandLine(unittest.TestCase):
         self.assertEqual(opts, {"-h", "--help", "--n", "--seed", "--preview", "--preview-n"})
 
 
-@unittest.skipUnless(os.path.isfile(ADR), "docs/adr/0006 is not in this checkout (docs/ is not published)")
+@unittest.skipUnless(os.path.isdir(SPECS), "docs/specs/simulator is not in this checkout (docs/ is not published)")
 class TestRecipeMirrorsAdr(unittest.TestCase):
-    """every share of "The recipe of the set" in ADR 0006 equals its constant in tools/synth_plans.py"""
+    """every share of the recipe tables of docs/specs/simulator equals its constant in tools/synth_plans.py"""
 
     # the row of the recipe table (its first cell starts so) -> the constants, in the order the numbers stand there
     ROWS = {
-        "canvas": lambda: [sp.P_SQUARE, *sp.ASPECT, sp.SIZE / 640],  # square share, aspect, "pixel scale 1 .. 1.6"
+        "canvas": lambda: [sp.P_SQUARE, *sp.ASPECT, sp.SIZE / 640],
+        "a turned sheet (R91)": lambda: [sp.P_TURN, *sp.TURN_DEG],
+        "stairs with a turn": lambda: [sp.FURN_W[sp.FURN.index("stairs-turn")], *sp.STAIR_TURN_W],
+        "narrow rims at the wall": lambda: [sp.P_RIM, *sp.RIM_IN, sp.P_RIM, *sp.RIM_IN],  # square share, aspect, "pixel scale 1 .. 1.6"
         "plans over the whole frame; thick outer walls": lambda: [sp.P_TIGHT, sp.P_THICK],
         "chamfered corners": lambda: [sp.P_CHAMFER],
         "inner walls in their own style": lambda: [sp.MIX_STYLES],
         "a faint pattern in solid walls": lambda: [sp.P_FAINT_FILL],
-        "windows with mullions": lambda: [sp.P_WIN_MULLION, *sp.WIN_MULLIONS_W, sp.P_MULLION_BOX, sp.MULLION_BOX_FILL],
-        "balconies": lambda: [sp.P_WIN_BALCONY, sp.BALCONY_GAPS, sp.P_BALCONY_CROSS],
+        "windows with mullions": lambda: [sp.P_WIN_MULLION, *sp.WIN_MULL_STEP, sp.P_MULLION_BOX, sp.MULLION_BOX_FILL],
+        "balconies": lambda: [sp.P_WIN_BALCONY, sp.BALCONY_GAPS, sp.P_BALCONY_CROSS, sp.P_BALCONY_DOUBLE],
         "sills in door gaps": lambda: [sp.P_DOOR_SILL, sp.DOOR_SILL_GAPS],
         "passages kept clear": lambda: [sp.CLEAR_DEPTH, sp.CLEAR_MIN, sp.CLEAR_MAX],
         "anything right against a window": lambda: [sp.P_AT_WIN, sp.AT_WIN_TOILET, sp.AT_WIN_SMALL, sp.AT_WIN_TOILET_BIG, sp.AT_WIN_OUT, *sp.AT_WIN_OUT_ALONG],
         "figured gaps": lambda: [sp.P_FIG, sp.FIG_GAPS, *sp.FIG_NARROW, *sp.FIG_WIDEN, sp.FIG_KEEP, sp.FIG_SPLAY],
         "windows sunk into the wall": lambda: [sp.P_WIN_SUNK, *sp.WIN_SUNK_DEPTH],
+        "a line along the outer face; piers between windows": lambda: [sp.P_FACE_LINE, sp.PIER_WIN, *sp.PIER_WIN_LEN],
+        "window lengths": lambda: list(sp.WIN_LEN_T),
+        "rows of small windows": lambda: [sp.P_WIN_ROW],
+        "window lines against their wall and paper": lambda: [sp.WIN_EDGES_T, sp.WIN_BG_OVER, sp.WIN_MIN_T, sp.WIN_MULL_SEC, sp.MULLION_BOX_SEC,
+                                                              sp.WIN_AA, sp.HAIR_SEEN],
+        "type 1's middle bar and knots": lambda: [*sp.WIN_THICK_W, sp.WIN_THICK_OFF, *sp.WIN_THICK_KNOT_STEP],
+        "long windows": lambda: [sp.P_WIN_LONG],  # switched off 2026-12-10
+        "pale letters across walls": lambda: [sp.P_WALL_LETTERS, *sp.WALL_LETTERS_H, *sp.WALL_LETTERS_K,
+                                              sp.WALL_LETTERS_HOLLOW],
+        "plants on walls": lambda: [sp.P_WALL_PLANT, *sp.WALL_PLANT_AT, sp.WALL_PLANT_FICUS],
+        "bay windows": lambda: [sp.P_BAY],  # switched off 2026-12-10
+        "a sill off a face": lambda: [sp.P_WIN_SILL, *sp.WIN_SILL_DEPTH, sp.WIN_SILL_OVER],
+        "swing doors as their leaf alone": lambda: [sp.DOOR_STICK],
+        "walls with a jog": lambda: [sp.P_JOG, *sp.JOG_OFF],
         "the mark of an entrance": lambda: [sp.P_ENTRY, sp.ENTRY_TWO, *sp.ENTRY_STEP_ALONG, *sp.ENTRY_STEP_DEPTH,
                                             sp.ENTRY_AT_DOOR],
         "windows with ends of their own": lambda: [sp.P_WIN_FLUSH, sp.P_WIN_DOOR, *sp.WIN_DOOR_POST],
-        "door look-alikes glued to walls": lambda: [sp.P_DOOR_GLUED, sp.GLUED_DOOR_F],
-        "window look-alikes glued to walls": lambda: [sp.P_WIN_GLUED, sp.GLUED_AT_WINDOW, *sp.GLUED_DEPTH],
+        "door look-alikes glued to walls": lambda: [sp.P_DOOR_GLUED],  # switched off 2026-12-10
+        "window look-alikes glued to walls": lambda: [sp.P_WIN_GLUED],  # switched off 2026-12-10
         "framed outer walls": lambda: [sp.P_FRAMED_WALL, sp.FRAMED_WALLS, *sp.FRAMED_STRIP_W, *sp.FRAMED_RIB_STEP,
                                        sp.FRAMED_RUN_MIN],
         "thin lines at the edge of a gap": lambda: [sp.P_LOGGIA, *sp.LOGGIA_LEN, sp.EDGE_GAPS, sp.EDGE_SOLID,
                                                     *sp.EDGE_SOLID_W],
-        "windows (R45)": lambda: [*sp.WIN_LINES_W, sp.P_WIN_INSET, *sp.WIN_INSET_W,
-                                  sp.P_WIN_TO_FACE, sp.WIN_FACE_MIN[1], sp.P_WIN_RIMS, sp.P_WIN_ENDS, sp.P_WIN_BOSS, sp.P_WIN_SILL],
+        "the windows' lines against their wall (R78)": lambda: [abs(v) for v in (*sp.WIN_INK_SOLID, *sp.WIN_INK_GREY)],  # the row's minus signs are words
+        "pale windows": lambda: [sp.P_WIN_PALE, *sp.WIN_PALE_SHARES, *sp.WIN_PALE_UNDER],
+        "the background of a window": lambda: [sp.WIN_PAPER_TONE],
+        "windows by the thickness of their wall": lambda: [sp.WIN_THIN_T, sp.P_WIN_THIN, sp.WIN_STEP_NET, sp.WIN_PAPER,
+                                                           sp.WIN_AA],
+        "window types (R45)": lambda: [*sp.WIN_TYPES_W, *sp.WIN1_MID_W, *sp.WIN_DASH, *sp.WIN3_LINES_W, *sp.WIN4_LINES_W,
+                                       *sp.WIN_INSET_W, sp.P_WIN_TO_FACE, sp.WIN_FACE_MIN[1], sp.P_WIN_RIMS, sp.P_WIN_ENDS,
+                                       sp.P_WIN_BOSS, sp.WIN_BOSS_HOLLOW, sp.P_WIN3_UNEVEN, *sp.WIN3_INNER_W, *sp.WIN3_GAP, sp.WIN4_EQUAL],
         "pillar rows": lambda: [sp.P_PILLAR_ROW],
         "strips glued": lambda: [sp.P_WALL_STRIP],
         "a sheet that does not fill the frame": lambda: [sp.P_SHEET],
         "a small picture blown up": lambda: [sp.P_SOFT],
+        "the lines a wall's windows take": lambda: [*sp.WIN_LINES_T, *[v for p in sp.WIN_LINES_P for v in p]],
+        "the subtypes of a sliding door": lambda: [*sp.SLIDE_SUB_W, *sp.SLIDE_FACE_OVER, *sp.SLIDE_POCKET, sp.SLIDE_TICK],
         "the snake of a sliding door": lambda: [*sp.SLIDE_N_W, *sp.SLIDE_OVER, sp.SLIDE_TRACK3, *sp.SLIDE_TEX_W,
-                                                sp.SLIDE_STILE, *sp.SLIDE_BOX, sp.SLIDE_JAMB_BOX, *sp.SLIDE_JAMB_SIZE, sp.SLIDE_FRAME],
+                                                *sp.SLIDE_BOX, sp.SLIDE_JAMB_BOX, *sp.SLIDE_JAMB_SIZE, sp.SLIDE_FRAME],
         "dense plans": lambda: [sp.P_DENSE],
         "closet strips": lambda: [sp.P_CLOSETS, sp.CLOSET_CLEAR],
         "a corridor ending in an empty passage": lambda: [sp.P_HALL],
         "a garage front; a patio outline": lambda: [sp.P_GARAGE, sp.P_PATIO],
+        "dashed background lines": lambda: [sp.P_DASH_BG],
         "dimension chains,": lambda: [sp.P_DIMS],
         "dimension chains inside rooms": lambda: [sp.P_INNER_DIM],
         "large-scale plans": lambda: [sp.P_GRAND, *sp.GRAND_T_IN],
-        "floor tones per room": lambda: [sp.P_FLOOR],
+        "floor tones per room": lambda: [sp.P_FLOOR, sp.FILL_TILES],
         "clean white plans": lambda: [sp.P_CLEAN],
-        "tiled floors": lambda: [sp.P_TILES],
+        "tiled floors": lambda: [sp.P_TILES, sp.TILE_DIAG],
         "small marks": lambda: [sp.P_MARKS, sp.MARK_LIGHT, sp.MARK_SOFT, sp.MARK_GREY_CIRCLE, sp.MARK_TEXTURE,
                                 sp.MARK_INK_SQUARE, sp.MARK_NO_OUTLINE, sp.MARK_PLAIN_FIRST],
         "door jambs": lambda: [sp.P_JAMBS],
@@ -195,18 +224,24 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        with open(ADR, encoding="utf-8") as f:
-            text = f.read()
-        table = text.split("## The recipe of the set", 1)[1].split("\n## ", 1)[0]
         cls.cells = {}
-        for line in table.splitlines():
-            parts = [p.strip() for p in line.strip().strip("|").split("|")]
-            if len(parts) >= 2 and parts[0] and not set(parts[0]) <= set("-: "):
-                cls.cells[parts[0]] = parts[1]
+        for name in sorted(os.listdir(SPECS)):  # the recipe rows of every spec, each under its "## The recipe"
+            if not (name.startswith("spec_simulator_") and name.endswith(".md")):
+                continue
+            with open(os.path.join(SPECS, name), encoding="utf-8") as f:
+                text = f.read()
+            if "\n## The recipe" not in text:
+                continue
+            table = text.split("\n## The recipe", 1)[1].split("\n## ", 1)[0]
+            for line in table.splitlines():
+                parts = [p.strip() for p in line.strip().strip("|").split("|")]
+                if line.startswith("|") and len(parts) >= 2 and parts[0] != "what" and \
+                        not set(parts[0]) <= set("-: "):
+                    cls.cells[parts[0]] = parts[1]
 
     def _cell(self, key):
         hits = [v for k, v in self.cells.items() if k.startswith(key)]
-        self.assertEqual(len(hits), 1, f"recipe row {key!r} not found once in ADR 0006")
+        self.assertEqual(len(hits), 1, f"recipe row {key!r} not found once in docs/specs/simulator")
         return hits[0]
 
     def test_shares(self):
@@ -216,7 +251,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
                 adr = [float(x) for x in re.findall(r"\d+\.\d+", cell)]
                 if key == "canvas":
                     adr = adr[:4]
-                self.assertEqual(adr, [float(c) for c in consts()], f"ADR 0006: {self._cell(key)!r}")
+                self.assertEqual(adr, [float(c) for c in consts()], f"docs/specs/simulator: {self._cell(key)!r}")
 
     def test_resolution(self):
         """R28: the sheet's sides and the limits of the objects in pixels"""
@@ -227,9 +262,9 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
 
     def test_canvas_and_wall_styles(self):
         self.assertIn(f"{sp.SIZE} px", self._cell("canvas"))
-        self.assertEqual(re.findall(r"[\w-]+", self._cell("wall styles").split(" equally")[0]), sp.WALL_STYLES)
+        self.assertEqual(re.findall(r"[\w-]+", self._cell("wall styles").split(" in ")[0]), sp.WALL_STYLES)
         self.assertIn("no group is hatched", self._cell("pillars"))  # R43
-        self.assertEqual(re.findall(r"\d+\.\d+", self._cell("wall styles")), [])  # no share: the styles are equal
+        self.assertEqual([float(x) for x in re.findall(r"\d+\.\d+", self._cell("wall styles"))], list(sp.WALL_STYLE_W))
         self.assertIn(f"free-standing pillar at most {sp.GREY_FREE_PILLAR_MAX},", self._cell("pillars"))  # R41
         self.assertIn("{}-{} levels".format(*sp.FAINT_DEPTH), self._cell("a faint pattern in solid walls"))  # R44
 
@@ -264,6 +299,7 @@ class TestSheetResolution(unittest.TestCase):
                             walls.append(min(cv2.minAreaRect(np.float32(p))[1]))
                 # the object limits of R28: the median wall not under its minimum (rounding of the resample aside)
                 self.assertTrue(capped or np.median(walls) >= sp.OBJ_PX["wall"][0] - 0.5, (w, h, np.median(walls)))
+            self.assertTrue(any(im.get("turn") for im in coco["images"]), "R91: no turned sheet among six")
 
     def test_colour_keeps_brightness(self):
         """R30: a colour plan greys back to its grey plan (the zones aside); black and white stay"""
@@ -507,11 +543,15 @@ class TestFiguredGaps(unittest.TestCase):
 
 
 class TestGluedDoors(unittest.TestCase):
-    """docs/adr/0006 R51: a sliding or a folding door look-alike is glued off a wall face, never in the wall"""
+    """docs/adr/0006 R51: a swing, sliding or folding door look-alike is glued off a wall face, never in the wall"""
 
     def test_off_the_wall(self):
+        hair, sp._HAIR = sp._HAIR, 1  # the drawing's hair: a set drawn before leaves the hair of its last sheet
+        self.addCleanup(setattr, sp, "_HAIR", hair)
+        gap_hair, sp._GAP_HAIR = sp._GAP_HAIR, 1  # the look-alikes draw with the hair of the gaps (R63)
+        self.addCleanup(setattr, sp, "_GAP_HAIR", gap_hair)
         rnd = random.Random(5)
-        drawn = {"door-s": 0, "door-f": 0}
+        drawn = {"door": 0, "door2": 0, "door-s": 0, "door-f": 0}
         old = (sp.CW, sp.CH)
         sp.CW = sp.CH = 1024
         try:
@@ -533,8 +573,9 @@ class TestGluedDoors(unittest.TestCase):
                     self.assertFalse((changed & (core > 0)).any(), "drawn inside the wall")
         finally:
             sp.CW, sp.CH = old
-        self.assertGreater(drawn["door-s"], 10, "hardly any sliding look-alike drawn")
-        self.assertGreater(drawn["door-f"], 10, "hardly any folding look-alike drawn")
+        self.assertGreater(drawn["door-s"], 5, "hardly any sliding look-alike drawn")
+        self.assertGreater(drawn["door-f"], 5, "hardly any folding look-alike drawn")
+        self.assertGreater(drawn["door"], 10, "hardly any swing door look-alike drawn")
 
 
 class TestFramedWall(unittest.TestCase):
@@ -584,11 +625,15 @@ class TestFramedWall(unittest.TestCase):
 class TestWindowBand(unittest.TestCase):
     """docs/adr/0006 R45: a window is labelled as the band of its lines; nothing of it but the sill is drawn outside"""
 
+    def setUp(self):  # in the drawing's pixels: the hair of the last plan drawn by another test (R63) is not ours
+        self._hair, sp._HAIR = sp._HAIR, 1
+        self.addCleanup(setattr, sp, "_HAIR", self._hair)
+
     def test_drawn_inside_the_label(self):
         rnd = random.Random(5)
         for i in range(400):
-            look = dict(sp.window_look(rnd), sill=False, rims=False)  # both outside the label by design
-            t, L = rnd.uniform(3, 30), rnd.uniform(20, 150)
+            look = dict(sp.window_look(rnd), sill=False)  # the sill line outside the label by design
+            t, L = rnd.uniform(sp.WIN_EDGES_T, 30), rnd.uniform(20, 150)  # R82: no window in a thinner wall
             ang = math.radians(rnd.choice([0, 90, rnd.uniform(0, 180)]))
             wl = sp.Wall((256.0, 256.0), (256 + L * math.cos(ang), 256 + L * math.sin(ang)), t)
             band = sp.window_band(t, look)
@@ -597,6 +642,9 @@ class TestWindowBand(unittest.TestCase):
             sp.draw_window(img, wl, 0, wl.len, 0, rnd, look, band)
             lab = np.zeros_like(img)
             cv2.fillPoly(lab, [np.round(np.float32(sp.window_label(wl, 0, wl.len))).astype(np.int32)], 1)
+            h = t / 2  # R81 (amended): the edges on the faces
+            for q0, q1 in ((-t / 2, -h + 0.5), (h - 0.5, t / 2)):  # R82: the edges, outside the label of a band
+                cv2.fillPoly(lab, [sp.ipoly(sp.seg_rect(wl.p0, wl.p1, t, a=0, b=wl.len, n0=q0, n1=q1))], 1)
             # an antialiased line spills a pixel, a tilted one rounded to whole pixels half a pixel more
             lab = cv2.dilate(lab, np.ones((5, 5), np.uint8))
             n0, n1, k = band
@@ -604,8 +652,10 @@ class TestWindowBand(unittest.TestCase):
                 self.assertFalse(((img < 200) & (lab == 0)).any(), "ink outside the label")
                 self.assertTrue(-t / 2 <= n0 <= n1 <= t / 2)
                 self.assertTrue(k == 1 or (n1 - n0) / (k - 1) >= 2 - 1e-9, "lines closer than 2 px")
-                if k > 1 and look["inset"] is None:
-                    self.assertEqual((n0, n1), (-t / 2, t / 2), "a flush window is the whole gap")
+                if look["inset"] is None and look["k"] <= 3:  # R82: the edges alone or with the middle
+                    self.assertEqual((n0, n1), (-t / 2, t / 2), "a flush window of 2-3 lines is the whole gap")
+                if n1 - n0 < t:  # R82: lines between the edges stay off them
+                    self.assertGreaterEqual(min(n0 + t / 2, t / 2 - n1), sp.WIN_STEP * sp._HAIR - 1e-9)
                 if k > 1:  # never one thin line at the edge of the gap: the garage door
                     self.assertGreaterEqual(n1 - n0, min(t, sp.WIN_BAND_MIN) - 1e-9, "a band thinner than 3 px")
 
@@ -663,12 +713,14 @@ class TestLabels(unittest.TestCase):
                         self.assertGreaterEqual(a2, b1 - 1e-6, "two gaps overlap in one wall")
 
     def test_every_gap_but_empty_is_labelled_once(self):
-        """ADR 0001: an empty passage is not labelled; every other gap is, once, by its class"""
+        """ADR 0001: an empty passage is not labelled; every other gap is, once, by its class; a bay (R72) as its legs"""
         for i, plan in enumerate(PLANS):
             cuts = collections.Counter(sp.cut_class(c[2], c[4] if len(c) > 4 else 0)
                                        for wl in plan["walls"] for c in wl.cuts if c[2] != "empty")
+            cuts["window"] += sum(c[4] % 100 - 20 for wl in plan["walls"] for c in wl.cuts  # R72: a bay, a window a leg
+                                  if c[2] == "empty" and c[4] >= 20)
             labels = collections.Counter(sp.CATS[a["category_id"]] for a in ANNS[i] if a["category_id"])
-            self.assertEqual(labels, cuts, f"plan {i}")
+            self.assertEqual(+labels, +cuts, f"plan {i}")  # +: a count of 0 (a bay with no window) is no count
 
     def test_one_drawing_one_class(self):
         """ADR 0001: a drawing is never labelled two ways -- no two gap / door labels cover the same place"""
@@ -710,7 +762,6 @@ class TestLabels(unittest.TestCase):
             for wl in plan["walls"]:
                 self.assertIn(wl.style, sp.WALL_STYLES, f"plan {i}")
 
-    @unittest.expectedFailure  # 2026-12-04: ~0.7 empty gaps per labelled one in inner walls, ~0.85 in outer
     def test_as_many_empty_gaps_as_labelled(self):
         """ADR 0006 recipe / 0007: as many unlabelled empty gaps as labelled ones, outer and inner walls apart"""
         for outer in (True, False):
@@ -746,8 +797,7 @@ class TestFurnitureRules(unittest.TestCase):
             with self.subTest(src=src, kind=kind):
                 self.assertGreaterEqual(int(P.min()), look["ink"])
 
-    @unittest.expectedFailure  # 2026-12-04: on dense plans (thin walls) small drawn symbols merge into solid
-    def test_r1_no_solid_stroke(self):  # strokes: the double rim of a bath, the leaves of a plant, the tap of a sink
+    def test_r1_no_solid_stroke(self):  # up to 2026-12-10: the rim of a bath, the leaves of a plant, the tap of a sink
         """R1: no part of a piece is a solid stroke. A stroke is measured as in R15: as thick as 0.6 of the plan's
         median wall, two median wall thicknesses long"""
         bad = collections.Counter()

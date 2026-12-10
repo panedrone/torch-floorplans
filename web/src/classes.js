@@ -3,8 +3,8 @@ export const CLASS_COLORS = {
     "wall": "#0078ff",
     "window": "#ff00ff",
     "door": "#ffc800",
-    "door-s": "#00a000",
-    "door2": "#ff0000",
+    "door-s": "#006400",
+    "door2": "#8a2be2",
     "opening": "#a0522d",
     "door-f": "#a000a0",
 };

@@ -4,12 +4,13 @@
 Order (Augment.augment):
   0. with p_clean the image is returned as drawn, grey, nothing else done (docs/adr/0008);
   1. grey input;
-  2. GEOMETRY: always Rot90(0..3) + Fliplr(0.5) (all 8 orientations, lossless); with p_affine ONE OF
-       scale 0.9..1.1, rotate +-180, translate +-4%   (arbitrary angle: tilted walls; rot_any_share of the affine
-                                                       draws)
+  2. GEOMETRY: with orient, Rot90(0..3) + Fliplr(0.5) (all 8 orientations, lossless; off in the recipe since
+     docs/adr/0022: one fresh plan a scene); with p_affine ONE OF
+       rotate +-180, translate +-4%   (arbitrary angle: tilted walls; rot_any_share of the affine draws)
      or, the rest,
-       scale 0.9..1.1, rotate +-5, translate +-4%     (slightly tilted scan / photo)
-     no shear, no x / y stretching (docs/adr/0014: the scale is barely touched, the variety comes from the generator)
+       rotate +-5, translate +-4%     (slightly tilted scan / photo)
+     no scale, the shift in whole pixels (2026-12-10: a scale or a sub-pixel shift resamples every pixel and blurs the
+     miniatures); no shear, no x / y stretching (docs/adr/0014: the variety of scale comes from the generator)
      image bilinear, white corners; masks nearest. Tiny leftovers (area < min_area_px or a bbox side < min_side_px)
      are dropped and the boxes are recomputed from the masks;
   3. RESCALE round trip (p_rescale, off in the recipe since docs/adr/0014): down to a random longest side with a random interpolation (AREA / LINEAR /
@@ -37,6 +38,7 @@ import numpy as np
 
 DEFAULTS = {
     "p_clean": 0.0,  # docs/adr/0008: share of images left exactly as drawn (all the steps below skipped)
+    "orient": True,  # docs/adr/0008 S2: one of the 8 orientations (off in the recipe since 0022, 2026-12-10)
     "p_affine": 0.85,
     # share of the affine draws that turn the whole plan by an arbitrary angle (1/3 up to v24; real plans are
     # drawn along the axes, so v25 keeps it small)
@@ -65,7 +67,7 @@ DEFAULTS = {
 }
 
 _TRANSLATE = 0.04
-_SCALE = (0.9, 1.1)  # docs/adr/0014 (0.65..1.4 before; the shear and the x / y stretching are gone too)
+_SCALE = (1.0, 1.0)  # 2026-12-10: no scale, it blurs the miniatures (0.9..1.1 since docs/adr/0014, 0.65..1.4 before)
 
 def load_config(path):
     cfg = dict(DEFAULTS)
@@ -291,11 +293,11 @@ def _warp_masks(masks, m, w, h):
 
 def geometry(img, masks, rng, cfg):
     """img HxWx3 uint8 (white background), masks NxHxW uint8 {0,1} -> same, possibly different HxW after rot90."""
-    k = int(rng.integers(4))
+    k = int(rng.integers(4)) if cfg.get("orient", True) else 0
     if k:
         img = np.rot90(img, k)
         masks = np.rot90(masks, k, axes=(1, 2))
-    if rng.random() < 0.5:
+    if cfg.get("orient", True) and rng.random() < 0.5:
         img = img[:, ::-1]
         masks = masks[:, :, ::-1]
     img = np.ascontiguousarray(img)
@@ -304,6 +306,7 @@ def geometry(img, masks, rng, cfg):
         h, w = img.shape[:2]
         tx, ty = rng.uniform(-_TRANSLATE, _TRANSLATE, 2)
         s = rng.uniform(*_SCALE)
+        tx, ty = round(tx * w) / w, round(ty * h) / h  # 2026-12-10: whole pixels, no resampling by the shift
         rot = rng.uniform(-180, 180) if rng.random() < cfg["rot_any_share"] else rng.uniform(-5, 5)
         m = _affine_matrix(h, w, s, s, rot, 0.0, tx, ty)
         img = cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
@@ -329,8 +332,8 @@ def geometry_polys(img, polys, rng, cfg):
     every ring of every object are moved the same way; no mask is warped. polys: per object a list of Kx2 float
     arrays (x, y). The same random draws as geometry()"""
     h, w = img.shape[:2]
-    k = int(rng.integers(4))
-    flip = rng.random() < 0.5
+    k = int(rng.integers(4)) if cfg.get("orient", True) else 0  # docs/adr/0022: off in the recipe
+    flip = cfg.get("orient", True) and rng.random() < 0.5
     if k:
         img = np.rot90(img, k)
     if flip:
@@ -341,6 +344,7 @@ def geometry_polys(img, polys, rng, cfg):
         h, w = img.shape[:2]
         tx, ty = rng.uniform(-_TRANSLATE, _TRANSLATE, 2)
         s = rng.uniform(*_SCALE)
+        tx, ty = round(tx * w) / w, round(ty * h) / h  # 2026-12-10: whole pixels, no resampling by the shift
         rot = rng.uniform(-180, 180) if rng.random() < cfg["rot_any_share"] else rng.uniform(-5, 5)
         m = _affine_matrix(h, w, s, s, rot, 0.0, tx, ty)
         img = cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
