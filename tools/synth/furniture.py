@@ -7,14 +7,6 @@ sees. What is drawn and how often is decided by docs/adr/0006; the constants her
 """
 # flake8: noqa: F821
 
-# v27 (docs/adr/0001): real furniture / fixtures cut from hand-labelled real plans (tools/stamps_furniture.py), pasted as
-# unlabelled background instead of a procedural symbol in P_FURN_STAMP of the pieces; a folder that is not there (a
-# clone without the internal sets) is skipped with one line of warning: procedural pieces only
-FURN_DIR = "stamps_furniture_internal"
-
-
-P_FURN_STAMP = 0.0  # docs/adr/0006 R29: the pieces came from an old hand-labelled set -- none
-
 
 # v42 (docs/adr/0006 R22): share of the armchairs turned by an angle, the angle (degrees, either way), and the share of
 # the turned ones that stand in a room's corner (the rest off the walls, close to them); up to v41 never
@@ -38,10 +30,6 @@ P_ARC = 0.2
 ARC_KINDS = ("stair-arc", "arc-free", "arc-swing")
 
 
-FURN_SCALE = (1.2, 1.9)  # stamps come from 640 px plans, the canvas is 1024 (x PX): about 1.6 x
-
-
-_FURN = None
 
 
 # docs/adr/0006 R34: share of the plans with small marks (unlabelled: sockets, lamps, seats), share of the square /
@@ -92,93 +80,12 @@ P_CLUTTER = 1.0  # docs/adr/0006 R35: every plan (was 0.3)
 _CLUTTER = False  # the current plan has clutter against the walls (P_CLUTTER)
 
 
-# ... furniture stamps: real pieces cut by the hand labels (tools/stamps_furniture.py, docs/adr/0001) ..................
-
-def furniture_stamps():
-    """[grey image] of the furniture stamps not rejected by eye"""
-    global _FURN
-    if _FURN is None:
-        _FURN = []
-        for d in (FURN_DIR or "").split(","):
-            if not os.path.isfile(os.path.join(d, "index.json")):
-                continue
-            for e in json.load(open(os.path.join(d, "index.json"))):
-                if e.get("ok") is False:
-                    continue
-                im = cv2.imread(os.path.join(d, e["file"]), cv2.IMREAD_GRAYSCALE)
-                if im is not None:
-                    _FURN.append(im)
-                    _FURN_CLS.append(e.get("class"))
-    return _FURN
-
-
-_FURN_CLS = []  # the class of every stamp of furniture_stamps(), same order
-
-
-def _thin(ink):
-    """a boolean ink mask thinned to lines one pixel wide (Zhang-Suen): docs/adr/0006 R1 -- a real piece scaled to
-    the canvas has lines of two or three pixels and solid bars, real furniture is drawn in one"""
-    im = np.pad(ink.astype(np.uint8), 1)
-    while True:
-        changed = False
-        for step in (0, 1):
-            p2, p3, p4, p5 = im[:-2, 1:-1], im[:-2, 2:], im[1:-1, 2:], im[2:, 2:]
-            p6, p7, p8, p9 = im[2:, 1:-1], im[2:, :-2], im[1:-1, :-2], im[:-2, :-2]
-            nb = [p2, p3, p4, p5, p6, p7, p8, p9]
-            b = sum(n.astype(np.int16) for n in nb)
-            a = sum(((nb[i] == 0) & (nb[(i + 1) % 8] == 1)).astype(np.int16) for i in range(8))
-            if step == 0:
-                c = (p2 * p4 * p6 == 0) & (p4 * p6 * p8 == 0)
-            else:
-                c = (p2 * p4 * p8 == 0) & (p2 * p6 * p8 == 0)
-            kill = (im[1:-1, 1:-1] == 1) & (b >= 2) & (b <= 6) & (a == 1) & c
-            if kill.any():
-                im[1:-1, 1:-1][kill] = 0
-                changed = True
-        if not changed:
-            return im[1:-1, 1:-1] > 0
-
-
-def furniture_stamp(rnd, ink):
-    """docs/adr/0006 R1: a random real piece in any of the 8 orientations, scaled to the canvas, then brought to
-    one-pixel lines in the plan's furniture ink; returns it with its class (where a piece stands follows its kind,
-    R8)"""
-    i = rnd.randrange(len(furniture_stamps()))
-    im = np.rot90(_FURN[i], rnd.randint(0, 3))
-    if rnd.random() < 0.5:
-        im = im[:, ::-1]
-    sc = rnd.uniform(*FURN_SCALE) * PX
-    h, w = im.shape
-    im = cv2.resize(np.ascontiguousarray(im), (max(2, round(w * sc)), max(2, round(h * sc))),
-                    interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR)
-    P = np.full(im.shape, 255, np.uint8)
-    P[_thin(_line_art(im, sc))] = ink
-    return P, _FURN_CLS[i]
-
-
-def _line_art(im, sc):
-    """the lines of a scaled real piece as a mask, for _thin(): what is about as dark as its darkest lines (a lighter
-    fill and the scan's texture drop out); of a solid area as dark as the lines (a filled sofa) only the rim stays,
-    so that it thins to its outline and not to a scribble; specks go"""
-    dark = im[im < 200]
-    if dark.size < 8:
-        return np.zeros(im.shape, bool)
-    ink = (im < min(200.0, float(np.percentile(dark, 10)) + (90 if sc < 1 else 60))).astype(np.uint8)
-    k = int(round(max(1.0, sc))) + 2
-    solid = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
-    n, cc, st, _ = cv2.connectedComponentsWithStats(solid, 8)
-    for j in range(1, n):
-        if min(st[j][2], st[j][3]) >= 4 * k:  # an area, not a bar: a bar thins to one line
-            ink[cv2.erode((cc == j).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0] = 0
-    n, cc, st, _ = cv2.connectedComponentsWithStats(ink, 8)
-    for j in range(1, n):
-        if st[j][4] < 6:
-            ink[cc == j] = 0
-    return ink > 0
 
 
 # ... furniture, fixtures, stairs, text ............................................................
 
+FIX_OPEN = 0.7  # R5 (done 2026-12-11): the share of the fixtures at a wall drawn open there, flush ...
+OPEN_KINDS = ("bath", "shower", "sink", "counter", "stairs")  # ... these kinds (not a stair with a turn)
 P_RIM = 0.5  # R89: the bathtubs with a narrow rim, the counters with a back line close to the back ...
 RIM_IN = (2.0, 4.0)  # ... this many px in
 STAIR_TURN_W = (0.45, 0.6)  # R90: a stair with a turn -- its flights this share of the box wide ...
@@ -188,12 +95,14 @@ FURN = ["bath", "toilet", "sink", "shower", "stove", "counter", "bed", "wardrobe
         "fireplace", "washer", "desk",
         # things people keep at home for no particular reason
         "plant", "tv", "lamp", "fridge", "appliance", "armchair", "nightstand", "coffee", "rug", "piano", "bin",
-        "stairs-turn"]  # R90
+        "stairs-turn",  # R90
+        "box-diag"]  # R93
 
 
 FURN_W = [1.0, 1.2, 1.2, 0.8, 0.8, 1.0, 1.0, 1.0, 0.9, 1.0, 0.5, 0.3, 0.5, 0.6,
           1.3, 0.9, 1.0, 0.8, 1.0, 0.9, 0.8, 0.6, 0.4, 0.2, 0.5,
-          0.5]  # R90: a stair with a turn as often as a straight one
+          0.5,  # R90: a stair with a turn as often as a straight one
+          0.8]  # R93: a box with one diagonal
 
 
 NOTES = ["CL", "W/D", "REF", "DW", "UP", "DN", "WIC", "PANTRY", "LINEN", "A/C", "W/H", "OPEN TO BELOW", "LAUNDRY",
@@ -214,7 +123,7 @@ def _symbol(kind, w, h, ink, rnd):
     """canonical patch h x w (back of the object at the top, against the wall), white 255, lines in ink"""
     P = np.full((max(3, int(h)), max(3, int(w))), 255, np.uint8)
     h, w = P.shape
-    lw = 1
+    lw = lw_(1)
 
     def R(x0, y0, x1, y1):
         cv2.rectangle(P, (int(x0), int(y0)), (int(x1), int(y1)), ink, lw, cv2.LINE_AA)
@@ -393,6 +302,12 @@ def _symbol(kind, w, h, ink, rnd):
             Ln(w * k / 12, 0.65 * h, w * k / 12, h - 1)
     elif kind == "bin":
         cv2.circle(P, (int(w / 2), int(h / 2)), max(1, int(0.45 * min(w, h))), ink, lw, cv2.LINE_AA)
+    elif kind == "box-diag":  # R93: a box and one diagonal, either way
+        R(0, 0, w - 1, h - 1)
+        if rnd.random() < 0.5:
+            Ln(0, 0, w - 1, h - 1)
+        else:
+            Ln(w - 1, 0, 0, h - 1)
     elif kind in ARC_KINDS:  # R23
         _arc_symbol(P, kind, ink, rnd)
     return P
@@ -404,7 +319,7 @@ _FURN_SIZE = {  # (along the wall, depth) in plan pixels at PX = 1 (a 640 plan, 
     "stairs": (45, 130), "stairs-turn": (90, 130), "fireplace": (40, 20), "washer": (28, 28), "desk": (60, 30),
     "plant": (22, 22), "tv": (60, 14), "lamp": (16, 16), "fridge": (32, 30), "appliance": (26, 24),
     "armchair": (34, 34), "nightstand": (18, 18), "coffee": (40, 26), "rug": (110, 75), "piano": (60, 26),
-    "bin": (10, 10),
+    "bin": (10, 10), "box-diag": (18, 18),  # R93: as a nightstand
     "stair-arc": (90, 75), "arc-free": (70, 70), "arc-swing": (40, 40)}
 
 
@@ -414,17 +329,12 @@ _OFF_WALL = {"armchair": 0.82, "sofa": 0.67, "l-sofa": 0.40, "bed": 0.22, "bed1"
              "basin": 0.66, "sink": 0.05, "bath": 0.07, "shower": 0.02, "stairs": 0.06, "stairs-turn": 0.06,
              "table": 0.6, "plant": 0.3,
              "lamp": 0.6, "coffee": 0.8, "rug": 0.8, "bin": 0.3, "desk": 0.3, "piano": 0.3,
-             "stair-arc": 0.06, "arc-free": 0.9, "arc-swing": 0.5}
+             "stair-arc": 0.06, "arc-free": 0.9, "arc-swing": 0.5, "box-diag": 0.1}
 
 
 _CORNER = {"bath": 0.80, "shower": 0.87, "sink": 0.38, "bed1": 0.50, "stairs": 0.69, "stairs-turn": 0.69,
            "l-sofa": 0.17, "toilet": 0.10,
-           "wardrobe": 0.30, "fridge": 0.30, "stair-arc": 0.69}
-
-
-_STAMP_KIND = {"sofa1": "armchair", "sofa2": "sofa", "sofa3": "sofa", "l-sofa": "l-sofa", "bed": "bed1", "bed2": "bed",
-               "toilet": "toilet", "stove": "stove", "sink": "basin", "vanity": "sink", "bathtub": "bath",
-               "shower": "shower", "stair": "stairs"}
+           "wardrobe": 0.30, "fridge": 0.30, "stair-arc": 0.69, "box-diag": 0.6}  # R93
 
 
 def _off_walls(wz, X, Y, pw, ph, side, reach):
@@ -441,6 +351,40 @@ def _off_walls(wz, X, Y, pw, ph, side, reach):
             if not wz[y:y + ph, x:x + pw].any():
                 return x, y
     return None
+
+
+def _open_at_walls(P, X, Y, side, corner_end, wz):
+    """R5: a fixture flush at a wall drawn open there -- the patch moved 1 px onto the ring of the wall's face (wz,
+    the walls grown by a px), its edge on that face erased but for its ends, so that the side lines run into the
+    wall; in a corner (corner_end: -1 the start of the wall, 1 its end) the edge at the corner's wall too. An edge
+    opens only where the ring runs along the whole of it -> (P, X, Y, the opened edges as a mask), or None"""
+    ph, pw = P.shape
+    H, W = wz.shape
+    edges = [{0: "top", 1: "bottom", 2: "left", 3: "right"}[side]]
+    if corner_end:
+        edges.append(("left" if corner_end < 0 else "right") if side < 2 else ("top" if corner_end < 0 else "bottom"))
+    step = {"top": (0, -1), "bottom": (0, 1), "left": (-1, 0), "right": (1, 0)}
+    X2, Y2 = X, Y
+    for e in edges:
+        X2, Y2 = X2 + step[e][0], Y2 + step[e][1]
+    if X2 < 0 or Y2 < 0 or X2 + pw > W or Y2 + ph > H:
+        return None
+    sub = wz[Y2:Y2 + ph, X2:X2 + pw] > 0
+    cut = {"top": (slice(0, 1), slice(None)), "bottom": (slice(ph - 1, ph), slice(None)),
+           "left": (slice(None), slice(0, 1)), "right": (slice(None), slice(pw - 1, pw))}
+    opened = np.zeros(P.shape, bool)
+    for e in edges:
+        opened[cut[e]] = True
+    if not sub[opened].all() or sub[~opened].any():
+        return None  # no wall along the whole edge, or the wall reaches into the piece
+    Q = P.copy()
+    for e in edges:  # the edge's line goes; its two ends stay, where the side lines run into the wall
+        line = Q[cut[e]].reshape(-1)
+        line[1:-1] = 255
+        Q[cut[e]] = line.reshape(Q[cut[e]].shape)
+    if len(edges) == 2:  # the corner of the two open edges lies in the walls' corner: no side line ends there
+        Q[0 if "top" in edges else ph - 1, 0 if "left" in edges else pw - 1] = 255
+    return Q, X2, Y2, opened
 
 
 def _tilt(P, ang, ink):
@@ -479,16 +423,9 @@ def _armchairs_at_empty_gaps(lay, walls, gap_mask, swings, busy, wz, t_med, t_ma
         for a, b, kind, *_ in wl.cuts:
             if kind != "empty" or rnd.random() >= P_NEAR_GAP:
                 continue
-            if P_FURN_STAMP and FURN_DIR and furniture_stamps() and rnd.random() < P_FURN_STAMP:
-                P, cls = furniture_stamp(rnd, ink)
-                if _STAMP_KIND.get(cls) != "armchair":
-                    P = None
-            else:
-                P = None
-            if P is None:
-                along, depth = _FURN_SIZE["armchair"]
-                sc = PX * rnd.uniform(0.75, 1.3)
-                P = _symbol("armchair", along * sc, depth * sc, ink, rnd)
+            along, depth = _FURN_SIZE["armchair"]
+            sc = PX * rnd.uniform(0.75, 1.3)
+            P = _symbol("armchair", along * sc, depth * sc, ink, rnd)
             if min(P.shape) < max(8, 2 * t_med) or solid_stroke(P, t_med):  # R10, R1
                 continue
             P = _tilt(P, rnd.choice([-1, 1]) * rnd.uniform(*TILT_DEG), ink)
@@ -579,10 +516,6 @@ def furnish(img, walls, rooms, gap_mask, rnd, poly=None, win_gaps=None):
                 sc = PX * rnd.uniform(0.75, 1.3)
                 along, depth = along * sc, depth * sc
                 P = None
-            elif P_FURN_STAMP and FURN_DIR and furniture_stamps() and rnd.random() < P_FURN_STAMP:
-                P, cls = furniture_stamp(rnd, ink)
-                kind = _STAMP_KIND.get(cls, "table")
-                depth, along = P.shape
             else:
                 kind = rnd.choices(FURN, FURN_W)[0]
                 along, depth = _FURN_SIZE[kind]
@@ -614,6 +547,9 @@ def furnish(img, walls, rooms, gap_mask, rnd, poly=None, win_gaps=None):
             k_off = rnd.uniform(0.02, 0.15) if tilt else rnd.uniform(0.15, 0.6)  # a turned one stays close
             off = k_off * (room_depth - depth) if off_wall else 0.0
             gap = 0 if off_wall else (rnd.randint(1, 4) if tilt else rnd.choice([0, 0, 1, 1, 1, 2, 3, 4]))
+            fix_open = kind in OPEN_KINDS and not off_wall and not tilt and rnd.random() < FIX_OPEN  # R5: flush, open
+            if fix_open:
+                gap = 0
             ph, pw = P.shape
             X, Y = {0: (x0 + pos, y0 + off), 1: (x0 + pos, y1 - off - ph), 2: (x0 + off, y0 + pos),
                     3: (x1 - off - pw, y0 + pos)}[side]
@@ -626,6 +562,11 @@ def furnish(img, walls, rooms, gap_mask, rnd, poly=None, win_gaps=None):
                 continue
             if zone[Y:Y + ph, X:X + pw].any() or wz[Y:Y + ph, X:X + pw].any():  # R3, R12
                 continue
+            if fix_open:  # R5
+                ce = 0 if not corner else (-1 if pos == 0.0 else 1)
+                o = _open_at_walls(P, X, Y, side, ce, wz) or (_open_at_walls(P, X, Y, side, 0, wz) if ce else None)
+                if o is not None and not zone[o[2]:o[2] + ph, o[1]:o[1] + pw].any():
+                    P, X, Y, _ = o
             if poly is not None and not all(inside(poly, c, 2 * PX) for c in
                                             ((X, Y), (X + pw, Y), (X, Y + ph), (X + pw, Y + ph))):
                 continue
@@ -644,17 +585,15 @@ def furnish(img, walls, rooms, gap_mask, rnd, poly=None, win_gaps=None):
             txt = rnd.choice(NOTES) if rnd.random() < 0.6 else \
                 f"{rnd.randint(6, 24)}'{rnd.randint(0, 11)}\" x {rnd.randint(6, 24)}'{rnd.randint(0, 11)}\""
             sc = rnd.uniform(0.3, 0.5) * PX
-            (tw, th), _ = text_size(txt, font, sc, 1)
+            (tw, th), _ = text_size(txt, font, sc, lw_(1))
             inset = 9 * PX
             if tw < rw - 2 * inset:
                 tx = x0 + inset + rnd.uniform(0, rw - 2 * inset - tw)
                 ty = y0 + inset + th + rnd.uniform(0, max(1, rh - 2 * inset - th))
                 if poly is not None and not (inside(poly, (tx, ty - th), 0) and inside(poly, (tx + tw, ty), 0)):
                     continue
-                put_text(lay, txt, (int(tx), int(ty)), font, sc, ink, 1, cv2.LINE_AA)
+                put_text(lay, txt, (int(tx), int(ty)), font, sc, ink, lw_(1), cv2.LINE_AA)
     near = _armchairs_at_empty_gaps(lay, walls, gap_mask, swings, busy, wz, t_med, t_max, ink, rnd, poly)
-    if P_NEG and NEG_DIR and negative_pieces() and rnd.random() < P_NEG:
-        paste_negatives(lay, walls, rnd)
     if LOOK_BALANCE:
         balance_lookalikes(lay, walls, rooms, ink, rnd)
     lay[keep & ~near] = 255
@@ -760,7 +699,7 @@ def small_marks(img, walls, rooms, wall_mask, gap_mask, ink, rnd, n, floor):
                     cv2.ellipse(img, (int(round(cx)), int(round(cy))), ax, 0, 0, 360, ink, -1, cv2.LINE_AA)
                 elif fill is not None:
                     cv2.ellipse(img, (int(round(cx)), int(round(cy))), ax, 0, 0, 360, fill, -1, cv2.LINE_AA)
-                cv2.ellipse(img, (int(round(cx)), int(round(cy))), ax, 0, 0, 360, ink if filled else line_ink, 1,
+                cv2.ellipse(img, (int(round(cx)), int(round(cy))), ax, 0, 0, 360, ink if filled else line_ink, lw_(1),
                             cv2.LINE_AA)
             elif shape == "circle":
                 pts = None
@@ -781,7 +720,7 @@ def small_marks(img, walls, rooms, wall_mask, gap_mask, ink, rnd, n, floor):
                     cv2.circle(img, c, rad, ink, -1, cv2.LINE_AA)
                 elif fill is not None:
                     cv2.circle(img, c, rad, fill, -1, cv2.LINE_AA)
-                cv2.circle(img, c, rad, ink if filled else line_ink, 1, cv2.LINE_AA)
+                cv2.circle(img, c, rad, ink if filled else line_ink, lw_(1), cv2.LINE_AA)
             else:
                 q = np.round(np.array(pts)).astype(np.int32)
                 if filled:
@@ -789,53 +728,53 @@ def small_marks(img, walls, rooms, wall_mask, gap_mask, ink, rnd, n, floor):
                 elif fill is not None:
                     cv2.fillPoly(img, [q], fill, cv2.LINE_AA)
                 if not no_outline:
-                    cv2.polylines(img, [q], True, ink if filled else line_ink, 1, cv2.LINE_AA)
+                    cv2.polylines(img, [q], True, ink if filled else line_ink, lw_(1), cv2.LINE_AA)
             if detail in ("cross", "diag"):  # a small x, or the diagonals corner to corner (a shaft, a void)
                 k = 0.6 if detail == "cross" or shape not in ("square", "rect") else 1.0
                 cv2.line(img, (int(round(cx - hw * k)), int(round(cy - hh * k))),
-                         (int(round(cx + hw * k)), int(round(cy + hh * k))), det_ink, 1, cv2.LINE_AA)
+                         (int(round(cx + hw * k)), int(round(cy + hh * k))), det_ink, lw_(1), cv2.LINE_AA)
                 cv2.line(img, (int(round(cx - hw * k)), int(round(cy + hh * k))),
-                         (int(round(cx + hw * k)), int(round(cy - hh * k))), det_ink, 1, cv2.LINE_AA)
+                         (int(round(cx + hw * k)), int(round(cy - hh * k))), det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "dots":
                 for f in (-0.45, 0.0, 0.45):
                     cv2.circle(img, (int(round(cx + f * hw)), int(round(cy + f * hh))), 1, det_ink, -1, cv2.LINE_AA)
             elif detail == "circle":
-                cv2.circle(img, c, max(1, int(round(0.6 * min(hw, hh)))), det_ink, 1, cv2.LINE_AA)
+                cv2.circle(img, c, max(1, int(round(0.6 * min(hw, hh)))), det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "grid":  # a mesh of two lines each way
                 for f in (-1 / 3, 1 / 3):
                     cv2.line(img, (int(round(cx - hw * 0.7)), int(round(cy + f * hh))),
-                             (int(round(cx + hw * 0.7)), int(round(cy + f * hh))), det_ink, 1, cv2.LINE_AA)
+                             (int(round(cx + hw * 0.7)), int(round(cy + f * hh))), det_ink, lw_(1), cv2.LINE_AA)
                     cv2.line(img, (int(round(cx + f * hw)), int(round(cy - hh * 0.7))),
-                             (int(round(cx + f * hw)), int(round(cy + hh * 0.7))), det_ink, 1, cv2.LINE_AA)
+                             (int(round(cx + f * hw)), int(round(cy + hh * 0.7))), det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "crosshatch":  # hatching both ways
                 for f in (-0.35, 0.35):
                     for sg in (1, -1):
                         cv2.line(img, (int(round(cx + (f - 0.35) * hw)), int(round(cy - sg * (f + 0.35) * hh))),
                                  (int(round(cx + (f + 0.35) * hw)), int(round(cy - sg * (f - 0.35) * hh))),
-                                 det_ink, 1, cv2.LINE_AA)
+                                 det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "zigzag":
                 q = [(cx + hw * (-0.6 + 0.3 * i), cy + hh * (0.25 if i % 2 else -0.25)) for i in range(5)]
-                cv2.polylines(img, [np.round(np.array(q)).astype(np.int32)], False, det_ink, 1, cv2.LINE_AA)
+                cv2.polylines(img, [np.round(np.array(q)).astype(np.int32)], False, det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "scribble":  # a few random strokes: a symbol of something
                 q = [(cx + hw * rnd.uniform(-0.6, 0.6), cy + hh * rnd.uniform(-0.6, 0.6))
                      for _ in range(rnd.randint(3, 5))]
-                cv2.polylines(img, [np.round(np.array(q)).astype(np.int32)], False, det_ink, 1, cv2.LINE_AA)
+                cv2.polylines(img, [np.round(np.array(q)).astype(np.int32)], False, det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "half":  # one half filled, as the switch and the outlet symbols are
                 q = [(cx - hw * 0.6, cy - hh * 0.6), (cx + hw * 0.6, cy - hh * 0.6), (cx - hw * 0.6, cy + hh * 0.6)]
                 cv2.fillPoly(img, [np.round(np.array(q)).astype(np.int32)], det_ink, cv2.LINE_AA)
             elif detail == "plus":
-                cv2.line(img, (int(cx - hw * 0.6), c[1]), (int(cx + hw * 0.6), c[1]), det_ink, 1, cv2.LINE_AA)
-                cv2.line(img, (c[0], int(cy - hh * 0.6)), (c[0], int(cy + hh * 0.6)), det_ink, 1, cv2.LINE_AA)
+                cv2.line(img, (int(cx - hw * 0.6), c[1]), (int(cx + hw * 0.6), c[1]), det_ink, lw_(1), cv2.LINE_AA)
+                cv2.line(img, (c[0], int(cy - hh * 0.6)), (c[0], int(cy + hh * 0.6)), det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "dot":
                 cv2.circle(img, c, 1, det_ink, -1, cv2.LINE_AA)
             elif detail == "line":
-                cv2.line(img, (int(cx - hw * 0.6), c[1]), (int(cx + hw * 0.6), c[1]), det_ink, 1, cv2.LINE_AA)
+                cv2.line(img, (int(cx - hw * 0.6), c[1]), (int(cx + hw * 0.6), c[1]), det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "ring":
-                cv2.circle(img, c, max(1, int(round(0.35 * min(hw, hh)))), det_ink, 1, cv2.LINE_AA)
+                cv2.circle(img, c, max(1, int(round(0.35 * min(hw, hh)))), det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "ticks":  # short strokes on the corners, along the diagonals
                 for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
                     cv2.line(img, (int(round(cx + sx * hw * 0.7)), int(round(cy + sy * hh * 0.7))),
-                             (int(round(cx + sx * (hw + 1.5))), int(round(cy + sy * (hh + 1.5)))), det_ink, 1, cv2.LINE_AA)
+                             (int(round(cx + sx * (hw + 1.5))), int(round(cy + sy * (hh + 1.5)))), det_ink, lw_(1), cv2.LINE_AA)
             busy[by0:by1, bx0:bx1] = 1
             drawn += 1
     return drawn

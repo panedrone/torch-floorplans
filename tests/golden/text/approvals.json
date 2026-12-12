@@ -1,0 +1,86 @@
+{
+ "dimensions_hershey": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "89ca80b036991e97c6576c380c89410d9a0e15bd"
+ },
+ "dimensions_ttf": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "f9984c6f9f9ea70d7dff8e51ed37f7b24c09d4d2"
+ },
+ "cyrillic_slanted": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "408da982ded2d99dc0740a37808c4f94911b1f22"
+ },
+ "eastern": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "4f7e55079c82322ca77c7d2ff1f4aa0723b09035"
+ },
+ "door_labels": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "45d46ba3f3872bbacd864b95a76c08eedfebf248"
+ },
+ "dimensions_hershey_n1": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "0a5d9f9f42beb7dadbbb1bce73cb5344a8d995d1"
+ },
+ "dimensions_hershey_n12": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "26e4229660b5f669580fca9a4f636866085e9e83"
+ },
+ "dimensions_hershey_n18": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "8a7cceb9a435e60d6b7324828524567facc03d62"
+ },
+ "dimensions_hershey_n21": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "801c949b7ede6412c405151cc551ab82c0b320b0"
+ },
+ "dimensions_hershey_n23": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "the author, 2026-12-12: the chaos mode as a switch, the furniture and look-alikes back; junk and photographs",
+  "sha1": "8725c05aca2e2a13c14dd834882d0904620cf929"
+ },
+ "names_at_walls_n1": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "the author, 2026-12-12: the chaos mode as a switch, the furniture and look-alikes back; junk and photographs",
+  "sha1": "11ff3893bf54b96950d4c871a12ac34ef89427aa"
+ },
+ "names_at_walls_n4": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "the author, 2026-12-12: the chaos mode as a switch, the furniture and look-alikes back; junk and photographs",
+  "sha1": "a24b6aab7c2eaa8d8523ee0e5c1fb13cfbe48aa3"
+ }
+}

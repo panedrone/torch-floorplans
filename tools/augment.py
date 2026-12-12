@@ -1,33 +1,24 @@
 """
 === panedrone: training augmentation for floor plans. numpy + OpenCV only (no imgaug / albumentations).
 
-Order (Augment.augment):
+Order (Augment.augment_polys):
   0. with p_clean the image is returned as drawn, grey, nothing else done (docs/adr/0008);
   1. grey input;
-  2. GEOMETRY: with orient, Rot90(0..3) + Fliplr(0.5) (all 8 orientations, lossless; off in the recipe since
-     docs/adr/0022: one fresh plan a scene); with p_affine ONE OF
-       rotate +-180, translate +-4%   (arbitrary angle: tilted walls; rot_any_share of the affine draws)
-     or, the rest,
-       rotate +-5, translate +-4%     (slightly tilted scan / photo)
-     no scale, the shift in whole pixels (2026-12-10: a scale or a sub-pixel shift resamples every pixel and blurs the
-     miniatures); no shear, no x / y stretching (docs/adr/0014: the variety of scale comes from the generator)
-     image bilinear, white corners; masks nearest. Tiny leftovers (area < min_area_px or a bbox side < min_side_px)
-     are dropped and the boxes are recomputed from the masks;
-  3. RESCALE round trip (p_rescale, off in the recipe since docs/adr/0014): down to a random longest side with a random interpolation (AREA / LINEAR /
-     CUBIC / LANCZOS4 / NEAREST) and back -- thin dashes and hatching get the aliasing that real downscaled
-     requests have; masks untouched;
-  3b. BADGES (p_badge): dark filled circles / boxes with a white number (room areas) where no labelled object is;
+  2. no geometry (withdrawn 2026-12-12, docs/adr/0008 S2): the sheet and its objects stay where they are. What
+     stays of it: in a spoiled scene an object of under min_area_px pixels or under min_side_px on a side is not
+     labelled; the boxes are those of the masks the polygons draw;
+  3. BADGES (p_badge): dark filled circles / boxes with a white number (room areas) where no labelled object is;
      WATERMARK (p_watermark): a big grey site name / logo rings, once or tiled, at an angle, under the lines
      (darken; dark grey ones always), over them (semi-transparent light grey), or white and nearly transparent over
      everything (seen only where it lightens black walls, as on listing sites); not annotated;
-  3c. DUST (p_dust, docs/adr/0009): specks, crumbs, hairs and tiny open marks (squares, circles, crosses) away from
+  3b. DUST (p_dust, docs/adr/0009): specks, crumbs, hairs and tiny open marks (squares, circles, crosses) away from
      the labelled objects, scattered or in clusters; not annotated. Filled bits are at most 3 px (a filled square
      of 5 px and more is a pillar, a wall: docs/adr/0006 R16); anything bigger is drawn open (pillars never are);
   4. SCAN / PHOTO noise in random order: grey paper (p_paper), camera in bad light (p_light), blur, Gaussian noise, salt and pepper, JPEG;
   5. grey again (the light tint is colour).
 
-Entry point: Augment.augment(image, masks) -> (image, masks, keep_idx, boxes, area); Augment.augment_polys(image,
-polys) the same for objects given as polygons (docs/adr/0012). Parameters: DEFAULTS, overridden
+Entry point: Augment.augment_polys(image, polys) -> (image, polys, keep_idx, boxes, area): the objects are polygons,
+no mask stack is made (docs/adr/0012; called by the pass, tools/draw_scenes.py). Parameters: DEFAULTS, overridden
 by a JSON file (tools/augment.json). What the steps do and the recipe are decided by docs/adr/0008 (a living
 document); this file and tools/augment.json reproduce it -- the ADR is changed first.
 """
@@ -38,12 +29,8 @@ import numpy as np
 
 DEFAULTS = {
     "p_clean": 0.0,  # docs/adr/0008: share of images left exactly as drawn (all the steps below skipped)
-    "orient": True,  # docs/adr/0008 S2: one of the 8 orientations (off in the recipe since 0022, 2026-12-10)
-    "p_affine": 0.85,
-    # share of the affine draws that turn the whole plan by an arbitrary angle (1/3 up to v24; real plans are
-    # drawn along the axes, so v25 keeps it small)
-    "rot_any_share": 1 / 3,
-    "min_area_px": 16,  # drop leftovers after geometry
+    # docs/adr/0008 S2, what stays of it: in a spoiled scene an object smaller than this is not labelled
+    "min_area_px": 16,
     "min_side_px": 2,
     "p_light": 0.4,  # camera in bad light
     "light_ev": [-5.0, 1.0],  # stops: 2^-5 == 3% of the light (near darkness) .. +1 (light-grey walls fade)
@@ -56,18 +43,13 @@ DEFAULTS = {
     "p_paper": 0.0,
     "paper_tone": [90, 200],  # grey level of the paper
     "paper_ink": [0.0, 0.5],  # grey level of black ink, x the paper tone (the scan that started it: 0.45)
-    "p_rescale": 0.0,  # docs/adr/0014: smudge is not taught (0.5 before)
-    "rescale_side": [0.7, 0.95],  # x the image's own longest side
     "p_watermark": 0.0,  # light-grey site name / logo over the plan (tools/augment.json turns it on)
     "wm_over": 0.485,  # docs/adr/0008 S3: share of watermarks laid over the lines (they lighten the walls)
     "p_badge": 0.0,  # dark filled badges with a white number (room areas) away from the labelled objects
     "p_dust": 0.0,  # docs/adr/0009: specks, crumbs, hairs, tiny open marks away from the labelled objects
-    "gray": True,
     "seed": None,  # None == fresh entropy per call
 }
 
-_TRANSLATE = 0.04
-_SCALE = (1.0, 1.0)  # 2026-12-10: no scale, it blurs the miniatures (0.9..1.1 since docs/adr/0014, 0.65..1.4 before)
 
 def load_config(path):
     cfg = dict(DEFAULTS)
@@ -252,107 +234,7 @@ def dust(img, occupied, rng):
     return out
 
 
-# ----------------------------------------------------------------------------------------------------------- geometry
-
-def _affine_matrix(h, w, sx, sy, rot_deg, shear_deg, tx, ty):
-    """imgaug-like Affine around the image centre: scale -> shear -> rotate -> translate (2x3 for cv2)."""
-    cx, cy = (w - 1) / 2.0, (h - 1) / 2.0
-    t0 = np.array([[1, 0, -cx], [0, 1, -cy], [0, 0, 1]], np.float64)
-    s = np.diag([sx, sy, 1.0])
-    sh = np.array([[1, np.tan(np.deg2rad(shear_deg)), 0], [0, 1, 0], [0, 0, 1]], np.float64)
-    a = np.deg2rad(rot_deg)
-    r = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]], np.float64)
-    t1 = np.array([[1, 0, cx + tx * w], [0, 1, cy + ty * h], [0, 0, 1]], np.float64)
-    return (t1 @ r @ sh @ s @ t0)[:2].astype(np.float32)
-
-
-def _warp_masks(masks, m, w, h):
-    """N binary masks, nearest neighbour, ONE warp call: 8 masks are bit-packed into each uint8 channel."""
-    n, h0, w0 = masks.shape
-    if n == 0:
-        return np.zeros((0, h, w), np.uint8)
-    c = (n + 31) // 32 * 4  # channels, a multiple of 4 (see below)
-    packed = np.zeros((c, h0, w0), np.uint8)  # mask 8*k+j -> bit j of channel k (np.packbits on axis 0 is ~10x slower)
-    for j in range(8):
-        part = masks[j::8]
-        packed[:len(part)] |= part << j
-    packed = packed.transpose(1, 2, 0)
-    # warp 4 channels at a time: in OpenCV 5.1 INTER_NEAREST with 2 or >4 channels differs from the 1-channel result
-    # at a few border pixels; 1/3/4 channels are bit-exact
-    out = np.empty((c, h, w), np.uint8)
-    for k in range(0, c, 4):
-        o = cv2.warpAffine(np.ascontiguousarray(packed[:, :, k:k + 4]), m, (w, h), flags=cv2.INTER_NEAREST,
-                           borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-        out[k:k + 4] = o.transpose(2, 0, 1)
-    res = np.empty((n, h, w), np.uint8)
-    for j in range(8):
-        k = len(range(j, n, 8))
-        res[j::8] = (out[:k] >> j) & 1
-    return res
-
-
-def geometry(img, masks, rng, cfg):
-    """img HxWx3 uint8 (white background), masks NxHxW uint8 {0,1} -> same, possibly different HxW after rot90."""
-    k = int(rng.integers(4)) if cfg.get("orient", True) else 0
-    if k:
-        img = np.rot90(img, k)
-        masks = np.rot90(masks, k, axes=(1, 2))
-    if cfg.get("orient", True) and rng.random() < 0.5:
-        img = img[:, ::-1]
-        masks = masks[:, :, ::-1]
-    img = np.ascontiguousarray(img)
-    masks = np.ascontiguousarray(masks)
-    if rng.random() < cfg["p_affine"]:
-        h, w = img.shape[:2]
-        tx, ty = rng.uniform(-_TRANSLATE, _TRANSLATE, 2)
-        s = rng.uniform(*_SCALE)
-        tx, ty = round(tx * w) / w, round(ty * h) / h  # 2026-12-10: whole pixels, no resampling by the shift
-        rot = rng.uniform(-180, 180) if rng.random() < cfg["rot_any_share"] else rng.uniform(-5, 5)
-        m = _affine_matrix(h, w, s, s, rot, 0.0, tx, ty)
-        img = cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
-                             borderValue=(255, 255, 255))
-        masks = _warp_masks(masks, m, w, h)
-    return img, masks
-
-
-def _turn_points(p, k, flip, h, w):
-    """points (x, y) of an h x w image -> the same points after np.rot90(k) and fliplr. A point is in the coordinates of
-    the pixel indices, as scenes.ann_mask() draws it (rounded, fillPoly): a turned polygon then fills exactly the
-    pixels of the turned mask"""
-    for _ in range(k):
-        p = np.stack([p[:, 1], (w - 1) - p[:, 0]], 1)
-        h, w = w, h
-    if flip:
-        p = np.stack([(w - 1) - p[:, 0], p[:, 1]], 1)
-    return p
-
-
-def geometry_polys(img, polys, rng, cfg):
-    """geometry() for objects given as polygons (docs/adr/0012): the image is turned and warped as there, the points of
-    every ring of every object are moved the same way; no mask is warped. polys: per object a list of Kx2 float
-    arrays (x, y). The same random draws as geometry()"""
-    h, w = img.shape[:2]
-    k = int(rng.integers(4)) if cfg.get("orient", True) else 0  # docs/adr/0022: off in the recipe
-    flip = cfg.get("orient", True) and rng.random() < 0.5
-    if k:
-        img = np.rot90(img, k)
-    if flip:
-        img = img[:, ::-1]
-    img = np.ascontiguousarray(img)
-    polys = [[_turn_points(np.asarray(r, np.float64), k, flip, h, w) for r in rings] for rings in polys]
-    if rng.random() < cfg["p_affine"]:
-        h, w = img.shape[:2]
-        tx, ty = rng.uniform(-_TRANSLATE, _TRANSLATE, 2)
-        s = rng.uniform(*_SCALE)
-        tx, ty = round(tx * w) / w, round(ty * h) / h  # 2026-12-10: whole pixels, no resampling by the shift
-        rot = rng.uniform(-180, 180) if rng.random() < cfg["rot_any_share"] else rng.uniform(-5, 5)
-        m = _affine_matrix(h, w, s, s, rot, 0.0, tx, ty)
-        img = cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
-                             borderValue=(255, 255, 255))
-        a, t = m[:, :2].astype(np.float64), m[:, 2].astype(np.float64)
-        polys = [[r @ a.T + t for r in rings] for rings in polys]  # index coordinates, as warpAffine's
-    return img, polys
-
+# -------------------------------------------------------------------------------------------------------- the objects
 
 def poly_mask(rings, h, w):
     """-> (x0, y0, crop mask uint8) of an object drawn from its polygons the way scenes.ann_mask() draws it (rounded
@@ -371,7 +253,8 @@ def poly_mask(rings, h, w):
 
 
 def boxes_from_polys(polys, h, w, min_area, min_side):
-    """boxes_from_masks() for objects given as polygons, each drawn once in a crop of its box"""
+    """-> keep_idx (int64), boxes normalized [ymin, xmin, ymax, xmax] (float32), area px (float32) of the objects
+    kept: each drawn once in a crop of its box, dropped under min_area px or min_side on a side"""
     keep, boxes, area = [], [], []
     for i, rings in enumerate(polys):
         pm = poly_mask(rings, h, w)
@@ -400,7 +283,8 @@ def occupied_by(polys, h, w):
 
 
 def boxes_from_masks(masks, min_area, min_side):
-    """-> keep_idx (int64), boxes normalized [ymin, xmin, ymax, xmax] (float32), area px (float32) of kept masks."""
+    """-> keep_idx (int64), boxes normalized [ymin, xmin, ymax, xmax] (float32), area px (float32) of kept masks
+    (the validation scenes, scenes.scene())."""
     n, h, w = masks.shape
     if n == 0:
         return np.zeros((0,), np.int64), np.zeros((0, 4), np.float32), np.zeros((0,), np.float32)
@@ -423,25 +307,6 @@ def _jpeg(img, rng, lo=40, hi=90):
     return cv2.imdecode(buf, cv2.IMREAD_UNCHANGED) if ok else img
 
 
-_DOWN = [(cv2.INTER_AREA, 0.25), (cv2.INTER_LINEAR, 0.25), (cv2.INTER_CUBIC, 0.25), (cv2.INTER_LANCZOS4, 0.15),
-         (cv2.INTER_NEAREST, 0.10)]
-
-
-def rescale_roundtrip(img, rng, cfg, down=None, side=None):
-    """down to a random longest side with a random interpolation, back up (LINEAR or CUBIC) to the same size; image
-    only, masks are untouched. down / side force the choice (preview)."""
-    h, w = img.shape[:2]
-    L = side if side is not None else rng.uniform(*cfg["rescale_side"]) * max(h, w)
-    if L >= max(h, w):
-        return img
-    if down is None:
-        down = _DOWN[rng.choice(len(_DOWN), p=[q for _, q in _DOWN])][0]
-    r = L / max(h, w)
-    small = cv2.resize(img, (max(1, round(w * r)), max(1, round(h * r))), interpolation=down)
-    up = cv2.INTER_LINEAR if rng.random() < 0.5 else cv2.INTER_CUBIC
-    return cv2.resize(small, (w, h), interpolation=up)
-
-
 def scan_noise(img, rng, cfg):
     """in random order: grey paper (p_paper), camera light (p_light), Gaussian blur 0..0.8 (0.2), Gaussian noise 0..8 (0.2),
     salt and pepper 0..1% (0.15), JPEG 50..90 (0.2)."""
@@ -451,17 +316,11 @@ def scan_noise(img, rng, cfg):
 
     def noise(x):
         sd = np.float32(rng.uniform(0, 8))
-        n = _randn(_seed(rng), x.shape)
-        if _GPU:
-            return _host((_dev(x).float() + sd * n).clip(0, 255).to(_GPU["torch"].uint8))
-        return np.clip(x + sd * n, 0, 255).astype(np.uint8)
+        return np.clip(x + sd * rng.standard_normal(x.shape, dtype=np.float32), 0, 255).astype(np.uint8)
 
     def salt_pepper(x):
         p = rng.uniform(0.0, 0.01)
-        u = _rand(_seed(rng), (2,) + x.shape)  # hit or not, then black or white
-        if _GPU:
-            torch = _GPU["torch"]
-            return _host(torch.where(u[0] < p, (u[1] < 0.5).to(torch.uint8) * 255, _dev(x)))
+        u = rng.random((2,) + x.shape, dtype=np.float32)  # hit or not, then black or white
         return np.where(u[0] < p, (u[1] < 0.5).astype(np.uint8) * 255, x).astype(np.uint8)
 
     ops = [(cfg["p_paper"], lambda x: grey_paper(x, rng, cfg)),
@@ -478,24 +337,20 @@ def _gray3(img):
     return cv2.cvtColor(cv2.cvtColor(img, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB)
 
 
-def grey_paper(img, rng, cfg=None):
+def grey_paper(img, rng, cfg):
     """white paper -> an even grey of paper_tone, black ink -> paper_ink x that tone, everything between in
     proportion; a slow gradient of up to +-8% across the sheet. The lines keep at least light_min_contrast."""
-    cfg = cfg or DEFAULTS
     tone = rng.uniform(*cfg["paper_tone"])
     ink = min(tone * rng.uniform(*cfg["paper_ink"]), tone - 2.0 * cfg["light_min_contrast"])
     h, w = img.shape[:2]
     a = rng.uniform(0, 2 * np.pi)
     s = rng.uniform(0.0, 0.16)
-    fy = _dev((s * (np.arange(h, dtype=np.float32) / h - 0.5) * np.sin(a)).astype(np.float32))
-    fx = _dev((1.0 + s * (np.arange(w, dtype=np.float32) / w - 0.5) * np.cos(a)).astype(np.float32))
+    fy = (s * (np.arange(h, dtype=np.float32) / h - 0.5) * np.sin(a)).astype(np.float32)
+    fx = (1.0 + s * (np.arange(w, dtype=np.float32) / w - 0.5) * np.cos(a)).astype(np.float32)
     f = fy[:, None] + fx[None, :]  # the gradient is a sum of a column and a row
     if img.ndim == 3:
         f = f[..., None]
-    x = _dev(img)
-    out = (np.float32(ink) + np.float32(tone - ink) * (x.float() if _GPU else x.astype(np.float32)) / 255.0) * f
-    if _GPU:
-        return _host(out.clip(0, 255).to(_GPU["torch"].uint8))
+    out = (np.float32(ink) + np.float32(tone - ink) * img.astype(np.float32) / 255.0) * f
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
@@ -507,67 +362,6 @@ _TINTS = [(1.0, 0.85, 0.62), (1.0, 0.92, 0.78), (0.78, 0.9, 1.0), (0.88, 1.0, 0.
 # camera_light() in linear light: the sRGB curve and its inverse as tables (the same values, without a power per pixel)
 _TO_LINEAR = (0.03 + 0.97 * (np.arange(256, dtype=np.float32) / 255.0) ** 2.2).astype(np.float32)
 _FROM_LINEAR = (np.linspace(0.0, 1.0, 65536, dtype=np.float32) ** (1 / 2.2) * 255.0).astype(np.uint8)
-
-# the pixel-wise steps (camera light, grey paper, Gaussian noise, salt and pepper) on the card when use_gpu() was
-# called (tools/augment_set.py): the same random draws from rng in the same order, the noise itself from a seed drawn
-# from rng, so a scene is the same bytes on any number of processes. Without it (train.py, the tests) all is numpy.
-_GPU = {}
-
-
-def use_gpu(device="cuda"):
-    """the pixel-wise steps on the card from now on in this process; torch is imported here, not by the module"""
-    import torch
-    _GPU.update(torch=torch, dev=torch.device(device), to_lin=torch.from_numpy(_TO_LINEAR).to(device),
-                from_lin=torch.from_numpy(_FROM_LINEAR).to(device))
-
-
-def _seed(rng):
-    return int(rng.integers(2 ** 63))
-
-
-def _randn(seed, shape):
-    """standard normal noise of a shape from a seed: a torch tensor on the card, or numpy"""
-    if _GPU:
-        torch = _GPU["torch"]
-        g = torch.Generator(device=_GPU["dev"]).manual_seed(seed)
-        return torch.randn(shape, generator=g, device=_GPU["dev"], dtype=torch.float32)
-    return np.random.default_rng(seed).standard_normal(shape, dtype=np.float32)
-
-
-def _rand(seed, shape):
-    if _GPU:
-        torch = _GPU["torch"]
-        g = torch.Generator(device=_GPU["dev"]).manual_seed(seed)
-        return torch.rand(shape, generator=g, device=_GPU["dev"], dtype=torch.float32)
-    return np.random.default_rng(seed).random(shape, dtype=np.float32)
-
-
-def _dev(a):
-    """a numpy array on the card when the card is used (a no-op otherwise)"""
-    return _GPU["torch"].from_numpy(np.ascontiguousarray(a)).to(_GPU["dev"]) if _GPU else a
-
-
-def _host(a):
-    return a.cpu().numpy() if _GPU else a
-
-
-def _blur_mask(m, sigma):
-    """cv2.GaussianBlur(m, (0, 0), sigma) / 255 of a uint8 mask, as float32 (on the card: two 1-D convolutions,
-    the kernel and the reflected border of OpenCV)"""
-    if not _GPU:
-        return cv2.GaussianBlur(m, (0, 0), sigma).astype(np.float32) / 255.0
-    torch = _GPU["torch"]
-    k = cv2.getGaussianKernel(int(round(sigma * 6 + 1)) | 1, sigma).astype(np.float32).reshape(-1)
-    k = torch.from_numpy(k).to(_GPU["dev"])
-    r = len(k) // 2
-    x = _dev(m).float()[None, None] / 255.0
-    pad_y, pad_x = min(r, x.shape[2] - 1), min(r, x.shape[3] - 1)
-    x = torch.nn.functional.pad(x, (0, 0, pad_y, pad_y), mode="reflect")
-    x = torch.nn.functional.conv2d(x, k[r - pad_y:r + pad_y + 1].view(1, 1, -1, 1))
-    x = torch.nn.functional.pad(x, (pad_x, pad_x, 0, 0), mode="reflect")
-    x = torch.nn.functional.conv2d(x, k[r - pad_x:r + pad_x + 1].view(1, 1, 1, -1))
-    return x[0, 0]
-
 
 def _percentile_u8(g, qs):
     """np.percentile(g, qs) of a uint8 image from its histogram (the same values, linear interpolation)"""
@@ -582,17 +376,17 @@ def _percentile_u8(g, qs):
     return out
 
 
-def camera_light(img, rng, cfg=None, ev=None, auto=None, field=None, shadow=None, tint=None, noise=1.0):
+def camera_light(img, rng, cfg, ev=None):
     """
     Photo of a printed plan in bad light, simulated in LINEAR light (sRGB ~ gamma 2.2):
       ink is not pure black (3% reflectance) -> exposure 2^ev -> illumination field (gradient, lamp spots) ->
       soft cast shadow -> light colour -> veiling glare -> sensor noise (shot ~ sqrt(signal) + read noise,
       per channel == chroma noise) -> clipping (overexposure) -> optional phone auto-brightening (scales signal
       AND noise) -> gamma -> sometimes noise-reduction smear -> JPEG.
-    Geometry is untouched. Any parameter given explicitly overrides the random choice (fixed levels for evaluation).
+    Geometry is untouched. ev None: the exposure is drawn here and halved (up to three tries) until the lines keep
+    their contrast; ev given: one try at that exposure.
     """
-    cfg = cfg or DEFAULTS
-    if ev is None:  # random mode: never let the lines vanish (labels would then point at nothing)
+    if ev is None:  # never let the lines vanish (labels would then point at nothing)
         lo, hi = cfg["light_ev"]
         ev = rng.uniform(lo, 0.0) if rng.random() < 0.75 else rng.uniform(0.0, hi)
 
@@ -603,7 +397,7 @@ def camera_light(img, rng, cfg=None, ev=None, auto=None, field=None, shadow=None
         need = cfg["light_min_contrast"]
         c0 = _contrast(img)
         for _ in range(3):
-            out = camera_light(img, rng, cfg, ev, auto, field, shadow, tint, noise)
+            out = camera_light(img, rng, cfg, ev)
             c = _contrast(out)
             # darkness: absolute floor only (near-darkness is the point); overexposure: keep >= 35% of the
             # original line contrast, otherwise light-grey walls vanish while their labels stay
@@ -611,86 +405,47 @@ def camera_light(img, rng, cfg=None, ev=None, auto=None, field=None, shadow=None
                 return out
             ev /= 2.0
         return img  # lines would vanish: skip the effect rather than train on invisible walls
-    x = _GPU["to_lin"][_dev(img).long()] if _GPU else _TO_LINEAR[img]  # ink: 0.03 + 0.97 * (v / 255) ** 2.2
+    x = _TO_LINEAR[img]  # ink: 0.03 + 0.97 * (v / 255) ** 2.2
     h, w = x.shape[:2]
-    f = None  # the illumination, HxW; None: 1 everywhere
-    if field is None:
-        field = True
-    if field:  # every term is separable in x and y: two 1-D vectors and their outer product, no pixel grid
-        xs, ys = np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)
-        a = rng.uniform(0, 2 * np.pi)
-        g = rng.uniform(0.0, 1.2) * 2
-        fy, fx = 2.0 ** (g * (ys / h - 0.5) * np.sin(a)), 2.0 ** (g * (xs / w - 0.5) * np.cos(a))
-        f = _dev(fy.astype(np.float32))[:, None] * _dev(fx.astype(np.float32))[None, :]
-        for _ in range(int(rng.integers(0, 3))):  # lamp hot spots
-            cx, cy, s = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(0.15, 0.5) * max(h, w)
-            sy = _dev(np.exp(-(ys - cy) ** 2 / (2 * s * s)).astype(np.float32))
-            sx = _dev(np.exp(-(xs - cx) ** 2 / (2 * s * s)).astype(np.float32))
-            f = f * (1.0 + np.float32(rng.uniform(0.3, 1.5)) * (sy[:, None] * sx[None, :]))
-        f = f / f.max()  # the brightest spot gets exactly 2^ev: hot spots / gradient only darken the rest
-    if shadow is None:
-        shadow = rng.random() < cfg["p_light_shadow"]
-    if shadow:
+    # the illumination f, HxW: every term is separable in x and y -- two 1-D vectors and their outer product
+    xs, ys = np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)
+    a = rng.uniform(0, 2 * np.pi)
+    g = rng.uniform(0.0, 1.2) * 2
+    fy, fx = 2.0 ** (g * (ys / h - 0.5) * np.sin(a)), 2.0 ** (g * (xs / w - 0.5) * np.cos(a))
+    f = fy.astype(np.float32)[:, None] * fx.astype(np.float32)[None, :]
+    for _ in range(int(rng.integers(0, 3))):  # lamp hot spots
+        cx, cy, s = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(0.15, 0.5) * max(h, w)
+        sy = np.exp(-(ys - cy) ** 2 / (2 * s * s)).astype(np.float32)
+        sx = np.exp(-(xs - cx) ** 2 / (2 * s * s)).astype(np.float32)
+        f = f * (1.0 + np.float32(rng.uniform(0.3, 1.5)) * (sy[:, None] * sx[None, :]))
+    f = f / f.max()  # the brightest spot gets exactly 2^ev: hot spots / gradient only darken the rest
+    if rng.random() < cfg["p_light_shadow"]:
         m = np.zeros((h, w), np.uint8)
         c = rng.uniform(0, 1, 2) * (w, h)
         pts = [c + rng.uniform(0.2, 0.7) * max(h, w) * np.array([np.cos(t), np.sin(t)])
                for t in np.sort(rng.uniform(0, 2 * np.pi, int(rng.integers(3, 7))))]
         cv2.fillPoly(m, [np.array(pts, np.int32)], 255)
-        m = _blur_mask(m, rng.uniform(8, 40))
-        sh = 1.0 - np.float32(rng.uniform(0.3, 0.75)) * m
-        f = sh if f is None else f * sh
-    y = x * np.float32(2.0 ** ev)
-    if f is not None:
-        y = y * f[..., None]
-    if tint is None:
-        tint = rng.random() < cfg["p_light_tint"]
-    if tint:
+        m = cv2.GaussianBlur(m, (0, 0), rng.uniform(8, 40)).astype(np.float32) / 255.0
+        f = f * (1.0 - np.float32(rng.uniform(0.3, 0.75)) * m)
+    y = x * np.float32(2.0 ** ev) * f[..., None]
+    if rng.random() < cfg["p_light_tint"]:
         t = np.asarray(_TINTS[int(rng.integers(len(_TINTS)))], np.float32) * rng.uniform(0.95, 1.05, 3)
-        y = y * _dev(t.astype(np.float32))[None, None, :]
+        y = y * t.astype(np.float32)[None, None, :]
     y = y + np.float32(rng.uniform(0.0, 0.08) * float(y.mean()))  # veiling glare: blacks turn grey
-    if noise:
-        k = rng.uniform(0.0005, 0.004) * noise  # shot noise: variance ~ k * signal
-        r = rng.uniform(0.0005, 0.004) * noise  # read noise
-        n = _randn(_seed(rng), tuple(y.shape))
-        y = y + n * ((np.float32(k) * y.clip(0, None) + np.float32(r * r)) ** 0.5)
+    k = rng.uniform(0.0005, 0.004)  # shot noise: variance ~ k * signal
+    r = rng.uniform(0.0005, 0.004)  # read noise
+    n = rng.standard_normal(y.shape, dtype=np.float32)
+    y = y + n * ((np.float32(k) * y.clip(0, None) + np.float32(r * r)) ** 0.5)
     y = y.clip(0.0, 1.0)
-    if auto is None:
-        auto = rng.random() < cfg["p_light_auto"]
-    if auto:  # auto exposure: bright paper back to 60..95% (linear), noise scaled with it
-        if _GPU:
-            p = float(_GPU["torch"].quantile(y.mean(2).reshape(-1), 0.99))
-        else:
-            p = float(np.percentile(y.mean(axis=2), 99))
+    if rng.random() < cfg["p_light_auto"]:  # auto exposure: bright paper back to 60..95% (linear), noise with it
+        p = float(np.percentile(y.mean(axis=2), 99))
         y = (y * np.float32(rng.uniform(0.6, 0.95) ** 2.2 / max(p, 1e-4))).clip(0.0, 1.0)
-    if _GPU:  # the gamma by table
-        out = _host(_GPU["from_lin"][(y * 65535.0).long()])
-    else:
-        out = _FROM_LINEAR[(y * 65535.0).astype(np.int32)]
+    out = _FROM_LINEAR[(y * 65535.0).astype(np.int32)]  # the gamma by table
     if rng.random() < 0.4:  # phone noise reduction smears fine lines
         out = cv2.GaussianBlur(out, (0, 0), rng.uniform(0.5, 1.2))
     if rng.random() < 0.7:
         out = _jpeg(out, rng, 50, 90)
     return out
-
-
-# fixed levels for the robustness curve (evaluation: same test drawings, increasingly bad light; field/shadow/tint
-# off so that only the exposure changes; noise on at the middle level, seeded per image)
-LIGHT_LEVELS = {
-    "ev0": dict(ev=0.0, auto=False),
-    "ev-2": dict(ev=-2.0, auto=False),
-    "ev-3": dict(ev=-3.0, auto=False),
-    "ev-4": dict(ev=-4.0, auto=False),
-    "ev-5": dict(ev=-5.0, auto=False),
-    "ev-4_auto": dict(ev=-4.0, auto=True),
-    "ev-5_auto": dict(ev=-5.0, auto=True),
-    "ev+1": dict(ev=1.0, auto=False),
-}
-
-
-def light_level(img, level, seed=0):
-    """deterministic 'bad light' version of img for evaluation (see LIGHT_LEVELS)."""
-    rng = np.random.default_rng(seed)
-    return camera_light(img, rng, DEFAULTS, field=False, shadow=False, tint=False, **LIGHT_LEVELS[level])
 
 
 class Augment:
@@ -707,84 +462,32 @@ class Augment:
             return np.random.default_rng()
         return np.random.default_rng(int(self._seed_rng.integers(2 ** 63)))
 
-    def augment(self, image, masks):
-        """
-        image: HxWx3 uint8 RGB; masks: NxHxW (any dtype, >0 == object).
-        -> image uint8, masks float32 {0,1} (only kept), keep_idx int64, boxes float32 [N',4] normalized
-           [ymin,xmin,ymax,xmax], area float32 (mask pixels)
-        """
-        rng = self._rng()
-        cfg = self.cfg
-        img = np.asarray(image, np.uint8)
-        if cfg["gray"]:
-            img = _gray3(img)
-        m = (np.asarray(masks) > 0).astype(np.uint8)
-        n_in = m.shape[0]
-        # docs/adr/0008: the plan as drawn -- upright, no geometry, no dirt, no noise. Without it ~6% of the images
-        # came out clean; most real drawings are. No random draw while p_clean is 0 (as up to v37w1 e040)
-        if cfg["p_clean"] and rng.random() < cfg["p_clean"]:
-            keep, boxes, area = boxes_from_masks(m, 0, 0)
-            return np.ascontiguousarray(img, np.uint8), m[keep], keep, boxes, area
-        for attempt in range(4):
-            img2, m2 = geometry(img, m, rng, cfg)
-            keep, boxes, area = boxes_from_masks(m2, cfg["min_area_px"], cfg["min_side_px"])
-            if n_in == 0 or len(keep) > 0:
-                break
-        else:  # every instance vanished 4 times in a row (scaled-out tiny plan): keep the original geometry
-            img2, m2 = img, m
-            keep, boxes, area = boxes_from_masks(m2, 0, 0)
-        occupied = m2[keep].any(0) if len(keep) else np.zeros(img2.shape[:2], bool)
-        if rng.random() < cfg["p_badge"]:
-            img2 = badges(img2, occupied, rng)
-        if cfg["p_dust"] and rng.random() < cfg["p_dust"]:  # no random draw while p_dust is 0 (as up to v41)
-            img2 = dust(img2, occupied, rng)
-        if rng.random() < cfg["p_watermark"]:
-            img2 = watermark(img2, rng, cfg["wm_over"])
-        if rng.random() < cfg["p_rescale"]:
-            img2 = rescale_roundtrip(img2, rng, cfg)
-        img2 = scan_noise(img2, rng, cfg)
-        if cfg["gray"]:
-            img2 = _gray3(img2)  # the light tint is colour
-        # masks stay uint8: float32 here was 4 MB per object in every worker (v31: MemoryError at 25 objects)
-        return (np.ascontiguousarray(img2, np.uint8), m2[keep], keep, boxes, area)
-
     def augment_polys(self, image, polys):
-        """augment() for objects given as polygons (docs/adr/0012, tools/augment_set.py): the same steps and draws,
-        the geometry moves the points (geometry_polys()), no mask stack is made.
+        """one scene (docs/adr/0008 S0-S6; called by tools/draw_scenes.py). Nothing is moved: the objects come back
+        as they came, without the ones too small for a spoiled scene (docs/adr/0008 S2).
         image: HxWx3 uint8 RGB; polys: per object a list of Kx2 float arrays (x, y in pixels).
-        -> image uint8, polys of the kept objects, keep_idx int64, boxes float32 normalized [ymin,xmin,ymax,xmax],
-           area float32 (pixels of the mask drawn from the polygon)"""
+        -> image uint8 grey (three equal channels), polys of the kept objects, keep_idx int64, boxes float32
+           normalized [ymin,xmin,ymax,xmax], area float32 (pixels of the mask drawn from the polygon)"""
         rng = self._rng()
         cfg = self.cfg
-        img = np.asarray(image, np.uint8)
-        if cfg["gray"]:
-            img = _gray3(img)
+        img = _gray3(np.asarray(image, np.uint8))
         polys = [[np.asarray(r, np.float64).reshape(-1, 2) for r in rings] for rings in polys]
-        n_in = len(polys)
         h, w = img.shape[:2]
+        # docs/adr/0008: the plan as drawn -- no dirt, no noise. Without it ~6% of the images came out clean; most
+        # real drawings are. No random draw while p_clean is 0
         if cfg["p_clean"] and rng.random() < cfg["p_clean"]:
             keep, boxes, area = boxes_from_polys(polys, h, w, 0, 0)
             return np.ascontiguousarray(img, np.uint8), [polys[i] for i in keep], keep, boxes, area
-        for attempt in range(4):
-            img2, p2 = geometry_polys(img, polys, rng, cfg)
-            h2, w2 = img2.shape[:2]
-            keep, boxes, area = boxes_from_polys(p2, h2, w2, cfg["min_area_px"], cfg["min_side_px"])
-            if n_in == 0 or len(keep) > 0:
-                break
-        else:
-            img2, p2, (h2, w2) = img, polys, (h, w)
-            keep, boxes, area = boxes_from_polys(p2, h2, w2, 0, 0)
-        p2 = [p2[i] for i in keep]
-        occupied = occupied_by(p2, h2, w2)
+        keep, boxes, area = boxes_from_polys(polys, h, w, cfg["min_area_px"], cfg["min_side_px"])
+        if polys and not len(keep):  # every object is that small: all of them stay
+            keep, boxes, area = boxes_from_polys(polys, h, w, 0, 0)
+        polys = [polys[i] for i in keep]
+        occupied = occupied_by(polys, h, w)
         if rng.random() < cfg["p_badge"]:
-            img2 = badges(img2, occupied, rng)
-        if cfg["p_dust"] and rng.random() < cfg["p_dust"]:
-            img2 = dust(img2, occupied, rng)
+            img = badges(img, occupied, rng)
+        if cfg["p_dust"] and rng.random() < cfg["p_dust"]:  # no random draw while p_dust is 0
+            img = dust(img, occupied, rng)
         if rng.random() < cfg["p_watermark"]:
-            img2 = watermark(img2, rng, cfg["wm_over"])
-        if rng.random() < cfg["p_rescale"]:
-            img2 = rescale_roundtrip(img2, rng, cfg)
-        img2 = scan_noise(img2, rng, cfg)
-        if cfg["gray"]:
-            img2 = _gray3(img2)
-        return np.ascontiguousarray(img2, np.uint8), p2, keep, boxes, area
+            img = watermark(img, rng, cfg["wm_over"])
+        img = _gray3(scan_noise(img, rng, cfg))  # grey again: the light tint is colour
+        return np.ascontiguousarray(img, np.uint8), polys, keep, boxes, area

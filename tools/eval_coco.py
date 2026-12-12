@@ -80,7 +80,7 @@ def predict(ckpt, gt, images_dir, device, no_upscale=False, shrink=0):
         if shrink and max(bgr.shape[:2]) > shrink:
             f = shrink / max(bgr.shape[:2])
             bgr = cv2.resize(bgr, (round(bgr.shape[1] * f), round(bgr.shape[0] * f)), interpolation=cv2.INTER_AREA)
-        g, s = plan_io.prepare(bgr, size, net.colour, up=not net.pad)
+        g, s = plan_io.prepare(bgr, size, up=not net.pad)
         s *= f
         if no_upscale:  # min_size / max_size of the request itself == scale 1 inside the model
             net.transform.min_size, net.transform.max_size = (min(g.shape[:2]),), max(g.shape[:2])
@@ -92,7 +92,7 @@ def predict(ckpt, gt, images_dir, device, no_upscale=False, shrink=0):
             x1, y1, x2, y2 = (box / s).tolist()
             poly = plan_io.mask_poly(m >= 0.5)
             poly = [x1, y1, x2, y1, x2, y2, x1, y2] if poly is None else (np.asarray(poly) / s).tolist()
-            out.append({"image_id": iid, "category_name": plan_io.out_class(net.class_names[int(lab) - 1]),
+            out.append({"image_id": iid, "category_name": net.class_names[int(lab) - 1],
                         "score": float(sc),
                         "bbox": [x1, y1, x2 - x1, y2 - y1], "poly": [float(v) for v in poly]})
     return out, epoch

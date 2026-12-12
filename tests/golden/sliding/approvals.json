@@ -1,0 +1,100 @@
+{
+ "sub_snake": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "9804435aca97785e54efabea3120fb748adc25eb"
+ },
+ "sub_step": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "6a80ae1bbdc32c04c4ccdd4df329234043c0fbb8"
+ },
+ "sub_mark": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "653f7c3c3cde99821bdc781fba55597b1812acd8"
+ },
+ "sub_mirror": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "394436412679dea8a3a59d46a9b46afec0dd5353"
+ },
+ "sub_face": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "2d6294166f3a505ef30e4a813e50d998088fb08b"
+ },
+ "sub_pocket": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "61dc84dc9e879a05913faff2c991fdb9d66c9eea"
+ },
+ "as_many_as_windows_n7": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "f842968075bcdf5fbcee82cdbb67eecff90a5d64"
+ },
+ "as_many_as_windows_n1": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "e34c769bcfc301350c11d2bd90038705671767d4"
+ },
+ "as_many_as_windows_n2": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "3f945dbf89d042742fa80fd2f2a5c930dad3ff9f"
+ },
+ "as_many_as_windows_n26": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "1a6a75521e93de74b73d699e73a3aa5c4a455892"
+ },
+ "counted_after_thin_windows_n3": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "2ca2433ed4e45987b4a4f4127a1d358d639809e6"
+ },
+ "faces_in_a_dense_plan_n14": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "aa0c96a3214b42ca5758f1005798e82e01796d30"
+ },
+ "faces_in_a_dense_plan_n386": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "bae1f0e74dad27df0e6908a59db87c18e5bba5f9"
+ },
+ "faces_in_a_dense_plan_n45": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "c126c21116a49383786a94603016034439e9c838"
+ }
+}

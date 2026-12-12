@@ -4,8 +4,8 @@
 Stages (default --schedule, docs/adr/0015, 0019): epochs 1..40 'heads' LR 1e-3, 41..200 '4+' LR 1e-3 (no 'all':
 res2-res3 stay COCO's), x0.1 from --lr-drop-epoch 170; another --epochs stretches all of it (--epochs 120: 24 / 120,
 drop from 102, docs/adr/0002); the LR is scaled linearly by the batch. SGD momentum 0.9, weight decay 1e-4, grad-norm
-clip 5.0, mixed precision with --amp. --steps images per epoch drawn at random from the training set; with --pre the
-scenes of a pass of tools/augment_set.py are read in order instead (docs/adr/0012).
+clip 5.0, mixed precision with --amp. --steps images per epoch, read in order from --pre, a pass of
+tools/draw_scenes.py (docs/adr/0012, 0022): no scene is made here.
 Validation loss on --val-n FIXED plans of the validation set every epoch (comparable numbers).
 At the start the run writes its synthetic set into run.json, and the checkpoints of every other run in runs/ go to
 the Recycle Bin ("keep": true and runs without run.json are left; docs/adr/0016); the augmentation passes in use by
@@ -17,12 +17,10 @@ predict.py loads) and the raw ones as "model_raw". eNNN.pt is written every --ke
 stages and at the last epoch; there is no last.pt: --resume goes on from the newest eNNN.pt (fresh momentum), so a
 power cut costs at most --keep-every epochs; the shipped weights are made from the last eNNN.pt.
 
-    python tools/synth_plans.py data/train --n 10000 --seed 1
     python tools/synth_plans.py data/val --n 300 --seed 2
-    python tools/train.py runs/r50v2_1024 --data data/train --val data/val --amp --ema 0.999
-    python tools/train.py --data data/train --val data/val --amp --ema 0.999   # run folder = ${FP_RUN} (tools/paths.py)
-    python tools/augment_set.py data/aug --data data/train --epochs 200            # docs/adr/0012
-    python tools/train.py runs/r50v2_1024_pre --pre data/aug --val data/val --amp --ema 0.999
+    python tools/draw_scenes.py data/aug --data data/synth --plans 21200           # docs/adr/0012, 0022
+    python tools/train.py runs/r50v2_1024 --pre data/aug --val data/val --amp --ema 0.999
+    python tools/train.py --pre data/aug --val data/val --amp --ema 0.999   # run folder = ${FP_RUN} (tools/paths.py)
 """
 import os
 
@@ -33,13 +31,11 @@ for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
 import argparse
-import collections
 import gc
 import itertools
 import json
 import re
 import os
-import shutil
 import subprocess
 import sys
 import threading
@@ -49,143 +45,16 @@ import numpy as np
 import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import audit_sets  # noqa: E402
+import clean_passes  # noqa: E402
+import clean_runs  # noqa: E402
 import model as mdl  # noqa: E402
+import ship  # noqa: E402
 import paths  # noqa: E402
 import full_speed  # noqa: E402,F401  (no power throttling of a hidden window)
-from data import (TRAIN_CLASSES, WALL_STYLE_CLASSES, PlanDataset, PreScenes, ScenePool, collate,  # noqa: E402
-                  gpu_free_gb, ram_gb, unpack)
-
-def to_recycle_bin(files):
-    """files -> the Recycle Bin (Windows, SHFileOperationW with undo); -> True when it was done. Elsewhere nothing is
-    deleted: there is no bin to take a file back from"""
-    if os.name != "nt" or not files:
-        return False
-    import ctypes
-    from ctypes import wintypes
-
-    class Op(ctypes.Structure):
-        _fields_ = [("hwnd", wintypes.HWND), ("func", ctypes.c_uint), ("src", wintypes.LPCWSTR),
-                    ("dst", wintypes.LPCWSTR), ("flags", ctypes.c_ushort), ("aborted", wintypes.BOOL),
-                    ("maps", ctypes.c_void_p), ("title", wintypes.LPCWSTR)]
-    # FO_DELETE; FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI
-    op = Op(None, 3, "\0".join(os.path.abspath(f) for f in files) + "\0\0", None, 0x40 | 0x10 | 0x4 | 0x400)
-    return ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op)) == 0 and not op.aborted
-
-
-def audit_sets(data_dirs):
-    """docs/adr/0006 R37: every synthetic set behind the training and validation data has passed its audit
-    (tools/audit_synth.py, run again when its audit.json is missing or stale); a failed one stops the training"""
-    import audit_synth
-    sets = set()
-    for d in filter(None, data_dirs):
-        for f in os.listdir(d):
-            if f.startswith("instances") and f.endswith(".json"):
-                with open(os.path.join(d, f), encoding="utf-8") as fh:
-                    for im in json.load(fh)["images"]:
-                        src = os.path.normpath(os.path.join(d, "images", im["file_name"]))
-                        src = os.path.dirname(os.path.dirname(src))  # <set>/images/<file>
-                        if os.path.basename(src).startswith("synth"):
-                            sets.add(src)
-    failed = {s: audit_synth.ensure(s) for s in sorted(sets)}
-    bad = {s: f for s, f in failed.items() if f}
-    if bad:
-        sys.exit("the training does not start: audit failed -- "
-                 + "; ".join(f"{s}: {', '.join(f)}" for s, f in bad.items()))
-    print(f"audit passed: {', '.join(os.path.basename(s) for s in sorted(sets))}", flush=True)
-
-
-def clean_old_runs(run_dir):
-    """docs/adr/0016: the checkpoints of every other run in the folder of run_dir go to the Recycle Bin, whatever set
-    they were trained on (a run on the same set too: the run that starts is the one that is looked at). Of a run with
-    "keep": true in its run.json (the shipped weights' run) only its newest eNNN.pt is kept; a run without run.json is
-    never touched"""
-    gone, size, unknown = [], 0, []
-    me = os.path.abspath(run_dir)
-    root = os.path.dirname(me)
-    for name in sorted(os.listdir(root)):
-        d = os.path.join(root, name)
-        if not os.path.isdir(d) or os.path.normcase(d) == os.path.normcase(me):
-            continue
-        cks = [os.path.join(d, f) for f in os.listdir(d) if f.endswith(".pt")]
-        if not cks:
-            continue
-        try:
-            info = json.load(open(os.path.join(d, "run.json"), encoding="utf-8"))
-        except (OSError, ValueError):
-            unknown.append(name)
-            continue
-        if info.get("keep"):
-            epochs = sorted(f for f in cks if re.fullmatch(r"e\d+\.pt", os.path.basename(f)))
-            cks = [f for f in cks if f not in epochs[-1:]]
-            if not cks:
-                continue
-        size += sum(os.path.getsize(f) for f in cks)
-        if to_recycle_bin(cks):
-            gone.append(name)
-    if gone:
-        print(f"old runs to the Recycle Bin, {size / 2 ** 30:.1f} GB: {' '.join(gone)}", flush=True)
-    if unknown:
-        print(f"left as they are (no run.json): {' '.join(unknown)}", flush=True)
-
-
-SHIPPED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "weights", "r50v2_1024.pt")
-
-
-def ship(run_dir, ckpt, dst=SHIPPED):
-    """docs/adr/0016: a run that trained its last epoch -> its inference copy is the shipped weights, the run is the
-    "keep" run and no other run of the folder is (the next start cleans the one shipped before)"""
-    import slim_ckpt
-    slim_ckpt.slim(ckpt, dst)
-    me = os.path.abspath(run_dir)
-    root = os.path.dirname(me)
-    for name in sorted(os.listdir(root)):
-        f = os.path.join(root, name, "run.json")
-        if not os.path.isfile(f):
-            continue
-        try:
-            info = json.load(open(f, encoding="utf-8"))
-        except ValueError:
-            continue
-        mine = os.path.normcase(os.path.join(root, name)) == os.path.normcase(me)
-        if bool(info.get("keep")) == mine:
-            continue
-        if mine:
-            info["keep"] = True
-        else:
-            info.pop("keep", None)
-        with open(f, "w", encoding="utf-8") as fh:
-            json.dump(info, fh, indent=1)
-    print(f"shipped: {os.path.basename(me)} -> {dst} (the \"keep\" run now)", flush=True)
-
-
-def clean_old_passes(run_dir, pre):
-    """docs/adr/0016: the augmentation passes (folders with pass.json) next to `pre` that neither this run nor a run
-    with "keep": true trains on are deleted for good -- a pass is made again from its training set in minutes, and
-    the Recycle Bin is on the same disk. A pass still being made has no pass.json and is never touched"""
-    if not pre:
-        return
-    key = lambda q: os.path.normcase(os.path.abspath(q))  # noqa: E731
-    keep = {key(pre)}
-    runs = os.path.dirname(os.path.abspath(run_dir))
-    for name in os.listdir(runs):
-        try:
-            info = json.load(open(os.path.join(runs, name, "run.json"), encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if info.get("keep") and info.get("pre"):
-            keep.add(key(info["pre"]))
-    root = os.path.dirname(os.path.abspath(pre))
-    gone, size = [], 0
-    for name in sorted(os.listdir(root)):
-        d = os.path.join(root, name)
-        if not os.path.isfile(os.path.join(d, "pass.json")) or key(d) in keep:
-            continue
-        size += sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(d) for f in fs)
-        shutil.rmtree(d, ignore_errors=True)
-        gone.append(name)
-    if gone:
-        print(f"old augmentation passes deleted, {size / 2 ** 30:.1f} GB: {' '.join(gone)}", flush=True)
-
+from banner import banner, finished  # noqa: E402
+from progress import cpu_load, hm  # noqa: E402  (the processor's load, h:mm:ss)
+from data import TRAIN_CLASSES, PreScenes, ValPlans, collate, unpack  # noqa: E402
 
 # docs/adr/0015: no 'all' stage (80:4+, 200:all:1e-4 before); docs/adr/0019: the heads alone to epoch 40 (20 before)
 DEFAULT_SCHEDULE = "40:heads:1e-3,200:4+:1e-3"
@@ -230,8 +99,9 @@ def val_text(v, prev):
 
 
 def col(text, code):
-    """1 bold, 2 dim, 90 grey, 32 green, 33 yellow, 35 magenta, 36 cyan, 94 bright blue; "1;32" = bold green. No red
-    (the author): a log that looks like an alarm is read as one; what needs attention is bold yellow"""
+    """1 bold, 2 dim, 90 grey, 33 yellow, 35 magenta, 36 cyan, 94 bright blue; "1;33" = bold yellow. No red (the
+    author): a log that looks like an alarm is read as one; what needs attention is bold yellow. No green either (the
+    author, 2026-12-12): what goes well is in the default colour"""
     return f"[{code}m{text}[0m" if TTY else str(text)
 
 
@@ -345,11 +215,6 @@ class Writer(threading.Thread):
             raise RuntimeError("writing the checkpoint failed") from e
 
 
-def free_ram_gb():
-    """physical memory the system can still give out, GB"""
-    return ram_gb()[0]
-
-
 def gpu_used_gb():
     """GPU memory taken right now by everybody (the desktop, other programs, this process), GB; None when nvidia-smi
     cannot tell. torch.cuda.mem_get_info() is no use: on Windows it does not show what other processes hold"""
@@ -460,14 +325,8 @@ def ema_update(pairs, d):
             e.copy_(v)
 
 
-HW_JSON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hw.json")
-
-
-PRE_WORKERS = 6  # loaders of a --pre run when --workers is not given
-
-
 class RunSlices(torch.utils.data.Sampler):
-    """the scenes of epochs first..last of a pass of tools/augment_set.py, one after another, for ONE iteration of the
+    """the scenes of epochs first..last of a pass of tools/draw_scenes.py, one after another, for ONE iteration of the
     loader over the whole run: per_epoch scenes a epoch in the pass, take of them used (the batches of a training
     epoch); past the end of the pass it starts again. One iteration: a loader started anew every epoch waited ~4 s
     for its first batches (v47p, 4 of 24 s an epoch)"""
@@ -484,125 +343,19 @@ class RunSlices(torch.utils.data.Sampler):
             yield from ((start + i) % self.n for i in range(self.take))
 
 
-def hardware_profile(a):
-    """--batch / --workers / --channels-last not given: taken from hw.json, the profile of THIS machine measured once
-    by tools/bench_hw.py (docs/adr/0011); without the file, the old defaults (batch 2, 8 workers)"""
-    best, src = {}, "defaults"
-    if os.path.exists(HW_JSON):
-        hw = json.load(open(HW_JSON))
-        best, src = hw.get("best", {}), f"hw.json ({hw.get('gpu', '?')}, {hw.get('date', '?')})"
-    given = []
-    for k, default in (("batch", 2), ("workers", 8), ("channels_last", False)):
-        if getattr(a, k) is None:
-            setattr(a, k, best.get(k, default))
-        else:
-            given.append(k)
-    print(f"hardware profile: {src}" + (f"; given on the command line: {', '.join(given)}" if given else ""),
-          flush=True)
-
-
-class SceneCache(threading.Thread):
-    """the scene supplier (docs/adr/0011): the workers produce compact scenes all the time, this thread moves them into
-    a cache of `size` fresh scenes and pauses only while the cache is full; the trainer takes fresh scenes first and,
-    when there is none, a random used one again -- so it never waits for the producers, however many they are.
-    Memory is bounded by the cache (2 x size compact scenes), not by the number of workers. The cache does not
-    think about memory: the guard does, asked by the worker before it makes a scene (data.short_of_memory(): a skip
-    with a sleep, counted here as `n_low`). A scene that was made always goes in; what the cache holds is always
-    there for the trainer."""
-
-    def __init__(self, loader, size, show_mem=False):
-        super().__init__(daemon=True)
-        self.loader, self.size, self.show_mem = loader, size, show_mem
-        self.n_low = 0
-        self.fresh, self.used = collections.deque(), collections.deque(maxlen=size)
-        self.cv = threading.Condition()
-        self.n_fresh = self.n_again = self.n_paused = 0
-        self.t_fresh = self.t_again = 0  # the same, never reset: the share of repeats of an epoch goes to epochs.jsonl
-        self.error = None  # what killed the producer side: raised in the trainer, never swallowed
-        self.start()
-
-    def run(self):
-        try:
-            while True:
-                for xs, ts in self.loader:
-                    if not xs:  # the worker skipped the draw: the guard said short of RAM or GPU memory
-                        with self.cv:
-                            self.n_low += 1
-                        continue
-                    while True:  # the scene is made: it goes in, waiting only while the cache is full
-                        with self.cv:
-                            if len(self.fresh) < self.size:
-                                self.fresh.append((xs[0], ts[0]))
-                                self.cv.notify_all()
-                                break
-                            self.n_paused += 1
-                            self.cv.wait(0.5)  # until the trainer takes a scene
-        except BaseException as e:  # a dead worker, MemoryError, ...: without this the trainer would go on for ever
-            with self.cv:           # on the used scenes alone, and nobody would notice
-                self.error = e
-                self.cv.notify_all()
-
-    def take(self):
-        """called by the trainer thread only. A scene is shared, never copied: nobody may change it in place
-        (data.unpack() makes its own tensors on the device)"""
-        with self.cv:
-            if self.error is not None:
-                raise RuntimeError("the scene producers stopped") from self.error
-            if self.fresh:
-                s = self.fresh.popleft()
-                self.used.append(s)
-                self.n_fresh += 1
-                self.t_fresh += 1
-                self.cv.notify_all()
-                return s
-            if not self.used:  # the very first scenes
-                self.cv.wait_for(lambda: bool(self.fresh) or self.error is not None)
-                return self.take()
-            self.n_again += 1
-            self.t_again += 1
-            return self.used[np.random.randint(len(self.used))]
-
-    def batches(self, batch, n):
-        for _ in range(n):
-            imgs, tgts = [], []
-            while len(imgs) < batch:
-                x, t = self.take()
-                if t["boxes"].shape[0]:
-                    imgs.append(x)
-                    tgts.append(t)
-            yield imgs, tgts
-
-    def stats(self):
-        """fresh waiting / used kept; share of the takes that were repeats since the last call; producer pauses"""
-        with self.cv:
-            n = self.n_fresh + self.n_again
-            s = f"{len(self.fresh)}+{len(self.used)} again {100 * self.n_again / max(n, 1):.0f}% paused {self.n_paused}"
-            if self.show_mem:  # LOW: draws the workers skipped for want of RAM or GPU memory
-                g = gpu_free_gb()
-                s += f" free: ram {free_ram_gb():.1f}G" + ("" if g is None else f" gpu {g:.1f}G")
-                s += f" LOW x{self.n_low}" if self.n_low else ""
-            self.n_fresh = self.n_again = self.n_paused = self.n_low = 0
-            return s
-
-
-def main():
+def run(argv=None):
+    """a training (the command line's arguments, or argv): opens with its banner, closes with its time"""
     ap = argparse.ArgumentParser()
     ap.add_argument("run_dir", nargs="?", help="default: ${FP_RUN} (paths.json)")
-    ap.add_argument("--data", help="training set (output dir of synth_plans.py); not with --pre")
     ap.add_argument("--val", required=True, help="validation set (output dir of synth_plans.py, another seed)")
     ap.add_argument("--val-n", type=int, default=60, help="validation plans per epoch (always the same ones)")
     ap.add_argument("--val-every", type=int, default=1,
                     help="validate every N epochs (and on kept checkpoints): validation runs in the main process, "
                          "the GPU and the loader idle meanwhile (v31: 14 s of a 45 s epoch)")
     ap.add_argument("--size", type=int, default=1024, help="model input side")
-    ap.add_argument("--pre", default=None,
-                    help="a pass of tools/augment_set.py (docs/adr/0012): the scenes are read from it in order, "
-                         "epoch e takes the e-th part; no augmentation, no scene cache, no scene workers here")
-    ap.add_argument("--augment", default=None,
-                    help="augmentation JSON instead of tools/augment.json (an ablation run keeps its own copy)")
-    ap.add_argument("--cubic-up", action="store_true",
-                    help="stretch images smaller than --size by INTER_CUBIC before the model, as plan_io.prepare() "
-                         "does at inference (docs/adr/0003); without it torchvision stretches them (bilinear)")
+    ap.add_argument("--pre", required=True,
+                    help="the training scenes: a pass of tools/draw_scenes.py (docs/adr/0012, 0022), read in order, "
+                         "epoch e takes the e-th part; nothing is drawn or spoiled here")
     ap.add_argument("--epochs", type=int, default=200,
                     help="without --schedule / --lr-drop-epoch the default stages and the LR drop are scaled to it "
                          "(docs/adr/0002: --epochs 120 -> heads 1-24, 4+ 25-120, LR drop from 102)")
@@ -612,20 +365,16 @@ def main():
     ap.add_argument("--lr-drop", type=float, default=0.1)
     ap.add_argument("--lr-scale", type=float, default=0.0, help="LR multiplier, default = batch")
     ap.add_argument("--steps", type=int, default=318, help="images per epoch")
-    ap.add_argument("--batch", type=int, default=None, help="default: hw.json (tools/bench_hw.py), else 2")
+    ap.add_argument("--batch", type=int, default=2, help="images a step; the LR is scaled by it")
     ap.add_argument("--amp", action="store_true", help="mixed precision (fp16 autocast + GradScaler)")
     ap.add_argument("--ema", type=float, default=0.0, help="EMA decay of the weights, 0 = off")
-    ap.add_argument("--workers", type=int, default=None, help="default: hw.json, else 8")
+    ap.add_argument("--workers", type=int, default=6,
+                    help="loader processes: they read a PNG and fill polygons, a few keep the card busy")
     ap.add_argument("--prefetch", type=int, default=4, help="batches prepared ahead per worker (RAM!)")
-    ap.add_argument("--cache", type=int, default=0,
-                    help="scene cache (docs/adr/0011): N compact scenes kept ready; the trainer never waits -- with no "
-                         "fresh scene it takes a used one again -- and the producers pause while N fresh ones wait. "
-                         "0 = the plain loader queue")
     ap.add_argument("--cudnn-benchmark", action="store_true",
                     help="cuDNN autotuning; measured slower here (the tensor sizes inside a step vary), "
                          "docs/adr/0011")
-    ap.add_argument("--channels-last", action=argparse.BooleanOptionalAction, default=None,
-                    help="NHWC weights; default: hw.json, else off")
+    ap.add_argument("--channels-last", action="store_true", help="NHWC weights")
     ap.add_argument("--say", type=int, default=0,
                     help="speak the epoch and the loss through the speakers every N epochs and at the end; 0 = silent")
     ap.add_argument("--gpu-mem", type=float, default=None,
@@ -634,35 +383,23 @@ def main():
     ap.add_argument("--gpu-retries", type=int, default=50,
                     help="tries of one batch that runs out of GPU memory (0.2 s apart) before the run stops")
     ap.add_argument("--mem-floor", type=float, default=2.0,
-                    help="GB of memory (commit) below which a scene worker makes no scene: it sleeps a second and "
-                         "looks again. The number of workers is never cut for memory; 0 = do not look")
+                    help="GB of memory (commit) below which a loader reads no scene: it sleeps a second and the "
+                         "batch goes on without it. The number of loaders is never cut for memory; 0 = do not look")
     ap.add_argument("--gpu-floor", type=float, default=0.5,
                     help="the same for the card: GB of GPU memory free (all programs counted, NVML) below which a "
-                         "loader worker makes no scene; 0 = do not look")
+                         "loader reads no scene; 0 = do not look")
     ap.add_argument("--keep-every", type=int, default=10, help="keep eNNN.pt every N epochs")
     ap.add_argument("--init", help="fine-tune: start from this checkpoint's weights, epoch = its epoch + 1")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--val-unaudited", action="store_true",
                     help="train even when the validation set failed its audit (the author's call for that run)")
-    ap.add_argument("--wall-styles", action="store_true",
-                    help="two wall classes: wall and h-wall (hatched), docs/adr/0001; one wall at the output")
     ap.add_argument("--max-steps", type=int, default=0, help="stop after N steps in total (smoke run)")
     ap.add_argument("--no-ship", action="store_true",
                     help="a run that finishes does not become the shipped weights (docs/adr/0016): an ablation, a test")
     ap.add_argument("--device", default="cuda")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     a.run_dir = a.run_dir or paths.value("FP_RUN")
-    if bool(a.data) == bool(a.pre):
-        ap.error("give --data (scenes made during the training) or --pre (a pass of tools/augment_set.py)")
-    workers_given = a.workers is not None
-    hardware_profile(a)
-    if a.pre:
-        if not workers_given:  # reading a PNG and filling polygons: a few loaders keep the card busy
-            a.workers = min(a.workers, PRE_WORKERS)
-        if a.cache:
-            print("--pre: no scene cache (--cache ignored)", flush=True)
-            a.cache = 0
-    print(f"run {a.run_dir}", flush=True)
+    banner("training", f"{a.run_dir}: {a.epochs} epochs", f"scenes {a.pre}, validation {a.val}")
     if a.schedule is None:
         a.schedule = scaled_schedule(DEFAULT_SCHEDULE, a.epochs)
     if a.lr_drop_epoch is None:
@@ -676,29 +413,25 @@ def main():
     if os.path.normcase(os.path.dirname(os.path.abspath(a.run_dir))) != os.path.normcase(os.path.abspath(work)):
         sys.exit(f"{a.run_dir}: a run folder is made in the working folder of checkpoints, {work} (FP_CHECKPOINTS, "
                  "docs/adr/0016), one level down")
-    # docs/adr/0014: a pass made with small sheets kept as they are trains the model with the black square
-    pass_json = json.load(open(os.path.join(a.pre, "pass.json"))) if a.pre else {}
-    pad = bool(pass_json.get("pad"))
+    pre = json.load(open(os.path.join(a.pre, "pass.json")))
     # before anything is written or cleaned, and before the card is touched: a failed audit leaves the GPU alone
-    audit_sets([pass_json.get("data") or a.data] + ([] if a.val_unaudited else [a.val]))
+    audit_sets.run([pre["data"]] + ([] if a.val_unaudited else [a.val]))
     os.makedirs(a.run_dir, exist_ok=True)
     dev = torch.device(a.device)
-    classes = WALL_STYLE_CLASSES if a.wall_styles else TRAIN_CLASSES
+    classes = TRAIN_CLASSES
     print(f"classes {classes}", flush=True)
     gpu_cap = cap_gpu_memory(dev, a.gpu_mem)
     # docs/adr/0016: the run says its synthetic set; every other run loses its checkpoints
     run_json = os.path.join(a.run_dir, "run.json")
     info = json.load(open(run_json, encoding="utf-8")) if os.path.exists(run_json) else {}
-    info.setdefault("data", (pass_json.get("data") or a.data).replace("\\", "/"))
-    if a.pre:
-        info.setdefault("pre", a.pre.replace("\\", "/"))
+    info.setdefault("data", pre["data"].replace("\\", "/"))
+    info.setdefault("pre", a.pre.replace("\\", "/"))
     with open(run_json, "w", encoding="utf-8") as fh:
         json.dump(info, fh, indent=1)
-    clean_old_runs(a.run_dir)
-    clean_old_passes(a.run_dir, a.pre)
-    net = mdl.build(coco=True, size=a.size, num_classes=len(classes) + 1, pad=pad).to(dev)
-    print(f"input: {'small sheets as they are in a black square (docs/adr/0014)' if pad else 'stretched to the side'}",
-          flush=True)
+    clean_runs.run([a.run_dir])
+    clean_passes.run([a.run_dir, a.pre])
+    # docs/adr/0014: a small sheet goes in as it is, in a black square (every pass keeps it so)
+    net = mdl.build(coco=True, size=a.size, num_classes=len(classes) + 1, pad=True).to(dev)
     torch.backends.cudnn.benchmark = a.cudnn_benchmark
     if a.channels_last:
         net = net.to(memory_format=torch.channels_last)
@@ -712,9 +445,8 @@ def main():
         print(f"init from {a.init} (epoch {ck['epoch']})", flush=True)
     if last:
         ck = torch.load(last, map_location="cpu", weights_only=False)
-        if bool(ck.get("pad")) != pad:
-            raise SystemExit(f"{last} was trained {'with' if ck.get('pad') else 'without'} the black square of "
-                             f"docs/adr/0014, the pass {a.pre} is the other kind")
+        if not ck.get("pad"):
+            raise SystemExit(f"{last} was trained without the black square of docs/adr/0014: this run cannot go on")
         net.load_state_dict(ck.get("model_raw", ck["model"]))
         start = ck["epoch"] + 1
         if "model_raw" in ck:  # an EMA run: "model" is the EMA; a file before 2026-12-08 has no ema_n
@@ -735,49 +467,28 @@ def main():
         print(f"EMA decay {a.ema} ({'resumed' if ema_state else 'from the start weights'})", flush=True)
     if a.lr_drop_epoch:
         print(f"LR x{a.lr_drop} from epoch {a.lr_drop_epoch}", flush=True)
-    up_to = a.size if a.cubic_up else None
     floors = {"mem_floor": a.mem_floor if a.workers else 0.0,
               "gpu_floor": a.gpu_floor if a.workers and dev.type == "cuda" else 0.0}
-    aug = {"aug_json": a.augment} if a.augment else {}
-    pre = None
-    if a.pre:  # docs/adr/0012: the scenes were made before, at --size; read in the order of the run
-        pre = json.load(open(os.path.join(a.pre, "pass.json")))
-        if pre["size"] != a.size:
-            raise SystemExit(f"{a.pre} was made at {pre['size']} px, the model takes {a.size}")
-        train_ds = PreScenes(a.pre, classes=classes, **floors)
-        sampler = RunSlices(len(train_ds), pre["steps"], n_steps * a.batch, start, a.epochs)
-        print(f"pre-augmented scenes {a.pre}: {len(train_ds)} ({pre['epochs']} epochs of {pre['steps']}) from "
-              f"{pre['data']}, recipe {pre['augment']}", flush=True)
-        if a.epochs > pre["epochs"]:
-            print(f"the pass holds {pre['epochs']} epochs: from epoch {pre['epochs'] + 1} its scenes come again",
-                  flush=True)
-        train = torch.utils.data.DataLoader(
-            train_ds, batch_size=a.batch, sampler=sampler, num_workers=a.workers, collate_fn=collate,
-            worker_init_fn=worker_init, prefetch_factor=a.prefetch if a.workers else None,
-            pin_memory=False)  # pinned by pinned_ahead() instead, two batches deep (docs/adr/0012, amended 2026-12-07)
-        pre_batches = iter(train)  # one iteration over the whole run, n_steps batches taken each epoch
-        if dev.type == "cuda":
-            pre_batches = pinned_ahead(pre_batches, PIN_DEPTH)
-    else:
-        train_ds = PlanDataset(a.data, train=True, steps_per_epoch=n_steps * a.batch, classes=classes,
-                               compact=bool(a.cache), up_to=up_to, **floors, **aug)
-    if pre:
-        pass  # the loader is made above
-    elif a.cache and a.workers:  # the scenes for the cache: light worker processes without torch (docs/adr/0011)
-        train = ScenePool(a.workers, a.data, classes, up_to=up_to, **floors, **aug)
-    else:
-        train = torch.utils.data.DataLoader(
-            train_ds, batch_size=1 if a.cache else a.batch, shuffle=False,
-            num_workers=a.workers, collate_fn=collate, worker_init_fn=worker_init, persistent_workers=a.workers > 0,
-            prefetch_factor=(1 if a.cache else a.prefetch) if a.workers else None)
-    cache = SceneCache(train, a.cache, bool(a.mem_floor or a.gpu_floor)) if a.cache else None
-    # with --pre the validation is loaded at --size too, as the inference does (plan_io.prepare)
-    val_ds = PlanDataset(a.val, train=False, classes=classes, up_to=None if pad else a.size if pre else up_to,
-                         down_to=a.size if pre else None, **aug)
-    if train_ds.colour:
-        print("colour input (the augmentation keeps colour, docs/adr/0010)", flush=True)
-    what = "scenes" if pre else "plans"
-    print(f"train {a.pre or a.data} ({len(train_ds.items)} {what}), validation {a.val} ({len(val_ds)} plans, "
+    # docs/adr/0012: the scenes were made before, at --size; read in the order of the run
+    if pre["size"] != a.size:
+        raise SystemExit(f"{a.pre} was made at {pre['size']} px, the model takes {a.size}")
+    train_ds = PreScenes(a.pre, classes=classes, **floors)
+    sampler = RunSlices(len(train_ds), pre["steps"], n_steps * a.batch, start, a.epochs)
+    print(f"pre-augmented scenes {a.pre}: {len(train_ds)} ({pre['epochs']} epochs of {pre['steps']}) from "
+          f"{pre['data']}, recipe {pre['augment']}", flush=True)
+    if a.epochs > pre["epochs"]:
+        print(f"the pass holds {pre['epochs']} epochs: from epoch {pre['epochs'] + 1} its scenes come again",
+              flush=True)
+    train = torch.utils.data.DataLoader(
+        train_ds, batch_size=a.batch, sampler=sampler, num_workers=a.workers, collate_fn=collate,
+        worker_init_fn=worker_init, prefetch_factor=a.prefetch if a.workers else None,
+        pin_memory=False)  # pinned by pinned_ahead() instead, two batches deep (docs/adr/0012, amended 2026-12-07)
+    pre_batches = iter(train)  # one iteration over the whole run, n_steps batches taken each epoch
+    if dev.type == "cuda":
+        pre_batches = pinned_ahead(pre_batches, PIN_DEPTH)
+    # the validation is loaded at --size too, as the inference does (plan_io.prepare)
+    val_ds = ValPlans(a.val, classes=classes, down_to=a.size)
+    print(f"train {a.pre} ({len(train_ds)} scenes), validation {a.val} ({len(val_ds)} plans, "
           f"{a.val_n} per epoch)", flush=True)
     val_fixed = np.random.default_rng(0).choice(len(val_ds), size=min(a.val_n, len(val_ds)), replace=False)
     total_steps, cur_stage, opt = 0, None, None
@@ -785,13 +496,9 @@ def main():
     def forward_backward(imgs, tgts):
         """the batch onto the card, forward, backward; -> (losses, loss), None with no object in it. imgs / tgts are
         not changed: on running out of memory the same batch is tried again"""
-        if cache is None and not pre:
-            imgs = [i.to(dev, non_blocking=True) for i in imgs]
-            tgts = [{k: (v.to(dev) if torch.is_tensor(v) else v) for k, v in t.items()} for t in tgts]
-        else:
-            if not imgs:  # every scene of the batch skipped by the loaders' memory guard (data.collate(): ((), ()))
-                return None
-            imgs, tgts = map(list, zip(*[unpack(x, t, dev) for x, t in zip(imgs, tgts)]))
+        if not imgs:  # every scene of the batch skipped by the loaders' memory guard (data.collate(): ((), ()))
+            return None
+        imgs, tgts = map(list, zip(*[unpack(x, t, dev) for x, t in zip(imgs, tgts)]))
         keep = [j for j, t in enumerate(tgts) if t["boxes"].shape[0] > 0]
         if not keep:
             return None
@@ -803,10 +510,10 @@ def main():
         scaler.scale(loss).backward()
         return losses, loss
 
-    again0 = (0, 0)  # the cache counters at the start of the epoch
     writer = Writer()
     prev_loss = prev_val = None
-    epoch = start - 1  # a resume of a finished run trains nothing, and it still counts as finished (ship())
+    epoch = start - 1  # a resume of a finished run trains nothing, and it still counts as finished (tools/ship.py)
+    t_run = time.time()  # this process's start: how long it runs, and the ETA by its own epochs
     for epoch in range(start, a.epochs + 1):
         stage, lr = stage_of(schedule, epoch)
         lr *= lr_scale
@@ -824,9 +531,7 @@ def main():
         mdl.freeze_bn(net)
         t0, sums, n, n_gpu_wait = time.time(), {}, 0, 0
         t_wait, t_mark = 0.0, time.time()  # time spent waiting for the loader (the GPU has nothing to do then)
-        batches = (itertools.islice(pre_batches, n_steps) if pre else train if cache is None
-                   else cache.batches(a.batch, n_steps))
-        for step, (imgs, tgts) in enumerate(batches, 1):
+        for step, (imgs, tgts) in enumerate(itertools.islice(pre_batches, n_steps), 1):
             t_wait += time.time() - t_mark
             # GPU memory (2026-12-04, the author): the scenes of a batch are there for the trainer always and
             # unconditionally -- none is dropped and the batch is never made smaller. Two guards:
@@ -878,12 +583,9 @@ def main():
                     print(f"!!! non-finite loss at epoch {epoch} step {step}", flush=True)
                     sys.exit(2)
                 wait_ms, loss_now = t_wait / step / a.batch * 1000, float(sums["loss"]) / n  # per image, as ms/img
-                cs = f" cache {cache.stats()}" if cache else ""
                 # the lines inside an epoch are grey, all of them (the author): the colour belongs to the EPOCH
-                # summary. One exception, what needs attention: the cache running LOW stays bold yellow
-                cs = col(cs, "1;33" if "LOW" in cs else 90)
-                if n_gpu_wait:  # pauses this epoch for want of GPU memory: needs attention as well
-                    cs += col(f" GPU-MEM waits {n_gpu_wait}", "1;33")
+                # summary. One exception, what needs attention: pauses this epoch for want of GPU memory
+                cs = col(f" GPU-MEM waits {n_gpu_wait}", "1;33") if n_gpu_wait else ""
                 print(col(f"epoch {epoch}/{a.epochs} "
                           # progress in images: people count pictures; the number of steps depends on the batch
                           f"img {step * a.batch}/{n_steps * a.batch} (batch {a.batch}) "
@@ -893,7 +595,8 @@ def main():
                           f"mask {sums['loss_mask'] / n:.4f} "
                           f"rpn_cls {sums['loss_objectness'] / n:.4f} rpn_box {sums['loss_rpn_box_reg'] / n:.4f} "
                           f"cls {sums['loss_classifier'] / n:.4f} box {sums['loss_box_reg'] / n:.4f} "
-                          f"gpu {torch.cuda.max_memory_allocated() / 2 ** 30 if dev.type == 'cuda' else 0:.1f}G", 90)
+                          f"gpu {torch.cuda.max_memory_allocated() / 2 ** 30 if dev.type == 'cuda' else 0:.1f}G"
+                          f"{cpu_load()}", 90)
                       + cs, flush=True)
             if a.max_steps and total_steps >= a.max_steps:
                 break
@@ -918,21 +621,20 @@ def main():
                **{k: round(float(v) / max(n, 1), 5) for k, v in sums.items()},
                "val_loss": round(val_loss, 5) if do_val else None,
                "val_mask": round(vmean.get("loss_mask", 0.0), 5) if do_val else None}
-        if cache is not None:  # share of this epoch's scenes that were repeats from the cache (docs/adr/0008)
-            f1, a1 = cache.t_fresh, cache.t_again
-            rec["again"] = round((a1 - again0[1]) / max(f1 - again0[0] + a1 - again0[1], 1), 3)
-            again0 = (f1, a1)
+        run = time.time() - t_run
+        left = run / (epoch - start + 1) * (a.epochs - epoch)  # the mean epoch of this process, the epochs left
         if TTY:  # the summary of the epoch, the words that matter in colour; the whole record goes to epochs.jsonl
             d = rec["loss"] - prev_loss if prev_loss is not None else 0.0
             saved = epoch in keep_epochs or epoch % a.keep_every == 0
             print(col(f"EPOCH {epoch}/{a.epochs}", "1;36") + f"  {rec['sec']:.0f}s  "
-                  + col(f"loss {rec['loss']:.4f}", "1;32" if d <= 0 else "1;33")
-                  + (col(f" ({d:+.4f})", 32 if d <= 0 else 33) if prev_loss is not None else "")
+                  + (f"loss {rec['loss']:.4f}" if d <= 0 else col(f"loss {rec['loss']:.4f}", "1;33"))
+                  + ((f" ({d:+.4f})" if d <= 0 else col(f" ({d:+.4f})", 33)) if prev_loss is not None else "")
                   + (val_text(rec["val_loss"], prev_val) if do_val else "")
                   + f"  mask {rec['loss_mask']:.4f} cls {rec['loss_classifier']:.4f} box {rec['loss_box_reg']:.4f}"
                   + col(f"  {stage} lr {lr:g}", 2)
                   + (col(f"  wait {rec['sec_wait']:.0f}s", 33) if rec["sec_wait"] > 2 else "")
-                  + (col(f"  -> e{epoch:03d}.pt", "1;32") if saved else ""), flush=True)
+                  + (f"  -> e{epoch:03d}.pt" if saved else "")
+                  + col(f"  elapsed {hm(run)}" + ("" if epoch == a.epochs else f"  ETA {hm(left)}"), 2), flush=True)
         else:
             print(f"EPOCH {json.dumps(rec)}", flush=True)
         prev_loss = rec["loss"]
@@ -949,7 +651,7 @@ def main():
         end = epoch == a.epochs or (a.max_steps and total_steps >= a.max_steps)
         if epoch in keep_epochs or epoch % a.keep_every == 0 or end:
             ck = {"model": _snap(net.state_dict()), "epoch": epoch, "input_size": a.size, "classes": classes,
-                  "colour": train_ds.colour, "pad": pad}
+                  "pad": True}
             ema_snap = _snap(ema) if ema is not None else None
             writer.join()  # one at a time, in order; raises what the previous one failed with
             writer = Writer(ck, ema_snap, ema_n, os.path.join(a.run_dir, f"e{epoch:03d}.pt"), a.ema)
@@ -963,10 +665,11 @@ def main():
             print(f"max steps {a.max_steps} reached", flush=True)
             break
     writer.join()
-    finished = epoch == a.epochs and not (a.max_steps and total_steps >= a.max_steps)
-    if finished and not a.no_ship:  # docs/adr/0016: the last checkpoint of a finished run is what a user pulls
-        ship(a.run_dir, newest_kept(a.run_dir))  # eNNN.pt of the last epoch: its "model" is the EMA when --ema
+    complete = epoch == a.epochs and not (a.max_steps and total_steps >= a.max_steps)
+    if complete and not a.no_ship:  # docs/adr/0016: the last checkpoint of a finished run is what a user pulls
+        ship.run([a.run_dir, newest_kept(a.run_dir)])  # eNNN.pt of the last epoch: its "model" is the EMA when --ema
+    finished()
 
 
 if __name__ == "__main__":
-    main()
+    run()

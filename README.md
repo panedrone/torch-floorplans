@@ -28,7 +28,7 @@ is under the same license.</sub>
 4. [No labelling: the plans draw themselves](#3-no-labelling-the-plans-draw-themselves)
 5. [Teaching what is *not* a wall](#4-teaching-what-is-not-a-wall)
 6. [Train your own](#5-train-your-own)
-7. [Mix in your own labelled plans](#6-mix-in-your-own-labelled-plans)
+7. [Check it on your own labelled plans](#6-check-it-on-your-own-labelled-plans)
 8. [Run it without PyTorch](#7-run-it-without-pytorch-onnx-opencv-onnx-runtime)
 9. [Training details](#training-details) · [Tests](#tests) · [License](#license)
 
@@ -171,31 +171,23 @@ unlabelled, so the model learns the difference:
 
 On Windows activate the venv with `venv\Scripts\activate`; the rest is the same.
 
-**Step 1 — draw the data** (a few minutes, ~480 MB):
+**Step 1 — draw the data.** One pass draws the plans and, from every plan while it is still in memory, the scenes
+the training will take: the plan as the model will really see it — scan noise, grey paper, a camera in bad light,
+watermarks, dust. A run of 200 epochs takes 63 600 scenes; they come from 21 200 plans, each used three times and
+spoiled anew each time (about 20 minutes on 18 cores, ~11 GB):
 
 ```bash
-python tools/synth_plans.py data/train --n 10000 --seed 1
-python tools/synth_plans.py data/val   --n 300   --seed 2     # another seed
+python tools/draw_scenes.py data/aug --data data/synth --plans 21200    # the plans and their scenes, one pass
+python tools/synth_plans.py data/val --n 300 --seed 2                   # validation: another seed, left clean
 ```
 
-**Step 2 — look at what the model will really see** after augmentation (rotations, scan noise, grey paper, a camera
-in bad light, watermarks):
+**Step 2 — look at what the model will see.** The scenes are plain PNG files, `data/aug/images/e001_0000.png` and
+on, in the order the training reads them; the labels of each lie next to them in `data/aug/labels/`.
+
+**Step 3 — train.** COCO start, 200 epochs (AMP, ~6 GB of GPU memory at batch 4):
 
 ```bash
-python tools/aug_preview.py data/train 24 --out aug_preview
-```
-
-**Step 3 — let the machine introduce itself** (once, about ten minutes, nothing else on the GPU). It finds the batch
-and the number of workers that fit and writes them to `hw.json`, which `train.py` then reads by itself:
-
-```bash
-python tools/bench_hw.py --data data/train --val data/val
-```
-
-**Step 4 — train.** COCO start, 200 epochs, about two hours on an RTX 5070 (AMP, ~4 GB of GPU memory at batch 2):
-
-```bash
-python tools/train.py runs/r50v2_1024 --data data/train --val data/val --amp --ema 0.999
+python tools/train.py runs/r50v2_1024 --pre data/aug --val data/val --amp --ema 0.999 --batch 4 --val-every 10
 ```
 
 <p align="center"><img src="assets/loss.png" width="860" alt="Training and validation loss over 200 epochs"></p>
@@ -206,23 +198,26 @@ and the validation images are not.
 
 Worth knowing:
 
-- `--cache 96 --val-every 10` is faster: a cache of ready scenes, so the GPU never waits for the loader, and
-  validation only on the kept checkpoints.
+- The training makes no scene itself: it reads the pass in order, so two runs on one pass see the same images. For
+  a shorter run give `draw_scenes.py` and `train.py` the same `--epochs`.
+- A card with less memory takes `--batch 2`; the learning rate follows the batch.
+- Before it touches the GPU, the training checks the drawn set against the generator's own rules and does not start
+  on a set that fails them.
 - The COCO weights are downloaded by torchvision on the first run (~180 MB, cached); a local copy in
   `pretrained/maskrcnn_resnet50_fpn_v2_coco-73cbd019.pth` is used if present.
 
-**Step 5 — predict:**
+**Step 4 — predict:**
 
 ```bash
 python tools/predict.py runs/r50v2_1024/e200.pt my_plans/ --out preds
 ```
 
-## 6. Mix in your own labelled plans
+## 6. Check it on your own labelled plans
 
-Have real plans with the same class names? COCO JSON is enough — the export every labelling tool has, and the very
-format the generator writes, so the two simply add up. Boxes without polygons are fine, and other categories are
-ignored. Tell the tools once where the plans are, in `paths.json` at the repository root (git-ignored, template:
-`paths.example.json`):
+The model learns from drawn plans alone; real plans are for checking it. Have some with the same class names? COCO
+JSON is enough — the export every labelling tool has, and the very format the generator writes. Boxes without
+polygons are fine, and other categories are ignored. Tell the tools once where the plans are, in `paths.json` at the
+repository root (git-ignored, template: `paths.example.json`):
 
 ```json
 {"FP_REAL": "../my_labelled_real_plans"}
@@ -231,14 +226,8 @@ ignored. Tell the tools once where the plans are, in `paths.json` at the reposit
 A relative path is taken from the repository root; an environment variable `FP_REAL` overrides the file.
 
 ```bash
-# synthetic plans + your real train plans, each repeated 23 times
-python tools/synth_plans.py data/synth --n 10000 --seed 1
-python tools/mix_sets.py data/train_mix --synth data/synth \
-    --real '${FP_REAL}/annotations/train.json' '${FP_REAL}/train' --repeat 23
-python tools/train.py runs/mix --data data/train_mix --val data/val --amp --ema 0.999
-
 # bbox AP and polygon AP (the polygon a client draws) on your real test plans, per class
-python tools/eval_coco.py '${FP_REAL}/annotations/test.json' '${FP_REAL}/test' e200=runs/mix/e200.pt --merge-f
+python tools/eval_coco.py '${FP_REAL}/annotations/test.json' '${FP_REAL}/test' e200=runs/r50v2_1024/e200.pt --merge-f
 ```
 
 Choose the checkpoint by this evaluation and by eye on real plans, not by the synthetic validation: the synthetic
@@ -260,9 +249,10 @@ give the same detections.
 - Mask R-CNN ResNet-50 FPN v2 (torchvision), small anchors 16…256, 2000 / 1000 proposals, up to 400 detections,
   input side 1024, BatchNorm frozen. Hyperparameters follow Matterport Mask R-CNN.
 - Stages: `heads` for epochs 1–40, then `4+`; EMA of the weights. `--epochs N` scales the stages to another length.
-- Augmentation (`tools/augment.py`, `tools/augment.json`): 40% of the images left as drawn; the rest: all 8
-  orientations, a slight affine, scan noise, grey paper and a camera in bad light, watermarks, area badges and dust,
-  grey input. Masks are augmented, boxes are recomputed from them.
+- Augmentation (`tools/augment.py`, `tools/augment.json`): 40% of the scenes left as drawn; the rest: scan noise,
+  grey paper and a camera in bad light, watermarks, area badges and dust; grey input. A plan is not turned or
+  stretched afterwards: the generator draws every orientation itself. The scenes of a run are made before it, in
+  the pass that draws the plans (`tools/draw_scenes.py`).
 - `tools/serve.py` runs on the CPU by default, so the GPU stays with a training; `--gpu` puts it on CUDA. It serves
   the shipped weights (`weights/r50v2_1024.pt`); `--newest` starts it on the newest checkpoint of your runs in
   `runs/` instead.

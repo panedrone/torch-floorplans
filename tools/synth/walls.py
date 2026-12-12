@@ -22,24 +22,6 @@ FAINT_KINDS = ["grain", "mottle"]  # "hatch" withdrawn 2026-12-10: no hatching a
 FAINT_DEPTH = (10, 40)
 
 
-P_FRAMED_WALL = 0.1  # docs/adr/0006 R49: plans with framed outer walls ...
-
-
-FRAMED_WALLS = 0.6  # ... this share of their outer walls ...
-
-
-FRAMED_T_MIN = 8.0  # ... this thick (px) or more ...
-
-
-FRAMED_STRIP_W = (0.5, 0.75)  # ... a paper strip this share of the thickness along the outer face ...
-
-
-FRAMED_RIB_STEP = (2.0, 5.0)  # ... crossed by pairs of ribs this many thicknesses apart ...
-
-
-FRAMED_RUN_MIN = 4.0  # ... on runs of solid wall this many thicknesses long or more; labelled wall
-
-
 P_WALL_PLANT = 0.4  # R73: plans with round symbols standing on a wall, the leaves over its ink, unlabelled ...
 
 
@@ -151,8 +133,7 @@ def figure_gaps(walls, poly, look, rnd):
         last = -wl.e0  # what came before along the wall ends here
         for i, (a, b, kind, side, hinge) in enumerate(cuts):
             nxt = cuts[i + 1][0] if i + 1 < len(cuts) else wl.len + wl.e1
-            if (kind == "empty" and hinge >= 2) or (kind == "opening" and hinge == 1) or \
-                    rnd.random() >= FIG_GAPS:
+            if (kind == "empty" and hinge >= 2) or rnd.random() >= FIG_GAPS:
                 last = b
                 continue
             if kind == "window" and look.get("type", 4) != 4:  # a figured window is a band narrower than the wall
@@ -181,9 +162,15 @@ def figure_gaps(walls, poly, look, rnd):
                     room1 = min(room1, j0 - keep - b)
             w0, w1 = max(0.0, min(e, room0)), max(0.0, min(e, room1))
 
-            def hits(s0, s1):  # the niche's rectangle reaches into another wall
-                return any(_inside(o, at(wl.p0, wl.p1, s, q)) for o in others
-                           for s in np.linspace(s0, s1, 6) for q in np.linspace(edge, sg * h, 3))
+            def hits(s0, s1):  # the niche's rectangle reaches into another wall: 6 x 3 points of it, every wall
+                pts = np.float64([at(wl.p0, wl.p1, s, q) for s in np.linspace(s0, s1, 6)
+                                  for q in np.linspace(edge, sg * h, 3)])
+                for o in others:  # _inside() of every point at once (2026-12-11: the points were made per wall)
+                    c, u, L, t = _frame(o)
+                    d = pts - c
+                    if ((np.abs(d @ u) <= L / 2) & (np.abs(d @ np.float64([-u[1], u[0]])) <= t / 2)).any():
+                        return True
+                return False
             if w0 >= 1.5 and hits(a - w0, a):
                 w0 = 0.0
             if w1 >= 1.5 and hits(b, b + w1):
@@ -199,12 +186,6 @@ def figure_gaps(walls, poly, look, rnd):
                 c = -sg * (h - narrow / 2)
                 wl.win[(a, b)] = (n0 + c, n1 + c, k)
             getattr(wl, "sill", set()).discard((a, b))
-
-
-def fig_span(wl, a, b):
-    """R55: the cut [a, b] with its niche, along the wall"""
-    f = getattr(wl, "fig", {}).get((a, b))
-    return (a - f[2], b + f[3]) if f else (a, b)
 
 
 def fig_poly(wl, a, b):
@@ -261,49 +242,7 @@ def hollow_jambs(img, walls, ink, rnd):
                     continue
                 pp = ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=s0, b=s1, n0=-W / 2, n1=W / 2))
                 cv2.fillPoly(img, [pp], 255, cv2.LINE_8)
-                cv2.polylines(img, [pp], True, ink, 1, cv2.LINE_8)
-
-
-def framed_runs(wl, margin):
-    """R49: the runs (a, b) along wall wl where it may be drawn framed -- between its gaps, its junctions and its ends,
-    margin off each, FRAMED_RUN_MIN thicknesses long or more"""
-    runs, s = [], margin
-    for a, b in sorted([fig_span(wl, c[0], c[1]) for c in wl.cuts] + [tuple(x) for x in wl.blocked]):
-        if a - margin > s:
-            runs.append((s, a - margin))
-        s = max(s, b + margin)
-    if wl.len - margin > s:
-        runs.append((s, wl.len - margin))
-    return [(a, b) for a, b in runs if b - a >= FRAMED_RUN_MIN * wl.t]
-
-
-def framed_walls(img, walls, poly, ink, rnd):
-    """R49: FRAMED_WALLS of the outer walls FRAMED_T_MIN px thick or more, drawn solid, get, on their runs (framed_runs()), a paper
-    strip along the outer face (the face line kept) crossed by pairs of ribs; the labels do not change"""
-    pg = np.array(poly, np.float32)
-    for wl in walls:
-        if not wl.outer or wl.pillar or wl.t < FRAMED_T_MIN or rnd.random() >= FRAMED_WALLS \
-                or getattr(wl, "style", "solid") != "solid":  # R49 (2026-12-09): solid walls only, any tone
-            continue
-        t, h = wl.t, wl.t / 2
-        out = [s for s in (-1, 1) if cv2.pointPolygonTest(
-            pg, tuple(float(v) for v in at(wl.p0, wl.p1, wl.len / 2, s * (h + 3))), False) < 0]
-        if not out:
-            continue
-        s = out[0]
-        n0, n1 = sorted((s * (h - rnd.uniform(*FRAMED_STRIP_W) * t), s * (h - 1.0)))
-        step, gap = rnd.uniform(*FRAMED_RIB_STEP) * t, rnd.uniform(1.5, 3.0)
-        for a, b in framed_runs(wl, 2 * t):
-            cv2.fillPoly(img, [ipoly(seg_rect(wl.p0, wl.p1, t, a=a, b=b, n0=n0, n1=n1))], 255, cv2.LINE_AA)
-            face = s * (h - 0.5)  # the face line, whole again where the paper's antialiased edge touched it
-            cv2.line(img, ipoly([at(wl.p0, wl.p1, a, face)])[0], ipoly([at(wl.p0, wl.p1, b, face)])[0], ink, 1,
-                     cv2.LINE_AA)
-            k = max(1, int((b - a) // step))
-            for j in range(1, k):
-                u = a + (b - a) * j / k
-                for v in (u - gap / 2, u + gap / 2):
-                    cv2.line(img, ipoly([at(wl.p0, wl.p1, v, n0)])[0], ipoly([at(wl.p0, wl.p1, v, n1)])[0], ink, 1,
-                             cv2.LINE_AA)
+                cv2.polylines(img, [pp], True, ink, lw_(1), cv2.LINE_8)
 
 
 def draw_wall_style(img, mask, style, ink, rnd, walls=(), tone=None):
@@ -322,18 +261,10 @@ def draw_wall_style(img, mask, style, ink, rnd, walls=(), tone=None):
 
 
 def faint_fill(img, mask, ink, kind, depth, rnd):
-    """R44: a faint pattern in the ink fill of one wall mask, never lighter than ink + depth. "hatch": lines one way
-    at 45 degrees, 1 px, 3..6 px apart, the outline left in the ink; "grain": every pixel its own; "mottle": soft
-    blotches of 4..24 px"""
+    """R44: a faint pattern in the ink fill of one wall mask, never lighter than ink + depth. "grain": every pixel
+    its own; "mottle": soft blotches of 4..24 px (the hint of hatching withdrawn 2026-12-10)"""
     inner = mask > 0
     h, w = mask.shape
-    if kind == "hatch":
-        step = rnd.randint(3, 6)
-        yy, xx = np.mgrid[0:h, 0:w]
-        lines = ((xx + (yy if rnd.random() < 0.5 else -yy)) % step) == 0
-        edge = cv2.morphologyEx(mask, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0
-        img[inner & lines & ~edge] = ink + depth
-        return
     rng = np.random.default_rng(rnd.getrandbits(32))
     if kind == "grain":
         f = rng.random((h, w), dtype=np.float32)
@@ -403,13 +334,13 @@ def wall_letters(img, walls, rnd):
         word = "".join(rnd.choice(string.ascii_lowercase) for _ in range(rnd.randint(5, 10)))
         font = rnd.choice([cv2.FONT_HERSHEY_SIMPLEX, cv2.FONT_HERSHEY_DUPLEX, cv2.FONT_HERSHEY_TRIPLEX])
         hgt = max(12.0, rnd.uniform(*WALL_LETTERS_H) * wl.t)
-        (tw, th), _ = cv2.getTextSize(word, font, 1.0, 1)
+        (tw, th), _ = cv2.getTextSize(word, font, 1.0, lw_(1))
         sc = hgt / max(1, th)
-        thick = rnd.randint(1, 3)
+        thick = lw_(rnd.randint(1, 3))
         layer = np.zeros((H, W), np.uint8)
         org = (int(cx - tw * sc / 2), int(cy + hgt / 2))
         hollow = rnd.random() < WALL_LETTERS_HOLLOW
-        cv2.putText(layer, word, org, font, sc, 255, thick + (2 if hollow else 0), cv2.LINE_AA)
+        cv2.putText(layer, word, org, font, sc, 255, thick + lw_(2 if hollow else 0), cv2.LINE_AA)
         if hollow:  # the outline only: the inside of every stroke taken out again
             cv2.putText(layer, word, org, font, sc, 0, thick, cv2.LINE_AA)
         u = unit((wl.p1[0] - wl.p0[0], wl.p1[1] - wl.p0[1]))
@@ -462,21 +393,21 @@ def wall_strips(img, walls, gap_mask, style_of, rnd):
         v = img[m > 0]
         if (m & forbid).any() or v.size == 0 or int(v.max()) - int(v.min()) > 25:
             continue
-        cv2.polylines(img, [rect], True, col, 1, cv2.LINE_AA)
+        cv2.polylines(img, [rect], True, col, lw_(1), cv2.LINE_AA)
         inner = rnd.choice(["empty", "cross", "rod"])
         if inner == "rod":
             q = sgn * (h + d / 2)
-            cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, a + ln, q)])[0], col, 1,
+            cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, a + ln, q)])[0], col, lw_(1),
                      cv2.LINE_AA)
         elif inner == "cross":
             k = max(1, round(ln / d))
             for i in range(k):
                 s0, s1 = a + ln * i / k, a + ln * (i + 1) / k
                 for qa, qb in ((n0, n1), (n1, n0)):
-                    cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, qa)])[0], ipoly([at(wl.p0, wl.p1, s1, qb)])[0], col, 1,
+                    cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, qa)])[0], ipoly([at(wl.p0, wl.p1, s1, qb)])[0], col, lw_(1),
                              cv2.LINE_AA)
                 if i:
-                    cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, n0)])[0], ipoly([at(wl.p0, wl.p1, s0, n1)])[0], col, 1,
+                    cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, n0)])[0], ipoly([at(wl.p0, wl.p1, s0, n1)])[0], col, lw_(1),
                              cv2.LINE_AA)
         forbid |= cv2.dilate(m, np.ones((5, 5), np.uint8))
         _look("wall")

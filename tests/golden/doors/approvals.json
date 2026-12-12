@@ -1,0 +1,86 @@
+{
+ "single_open": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "4aa5643a91d117027290130d3fd2b0705f00a02c"
+ },
+ "single_partial": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "b689073c20567835b0c2e9e7a1347e8335ce2507"
+ },
+ "double": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "c4240dc166c4f0a04f0183ae810842f45fddb05e"
+ },
+ "bifold": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "b09a69c0896178e08f4fc7946274b05f857e1323"
+ },
+ "entrance_marks": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "286baff265d263009b52ddcf675399a17c5be912"
+ },
+ "entrance_mark_at_door": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "66682178acba8a0bc5a2d2bd548b671a496afc17"
+ },
+ "sills": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "1d20b33b81a24b3012e102454930054b5f4dcf46"
+ },
+ "entrance_marks_n9": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "3a4727aa909ec18b60356ef245e2b361dbb2e036"
+ },
+ "entrance_marks_n1": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "4342bd6535d68cac6e89402c9623015869146dca"
+ },
+ "entrance_mark_at_door_n1": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "c04dedbf83986fb79226c83fbc092a3504f28019"
+ },
+ "entrance_mark_at_door_n3": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "cb3eac98fa7d26c1cb5254181adec5017e883434"
+ },
+ "entrance_marks_n7": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "db934fcb7c140c85877109c06c70778a9a30c5cc"
+ }
+}

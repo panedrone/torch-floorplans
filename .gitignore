@@ -8,7 +8,6 @@ preds*/*
 !preds_web_demo/commons/
 exported/
 pretrained
-aug_preview/
 preview*/
 *.pt
 *.pth
@@ -25,9 +24,6 @@ docs/
 
 # per-machine paths (tools/paths.py); paths.example.json is the template
 paths.json
-
-# per-machine training profile (tools/bench_hw.py)
-hw.json
 
 # IDE settings
 .idea/

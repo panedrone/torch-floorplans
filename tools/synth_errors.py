@@ -15,7 +15,8 @@ Every prediction (score >= --score) and every label is rasterised at the image s
 "miss" and "fantasy" are the glitches to decide on one by one (label it, or draw negative examples of it); "confused"
 and "shape" are mostly between ambiguous drawings and the label rules.
 
-    python tools/synth_errors.py data/val_v28/instances_synth.json data/val_v28 runs/x/e200.pt --out errors_v28
+    python tools/synth_errors.py data/synth_val_v110/instances_synth.json data/synth_val_v110/images runs/x/e200.pt
+        --out errors_v110
         [--score 0.5] [--iou 0.5] [--n 300]
 
 Writes <out>/summary.txt, <out>/errors.json (image, class, kind, box, score) and <out>/<kind>_<n>.jpg sheets of

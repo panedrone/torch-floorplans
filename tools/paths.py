@@ -7,8 +7,8 @@ A path may contain ${NAME}; NAME comes from
   2. paths.json in the repository root (git-ignored; see paths.example.json): {"NAME": "path"}. A relative path is
      taken from the repository root, so a folder next to the repository is found from Linux and Windows alike.
 
-    FP_REAL   the folder with the labelled real plans (train/, val/, test/, annotations/), used by tools/mix_sets.py,
-              tools/data.py and tools/eval_coco.py
+    FP_REAL   the folder with the labelled real plans (train/, val/, test/, annotations/), used by tools/eval_coco.py
+              and tools/ruler_windows.py
     FP_RUN    the run folder tools/train.py writes eNNN.pt to (and resumes from the newest) when no run
               folder is given on the command line
     FP_CHECKPOINTS the working folder of checkpoints (default runs/): tools/serve.py offers the eNNN.pt of every

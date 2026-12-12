@@ -18,7 +18,6 @@ def slim(src, dst):
     out = {"model": {k: (v.half() if v.is_floating_point() else v) for k, v in ck["model"].items()},
            "epoch": ck.get("epoch"), "input_size": ck.get("input_size", 1024), "source": os.path.basename(src),
            **({"classes": ck["classes"]} if ck.get("classes") else {}),
-           **({"colour": True} if ck.get("colour") else {}),
            **({"pad": True} if ck.get("pad") else {})}  # docs/adr/0014: the black square
     os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
     tmp = dst + ".tmp"  # the file the server and git see is never half-written

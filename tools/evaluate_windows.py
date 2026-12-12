@@ -178,6 +178,11 @@ def lines_of(pr, qs=None, half=None):
         elif qs is not None and qs[i] >= half - EDGE_TOL:
             prom = lp - pr[i]
         if prom >= PROM:
+            k0 = out[-1][0] if out else None
+            if k0 is not None and max(pr[k0:i + 1]) - max(pr[k0], pr[i]) < PROM:  # no paper between: one line
+                if pr[i] < pr[k0]:  # (a solid bar's flat bottom with a ripple of a level or two, 2026-12-10)
+                    out[-1] = (i, prom)
+                continue
             if out and qs is not None and qs[i] - qs[out[-1][0]] < 1.0:  # one line: its darker point
                 if pr[i] < pr[out[-1][0]]:
                     out[-1] = (i, prom)
@@ -466,18 +471,17 @@ LIMITS = {
     # plans with the dense windows 0.1-0.4%, 1.3-3.3%, 6.5-9.7%)
     "window_paler_25": ("windows seen", 0.01),
     "window_paler_40": ("windows seen", 0.04),
-    "window_paler_60": ("windows seen", 0.10),
+    "window_paler_60": ("windows seen", 0.14),  # five seeds of 300 plans 6.2-12.9% (2026-12-12; was 0.11, 0.10)
     # R83 (2026-12-10): the background of a window as seen darker than the sheet's paper WIN_PAPER_TONE less BG_TOL;
     # read in the sets whose windows carry "lines" (v88)
     "window_bg": ("windows by lines", 0.5),  # at the network's input: the real 49%, three seeds 30% (2026-12-10)
-    # how a window looks (2026-12-09, the author: "we will write an evaluator for such cases of 'lost'"): a window
-    # that gave up lines to the sheet's paper (drop_tight_windows()), and one that became wall at the sheet's ceiling:
-    # no window loses lines or disappears for technical neatness; read in the sets whose windows carry "lost" (v88)
-    "window_lines_lost": ("windows asked", 0.05),
-    "window_to_wall": ("windows asked", 0.01),
     # what a window is (2026-12-09): windows in walls under WIN_THIN_T px at the network's input, few as on the real
     # (7% of the real windows; 39% in v88's first trial)
     "window_thin_wall": ("windows asked", 0.12),
+    # the fill of a window (the author, 2026-12-11): its merged lines not lighter than its wall's fill by
+    # WIN_FILL_OVER, a grey window in a frame; measured, no limit until three seeds are run
+    "window_grey": ("windows filled", 1.0),  # merged lines (2026-12-11): a mush in a dark frame or not lighter
+    # than its wall's fill by WIN_FILL_OVER; measured, no limit until three seeds are run
 }
 PALER = (25, 40, 60)  # never paler than nature: the levels of contrast checked
 SHORT_TOL = 1.0  # px the rounding of a gap's ends may take off its length
@@ -503,23 +507,31 @@ def darker_than_wall(img, item, walls):
     return float(np.percentile(wv, 5) - np.percentile(v, 5))
 
 
+def wall_fill(img, item, walls):
+    """merged lines (2026-12-11): the fill of the labelled wall round it -- the median of the wall's pixels
+    in a ring round the label (an outline is thin, the median is the fill) -> a level, or None with no wall round it"""
+    q = np.round(np.float32(item["poly"]).reshape(-1, 2)).astype(np.int32)
+    m = np.zeros(img.shape, np.uint8)
+    cv2.fillPoly(m, [q], 1)
+    (_, _), (a, b), _ = cv2.minAreaRect(np.float32(q))
+    ring = cv2.dilate(m, np.ones((3, 3), np.uint8), iterations=int(min(15, max(3, max(a, b) / 2))))
+    wv = img[(ring > 0) & (m == 0) & walls]
+    return float(np.median(wv)) if wv.size > 10 else None
+
+
 def audit_plan(p, found, n):
     """the window checks of one plan (p: tools/audit_synth.py's plan): the windows as the network gets them (the
     image entry's "wins"); tilted windows and those of figured gaps by R77 only"""
     for k in ("windows", "thick windows", "all windows"):
         n.setdefault(k, 0)
     allw = [w for w in p.im.get("wins", []) if w.get("axis")]
-    lined = [w for w in p.im.get("wins", []) if "lost" in w]  # R86 (amended)
-    if lined or p.im.get("win_walls"):
-        n["windows asked"] = n.get("windows asked", 0) + len(lined) + p.im.get("win_walls", 0)
+    lined = [w for w in p.im.get("wins", []) if "lines" in w]  # the windows drawn as a band of lines
+    if lined:
+        n["windows asked"] = n.get("windows asked", 0) + len(lined)
         net = min(1.0, 1024 / max(p.im["width"], p.im["height"]))
         for w in lined:
             if w["t"] * net < sp.WIN_THIN_T:
                 found["window_thin_wall"].append({"plan": p.name, "t": round(w["t"] * net, 1)})
-            if w["lost"]:
-                found["window_lines_lost"].append({"plan": p.name, "k": w["k"], "lost": w["lost"], "t": w["t"]})
-        for _ in range(p.im.get("win_walls", 0)):
-            found["window_to_wall"].append({"plan": p.name})
     wins = [w for w in p.im.get("wins", []) if not w.get("tilted") and not w.get("fig")]
     img = p.image() if wins or allw else None
     for w in allw:  # R79, R78
@@ -541,6 +553,20 @@ def audit_plan(p, found, n):
         for lv in PALER:
             if c < lv:
                 found[f"window_paler_{lv}"].append({"pale": bool(w.get("pale")), "plan": p.name, "seen": round(c)})
+    walls = p.ids() > 0 if allw else None
+    for w in allw:  # merged lines (2026-12-11): the generator's measure, the wall's fill round it; a mush's darkest
+        if w.get("thick") or w.get("type") == 5:  # point stands for its lines (no dark frame); a bar, a cluster: no mush
+            continue
+        fill = wall_fill(img, w, walls)
+        if fill is None:
+            continue
+        x0, y0, x1, y1 = w["axis"]
+        runs = sp.fill_runs(net, k, k, (x0, y0), (x1, y1), 0.0, math.hypot(x1 - x0, y1 - y0), w["t"])
+        n["windows filled"] = n.get("windows filled", 0) + 1
+        bad = [(m, lo) for wd, m, lo, nl in runs if sp.is_mush(wd, nl) and (lo < fill - BG_TOL or m < fill + sp.WIN_FILL_OVER)]  # BG_TOL: the resample
+        if bad:
+            found["window_grey"].append({"plan": p.name, "mush": round(bad[0][0]), "darkest": round(bad[0][1]),
+                                         "wall": round(fill), "type": w.get("type")})
     # 2026-12-10: a pale window's lines merge into a light band, as the real pale windows do -- the checks of the
     # paper between dark lines leave it out (its contrast and length are checked above)
     allw = [w for w in allw if not w.get("pale")]

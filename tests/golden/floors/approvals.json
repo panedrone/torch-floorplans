@@ -1,0 +1,30 @@
+{
+ "toned_rooms": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "90682fc66b6e76a8138ae0e403e9b303bbd10207"
+ },
+ "toned_rooms_n1": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "56c61f6ad2427954c83d04912f3cacd4477cf49a"
+ },
+ "tiled_wet_rooms_n2": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "9fe9c7517f0cb21047ecc638aa00cbd4fb5331aa"
+ },
+ "tiled_wet_rooms_n3": {
+  "approved": true,
+  "by": "the author",
+  "date": "2026-12-12",
+  "note": "rooms and corridors a door wide, closets in rows entered from the front, blocked passages not drawn, no hole to the street, sliders a tenth outside",
+  "sha1": "73fd2c8669fc034dcc520aa52e874fda144af091"
+ }
+}

@@ -34,11 +34,11 @@ plans = []
 
 HITS, STRUCT = [], []
 DRAW = ["furnish", "_armchairs_at_empty_gaps", "pieces_at_windows", "wall_plants", "wall_strips", "small_marks",
-        "faint_fill", "framed_walls", "hollow_jambs", "draw_balcony", "draw_window", "draw_thick_window",
-        "face_lines", "draw_sliding", "draw_door", "entry_marks", "draw_opening", "draw_boundary", "floor_fills",
-        "parquet_floors", "tile_floors", "paste_negatives", "doors_without_opening", "gap_objects_without_opening",
+        "faint_fill", "hollow_jambs", "draw_balcony", "draw_window", "draw_thick_window",
+        "face_lines", "draw_sliding", "draw_door", "entry_marks", "draw_opening", "floor_fills",
+        "tile_floors", "doors_without_opening", "gap_objects_without_opening",
         "glued_lookalikes", "glued_doors", "distract", "wall_letters", "label_doors", "decorate",
-        "inner_dims", "dimensions", "robe_label", "sheet_in_air", "phantom"]
+        "inner_dims", "dimensions", "robe_label", "sheet_in_air", "phantom", "junk"]
 STRUCTS = ["add_jogs", "add_garage_front", "add_loggias", "add_hall_passage", "add_small_walls", "add_bays",
            "junction_piers", "figure_gaps", "unglue", "place_openings", "balance_empty"]
 
@@ -82,7 +82,7 @@ def wrap_draw(name):
                 d = np.zeros(d.shape, bool)
                 d[y0:y1, x0:x1] = ad(out[y0:y1, x0:x1], before[y0:y1, x0:x1]).reshape(y1 - y0, x1 - x0, -1).max(2) > 8
                 m = meta_of(name, args)
-                if name in ("sheet_in_air", "decorate", "dimensions", "inner_dims", "floor_fills", "parquet_floors",
+                if name in ("sheet_in_air", "decorate", "dimensions", "inner_dims", "floor_fills",
                             "tile_floors"):
                     ys, xs = np.nonzero(d)
                     HITS.append((name, (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1), int(d.sum()), m))
@@ -190,19 +190,23 @@ RULES = {
     22: ([H("_armchairs_at_empty_gaps"), H("furnish")], DOORS, "armchairs, some turned"),
     53: ([H("pieces_at_windows")], ("window",), "pieces right against windows (window labels red)"),
     73: ([H("wall_plants")], ("wall",), "plants on walls"),
+    34: ([H("small_marks")], ("wall",), "small marks, unlabelled"),
+    37: ([A(("wall",), lambda a: a.get("pillar")), H("small_marks")], ("wall",), "labelled pillars, then marks"),
+    41: ([H("small_marks"), A(("wall",), lambda a: a.get("pillar"))], ("wall",), "marks against pillars"),
+    24: ([H("doors_without_opening")], GAPS, "doors with no opening: unlabelled"),
+    35: ([P()], GAPS, "whole plans: look-alikes"),
+    50: ([E("glued", lambda g: g["cls"] == "window")], GAPS, "window look-alikes glued to walls: no label"),
+    51: ([E("glued")], GAPS, "look-alikes glued to walls: no label"),
+    65: ([E("offgap")], GAPS, "gap objects off openings: no label"),
     6: ([H("wall_strips")], ("wall",), "closet strips joined with walls, labelled walls"),
     7: ([P()], (), "whole plans: one look of walls per plan"),
     16: ([S("add_small_walls")], ("wall",), "pillars in a line, each a wall"),
     18: ([H("wall_strips")], ("wall",), "outlines along filled walls"),
     25: ([S("unglue"), P()], ("wall",), "walls kept apart"),
-    34: ([H("small_marks")], ("wall",), "small marks, unlabelled"),
-    37: ([A(("wall",), lambda a: a.get("pillar")), H("small_marks")], ("wall",), "labelled pillars, then marks"),
     38: ([P()], (), "whole plans: one look of walls each"),
-    41: ([H("small_marks"), A(("wall",), lambda a: a.get("pillar"))], ("wall",), "marks against pillars"),
     42: ([P()], (), "whole plans: no hollow walls, no hatched pillars"),
     43: ([P()], (), "whole plans: no hatched walls"),
     44: ([A(("wall",), lambda a: a.get("faint")), H("faint_fill")], ("wall",), "black walls with a faint pattern"),
-    49: ([H("framed_walls")], ("wall",), "framed outer walls, labelled to the whole thickness"),
     55: ([W(lambda w: w["fig"]), S("figure_gaps")], GAPS, "figured gaps"),
     45: ([W()], ("window",), "windows and their labels (red)"),
     47: ([H("draw_balcony")], ("window",), "balconies, unlabelled"),
@@ -211,9 +215,7 @@ RULES = {
     56: ([S("add_loggias"), E("garage")], GAPS, "thin lines at gap edges, loggias: no window"),
     66: ([H("draw_window", lambda m, a, b: m.get("sunk"))], ("window",), "windows sunk into the wall"),
     69: ([H("face_lines")], ("window", "wall"), "lines along the face of walls between windows"),
-    72: ([S("add_bays")], GAPS, "bay windows"),
     75: ([W(lambda w: w.get("thick"))], ("window",), "one thick line between two face lines"),
-    76: ([W(lambda w: poly_len_t(w) > 10)], ("window",), "long windows (over 10 wall thicknesses)"),
     77: ([W()], ("window",), "windows: mostly paper"),
     78: ([W(lambda w: w.get("dark")), W()], ("window",), "windows on grey walls in the walls' ink, then others"),
     79: ([W(lambda w: poly_len_t(w) < 3)], ("window",), "the shortest windows (under 3 wall thicknesses)"),
@@ -235,14 +237,7 @@ RULES = {
     71: ([H("draw_door", lambda m, a, b: "stick" in str(m.get("kind")) or "leaf" in str(m.get("kind"))), A(DOORS)],
          DOORS, "doors as a leaf alone"),
     14: ([H("floor_fills")], (), "floor fills"),
-    33: ([H("parquet_floors")], ("wall",), "parquet floors: no wall"),
-    39: ([H("tile_floors"), H("parquet_floors")], ("wall",) + GAPS, "textures inside: background"),
-    15: ([H("paste_negatives")], (), "negative pieces"),
-    24: ([H("doors_without_opening")], GAPS, "doors with no opening: unlabelled"),
-    35: ([P()], GAPS, "whole plans: look-alikes"),
-    50: ([E("glued", lambda g: g["cls"] == "window")], GAPS, "window look-alikes glued to walls: no label"),
-    51: ([E("glued")], GAPS, "look-alikes glued to walls: no label"),
-    65: ([E("offgap")], GAPS, "gap objects off openings: no label"),
+    39: ([H("tile_floors")], ("wall",) + GAPS, "textures inside: background"),
     32: ([S("junction_piers")], ("wall",), "lone junctions between passages"),
     54: ([S("add_hall_passage"), A(("door-s", "opening"))], ("wall",) + GAPS, "passages kept clear"),
     70: ([S("add_jogs")], ("wall",), "jogging walls"),
@@ -252,7 +247,7 @@ RULES = {
     26: ([P(lambda p: p["grand"])], (), "whole plans: large-scale"),
     27: ([P()], (), "whole plans: shapes of the sheet"),
     28: ([P(lambda p: p["entry"]["width"] < 600)], (), "whole plans: small sheets"),
-    36: ([P(lambda p: not any(h[0] in ("sheet_in_air", "floor_fills", "parquet_floors", "tile_floors")
+    36: ([P(lambda p: not any(h[0] in ("sheet_in_air", "floor_fills", "tile_floors")
                               for h in p["hits"]))], (), "whole plans: clean white"),
     63: ([W(lambda w: w["t"] <= 6), A(("door-s", "opening"))], GAPS, "hair lines on shrunk sheets"),
     21: ([H("decorate"), H("label_doors")], (), "text on the plans"),

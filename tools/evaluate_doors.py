@@ -5,14 +5,9 @@ set with them only.
 
     python tools/evaluate_doors.py data/synth_v86
 """
-import os
 import sys
 
-import cv2
 import numpy as np
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import synth_plans as sp  # noqa: E402
 
 LIMITS = {
     "wall_through_door": ("doors", 0.005),

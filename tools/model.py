@@ -117,12 +117,10 @@ def ckpt_size(ck):
 
 def load(path, device="cpu", score_thresh=0.05):
     """checkpoint -> (model in eval mode, input side, epoch); net.class_names = the labels 1..n of the checkpoint
-    (stored since the wall subclasses, docs/adr/0001; older checkpoints: CLASSES); net.colour: the checkpoint takes
-    RGB (docs/adr/0010), grey without the key; net.pad: the black square of docs/adr/0014 (the key "pad")"""
+    (stored since the wall subclasses, docs/adr/0001; older checkpoints: CLASSES); net.pad: the black square of docs/adr/0014 (the key "pad")"""
     ck = torch.load(path, map_location="cpu", weights_only=False)
     n = ck["model"]["roi_heads.box_predictor.cls_score.weight"].shape[0]
     net = build(coco=False, score_thresh=score_thresh, num_classes=n, size=ckpt_size(ck), pad=bool(ck.get("pad")))
     net.load_state_dict(ck["model"])
     net.class_names = list(ck.get("classes") or CLASSES[:n - 1])
-    net.colour = bool(ck.get("colour"))
     return net.eval().to(device), ckpt_size(ck), ck.get("epoch")

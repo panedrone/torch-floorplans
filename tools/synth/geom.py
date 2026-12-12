@@ -9,7 +9,18 @@ sees. What is drawn and how often is decided by docs/adr/0006; the constants her
 
 # ... the recipe: every share below mirrors docs/adr/0006 ("The recipe of the set"); nothing is set from the command
 # line. "0 == off" in the notes below is the history of a share, not a switch .....................................
-SIZE = 1024  # canvas side
+SIZE = 1024  # canvas side (R94: k times it while a big sheet is drawn, back to NET_SIDE before every plan)
+
+
+NET_SIDE = 1024  # the network's input: the long side every sheet ends at (R28)
+
+
+LW = 1.0  # R94: the line-width factor of the current plan, k on a big sheet
+
+
+def lw_(n):
+    """R94: a line width written in pixels at the plan's line-width factor (a fill, -1, and 0 as they are)"""
+    return n if n <= 0 else max(1, int(round(n * LW)))
 
 
 PX = 1.0  # per-plan pixel scale of the absolute sizes (line widths stay 1 px): random in
@@ -123,18 +134,22 @@ def _ray_hit(p, d, wl):
 
 def hair_line(img, p, q, ink, w, ss=4):
     """R63 (2026-12-09): a line w px of ink from p to q -- a band w wide filled at ss times the resolution and averaged
-    down (OpenCV's thickness w inks about 2w - 0.5 px)"""
+    down (OpenCV's thickness w inks about 2w - 0.5 px). fillPoly() fills its border too, one subpixel more than the
+    band each way (a hair came out 1.25 px: a full pixel and a quarter of the next one, 2026-12-12): the band is drawn
+    half a subpixel in on every side and half a subpixel back, so a band on the subpixel grid fills exactly its own"""
     p, q = np.float64(p), np.float64(q)
     d = q - p
     L = max(float(np.hypot(*d)), 1e-9)
-    n = np.array([-d[1], d[0]]) / L * w / 2
-    pts = np.array([p + n, q + n, q - n, p - n])
+    e = 0.5 / ss
+    n = np.array([-d[1], d[0]]) / L * (w / 2 - e)
+    u = d / L * min(e, L / 2)
+    pts = np.array([p + u + n, q - u + n, q - u - n, p + u - n])
     x0, y0 = np.maximum(np.floor(pts.min(0)).astype(int) - 1, 0)
     x1, y1 = np.minimum(np.ceil(pts.max(0)).astype(int) + 2, [img.shape[1], img.shape[0]])
     if x1 <= x0 or y1 <= y0:
         return
     m = np.zeros(((y1 - y0) * ss, (x1 - x0) * ss), np.uint8)
-    cv2.fillPoly(m, [np.round((pts - (x0, y0) + 0.5) * ss * 16).astype(np.int32)], 255, cv2.LINE_8, shift=4)
+    cv2.fillPoly(m, [np.round(((pts - (x0, y0) + 0.5) * ss - 0.5) * 16).astype(np.int32)], 255, cv2.LINE_8, shift=4)
     c = cv2.resize(m, (x1 - x0, y1 - y0), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     sub = img[y0:y1, x0:x1].astype(np.float32)
     img[y0:y1, x0:x1] = np.round(sub * (1 - c) + np.minimum(sub, ink) * c).astype(np.uint8)

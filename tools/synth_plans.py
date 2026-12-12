@@ -15,7 +15,9 @@ plans the inner walls in their own style. Cut into the walls:
 Not annotated noise, so that the model learns what is NOT a wall / door / opening: room names, areas, dimension lines,
 dashed look-alikes (ceiling / beam / axis lines, overhead cabinets, a dashed X, porch outlines, titles with an
 underline, scale bars), procedural furniture and fixtures (bath, toilet, kitchen, beds, sofas, stairs, plants, TV,
-lamps, appliances, ...), notes and dimensions in feet, bold room labels lying over door swings. Text in one face per
+lamps, appliances, ...), notes and dimensions in feet, bold room labels lying over door swings. In the chaos mode
+(--chaos, docs/adr/0023) no furniture and no look-alikes: junk -- glyphs of the system's symbol, icon and script fonts
+at any size, angle and ink, anywhere a label is not -- and the plan laid over a photograph. Text in one face per
 plan: OpenCV Hershey or, with Pillow, a real font found on the system (DejaVu, Liberation, Nimbus, Noto, ...;
 $SYNTH_FONT_DIR adds a folder).
 
@@ -49,6 +51,7 @@ import zlib
 import cv2
 import numpy as np
 
+from banner import banner, finished
 from progress import progress
 import full_speed  # noqa: E402,F401  (no power throttling of a hidden window)
 
@@ -60,11 +63,11 @@ except ImportError:  # no Pillow: Hershey fonts only
 
 # the generator in parts, one file per class of drawn objects (tools/synth/); run here, in this order, in this
 # module's namespace: the parts share it as the single file did (sp.NAME is what every part sees, a test may patch it)
-PARTS = ("geom", "text", "plan", "walls", "windows", "doors", "lookalikes", "furniture", "floors", "sheet")
+PARTS = ("geom", "text", "plan", "walls", "windows", "doors", "lookalikes", "furniture", "junk", "floors", "sheet")
 for _part in PARTS:
     _path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "synth", _part + ".py")
     with open(_path, encoding="utf-8") as _fh:
         exec(compile(_fh.read(), _path, "exec"))
 
 if __name__ == "__main__":
-    main()
+    run()

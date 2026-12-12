@@ -29,17 +29,13 @@ def list_images(paths):
     return out
 
 
-def prepare(bgr, size, colour=False, up=True):
-    """-> grey image (HxW uint8), or with colour the RGB image (HxWx3, docs/adr/0010), with the longest side == size,
-    and the scale applied. Down: INTER_AREA (other
+def prepare(bgr, size, up=True):
+    """-> grey image (HxW uint8) with the longest side == size, and the scale applied. Down: INTER_AREA (other
     interpolations eat thin dashes (openings) and hatching when a big drawing is downscaled). Up: INTER_CUBIC, here
     and not by torchvision (bilinear): 29% fewer objects lost on drawings of ~600 px, measured with v36w1, which was
-    trained on torchvision's stretch (docs/adr/0003, 0003); train.py --cubic-up stretches the same way.
+    trained on torchvision's stretch (docs/adr/0003).
     up=False (a model with the black square, docs/adr/0014: net.pad): a smaller image is left as it is."""
-    if colour:
-        g = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB if bgr.ndim == 3 else cv2.COLOR_GRAY2RGB)
-    else:
-        g = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY) if bgr.ndim == 3 else bgr
+    g = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY) if bgr.ndim == 3 else bgr
     h, w = g.shape[:2]
     s = size / max(h, w)
     if s < 1:
@@ -50,9 +46,8 @@ def prepare(bgr, size, colour=False, up=True):
 
 
 def chw(g):
-    """prepare()'s image -> the model input as float32 3xHxW in 0..1: grey repeated to three channels, RGB as it is"""
-    x = np.repeat(g[None], 3, 0) if g.ndim == 2 else g.transpose(2, 0, 1)
-    return np.ascontiguousarray(x, np.float32) / 255.0
+    """prepare()'s image -> the model input as float32 3xHxW in 0..1: grey repeated to three channels"""
+    return np.ascontiguousarray(np.repeat(g[None], 3, 0), np.float32) / 255.0
 
 
 POLY_TOL, POLY_TOL_MIN, POLY_TOL_MAX = 0.15, 2.0, 3.0  # docs/adr/0020: of the short side, px at least, px at most
@@ -103,14 +98,9 @@ def coco(path, h, w, objects, model):
             "annotations": anns}
 
 
-def out_class(name):
-    """the class the user sees: one 'wall' -- for the hatched class of docs/adr/0001 and the subclasses of 0001"""
-    return "wall" if name == "h-wall" or name.startswith("wall-") else name
-
-
 def obj(label, score, poly, scale, names=CLASSES):
     p = (np.asarray(poly, np.float64) / scale).round(1).tolist()
-    return {"class": out_class(names[int(label) - 1]), "score": round(float(score), 4), "poly": p}
+    return {"class": names[int(label) - 1], "score": round(float(score), 4), "poly": p}
 
 
 def draw(bgr, objects):

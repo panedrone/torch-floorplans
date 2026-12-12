@@ -1,10 +1,10 @@
 """
-=== panedrone: how a training scene is made -- numpy and OpenCV only, no torch. A scene worker (tools/scene_worker.py)
-imports this module and nothing heavier: a process that has loaded torch commits 0.83 GB before it does anything, one
-with numpy, OpenCV and the augmentation 0.02 GB (docs/adr/0011). tools/data.py wraps the same functions for torch.
+=== panedrone: what a scene is read from -- the classes, the labels of a set, an image with its masks or its polygons,
+the memory guard of a loader. numpy and OpenCV only, no torch: every worker of the pass (tools/draw_scenes.py) imports
+this module; tools/data.py wraps the same functions for torch.
 
-Polygons first, boxes never: every annotation becomes a mask, augmentation (tools/augment.py) works on the masks only,
-and the GT boxes are recomputed from the augmented masks.
+Polygons first, boxes never: every annotation is a polygon, its mask is drawn from it, and the GT boxes are those of
+the masks.
 """
 import json
 import os
@@ -16,20 +16,11 @@ import augment
 import paths
 
 CLASSES = ["wall", "window", "door", "door-s", "door2", "opening", "door-f"]  # labels 1..7, see docs/adr/0001
-# train.py --wall-styles: "wall" split by its fill (docs/adr/0001), labels 1..9; merged back to "wall" at the output.
-# Filled walls are one class whatever their tone: sharpness and shading in the augmentation turn black into grey
+# One "wall" whatever its fill or tone (docs/adr/0001): the augmentation turns black into grey anyway
 # docs/adr/0001 (2026-12-03): the folding door is no class of its own any more -- a zigzag "W" and two leaves ajar
 # are one drawing to the eye and to the network. "door-f" labels are read as "door2" (any set, old or new); CLASSES
 # keeps its seven names only to name the outputs of the checkpoints trained with them
 TRAIN_CLASSES = CLASSES[:6]
-# docs/adr/0001 (2026-12-03): two wall classes -- "wall" (solid and hollow) and
-# "h-wall" (hatched); the three subclasses of 0001 (wall-solid / wall-hollow / wall-hatched) are gone from the
-# training, their names live on in the checkpoints trained with them. A synthetic wall is "h-wall" by its "style",
-# a hand label by its category
-WALL_STYLE_CLASSES = ["wall", "h-wall"] + TRAIN_CLASSES[1:]
-WALL3_CLASSES = ["wall-solid", "wall-hollow", "wall-hatched"] + TRAIN_CLASSES[1:]  # 0001, v27s3 ... v35s3
-WALL_SUBCLASS = {"solid": "solid", "grey": "solid", "grey-framed": "solid", "hollow": "hollow", "hatched": "hatched",
-                 "hollow-piers": "hollow"}  # v37, docs/adr/0006
 AUG_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "augment.json")
 
 
@@ -52,19 +43,9 @@ def ann_mask(a, h, w, f=1.0):
     return m
 
 
-def class_name(name, a, classes):
-    """the training class of an annotation. Walls: "h-wall" for a hatched one (the category of a hand label, the
-    "style" of a synthetic one) when the classes have it, else "wall"; "wall-<style>" for the three subclasses of
-    docs/adr/0001"""
-    if name == "h-wall" or (name == "wall" and a.get("style") == "hatched" and "h-wall" in classes):
-        return "h-wall" if "h-wall" in classes else "wall-hatched" if "wall-hatched" in classes else "wall"
-    if name == "wall" and classes[0] != "wall":
-        if not a.get("style"):
-            raise ValueError("wall subclasses need the 'style' of every wall label (synth_plans.py v27+)")
-        return "wall-" + WALL_SUBCLASS[a["style"]]
-    if name == "door-f" and "door-f" not in classes:
-        return "door2"
-    return name
+def class_name(name, classes):
+    """the training class of a label: a folding door is "door2" where the classes have no "door-f" (docs/adr/0001)"""
+    return "door2" if name == "door-f" and "door-f" not in classes else name
 
 
 def read_coco(json_path, img_dir, classes=CLASSES):
@@ -73,7 +54,7 @@ def read_coco(json_path, img_dir, classes=CLASSES):
     cats = {c["id"]: c["name"] for c in d["categories"]}
     by_img = {}
     for a in d["annotations"]:
-        name = class_name(cats[a["category_id"]], a, classes)
+        name = class_name(cats[a["category_id"]], classes)
         if name in classes:
             by_img.setdefault(a["image_id"], []).append((classes.index(name) + 1, a))
     items = [(im, by_img[im["id"]], paths.resolve(img_dir, im["file_name"])) for im in d["images"] if im["id"] in by_img]
@@ -83,20 +64,14 @@ def read_coco(json_path, img_dir, classes=CLASSES):
     return items
 
 
-def load_image(path, im, anns, up_to=None, down_to=None):
-    """up_to: an image smaller than that (longest side) is stretched to it by INTER_CUBIC here, the masks drawn at the
-    new size -- the same upscale as plan_io.prepare() at inference; torchvision's own (bilinear) is then a no-op
-    (docs/adr/0003). None: as up to v37 (torchvision stretches small images). down_to: an image bigger than that is
-    shrunk to it by INTER_AREA here, as plan_io.prepare() does at inference -- the masks and the augmentation then
-    work at the model's size, not at up to 2560 px (docs/adr/0012). None: as before"""
+def load_image(path, im, anns, down_to=None):
+    """down_to: an image bigger than that (longest side) is shrunk to it by INTER_AREA here, as plan_io.prepare() does
+    at inference -- the masks are then drawn at the model's size, not at up to 2560 px (docs/adr/0012); a smaller one
+    is left as it is (docs/adr/0014). None: the image as it is (a scene of a pass)"""
     rgb = cv2.cvtColor(cv2.imread(path, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
     h, w = rgb.shape[:2]
     f = 1.0
-    if up_to and max(h, w) < up_to:
-        f = up_to / max(h, w)
-        h, w = round(h * f), round(w * f)
-        rgb = cv2.resize(rgb, (w, h), interpolation=cv2.INTER_CUBIC)
-    elif down_to and max(h, w) > down_to:
+    if down_to and max(h, w) > down_to:
         f = down_to / max(h, w)
         h, w = round(h * f), round(w * f)
         rgb = cv2.resize(rgb, (w, h), interpolation=cv2.INTER_AREA)
@@ -116,12 +91,11 @@ def ann_polys(a, f=1.0):
     return [np.array(p, np.float64).reshape(-1, 2) * f for p in polys]
 
 
-def load_image_polys(path, im, anns, size):
-    """load_image() for the pass of docs/adr/0012: a sheet bigger than size shrunk to it (INTER_AREA, as
-    plan_io.prepare()), a smaller one left as it is (docs/adr/0014: the model puts it in a black square), the objects
-    as polygons, no mask drawn
+def sheet_polys(rgb, im, anns, size):
+    """a sheet in memory (rgb: HxWx3) for the pass that draws its plans (docs/adr/0012, 0022): bigger than size it is
+    shrunk to it (INTER_AREA, as plan_io.prepare()), a smaller one is left as it is (docs/adr/0014: the model puts it
+    in a black square); the objects as polygons, no mask drawn
     -> (im, rgb, polys, labels)"""
-    rgb = cv2.cvtColor(cv2.imread(path, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
     h, w = rgb.shape[:2]
     f = min(1.0, size / max(h, w))
     if f != 1.0:
@@ -185,7 +159,7 @@ SKIP_SLEEP = 1.0  # seconds a worker sleeps when the guard says no (2026-12-04, 
 
 
 def short_of_memory(mem_floor, gpu_floor):
-    """the guard a loader worker asks before it makes a scene: less than mem_floor GB of system memory (commit) or
+    """the guard a loader worker asks before it reads a scene: less than mem_floor GB of system memory (commit) or
     less than gpu_floor GB of the card's memory free; 0 = that side is not looked at"""
     if mem_floor and ram_gb()[0] < mem_floor:
         return True
@@ -195,25 +169,13 @@ def short_of_memory(mem_floor, gpu_floor):
     return False
 
 
-def scene(im, rgb, masks, labels, aug=None, colour=False):
-    """one plan (load_image()) -> (image HxWx3 uint8, boxes Nx4 float32 x1 y1 x2 y2 in pixels, labels int64, masks
-    NxHxW bool, image id, areas float32). aug: an augment.Augment -- a training scene; None -- validation: grey, no
-    augmentation; colour: the validation scene keeps its colour (a colour run, docs/adr/0010)"""
+def scene(im, rgb, masks, labels):
+    """one image with its masks (load_image()) -> (image HxWx3 uint8 grey, boxes Nx4 float32 x1 y1 x2 y2 in pixels,
+    labels int64, masks NxHxW bool, image id, areas float32): a scene of a pass or a plan of the validation set, as
+    it is -- nothing is spoiled here"""
     h, w = rgb.shape[:2]
-    if aug is not None:
-        img, m, keep, boxes_n, area = aug.augment(rgb, masks)
-        labels = labels[keep]
-    else:
-        img = rgb if colour else gray3(rgb)
-        keep, boxes_n, area = augment.boxes_from_masks(masks, 0, 0)
-        m, labels = masks[keep], labels[keep]
+    keep, boxes_n, area = augment.boxes_from_masks(masks, 0, 0)
     boxes = boxes_n[:, [1, 0, 3, 2]] * np.array([w, h, w, h], np.float32)  # -> x1, y1, x2, y2 pixels
-    return (np.ascontiguousarray(img), np.asarray(boxes, np.float32).reshape(-1, 4), np.asarray(labels, np.int64),
-            np.asarray(m) > 0, int(im["id"]), np.asarray(area, np.float32))
-
-
-def pack(img, boxes, labels, masks, image_id, area):
-    """a scene small enough to cache by the hundred and to send between processes: the masks packed 8 px per byte
-    (a plan of 50 objects: 6 MB instead of 62); data.unpack() restores them on the GPU"""
-    return img, {"boxes": boxes, "labels": labels, "masks": np.packbits(masks, axis=-1), "image_id": image_id,
-                 "area": area, "mask_w": int(masks.shape[-1])}
+    return (np.ascontiguousarray(gray3(rgb)), np.asarray(boxes, np.float32).reshape(-1, 4),
+            np.asarray(labels[keep], np.int64), np.asarray(masks[keep]) > 0, int(im["id"]),
+            np.asarray(area, np.float32))

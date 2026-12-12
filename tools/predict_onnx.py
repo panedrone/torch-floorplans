@@ -66,7 +66,7 @@ def main():
         for b, c, sc, m in zip(boxes, labels, scores, masks):
             if sc < a.conf:
                 continue
-            poly = paste_poly(m[0], [float(v) for v in b], plan_io.out_class(plan_io.CLASSES[int(c) - 1]))
+            poly = paste_poly(m[0], [float(v) for v in b], plan_io.CLASSES[int(c) - 1])
             if poly is not None:
                 objects.append(plan_io.obj(c, sc, poly, s))
         plan_io.save(a.out, path, bgr, objects, os.path.basename(a.onnx))

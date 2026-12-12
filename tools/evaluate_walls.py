@@ -87,7 +87,7 @@ def audit_plan(p, found, n):
         found["wall_look"].append({"plan": p.name, "walls": look[:10]})
     pillars = [a for a in p.walls if a.get("pillar")]
     marks = p.im.get("marks", 0)
-    if abs(marks - len(pillars)) > max(1, 0.1 * len(pillars)):  # R37: as many irregular as regular ones
+    if not p.im.get("chaos") and abs(marks - len(pillars)) > max(1, 0.1 * len(pillars)):  # R37: as many irregular as regular ones
         found["pillar_balance"].append({"plan": p.name, "pillars": len(pillars), "marks": marks})
     return True
 

@@ -1,7 +1,7 @@
 """
 === panedrone: the dust of the augmentation (tools/augment.py dust, docs/adr/0009) never contradicts a label: it
 stays away from the labelled objects, its filled bits are smaller than the smallest pillar (docs/adr/0006 R16), and
-it changes no mask. Needs numpy and OpenCV only.
+it changes no label. Needs numpy and OpenCV only.
 
     python -m unittest discover -s tests -v
 """
@@ -41,14 +41,15 @@ class TestDust(unittest.TestCase):
             solid = cv2.erode(dirt, np.ones((PILLAR_MIN - 1, PILLAR_MIN - 1), np.uint8))
             self.assertEqual(int(solid.sum()), 0)
 
-    def test_off_by_default_and_masks_untouched(self):
+    def test_off_by_default_and_labels_untouched(self):
         self.assertEqual(augment.DEFAULTS["p_dust"], 0.0)
-        masks = self.occupied[None].astype(np.uint8)
-        a = augment.Augment({"p_clean": 0.0, "p_affine": 0.0, "p_rescale": 0.0, "p_light": 0.0, "p_dust": 1.0,
-                             "seed": 1})
-        img, m, keep, _, _ = a.augment(self.img, masks)
+        wall = np.array([[100, 200], [499, 200], [499, 239], [100, 239]], np.float64)
+        a = augment.Augment({"p_clean": 0.0, "p_light": 0.0, "p_dust": 1.0, "seed": 1})
+        img, polys, keep, _, area = a.augment_polys(self.img, [[wall]])
         self.assertEqual(list(keep), [0])
         self.assertEqual(img.shape, self.img.shape)
+        self.assertTrue((polys[0][0] == wall).all())
+        self.assertEqual(area[0], self.occupied.sum())
 
 
 if __name__ == "__main__":

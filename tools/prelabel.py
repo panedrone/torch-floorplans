@@ -38,7 +38,7 @@ def main():
             print("cannot read", path)
             continue
         h, w = bgr.shape[:2]
-        g, s = plan_io.prepare(bgr, size, net.colour, up=not net.pad)
+        g, s = plan_io.prepare(bgr, size, up=not net.pad)
         x = torch.from_numpy(plan_io.chw(g)).to(a.device)
         with torch.no_grad():
             r = net([x])[0]
