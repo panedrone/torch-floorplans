@@ -1,0 +1,6 @@
+{
+ "opencv": "5.1.0",
+ "numpy": "2.0.2",
+ "pillow": "11.3.0",
+ "fonts": "20c59ccd13f070aceb72999b1da9864a1cecce55"
+}

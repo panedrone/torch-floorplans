@@ -743,7 +743,37 @@ def approvals(cls):
         return json.load(f)
 
 
+MACHINE = os.path.join(ROOT, "tests", "golden", "machine.json")
+
+
+def machine():
+    """what the pictures of the stand depend on besides the generator: the libraries that draw and the fonts found"""
+    try:
+        import PIL
+        pil = PIL.__version__
+    except ImportError:
+        pil = None
+    fonts = [os.path.basename(f) for f in sp.font_files() + sp.east_font_files()] + \
+        [os.path.basename(p) for p, _ in sp.junk_files()]
+    return {"opencv": cv2.__version__, "numpy": np.__version__, "pillow": pil,
+            "fonts": hashlib.sha1("\n".join(sorted(set(fonts))).encode()).hexdigest()}
+
+
+def foreign():
+    """-> None on the machine the stand was approved on, else why its pictures cannot be drawn again here (a CI
+    runner: other libraries, no Pillow, other fonts)"""
+    if not os.path.isfile(MACHINE):
+        return "no tests/golden/machine.json: the stand was never approved"
+    with open(MACHINE, encoding="utf-8") as f:
+        there = json.load(f)
+    here = machine()
+    diff = [k for k in here if here[k] != there.get(k)]
+    return f"approved on another machine ({', '.join(diff)} differ)" if diff else None
+
+
 def approve(cls, names, note):
+    with open(MACHINE, "w", encoding="utf-8") as f:  # the pictures are of this machine
+        json.dump(machine(), f, indent=1)
     ap = approvals(cls)
     for name in names:
         if name not in CLASSES[cls]:

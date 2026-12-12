@@ -14,6 +14,8 @@ def golden_tests(cls):
     """-> a TestCase class with a test_<case> for every case of the class"""
     def test(case):
         def run(self):
+            if golden.foreign():
+                self.skipTest(golden.foreign())
             why = golden.check_case(cls, case)
             self.assertIsNone(why, f"{cls}/{case}: {why}")
         return run

@@ -106,6 +106,9 @@ class TestGoldenCoverage(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import golden
+        if golden.foreign():  # the cases need the fonts and Pillow they were approved with
+            raise unittest.SkipTest(golden.foreign())
+        golden.sp._FONTS = golden.sp._EAST_FONTS = golden.sp._JUNK_FILES = None  # found again under the tracer
         cls.files = {os.path.normcase(p): os.path.basename(p) for p in sorted(glob.glob(os.path.join(SYNTH, "*.py")))}
         cls.called, cls.hit = set(), {name: set() for name in cls.files.values()}
         part_of = {}

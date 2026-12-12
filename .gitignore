@@ -30,3 +30,6 @@ paths.json
 
 # uploads of the .NET viewer (tools/serve.py)
 winforms_shared/
+
+# the golden stand: what render draws for review, never a reference
+tests/golden/*/candidates/

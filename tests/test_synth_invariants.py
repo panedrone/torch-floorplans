@@ -689,6 +689,8 @@ class TestJunk(unittest.TestCase):
     """docs/adr/0023, spec_simulator_junk: the junk's one law -- never over a labelled object"""
 
     def test_never_over_a_label(self):
+        if not sp.junk_files():
+            self.skipTest("no font of JUNK_FONTS here, or no Pillow: no junk is drawn")
         self.assertTrue(PLANS, "no plan drawn in the test set")
         rnd = random.Random(11)
         n = 0

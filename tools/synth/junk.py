@@ -55,7 +55,7 @@ def junk_files():
                         for pat, ranges in JUNK_FONTS:
                             if re.search(pat, f, re.I) and pat not in found:
                                 found[pat] = (os.path.join(root, f), ranges)
-        _JUNK_FILES = [found[p] for p, _ in JUNK_FONTS if p in found]
+        _JUNK_FILES = [found[p] for p, _ in JUNK_FONTS if p in found] if Image is not None else []  # no Pillow: none
     return _JUNK_FILES
 
 
