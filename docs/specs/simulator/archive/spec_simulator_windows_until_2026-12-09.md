@@ -349,7 +349,7 @@ R77. A window is mostly its paper; its lines are a small share of it (the author
      - the dark -- the pixels nearer the label's dark level (its 5th percentile) than its light level (its 80th)
        -- is at most half of the label;
      - the light level is paper (200 and lighter), or a flat fill (glass) at least 100 levels over the lines.
-     - Measured on the real plans (`real_internal`, the 118 window labels whose pictures are there): the dark 0.33
+     - Measured on the real plans (the labelled real plans, the 118 window labels whose pictures are there): the dark 0.33
        of the label at the median, 0.48 at the 95th percentile, over half in 5 (thin labels taking in the outlines
        of the wall); the light level under 200 in 5, filled glass of 140-175 with lines of 4-30; 6 of 118 break
        the rule (5.1%). (Withdrawn 2026-12-09: ~~light grey lines (160-210) on white paper in a quarter of them~~ --
@@ -371,7 +371,7 @@ R78. The lines of a window are never darker than their wall (the author, 2026-12
      the thick single one"). The darkest of a wall is its ink where it has one (solid, grey-framed), its grey where
      it has none (grey); the lines of a window, its sill line, its mullions and the legs of a bay take that, not
      darker. The one thick line of R75 may be the walls' ink.
-     - Measured, the window lines against the darkest 5% of the wall round them, on the real plans (`real_internal`,
+     - Measured, the window lines against the darkest 5% of the wall round them, on the real plans (the labelled real plans,
        51 windows with a wall labelled round them) and on 300 plans of the generator of v87 (2458), both at 640 px:
        darker by 30 levels and more in 0 of 51 real windows, in 25.5% of the synthetic ones -- the light windows' ink
        withdrawn in R62 the same day had put the walls' ink (0-60) into grey walls of 110-190.
@@ -514,7 +514,7 @@ R84. A window is as long as the real ones, in thicknesses of its wall (the autho
      between them), not as a share of the frame raised to R79's least; a gap that does not fit its wall is drawn
      again. The long windows of R76, the sidelights of a door and those flush with a joint (R52) keep their own
      lengths (R79 still holds for them).
-     - Measured: the length of a real window label over its short side (192 labels, `real_internal`, a rotated
+     - Measured: the length of a real window label over its short side (192 labels of the labelled real plans, a rotated
        box), deciles 1.1, 2.4, 3.1, 3.7, 4.2, 4.7, 5.3, 5.9, 8.0, 10.0, 27.4; the table starts at R79's 2.0 and ends
        at 20.0 (the one label of 27 is a band, R76's). On 300 plans of the generator of v87 (seed 2): 2.0 at the
        25th percentile (a quarter of the windows raised to the least of R79, all of one length), 2.8 at the median,

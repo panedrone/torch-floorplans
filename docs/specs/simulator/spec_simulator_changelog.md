@@ -17,7 +17,7 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
 - 2026-12-05. R25 (no glued walls; hollow-piers thin; dimension chains inside rooms), `P_INNER_DIM` 0.3.
 - 2026-12-05. R26 (large-scale plans), `P_GRAND` 0.15, tagged `grand`.
 - 2026-12-05. R27 (sheets not always square), `P_SQUARE` 0.33, `ASPECT` 1.2-1.8.
-- 2026-12-05. R28 (any resolution) replaces the export emulation; R29 (nothing cut from hand-labelled plans): real
+- 2026-12-05. R28 (any resolution) replaces the export emulation; R29 (nothing cut from labelled real plans): real
   furniture and negative pieces at 0. R25 gains the corridor walls.
 - 2026-12-05. The set: 4000 + 300 plans (was 2000 + 300).
 - 2026-12-05. R28 bounded by the object limits `OBJ_PX` (median wall 3-40 px, median door 12-240 px), `sheet_scale()`;
@@ -71,7 +71,7 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   (`MARK_INK_SQUARE` 0.25). Data v60.
 - 2026-12-06. R40 (the hatching of a wall stays hatching on the sheet): hatch pitch at least `HATCH_MIN_PX` 3 px,
   drawn and after the resample of R28. For the next data version (v60 trains without it).
-- 2026-12-06. R41 (a pillar and a mark differ inside their own outline, [0017](0017-office-pseudo-pillars.md)): a grey
+- 2026-12-06. R41 (a pillar and a mark differ inside their own outline, on the office plan's marks): a grey
   group with a free-standing pillar at most `GREY_FREE_PILLAR_MAX` 150; `MARK_NO_OUTLINE` 0.3; `MARK_PLAIN_FIRST`
   0.5. Data v61 (with R40).
 - 2026-12-06. R42 (no hollow walls, no hatched pillars, no tilted hatched walls): `WALL_STYLES` solid, grey,
@@ -340,7 +340,7 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   in the walls' ink, grey walls too; the pale lines of dense windows of thin walls, the windows in a grey wall's
   colour (`P_WIN_DARK_ON_GREY`) and this morning's floors 230 / 207 withdrawn. Grey paper and bad light come from
   ADR 0008 (`p_paper`, `p_light`).
-- 2026-12-10. The look-alikes of the classes switched off (the author: "what was not in the old set and is not in
+- 2026-12-10. The look-alikes of the classes switched off (the author: "what is not in
   any real set: there nature gives the background; we got carried away drawing real objects where they do not
   stand -- sacrifice it for now"): the windows glued to walls (R50), the doors glued to walls (R51), the doors and
   the gap objects with no opening (R24, R65) and the phantoms of 0007 (`LOOK_BALANCE`) draw nothing. The audit's

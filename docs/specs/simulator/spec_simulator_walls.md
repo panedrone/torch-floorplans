@@ -169,7 +169,7 @@ R40. (Withdrawn 2026-12-06 by R43: no wall is hatched.) ~~The hatching of a wall
 *No crops (R40): withdrawn.*
 
 R41. A pillar and a mark differ inside their own outline (the author, 2026-12-06, "Yes, apply R41", on the outside
-     look of [0017](0017-office-pseudo-pillars.md)). Measured there on `v60`: the model decides by the patch alone --
+     look of the office plan's marks). Measured there on `v60`: the model decides by the patch alone --
      the twelve office marks are pillars to it on an empty white sheet too, and a light square with nothing inside
      is called a wall as often in a plan with dark walls as in one with grey walls. So a difference that lives in
      the plan ("lighter than every wall of its plan by 40 levels", R34; "a pillar has its walls' look", R38) teaches
@@ -192,8 +192,7 @@ R41. A pillar and a mark differ inside their own outline (the author, 2026-12-06
 *R41, crops of the generator: marks against pillars. Labels: walls green.*
 
 R42. No hollow walls, no hatched pillars, no tilted hatched walls (the author, 2026-12-06, after `v61` failed the
-     office test of [0017](0017-office-pseudo-pillars.md) and the pale pieces were counted in
-     [0018](0018-fragile-pillars-not-augmented.md): "We do not even take them out of the augmentation: we stop
+     office test and the pale pieces were counted: "We do not even take them out of the augmentation: we stop
      putting hatched pillars into the synthetic set. If a drawing turns up with skewed hatched pillars, or even just
      walls, an idiot drew it. And the drawings with hollow walls I propose to give up altogether. We synthesize no
      empty walls any more, and that is all". And, shown a prediction drawn hatched along a tilted wall: "And we
@@ -252,13 +251,13 @@ R43. No hatched walls (the author, 2026-12-06, after `v62` to e050: "And what if
        and does not label stays as it is: the parquet (R33), the marks hatched both ways (R39).
      The reasons, as measured (not the author's words): after R42 the hatched style was left in 8% of the plans and
      on 2.8% of the wall labels -- too little to be learnt for certain, and still asking for rules of its own (R40,
-     the two conditions of R42, the pass rule of [0018](0018-fragile-pillars-not-augmented.md) that was written and
+     the two conditions of R42, a pass rule for them that was written and
      removed); and a hatched piece is the lightest wall there was: at the model's size 79% of the pillar-sized ones
-     have a mean tone of 170 and more (0018).
+     have a mean tone of 170 and more.
      The cost, taken knowingly: a real drawing with hatched walls is not learnt at all, and hatched walls are
      common on real drawings; since hatch lines are still drawn in things that are not walls, a real hatched wall
      is background to the model rather than a wall half found. A project of its own some day, as the hollow walls.
-     Not expected from it alone: the office plan of [0017](0017-office-pseudo-pillars.md) -- `v62` had the hatching
+     Not expected from it alone: the office plan's marks -- `v62` had the hatching
      on 2.8% of the labels already and its boxes came back.
 
 ![rule 43 crops](images/rule_43.png)

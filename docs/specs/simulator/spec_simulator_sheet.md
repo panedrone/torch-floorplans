@@ -29,7 +29,7 @@ R26. A plan may be large-scale: few rooms, everything big, drawn at a high resol
 
 R27. The sheet is not always square (the author, 2026-12-05: "square in about a third of the cases, and then
      horizontal or vertical rectangles within reason"). The real requests are 4:3, 3:2, 16:9 sheets either way, and
-     the model resizes keeping the aspect ([0003](0003-inference-at-model-size.md)). A third of the plans are square;
+     the model resizes keeping the aspect ([0014](../../adr/0014-small-sheets-as-they-are.md)). A third of the plans are square;
      the rest are rectangles with the long side 1024 and an aspect of 1.2-1.8, horizontal or vertical equally. The
      plan is laid out in that frame (its margins and its share of the frame as before, now per side) and the image is
      cut to it; whatever is drawn around the plan outside the frame (dimension chains, titles, a patio) is cut with
@@ -98,7 +98,7 @@ R28. The sheet comes at any resolution (the author, 2026-12-05: "from a tiny one
 
 *R28, crops of the generator: whole plans: small sheets.*
 
-R30. Half of the plans are drawn in colour (withdrawn: share 0, [0010](0010-colour-input.md)). A colour plan keeps the
+R30. Half of the plans are drawn in colour (withdrawn: share 0). A colour plan keeps the
      brightness of its grey plan pixel by pixel and gives every pixel the hue of what it belongs to: the walls, the
      openings (doors, windows, their symbols), the furniture, the floors, the text and labels, the dimension chains,
      the background outside the sheet. Each role of a plan gets its own hue and saturation (in a third of the cases

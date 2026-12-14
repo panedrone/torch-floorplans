@@ -5,7 +5,7 @@ Rule numbers are those of ADR 0006, kept: the code and other ADRs cite them.
 
 ## Rules
 
-Switched off on 2026-12-10 (the author: "what was not in the old set and is not in any real set: there nature gives
+Switched off on 2026-12-10 (the author: "what is not in any real set: there nature gives
 the background; we got carried away drawing real objects where they do not stand -- sacrifice it for now"): the
 windows glued to walls (R50), the doors glued to walls (R51), the doors and the gap objects with no opening (R24,
 R65) and the phantoms of 0007 (`LOOK_BALANCE`) draw nothing; their shares are 0, the rules stay written. One comes

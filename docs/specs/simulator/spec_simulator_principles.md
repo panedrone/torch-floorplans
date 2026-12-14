@@ -77,9 +77,9 @@ tones and sizes of the specs are as seen there, the generator draws deep and wid
   ones; R38: one look for every piece of wall), trained as `v59`: at e030 and e040 the office boxes the same, and one
   more on a square with a thin cross (the author), to be stopped for data v60 (R39: a texture inside is background),
   which trains as `v60` (`tools/build_run.py v60 --train`), at e010-e030 the office boxes the same, the crossed squares gone from e020 -- the office marks are an open
-  problem of their own, [0017](0017-office-pseudo-pillars.md): the model decides by the patch alone; R40
+  problem of their own: the model decides by the patch alone; R40
   (hatching kept at 3 px) and R41 (the tone gap between free pillars and marks, marks without an outline) are in
-  the generator, trained as `v61`: at e010-e030 the office boxes the same, 12 of 12 (R41 failed its test, 0017);
+  the generator, trained as `v61`: at e010-e030 the office boxes the same, 12 of 12 (R41 failed its test);
   R42 (no hollow walls, no hatched pillars, no tilted hatched walls) is in the generator for data v62
   (`tools/build_run.py v62 --train`), trained as `v62` to e050: the office boxes 3-5 of 12 to e030, 9-11 from e040
   (0017), at e080 and e090 faint sliding doors found on two pool plans (the author; under R42); R43 (no hatched walls: the 2.8% of the wall labels that R42 left hatched are given up, R40 withdrawn
@@ -285,7 +285,7 @@ always had its back on a wall; pieces were as narrow as walls.
 
 ## Rules of every class
 
-R29. Nothing cut from hand-labelled real plans goes into the synthetic set (the author, 2026-12-05: those images "are
+R29. Nothing cut from labelled real plans goes into the synthetic set (the author, 2026-12-05: those images "are
      mutilated by devilish laws": 640 x 640 JPEG exports, every sheet stretched to a square whatever its aspect).
      Three things came from them: the real furniture pieces (cut from labelled boxes), the negative pieces (cut from
      the plans) and the export emulation of the mixes. Their shares are 0; the furniture is drawn (R1-R13), the
@@ -317,7 +317,7 @@ R62. A labelled line is never lost in its paper (the editor, 2026-12-08, on the 
        not INK_CONTRAST over it, the paper of the gap is lifted, the lines not darkened.
      - Amended 2026-12-09: the windows are drawn in the walls' ink; the light windows' ink (110-190 in 0.3 of the
        plans, in the generator before this ADR, never a rule of its own) is withdrawn. Checked on the real plans
-       (`real_internal`, 121 window labels): the lines of a window are thin and crisp and as dark as the wall or
+       (the labelled real plans, 121 window labels): the lines of a window are thin and crisp and as dark as the wall or
        darker, also in a grey wall; the light ink in a grey wall of R42 drew a grey band, lighter than the wall
        and no lighter than its own lines (the author: "a grey mush that makes the windows walls"). The sliding
        doors of R61 keep it (not checked).
@@ -331,7 +331,7 @@ R62. A labelled line is never lost in its paper (the editor, 2026-12-08, on the 
 *R62, crops of the generator: labelled lines visible against their paper.*
 ## The loop: the rules checked on predictions
 
-A diagnostic, not post-processing ([0003](0003-inference-at-model-size.md): the output of the net is not touched);
+A diagnostic, not post-processing ([0014](../../adr/0014-small-sheets-as-they-are.md): the output of the net is not touched);
 the method is [0007](0007-synthetic-debug-loop.md). It parses the predictions on the pool plans and lists what
 contradicts the syntax of a drawing:
 
@@ -369,7 +369,7 @@ under 1.5% of the plan: the small windows and piers of the large sheets the auth
 
 Measured 2026-12-10 (the author: windows missing where they are, a wall drawn there, or a window and a wall on one
 heap), on all of `${FP_REAL}` (`--sets train val test`, 222 plans, 1950 labelled windows; none of it is in the
-training since R29), e200 of each run:
+training, R29), e200 of each run:
 
 | checkpoint | found | as wall | both | as other |
 |---|---|---|---|---|
@@ -418,7 +418,7 @@ so that a set worse than v86 stops the build.
   run through a door: `v45d2` e020 drew a wall through a real door of example5. Removed on the author's call; the
   measure on the viewer pool (a predicted wall across a door box: 15.2% of the doors without R24, 12.9% with it from
   e180) did not show a harm, the removal stands on the reasoning.
-- Colour plans (R30). Withdrawn on the author's word, "it does not find doors" ([0010](0010-colour-input.md)).
+- Colour plans (R30). Withdrawn on the author's word, "it does not find doors".
 - A garage bay told from a window by its width (bays >= 0.18 of the side). The real bays are 0.09-0.12 of the side,
   window size, and v33s3 still marked them as windows; the width now tells nothing, the line does.
 - A garage door class of its own, or labelling a garage front `door-s` / `opening`: the client has no use for the
@@ -426,7 +426,7 @@ so that a set worse than v86 stops the build.
 - Cutting the real garage front or the patio out as a negative piece: a pasted piece is kept clear of the walls and
   loses the wall the feature sits in.
 - Raising the detection threshold or dropping faint walls at the output against the patio: no inference workarounds
-  ([0003](0003-inference-at-model-size.md)); weaker contrast augmentation: it is what finds walls on photographed
+  ([0014](../../adr/0014-small-sheets-as-they-are.md)); weaker contrast augmentation: it is what finds walls on photographed
   plans.
 - Dense look by a smaller scale of the old layout: the walls get thinner, the rooms do not get more. Thin walls in the
   old layout only: a thin wall around a wide hall is not the drawing that failed. A bigger canvas downscaled: the

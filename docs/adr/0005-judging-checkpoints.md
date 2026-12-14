@@ -1,8 +1,6 @@
 # 0005. How checkpoints are judged
 
-- Status: accepted, in use: the viewer pool by eye and the counts taken on it; the synthetic validation only inside
-  a run. Not closed: there is no labelled real test set; a change that the pool does not show is not measured on
-  real drawings at all.
+- Status: accepted, implemented (the viewer pool in `web/` and `tools/serve.py`; the synthetic validation in `tools/train.py` `--val`, `--val-n`; the diagnostics `tools/eval_coco.py`, `tools/ruler_windows.py`, `tools/synth_errors.py`).
 - Date: 2026-12-05
 
 ## Context
@@ -17,28 +15,25 @@ Two measures, each for what it can tell:
 
 1. **The viewer pool, by eye**: real sheets of all kinds (photos, scans, colour, big and small) in the viewer. The
    author looks at the predictions; what contradicts the drawing becomes a rule of the generator
-   ([0006](0006-synthetic-set.md)). Where a question allows, it is counted on the pool too: objects lost between
-   two sizes of one file ([0003](0003-inference-at-model-size.md)), doors that a predicted wall runs through
-   (63 sheets, R24 of 0006).
-2. **The synthetic validation loss** on the same 60 plans every epoch: compares the epochs of one run, nothing else.
-   The synthetic errors themselves are hunted on synthetic data by [0007](0007-synthetic-debug-loop.md), and a
-   built set is audited against the rules before training (0006).
+   ([the specs of the simulator](../specs/simulator/spec_simulator_principles.md)). Where a question allows, it is
+   counted on the pool too (objects lost between two sizes of one file, doors a predicted wall runs through).
+2. **The synthetic validation loss** on the same `--val-n` 60 plans every epoch: it compares the epochs of one run,
+   nothing else. The synthetic errors themselves are hunted on synthetic data by
+   [0007](0007-synthetic-debug-loop.md), and a built set is audited against the rules before training
+   (`tools/audit_synth.py`).
 
-A checkpoint is chosen on real images, never as "the last one" and never by the synthetic validation.
+A checkpoint is chosen on real images, never as "the last one" and never by the synthetic validation. A score on a
+small labelled real set (`eval_coco.py`, the window ruler `ruler_windows.py`) is a diagnostic of a question, not the
+judge. A change is reported with what it was judged on: the pool by eye, a count on the pool, a diagnostic, or the
+synthetic validation; "seen by eye" is not written as a measurement. A failure found on the pool goes to the
+generator, not to a patch around the net.
 
-## Rejected
+## Alternatives rejected
 
-- **Choosing by the synthetic validation.** On a synthetic-only run the synthetic validation loss keeps falling to
-  the end, while what the net does on real drawings stops changing long before: what is learnt after that is about
+- **Choosing by the synthetic validation**: on a synthetic-only run the synthetic validation loss keeps falling to
+  the end, while what the net does on real drawings stops changing long before; what is learnt after that is about
   the synthetic drawings.
-- **A score on a small labelled real set as the judge.** It sees only the cases it holds (no site logos, no
+- **A score on a small labelled real set as the judge**: it sees only the cases it holds (no site logos, no
   chamfered plans, no dimension chains taken for walls among them), and it also measures closeness to its own
   labelling conventions: when the generator's labelling rules move away from them, part of a fall is that, not the
-  net. Dropped from the published record with the labelled real data it stood on.
-
-## Consequences
-
-- A change is reported with what it was judged on: the pool by eye, a count on the pool, or the synthetic
-  validation. "Seen by eye" is not written as a measurement.
-- A case is checked on the named pool sheets where it shows, and a failure found there goes to the generator, not to
-  a patch around the net.
+  net.
