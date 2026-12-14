@@ -44,7 +44,7 @@ R28. The sheet comes at any resolution (the author, 2026-12-05: "from a tiny one
      is blown up 2-3 times (soft, thick lines), one of 2K is shrunk (thin lines faded, hatching aliased). Every sheet,
      drawn with its long side 1024 (R27), is resampled to a short side of 320-2048 px (log-uniform), its long side at
      most 2560; the labels are scaled with it. Down with area, linear or cubic interpolation, up with linear or cubic.
-     This replaces the 640 x 640 export emulation of the mixes (`tools/mix_sets.py --export-like`, `--small`; their code removed 2026-12-12) (R29).
+     This replaces the 640 x 640 export emulation of the mixes (`tools/mix_sets.py --export-like`, `--small`, not used since R29) (R29).
      The objects have limits in the sheet's pixels, and the resolution is drawn inside them (the author: "lay down
      the minimum and maximum sizes of the objects in pixels, then fit them into the resolution the dice threw, also
      within the given limits"):
@@ -78,12 +78,8 @@ R28. The sheet comes at any resolution (the author, 2026-12-05: "from a tiny one
      median wall and door, not the lines of a window: two to four lines of a band shrunk 2-3 times become one
      dark bar that the label still calls a window. And a sheet blown up over the model's side is shrunk back to it
      by the augmentation ([0014](0014-small-sheets-as-they-are.md)): a round trip that only blurs.
-     - One resample from the drawing to what the network gets, never two (the author, 2026-12-11): the long side
-       at most `LONG_MAX` 1024, the network's input, so a sheet is never shrunk again after it is made, and a turn
-       (R91) and the sheet's factor are one affine, one resample. (Up to 2026-12-11 the sheet was blown up by 1.25
-       at most, `LONG_MAX` 1280, and shrunk back to 1024 at the network's input; a turned drawing was turned, then
-       resampled: two resamples, dense lines merged on the way into a grey mush that the drawing did not have.)
-       The short side at most 1024. (2026-12-10: 1640 tried for the dense windows and withdrawn the same hour -- five seeds of 300:
+     - The sheet is blown up by 1.25 at most: the long side (1024 drawn) at most `LONG_MAX` 1280, the short side
+       at most 1280. (2026-12-10: 1640 tried for the dense windows and withdrawn the same hour -- five seeds of 300:
        the windows on no paper 5.5-12% against 2.3-3.8% at 1280, the object limits broken on every seed.)
      - A shrink keeps the paper between the lines of every window: after the resample the paper between two lines
        of a band (the spacing less the line's width) is `WIN_PAPER` 3.5 px at least (2 until the audit of v87 the same day, see R81; 1.5 until 2026-12-09: after
@@ -171,51 +167,34 @@ R63. A hair line survives the shrink of the sheet (the author, 2026-12-08: "fix 
 R91. The sheet comes turned by any angle (the author, 2026-12-10: "we hold that any turn of a drawing is thrown at
      us, since nobody can make them do it our way"; "90/180/270 make no sense" -- the generator draws every
      orientation of its gaps, doors and pieces itself). Half of the plans stand as drawn; the other half are turned
-     whole by an angle drawn uniformly over the full circle, the drawing turned and resampled to the sheet in one
-     affine, one resample (2026-12-11; turned at its own resolution, then resampled, before), with every label
-     turned with it. The turned sheet takes the bounding box of the turned drawing, its
+     whole by an angle drawn uniformly over the full circle, the drawing turned at its own resolution, then resampled
+     to the sheet, with every label turned with it. The turned sheet takes the bounding box of the turned drawing, its
      corners the sheet's paper, its long side kept at most `LONG_MAX` (the factor of the sheet lowered for it). Never
      mirrored: a mirror writes mirrored text, which no drawing has. The real labelled plans all stand along the axes
      (282 of 282 within 0.1 degree): the turn is not taken from them but from what the backend is given. A turned
      sheet's windows are tilted windows for the audit; its lines are not set on the pixels (windows, Details).
 
-R94. A big sheet (the author, 2026-12-12: real plans come larger than the network's input and are shrunk to it;
-     "take the generator itself and put a multiplier on everything by the size of a sheet larger than 1024"). A
-     share of the plans is drawn as on a sheet k times the frame (k 1.5-3.0: a long side of 1536-3072 px). The plan
-     is laid out as any other; then its whole geometry -- the walls, their thicknesses, gaps and junctions, the
-     rooms, the outline -- the frame, the canvas, the pixel scale and every line width are multiplied by k, the plan
-     is drawn at that size and shrunk to the sheet in the one resample of R28. Its walls and lines so get the soft
-     grey edges and the fractional widths of a large real plan shrunk to the network's input, which the drawing at
-     1024 never has (its walls are cut on the pixel grid). The windows' lines of a big sheet are not set on the
-     pixels (the author, 2026-12-12: the rule lifted for it): they stay where the big drawing puts them, soft as on
-     the real shrunk plans. Not multiplied: the few margins written in pixels (a gap's clearance of 3 px, a label's
-     offset of 2 px), which keep their drawing size. The share and k have dice of their own, so every other plan is
-     drawn as before; a big plan is tagged `big` in its image entry. The real labelled plans were shrunk to 640 px
-     before labelling and say nothing of the real sizes: the share is the author's, not measured.
-
 ## As drawn by the generator
 
 | rule | how the generator does it | state |
 |---|---|---|
-| R28 (2026-12-09) | `SHEET_SHORT` (320, 1024), `LONG_MAX` 1024 (2026-12-11; 1280 before), `to_sheet()` one resample with the turn: `sheet_scale()` never over 1.25; after `render()` `window_paper_scale()` -- for every window band of k >= 2 lines, `WIN_PAPER` / (band / (k - 1) - `_HAIR`) -- and the factor is raised to it (never over the cap) | done; no data built by it |
+| R28 (2026-12-09) | `SHEET_SHORT` (320, 1280), `LONG_MAX` 1280: `sheet_scale()` never over 1.25; a turned sheet (R91) turned at the drawing's resolution, then resampled; after `render()` `window_paper_scale()` -- for every window band of k >= 2 lines, `WIN_PAPER` / (band / (k - 1) - `_HAIR`) -- and the factor is raised to it (never over the cap) | done; no data built by it |
 | R19 | `sheet_in_air()`, the last step of `render()`: the sheet is the box of everything drawn plus 6-60 px a side, turned by up to 1.5 degrees; outside it a dark, a mid-grey or an almost white background with a slow gradient; a soft shadow in half of them and always on the almost white one; clips on the edge in a quarter; unlabelled | done; the sheet never cuts the drawing, no fold lines, no ruler |
 | R36 | `render()` draws first whether the plan is clean (`P_CLEAN`); a clean plan skips `floor_fills()`, `tile_floors()`, `parquet_floors()` and `sheet_in_air()` without drawing their random numbers | done |
-| R94 (2026-12-12) | `_one_plan()`: `big_sheet()` after the plan's structure, its own dice: `scale_plan()` multiplies the walls, gaps, junctions, rooms, outline and jogs by k, the frame `CW`, `CH`, the canvas `SIZE` and `PX` by k, `LW` = k; every line width written in pixels is `lw_(n)`; `_GX`, `_GY` 0 (no pixel grid); `SIZE` back to 1024 after the plan, the network's input is `NET_SIDE` | done; no data built by it |
 | R63 | `_one_plan()`: `sheet_scale()` before `render()`; `_HAIR` = round(1 / f) when f < 1, else 1; `draw_window()`, `window_band()` (lines `_HAIR` wide, 2 `_HAIR` apart, `k` cut to fit), `glued_lookalikes()`, `draw_sliding()` (every line and outline, a hair leaf `_HAIR` thick, two hair lines 2-4 `_HAIR` apart), the stick and the garage line of `render()`; the dashes, gaps and lines of `draw_opening()` and `draw_boundary()` x `_HAIR` | done; no data built by it |
 
 ## The recipe
 
 | what | share / value | from |
 |---|---|---|
-| a big sheet (R94) | 0.3 of the plans, k uniform over 1.5-3.0 (the author's share, provisional: no real sizes measured) | the author, 2026-12-12 |
 | a turned sheet (R91) | 0.5 of the plans, by an angle uniform over 0.0-360.0 degrees; never mirrored | the author, 2026-12-10 |
 | canvas | the long side 1024 px; square in 0.33 of the plans, else an aspect of 1.2 .. 1.8, either way (R27); the plan's pixel scale 1 .. 1.6 (0.45 .. 0.7 on a dense plan, 1.8 .. 2.6 on a large-scale one) | |
 | large-scale plans (R26) | 0.15 of the normal plans; outer walls 25-45 px, inner 0.3-0.6 of them | here |
 | clean white plans (R36) | 0.5 of the plans: no floor tones, tiles, parquet or sheet in the air | here |
 | a sheet that does not fill the frame (R19) | 0.3 of the plans not clean (R36) | here |
-| tiled floors | 0.3 of the plans not clean, about 15% of all, the wet rooms of R92 (back 2026-12-11, the author; switched off 2026-12-10, a floor plan is no drawing of the tiling or the parquet); square grids only (the diagonal one withdrawn the same day, its code removed 2026-12-12) | Plan features |
-| the sheet's resolution (R28) | the short side 320 .. 1024 px, log-uniform, inside the object limits of R28 (median wall 3-40 px, median door 12-240 px) and keeping the paper between the lines of every window (`WIN_PAPER`); the long side at most 1024, the network's input: one resample, never shrunk again (the author, a change of the eleventh of December; was twelve hundred and eighty) | here |
-| colour (R30) | none: withdrawn (0010), its code removed 2026-12-11 (no drawing outside the specs) | 0010, here |
+| tiled floors | 0.0 of the plans not clean (switched off 2026-12-10, the author: a floor plan is no drawing of the tiling; was three in ten); a diagonal grid in 0.0 of the tiled rooms (withdrawn 2026-12-10, no hatching anywhere; was a fifth) | Plan features |
+| the sheet's resolution (R28) | the short side 320 .. 1280 px, log-uniform, inside the object limits of R28 (median wall 3-40 px, median door 12-240 px) and keeping the paper between the lines of every window (`WIN_PAPER`); the long side at most 1280 | here |
+| colour (R30) | 0.0 of the plans (withdrawn, 0010; was a half); each role a hue in 2/3 of them (saturation 0.25-1), grey otherwise; rooms painted by zone in 0.4 of the colour plans | 0010, here |
 | the set | as many plans as the run takes scenes (318 an epoch, 200 epochs: 63600), seed 1, each augmented once (one fresh plan a scene, the author, 2026-12-10; 4000 before); validation 300, seed 2; then `tools/mix_sets.py` as drawn (no `--small`, no `--export-like`, R28, R29) | 0003 |
 
 ## The audit

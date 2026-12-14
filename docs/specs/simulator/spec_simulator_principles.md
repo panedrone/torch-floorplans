@@ -14,11 +14,8 @@ The specs by class:
 - [Doors: swing doors and entrances](spec_simulator_doors.md)
 - [Double doors](spec_simulator_double_doors.md)
 - [Sliding doors](spec_simulator_sliding_doors.md)
-- [Empty gaps: passages with nothing in them](spec_simulator_empty_gaps.md)
-- [Openings: doorless passages labelled `opening`](spec_simulator_openings.md) (since 2026-12-13)
-- [Look-alikes: what looks like a class and is not labelled](spec_simulator_lookalikes.md) (not in the chaos mode, ADR 0023)
-- [Furniture](spec_simulator_furniture.md) (not in the chaos mode, ADR 0023)
-- [Chaos: a collage of photographs under the plan](spec_simulator_junk.md) (the chaos mode, since 2026-12-12, ADR 0023)
+- [Look-alikes: what looks like a class and is not labelled](spec_simulator_lookalikes.md)
+- [Furniture](spec_simulator_furniture.md)
 - [Floors and textures](spec_simulator_floors.md)
 - [The change log](spec_simulator_changelog.md)
 
@@ -27,8 +24,7 @@ The specs by class:
 "We need to get rid of the ADRs that act on the synthetic generator, simply forget them, and generate the code of
 the synthetic set strictly by the specs." The generator reads nothing but these specs: every rule it reproduces is
 written in a spec of its class or here; an ADR is history (why a rule is what it is), never a source of a rule. A
-rule the code has and no spec states is a defect of the code: it is written into a spec, or it goes. A withdrawn
-rule leaves no code behind (no switch held at 0, no dead branch).
+rule the code has and no spec states is a defect of the code: it is written into a spec, or it goes.
 
 ### The classes
 
@@ -42,8 +38,7 @@ Six classes, labels 1..6 in this order, every label a polygon:
 4. `door-s` -- a sliding door (the sliding doors' spec).
 5. `door2` -- two swing leaves from both jambs, and every folding door (the double doors' spec); `door-f` is never
    written.
-6. `opening` -- a doorless passage in a wall gap, a single or double dashed line of many dashes across it (its own
-   spec since 2026-12-13, spec_simulator_openings.md).
+6. `opening` -- a doorless passage in a wall gap, a single or double dashed line across it.
 
 Not labelled, drawn as noise: an empty gap (the wall just stops), dashed lines anywhere else, text, furniture and
 fixtures, stairs, dimension lines, titles, scale bars, look-alikes (the look-alikes' spec). An ambiguous drawing is not
@@ -54,23 +49,6 @@ drawn until its rule is decided.
 "At the network's input" in every spec: the sheet as the model gets it -- a sheet whose long side is over 1024 px
 shrunk to 1024 keeping its aspect, a smaller one as it is (never blown up), the margins of the square black. The
 tones and sizes of the specs are as seen there, the generator draws deep and wide enough to keep them.
-
-## The golden stand (the author, 2026-12-11)
-
-Every rule of a class spec is fixed by approved pictures: `tools/golden.py` draws each case on a fixed stand plan
-through the generator itself (`_one_plan()` with the stand in place of `make_plan()`, the subtype by the recipe's own
-constants, the decorations not under test off), the author approves it by eye, and `tests/test_golden_<class>.py`
-requires every later drawing of it pixel for pixel, its labels too, before any set is built. The code written for a
-spec is one code in the tests and in the generation (the author: "code written for the spec must be the same in the
-tests and in the generation"); a test never draws by code of its own. Every class has cases for every item of its
-spec, the positives (its subtypes, its Details) and the negatives (what is not the object); `tests/golden/<class>/
-coverage.md` maps the items to the cases and names those with none. Rejected: snapshots of whole plans of the set
-(one random number drawn anywhere shifts every plan after it: a test that breaks on every change gets approved
-blind).
-
-No drawing outside the specs and the stand (the author, 2026-12-11): every function of the generator that draws on a
-plan reproduces an item of a spec and is run by a golden case of its class; one no case runs, or one that draws what
-no spec item says, is covered (the spec item first, then the case) or removed.
 
 ## Status
 
@@ -230,26 +208,19 @@ twice, the left one never repainted; a crop whose source is not at hand says so 
 | class | subtypes and the table of the originals |
 |---|---|
 | windows | done 2026-12-10 (59 originals) |
-| sliding doors | the subtypes and 43 originals 2026-12-10, in the windows' form; all drawn but the long multi-panel front (a window with joints) |
-| doors | the subtypes and 32 originals 2026-12-10; the arc alone and the outlined leaf not drawn yet |
+| sliding doors | the subtypes and their originals 2026-12-10; all drawn but the long multi-panel front (a window with joints) |
+| doors | not yet |
 | double doors | not yet |
 | walls (thin walls first: the author's worry) | not yet |
-| empty gaps (unlabelled; their own spec since 2026-12-12) | not yet |
-| openings | the subtypes and 5 originals 2026-12-13 (their own spec) |
-| junk, text, floors, sheet, plan | not yet |
+| text, floors, sheet, plan | not yet |
 - A case of a rule lives inside its rule, not in a paragraph or list of its own.
 - No hatching is drawn anywhere (the author, 2026-12-10, "first of all"): not in walls, not on floors, not in
   marks or furniture. A network reads a hatch, even one the eye does not see in a scanned grey wall, as a hatched
   wall. Withdrawn: the hint of hatching of R44, the parquet of R33, the diagonal tile grid, the crosshatch of R39.
-  Amended 2026-12-14: the parquet of R33 is back on the floors (the author: "bring the parquet back"), its hatch
-  inside cells, under the walls.
 - No dashed background either (the author, the same day): the beams, the cabinets overhead, the dashed X, the dashed
   porch outline and the dash-dot axis lines are not drawn. A dashed line appears only as the labelled opening.
 - No tiles and no parquet on the floors (the author, the same day: "by its very definition it is a floor plan, not
-  a drawing of the tiling and the parquet"): the floors keep only their flat tones. Amended 2026-12-11 (R92, the
-  author: "we bring the tiles back, and above all doors opening towards a room with tiles"): the square tile grid is
-  back as the wet rooms of a plan (`spec_simulator_floors.md`); the parquet and the diagonal grid stay withdrawn.
-  Amended 2026-12-14 (R33): the parquet is back, its mesh kind turned by 45 degrees too.
+  a drawing of the tiling and the parquet"): the floors keep only their flat tones.
 - Windows that look like framed walls are drawn with the greatest care: the eye that tells them apart must find the
   same difference in the pair.
 - A share is a measured share of the real plans, not a guess: the labelled real set and the galleries of both
@@ -329,7 +300,7 @@ R59. No smear in a training picture (the author, 2026-12-08, on crops of the syn
      picture blown up; since [0014](0014-small-sheets-as-they-are.md) a small sheet goes into the model at its own
      pixels, so the picture R20 imitated no longer reaches the net, and on thin lines the blur left a grey haze the
      labels still called a door or a window.
-     - R20 is withdrawn (`P_SOFT` held at 0 until 2026-12-12, then its code removed).
+     - R20 is withdrawn (`P_SOFT` held at 0).
      - Kept: the light blur of 3 x 3 px, sigma 0.3-0.8, in half of the plans (an edge softened, no line lost), and
        the resample of R28.
 
@@ -502,8 +473,8 @@ Each spec has the rows of its class; the rows of no single class:
 |---|---|---|
 | chamfered corners of the outline | 0.15 of the corners | v25 |
 | a corridor ending in an empty passage | 0.35 | v29 |
-| look-alikes | every class topped up with unlabelled look-alikes to its number of labels | 0007 |
-| negative pieces | none since R29 (an old hand-labelled set), their code removed 2026-12-11 (no drawing outside the specs) | 0007, R29 |
+| look-alikes | every class topped up with unlabelled look-alikes to its number of labels (`LOOK_BALANCE`; off since 2026-12-10, the look-alikes' spec) | 0007 |
+| negative pieces | `negatives_internal/pool_v28s3/pieces` in 0.0 of the plans (none since R29), those seen as a wall left out, R15 | 0007, R29 |
 
 Every plan has its own random stream seeded by (seed, plan number) and a big set is drawn by a pool of processes;
 a small set (the tests) in one process, the same files byte for byte.
@@ -513,4 +484,4 @@ a small set (the tests) in one process, the same files byte for byte.
 | rule | how the generator does it | state |
 |---|---|---|
 | R62 | `seen_ink()`: the median of the gap's pixels; `draw_window()` and `draw_sliding()` take their line ink through it | done; no data built by it |
-| R59 | the smear's code removed (2026-12-12; `P_SOFT` was held at 0): `render()` draws the light blur (3 x 3, sigma 0.3-0.8) in half of the plans | done; no data built by it |
+| R59 | `P_SOFT` 0: `render()` still draws the number, the light blur (3 x 3, sigma 0.3-0.8) in half of the plans | done; no data built by it |

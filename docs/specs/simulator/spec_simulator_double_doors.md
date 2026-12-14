@@ -19,11 +19,7 @@ by them.
 
 **What is not a double door.** The leaves of two gaps are two doors, not one double door, however close they
 stand; a partially open double door next to another stays two double doors, not a folding door. The mark of an
-entrance beside the swing of a single door is no second leaf ([the doors' spec](spec_simulator_doors.md)). A double
-door never lies over a wall and never has a wall inside it (the author, 2026-12-11, on `v103` over a 1951 plan: a
-double door predicted across an outer wall and the inner walls at an entrance): two single doors on both sides of
-a wall that joins theirs, hinged at their far jambs, swinging to the side of that wall, their arcs meeting at it,
-are two doors, each labelled as a door.
+entrance beside the swing of a single door is no second leaf ([the doors' spec](spec_simulator_doors.md)).
 
 **How it is labelled.** One polygon: the gap across the wall and both swings in front of it, meeting in the middle,
 each from its leaf closed along the wall round the arc to the tip and back along the leaf; a partially open pair up
@@ -39,10 +35,6 @@ and dimensions, may lie over the swings, never in the gap, the leaves and the ar
   the middle of the gap (the W).
 - French doors: a second double door through a pier of 0.6-1.6 thicknesses, partially open at 25-60 degrees when the
   first is fully open; two double doors, never a folding one.
-- Two close single doors, each labelled as a door and no double door (the author, 2026-12-11: "the yellow close
-  doors labelled and the double one not, more of such examples"): a pair on both sides of an inner wall's joint,
-  each 0.3-1.0 thicknesses off the joining wall's face, the arcs towards it; or a pair in one inner wall through a
-  pier of 0.3-1.0 thicknesses, hinged at the far jambs, the arcs meeting over the pier.
 - Sills, sidelights and the entrance mark as for the single doors; no sticks (R71 withdrawn).
 
 ## Where the old rules went
@@ -64,10 +56,7 @@ mirrored by the tests.
 
 ## The recipe
 
-| what | share / value | from |
-|---|---|---|
-| two doors at a joining wall | 0.7 of the plans (was four tenths); there 0.5 of the joints of an inner wall (was three tenths), the doors 0.3-1.0 thicknesses off the joining wall's face, single door lengths | here, 2026-12-11 |
-| two doors through a pier | 0.5 of the plans; there 0.3 of the inner walls with room for them, the pier 0.3-1.0 thicknesses, single door lengths, the arcs on one side | here, 2026-12-11 |
+(none: the shares of the double doors live in `place_openings()`, named above)
 
 ## The audit
 

@@ -1,14 +1,15 @@
 # Look-alikes: what looks like a class and is not labelled
 
-**Not drawn in the chaos mode** of [ADR 0023](../../adr/0023-junk-instead-of-furniture.md) (`--chaos` of the build,
-since 2026-12-12). Drawn back there on 2026-12-13 for `v116` and withdrawn the same day: `v116` read no better than
-`v115`, and the plain junk of the chaos mode was lost under the extra drawing (the author: "it did not get better; the
-main thing, the purity and lightness of the first junk was lost to the patching, small as it was").
-
 Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/lookalikes.py`, checked by `tools/evaluate_lookalikes.py`.
 Rule numbers are those of ADR 0006, kept: the code and other ADRs cite them.
 
 ## Rules
+
+Switched off on 2026-12-10 (the author: "what was not in the old set and is not in any real set: there nature gives
+the background; we got carried away drawing real objects where they do not stand -- sacrifice it for now"): the
+windows glued to walls (R50), the doors glued to walls (R51), the doors and the gap objects with no opening (R24,
+R65) and the phantoms of 0007 (`LOOK_BALANCE`) draw nothing; their shares are 0, the rules stay written. One comes
+back only by its real drawings.
 
 R15. A pasted negative piece ([0007](0007-synthetic-debug-loop.md)) carries no solid stroke in the weight of the
      plan's walls (0.6 of the median wall thick and two thicknesses long): such a piece is a wall drawn unlabelled
@@ -26,17 +27,6 @@ R24. There is no door without an opening (the author, 2026-12-05: "there is no d
      - in the air: on an invisible wall inside a room, clear of every wall;
      - in a corner: the hinge at the end of a wall, in the corner it makes with the next wall;
      - outside: on the free paper around the plan (a yard, a porch), clear of every wall (added 2026-12-08).
-     - off a wall: on an invisible wall parallel to a real one, a gap of `NOGAP_OFF` (2 to 12 px at PX 1) of paper
-       between its band and the face -- standing at the wall but not grown into it (added 2026-12-11, the author:
-       "I did not see among your negatives the doors that have not grown into the wall but stand at a distance from
-       it, and the corners the same way"); the zone of 12 px that the air keeps clear is where it stands;
-     - off a corner: as the corner, the hinge at the end of a wall, but the invisible wall shifted off the wall by the
-       same gap and along it by the same gap off the next wall: in the corner, touching neither wall (added 2026-12-11).
-     The five places equally (three until 2026-12-11). A door draws its place once and keeps it through its 20
-     tries; the walls a door at a wall may take are those with room for it (an end, or a stretch, clear of the wall's
-     gaps), straight or tilted; it stands on the inner side of an outer wall; a door outside (and a gap object of R65
-     outside) starts on the free paper around the plan. Until 2026-12-11 a try drew its place, its wall and its start
-     blind, and the hard places failed most tries: the corner got 10% of the doors instead of a third.
      Never over a labelled object, a drawn piece or text; outside the outline only in the third place.
      - As many as the plan's labelled swing doors (`door`, `door2`), at least two (the author, 2026-12-08, on `v77`
        e090 finding a door on a plant symbol in a dining room: "so we added too few unlabelled doors in the middle of
@@ -45,7 +35,7 @@ R24. There is no door without an opening (the author, 2026-12-05: "there is no d
        -- short of the balance of R35 (every class topped up with look-alikes to the number of its labels).
      - The snakes with no opening (the author, 2026-12-08, with R64: "and also generate unlabelled snakes of
        different types outside the openings, as negative examples"): sliding doors drawn exactly as the plan's real
-       ones (R61: any number of leaves, any texture, the stile, the jamb boxes; no frame since 2026-12-12; the walls' ink, the
+       ones (R61: any number of leaves, any texture, the stile, the jamb boxes, the frame; the walls' ink, the
        length of the plan's sliding doors where it has some), unlabelled, on an invisible wall of the plan's wall
        thickness, in the air or outside the outline equally (a corner has no meaning for a snake), clear of every
        wall; as many as the plan's labelled sliding doors, at least one. The phantoms of 0007 (the furniture ink)
@@ -120,8 +110,7 @@ R51. Every class has its look-alike glued to a wall, unlabelled (the author, 202
      - Per class, where it is: the wall -- R18 (an empty outline along a face), R25 (two lines along a face); the
        window -- R47 (the balcony), R50; the swing doors `door`, `door2` -- R23 (a swing at a wall with no gap), R24
        (in a corner); the opening ~~has none: it is the missing piece of the wall itself, and nothing drawn against
-       a face looks like it~~ -- a dashed line along a face, as its single subtype at a face (2026-12-13, the
-       openings' spec).
+       a face looks like it.
      - The sliding door `door-s` and the folding door `door-f` had none (R24 draws only swings, the folding one
        among them in the air or a corner only), and the swing door had only the light arcs of R23 at a face
        (2026-12-09: `v91` found doors at walls with no gap). In `P_DOOR_GLUED` of the plans `GLUED_DOORS_N` door
@@ -131,8 +120,7 @@ R51. Every class has its look-alike glued to a wall, unlabelled (the author, 202
        of the rest
        `GLUED_DOOR_F` folding -- the zigzag of
        a bi-fold door standing on the face, as before a gap but with the wall whole behind it; the rest sliding --
-       the staggered leaves of `draw_sliding()` (no wardrobe label) in a strip a wall thick laid against the face, thick enough at least for two leaves of the sliding doors'
-       least width on their tracks (2026-12-13: on a thin wall the leaves stood past the strip, in the wall).
+       the staggered leaves of `draw_sliding()` (no wardrobe label) in a strip a wall thick laid against the face.
        Drawn as the plan's doors (the walls' ink, the same weight); on free paper only, as R50; unlabelled.
      - `tools/eval_glued.py` measures every class it has look-alikes of: the generator writes the outline and the
        class of every glued look-alike (R50, R51) into the image entry (`"glued"`), and the evaluator gives per class
@@ -162,8 +150,8 @@ R65. What lives only in an opening is labelled only in the opening, and is drawn
        R50-R54), never as a label.~~ Withdrawn the same day: the author's words on the swing doors were about what
        the backend gives out, not about the labels ("all the doors but the sliding ones as regions -- as we label
        them in the simulation; everything else as before. I thought it was just a harmless change of the backend").
-       The labels stay: the swing and the folding doors as R57, the sliding door ~~as its gap (R64)~~ as its snake's band (R67), the opening ~~as its
-       gap~~ along as its gap, across to the outer edges of its dashed lines (2026-12-13, the openings' spec), the window as its band (R45). `v80`, trained on the doors as gaps, was stopped at e049.
+       The labels stay: the swing and the folding doors as R57, the sliding door ~~as its gap (R64)~~ as its snake's band (R67), the opening as its
+       gap, the window as its band (R45). `v80`, trained on the doors as gaps, was stopped at e049.
      - The negatives: every class but the wall is drawn, unlabelled, exactly as the plan's labelled ones (the
        walls' ink, the windows' ink and look, the same kinds), on an invisible wall of the plan's wall thickness
        away from every wall: in the air (inside a room) or outside the outline, equally; as many as the plan's
@@ -184,7 +172,7 @@ R65. What lives only in an opening is labelled only in the opening, and is drawn
 | rule | how the generator does it | state |
 |---|---|---|
 | R15 | `paste_negatives()` skips such a piece | done (share 0 since R29) |
-| R35 | the plan shares `P_NOGAP_DOOR`, `P_DIMS`, `P_INNER_DIM`, `P_WALL_STRIP`, `P_FLOOR`, `P_CLUTTER`, `P_PATIO` at 1.0 (`P_MARKS` already); in `furnish()` the first room big enough for furniture always tries an arc that is no door, the others by `P_ARC` | done |
+| R35 | the plan shares `P_NOGAP_DOOR` (0 since 2026-12-10), `P_DIMS`, `P_INNER_DIM`, `P_WALL_STRIP`, `P_FLOOR`, `P_CLUTTER`, `P_PATIO` at 1.0 (`P_MARKS` already); in `furnish()` the first room big enough for furniture always tries an arc that is no door, the others by `P_ARC` | done |
 | R65 | `gap_objects_without_opening()` after R24: per class, `max(1, labelled)` objects, the lengths of the plan's own cuts, in the air or outside equally, clear of `_wall_zone()`, of the zones and of anything darker than the paper | done; no data built by it |
 | R51 | `render()`, after R50: `glued_doors()` in `P_DOOR_GLUED` of the plans (no random number drawn when off) -- `GLUED_DOORS_N` tries along any wall, either face; `GLUED_DOOR_SWING` swing doors (`draw_door()` as a door on the face of the whole wall, the leaf fully open; `GLUED_SWING_DOUBLE` of them a double door2), of the rest `GLUED_DOOR_F` folding (`draw_door()` as a bi-fold door2 on the face of the whole wall), the rest sliding (`draw_sliding()` on a strip a wall thick against the face, the snake of R61); free paper as R50; counted in `_LOOK` ("door2", "door-s"); the outlines with their class in the image entry (`"glued"`) | done; no data built by it |
 | R50 | `render()`, after the windows, doors and balconies: `glued_lookalikes()` in `P_WIN_GLUED` of the plans (no random number drawn when off) -- `GLUED_N` tries, `GLUED_AT_WINDOW` in front of a window of an outer wall on its outer face, the rest along any wall; kept to free paper (the walls, the gaps and the labels of doors and openings dilated, the place itself a flat tone); in the windows' ink; counted in `_LOOK["window"]`; unlabelled; the outlines written into the image entry (`"glued"`) for `tools/eval_glued.py` | done; no data built by it |
@@ -193,19 +181,19 @@ R65. What lives only in an opening is labelled only in the opening, and is drawn
 
 | what | share / value | from |
 |---|---|---|
-| door look-alikes glued to walls (R51) | 1.0 of the plans, back 2026-12-11 (the author: the switch-off of 2026-12-10 undone whole, a decision that may have come of a regression of unrelated changes; it was none): 2-4 tried along any wall, either face, 0.5 of them swing doors (a leaf and its sweep on the face of the whole wall; 0.35 of those double, two leaves and two sweeps), of the rest 0.5 folding (a zigzag on the face), the rest sliding (staggered leaves in a strip against the face); unlabelled | R51 |
-| window look-alikes glued to walls (R50) | 0.5 of the plans, back 2026-12-11 (the author: the switch-off of 2026-12-10 undone whole, a decision that may have come of a regression of unrelated changes; it was none): 1-4 tried, 0.5 of them in front of a window on its outer face; two to four parallel lines or an outline of two to four cells, 0.4-1.2 thicknesses deep; 0.5 of those along any wall stand across it instead, a band running off the face, its end against it, the far end closed in 0.5; unlabelled | R50 |
-| a patio outline | 1.0 (R35); the garage front moved to the plan's recipe | Plan features |
-| dashed background lines: a beam or an axis across a room, overhead cabinets, a dashed X, a dashed porch outline (`distract()`), dash-dot axis lines at the dimension chains | none: withdrawn 2026-12-10 (the author: no dashed element is drawn; a dashed line is left only to the opening it labels), the code removed 2026-12-12; the axis lines drawn solid | Plan features |
-| (moved) dimension chains, axis bubbles, leaders | moved to the text's recipe 2026-12-12 (still drawn) | v29 |
-| clutter pressed to the walls | 1.0 (R35); none in the chaos mode (ADR 0023) | Plan features |
-| the gap objects with no opening (R65) | with R24, back 2026-12-11 (the author: the switch-off of 2026-12-10 undone whole, a decision that may have come of a regression of unrelated changes; it was none): every class but the wall and the swing doors: as many as the plan's labelled objects of the class, at least 1, in the air or outside the outline equally (up to 20 tries an object) | R65 |
-| doors with no opening (R24) | 1.0 of the plans (R35), back 2026-12-11 (the author: the switch-off of 2026-12-10 undone whole, a decision that may have come of a regression of unrelated changes; it was none): as many doors as the plan's labelled swing doors, at least 2 (up to 20 tries a door), in the air, in a corner, outside the outline, off a wall or off a corner equally, the gap off the wall 2.0 to 12.0 px at PX 1 (`NOGAP_OFF`, 2026-12-11; no longer on a blank wall); snakes with no opening: as many as the plan's labelled sliding doors, at least 1 (up to 20 tries a snake), in the air or outside equally | here |
-| the phantoms of 0007: a symbol of a gap class on an invisible wall in a room, topped up to the class's labelled count | on (`LOOK_BALANCE`), back 2026-12-11 (the author: the switch-off of 2026-12-10 undone whole, a decision that may have come of a regression of unrelated changes; it was none) | 0007 |
+| door look-alikes glued to walls (R51) | 0.0 of the plans (switched off 2026-12-10: real classes drawn where they never stand; was every plan): when on, 2-4 tried along any wall, either face, `GLUED_DOOR_SWING` of them swing doors (a leaf and its sweep on the face of the whole wall; `GLUED_SWING_DOUBLE` of those double, two leaves and two sweeps), of the rest `GLUED_DOOR_F` folding (a zigzag on the face), the rest sliding (staggered leaves in a strip against the face); unlabelled | R51 |
+| window look-alikes glued to walls (R50) | 0.0 of the plans (switched off 2026-12-10: real classes drawn where they never stand; was half of them): when on, 1-4 tried, `GLUED_AT_WINDOW` of them in front of a window on its outer face; 2-4 parallel lines or an outline of 2-4 cells, `GLUED_DEPTH` thicknesses deep; `GLUED_ACROSS` of those along any wall stand across it instead, a band running off the face, its end against it, the far end closed in `GLUED_ACROSS_CLOSED`; unlabelled | R50 |
+| a garage front; a patio outline | 0.35; 1.0 (R35) | Plan features |
+| dashed background lines: a beam or an axis across a room, overhead cabinets, a dashed X, a dashed porch outline (`distract()`), dash-dot axis lines at the dimension chains | 0.0 of the plans (switched off 2026-12-10, the author: no dashed element is drawn; a dashed line is left only to the opening it labels); the axis lines at the dimension chains drawn solid | Plan features |
+| dimension chains, axis bubbles, leaders | 1.0 (R35) | v29 |
+| clutter pressed to the walls | 1.0 (R35) | Plan features |
+| the gap objects with no opening (R65) | with R24, switched off 2026-12-10: when on, every class but the wall and the swing doors: as many as the plan's labelled objects of the class, at least 1, in the air or outside the outline equally (up to 20 tries an object) | R65 |
+| doors with no opening (R24) | 0.0 of the plans (switched off 2026-12-10: real classes drawn where they never stand; was every plan, R35): when on, as many doors as the plan's labelled swing doors, at least 2 (up to 20 tries a door), in the air, in a corner or outside the outline equally (no longer on a blank wall); snakes with no opening: as many as the plan's labelled sliding doors, at least 1 (up to 20 tries a snake), in the air or outside equally | here |
+| the phantoms of 0007: a symbol of a gap class on an invisible wall in a room, topped up to the class's labelled count | off (`LOOK_BALANCE`), switched off 2026-12-10 with the look-alikes of the classes | 0007 |
 
 ## The audit
 
 | check | rule | limit |
 |---|---|---|
 | a labelled wall that spans a labelled door box from side to side (the measure of the predictions) | R24, "a door is a gap" | 0.5% of the doors |
-| per gap class (`door`, `door2`, `door-s`, `window`, `opening`): the objects drawn unlabelled off the openings (the image entry's `offgap`) against the labelled ones of the set | R65, R24 | at least 50% of the labelled (`OFFGAP_MIN`), the author, 2026-12-08; back 2026-12-11 (none was asked from 2026-12-10) |
+| per gap class (`door`, `door2`, `door-s`, `window`, `opening`): the objects drawn unlabelled off the openings (the image entry's `offgap`) against the labelled ones of the set | R65, R24 | none may be drawn since 2026-12-10 (the look-alikes of the classes switched off); at least 50% of the labelled (`OFFGAP_MIN`) before, the author, 2026-12-08 |

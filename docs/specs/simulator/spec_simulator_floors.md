@@ -20,11 +20,7 @@ R33. A parquet floor is no wall (the author, 2026-12-05, on `v50` e050 over a pl
      unlabelled, drawn before the walls (so it ends under them), in thin lines in a tone from the walls' ink to
      light grey: square cells with hatch lines whose direction alternates cell by cell (basketweave), or every cell
      hatched the same way, the cell borders drawn or not, the pattern square to the room or turned by 45 degrees.
-     Withdrawn on 2026-12-10, back on 2026-12-14 (the author, on `v124` e150 over a pool plan whose rooms are all
-     parquet, cross-hatched cells in some: the walls between them not found; "bring the parquet back"): a third
-     kind, every cell hatched both ways (a mesh); in some plans every room but the wet ones, in others a few; it
-     shares a plan with the wet rooms (R92), never their rooms; the harder the plan (R97), the darker and the denser
-     its lines. Coarse parquet the same day: a cell up to 50 px x PX (was 30), its 3-6 lines then wide boards.
+     Withdrawn on 2026-12-10 (the author: no hatching anywhere): `P_PARQUET` 0, the code kept.
 
 ![rule 33 crops](images/rule_33.png)
 
@@ -59,55 +55,19 @@ R39. A texture inside means background, except for doors, windows and openings (
 ![rule 39 crops](images/rule_39.png)
 
 *R39, crops of the generator: textures inside: background. Labels: walls green, windows red, doors orange, sliding doors blue, openings purple.*
-R92. Tiled wet rooms, their doors opening into the tiles (the author, 2026-12-11, on `v103` e200 over a pool plan
-     whose two shower rooms are tiled: their doors, opening into the tiles, were not found; "we bring the tiles back,
-     and above all doors opening towards a room with tiles"). The tiles switched off on 2026-12-10 come back as
-     the wet rooms of a plan: its smallest rooms with a swing door (the smallest of all where none has one) get a square grid of thin grey lines on a white or light floor from
-     wall to wall, unlabelled, drawn before the walls, so the grid ends under them (as v38 drew it, the diagonal grid
-     withdrawn with the hatching). A swing door in a wall of a tiled room opens into it: its leaf and its arc lie
-     over the grid, the label (R57) with them. Coarse tiles too (the author, 2026-12-14, on a pool crop of a WC
-     tiled in cells three to four times ours, the lines up to the walls: "something coarser, so that it is not
-     afraid of such moments"): in half of the tiled plans the grid is 25-50 px x PX; the harder the plan (R97), the
-     nearer the grid's tone to the walls' ink.
-
-R98. Floors of many tones, the madness the norm (the author, 2026-12-14, on a pool plan whose rooms are filled each in
-     its own colour, the corridor in another: "rooms with floors of many colours, as in the example, but with a bigger
-     share of madness, following our last trend"). The model sees grey only (the sheet, the scenes and the server's
-     input are grey), so a colour is a tone. Half of the plans that are not clean have toned floors (was 0.3); the
-     rest of the plan, the corridors, takes a tone of its own in most of them; the rooms one after another take a
-     tone from the dark half and from the light half of the range in turn, so that rooms side by side differ
-     sharply; the harder the plan (R97), the darker the tones may go, down to R14's limit (40 levels over the
-     lightest wall tone), never under it. Measured (the author, 2026-12-14): `v127` e150, the first weights with it,
-     finds every door of the pool plan `vpo-2.0-foto-10-512x414.jpg` (rooms filled each in its own colour); no
-     weights of the last two years found them all.
-
-![R98 measured: the pool plan of rooms filled each in its own colour and the prediction of v127 e150 beside it, every door found (the author's screenshot, 2026-12-14)](images/floors/R98_v127_e150.png)
-
-R99. A terrace or steps outside (the author, 2026-12-14, on a pool crop where a few coarse lines run outside a
-     corner of the building, following the walls' outline right against it: "so that it is not afraid of such
-     moments"). In a share of the plans, outside one stretch of the outer walls with no gap in it, 2-5 thin lines run
-     parallel to the walls' outline, around a corner where the stretch has one, 15-40 px x PX apart, the first right
-     at the wall's face in half of them, else 3-12 px x PX off it; unlabelled, drawn before the walls, in a tone from
-     the walls' ink to light grey, darker with R97's d. Not in the chaos mode (ADR 0023).
-
 ## As drawn by the generator
 
 | rule | how the generator does it | state |
 |---|---|---|
 | R14 | `floor_fills()`: the plan tone and every room tone start at the darkest wall tone + 40 | done |
-| R92 | `tiled_rooms()` picks the smallest rooms with a swing door in a wall (else the smallest), `doors_into()` turns the swing doors of their walls into them before anything of the doors is drawn or labelled, `tile_floors()` draws the grid | done |
-| R33 | `parquet_floors()`, in `render()` after the floor tones and the wet rooms, before the walls: `P_PARQUET` of the plans not clean; the rooms not tiled, all of them in `PARQUET_ALL` of those plans, else picked with a share of 0.3-1 (one at least); the kind by `PARQUET_KIND_W` (basketweave, one hatch, a mesh); square cells of `PARQUET_CELL` px x PX, never under 12 px; 3-6 hatch lines a cell, the pitch never under 3 px; the cell borders always for one hatch, in 0.6 otherwise; turned by 45 degrees in 0.6; one-pixel lines in a tone of 0-200 times 1 - d (R97), 3-6 lines a cell plus up to 3 more with d | done |
-| R99 | `terrace_lines()` in `render()` after the floors, before the walls: `P_TERRACE` of the plans; a window `TERRACE_SIZE` px x PX around a point of the outline whose window holds no gap (20 tries), the lines where the chessboard distance from the plan, its walls and gaps is the first offset plus a multiple of the step | done |
-| R98 | `floor_fills()`: `P_FLOOR` of the plans not clean; the rest of the plan toned in `FLOOR_PLAN`; the rooms' tones from the dark and the light half of `FLOOR_TONE` in turn, its low end moved towards R14's limit with d (R97) | done |
+| R33 | `parquet_floors()`, in `render()` where `tile_floors()` is not drawn: `P_PARQUET` of those plans; rooms picked with a share of 0.3-1 (one at least); square cells of `PARQUET_CELL` px x PX, never under 12 px; 3-6 hatch lines a cell, the pitch never under 3 px; the hatch alternating cell by cell in 0.6 (basketweave), else the same in every cell and then always with the cell borders, otherwise borders in 0.6; turned by 45 degrees in 0.6; one-pixel lines in a tone of 0-200; drawn before the walls | withdrawn 2026-12-10: `P_PARQUET` 0 |
 
 ## The recipe
 
 | what | share / value | from |
 |---|---|---|
-| tiled wet rooms (R92) | the plans: the row "tiled floors" of the sheet; the 1-3 smallest rooms of the plan with a swing door (else the smallest; 200 plans: 31 doors at a tiled room when any room was taken), the grid 6-16 px x PX, coarse 25-50 px x PX in 0.5 of the plans, its tone 150-220 moved to the walls' ink with d (R97), the floor 238-255; a swing door of a tiled room's wall opens into it in 0.9 of them | R92, here |
-| parquet floors (R33) | 0.3 of the plans not clean (withdrawn 2026-12-10, back 2026-12-14); every room not tiled in 0.5 of them; the kinds basketweave, one hatch, a mesh equally likely (1:1:1); the cell 10-50 px x PX (30 until the coarse parquet, 2026-12-14) | R33, here |
-| a terrace or steps outside (R99) | 0.3 of the plans, not in the chaos mode; 2-5 lines 15-40 px x PX apart, the first at the face in 0.5 of them, else 3-12 px x PX off; the window 100-300 px x PX | R99, here |
-| floor tones per room (R14, R98) | 0.5 of the plans not clean, so about 25% of all (R98, 2026-12-14; 30% of them from 2026-12-10, by the real set: a toned floor over a tenth of the sheet in 34 of its 222 plans, 15%, against 41% of `v98`; was every plan not clean, R35, R36); the rest of the plan toned in 0.6 of them (40% before R98); the room tones 185-248, the low end down to R14's limit at d = 1; no faint tile grid in a toned room (switched off 2026-12-10 with the tiled floors, its code removed 2026-12-12) | v29, here |
+| parquet floors (R33) | 0.0 of the plans (withdrawn 2026-12-10, no hatching anywhere; was 0.25 of the plans not clean and without tiled floors); cells 10-30 px x PX | R33, here |
+| floor tones per room (R14) | 0.3 of the plans not clean, about 15% of all (2026-12-10, by the real set: a toned floor over a tenth of the sheet in 34 of its 222 plans, 15%, against 41% of `v98`; was every plan not clean, R35, R36); the whole plan on a tone in two in five of them, the room tones 185-248, never under R14's limit; a faint tile grid in 0.0 of the toned rooms (switched off 2026-12-10 with the tiled floors) | v29, here |
 
 ## The audit
 

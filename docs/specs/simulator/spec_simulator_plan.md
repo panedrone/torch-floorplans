@@ -10,14 +10,6 @@ Nothing: in front of every opening and empty passage, on both faces of its wall,
 at windows (R54). A turned armchair may stand a quarter of its size into the clearance of an empty passage at most;
 the dashed lines of a beam or a cabinet overhead may cross it.
 
-## No hole to the street
-
-The empty gaps have a spec of their own since 2026-12-12 ([spec_simulator_empty_gaps.md](spec_simulator_empty_gaps.md)): where they stand, their clearance and their recipe rows.
-
-An outer wall has no empty passage and no doorless opening (the author, 2026-12-12: "these are drawings of houses,
-not of caves"): what leads outside is a door, a sliding door or a window. A loggia's open front and a garage front
-stay (an edge, a door line); the mark of an entrance stands at an outer door (R68).
-
 ## Rules
 
 R32. A junction may stand alone between doorless passages (the author, 2026-12-05, on `v47p` e160 over the hall of
@@ -58,11 +50,6 @@ R54. A passage is never blocked (the author, 2026-12-07, right after R53: "but t
        wall, a clearance as long as the gap and `CLEAR_DEPTH` of its length deep (at least 1.6 thicknesses of the
        wall, `CLEAR_MIN`, at most `CLEAR_MAX` of the sheet) is kept free of every piece: the furniture (R12), the look-alikes
        glued to a wall (R50, R51) and the pieces at the windows (R53).
-     - Amended 2026-12-12 (ADR 0023): in the chaos mode the furniture, the look-alikes and the pieces at windows are
-       not drawn; the junk that takes their place there may lie in a clearance, as a stray inscription may (the author: "no law but the random").
-     - Amended 2026-12-12 (the author): nor by a wall or the swing of a door -- a sliding door, an opening or an empty
-       passage whose clearance meets another wall (beyond its own jambs) or a door's swing is taken back at the end of
-       the layout, its wall whole (`clear_sweeps()`, as R31 for the swings).
      - Unchanged: the turned armchair of R22 beside an empty passage, a quarter of it in front of the gap at most
        (the passage stays three quarters open); the lines of `distract()` (a beam or a cabinet overhead, drawn
        dashed, does not block a passage).
@@ -113,9 +100,8 @@ failed on; the share is in the recipe.
 
 - **Garage front** (`add_garage_front()`), unlabelled. 1..3 bays in a straight outer wall, 0.08-0.30 of the image side
   wide, piers of 1-2.5 wall thicknesses between them (labelled wall pieces); one look per front: a thin line along the
-  outer or the inner face of every bay (~~or, 1 in 7, nothing~~: a bay with nothing is a hole to the street, withdrawn
-  2026-12-12). Only walls of `GARAGE_T` (7 px x PX) or more get a
-  front (the face line on 3 in 10 of the empty outer gaps of such walls withdrawn 2026-12-12 with those gaps). Why: windows were found on the bays of
+  outer or the inner face of every bay, or (1 in 7) nothing. Only walls of `GARAGE_T` (7 px x PX) or more get a
+  front; 3 in 10 of the empty outer gaps on such walls carry the face line too. Why: windows were found on the bays of
   real garages. What tells it from a "one line" window ([0001](0001-classes.md)) is the line alone: along a FACE for a
   garage door, along the AXIS for a window. Not covered: a real window drawn as one line along a face of a thick wall
   is taught as "not a window".
@@ -149,18 +135,10 @@ failed on; the share is in the recipe.
   no checkpoint had found.
 - **Closet strips** (`add_closets()`): in 1 or 2 rooms of a normal plan a strip along one side, cut off by a full
   wall of the inner thickness, T-joined at both ends, at least 2.5 wall thicknesses deep face to face (R25), split by
-  0-2 short walls into 1-3 cells of at least 25 px, each a room, and into more where a cell would be longer than 0.25
-  of the sheet (a row of closets, never a corridor: the author, 2026-12-12, on a strip as long as its room with gaps
-  facing each other, "a rat's crawl"); 85% of the cells get a door in the front wall (single 60%, sliding 25%, double
-  15%), placed before the other openings. A closet is entered from its front only: its walls take no gap but the
-  doors of its cells, and the wall behind the strip none along it. Why: a small room behind a wall of normal thickness
+  0-2 short walls into 1-3 cells of at least 25 px, each a room; 85% of the cells get a door in the front wall (single
+  60%, sliding 25%, double 15%), placed before the other openings. Why: a small room behind a wall of normal thickness
   with its own door, as closets and baths are drawn, existed only on dense plans with thin walls. No measured gain;
   kept for the closets of the viewer pool.
-- **A corridor ending in an empty passage** (`add_hall_passage()`, v29), in the share of its recipe row (the
-  principles): a short corridor from an inner wall to the next parallel wall, its passage an empty gap of the first
-  wall, each corridor wall with a door next to the passage swinging into it; nothing else in the corridor. It is
-  laid out before the other openings, at a stretch of the wall free of them, and no opening is put into it
-  afterwards (2026-12-12: laid out blind after the doors and the empty gaps, it was made in 1 plan of 120).
 
 ## As drawn by the generator
 
@@ -168,13 +146,13 @@ failed on; the share is in the recipe.
 |---|---|---|
 | R70 | `add_jogs()` after `make_plan()`, before the garage front and the openings, in `P_JOG` of the plans (no random number drawn when off): `JOG_N` inner walls tried in a shuffled order; the cut in the last stretch past the last junction (1.5 thicknesses off it and off the end at least), the part moved by `JOG_OFF` thicknesses, its far end checked on the wall it joins (`JOG_END`), `inside()` the outline and not `_glued_pier()`; the piece across with `e0` = `e1` = half a thickness; the strip kept in `wl.jog`, its floor re-filled in `render()` after the floors | done; no data built by it |
 | R32 | `junction_piers()`, first in `place_openings()` after `block_junctions()`: junctions where an inner wall ends on an inner wall; 2 to all of their arms (the joining wall, the crossing wall's one or two runs on) get a passage of 0.035-0.13 of the frame, `opening` 0.75 / `empty` 0.25, starting the crossing wall's half thickness + 0.3-1.5 of its own thickness from the junction's axis; a junction where fewer than two fit is left as it was; the other openings go around these. The thick pier: a T with no other wall ending within two thicknesses, `JPIER_THICK` of them, all three arms open (else nothing is cut there), the stubs 0.3-1.5 pier thicknesses; `_thicken_pier()` splits the two walls at their passages (`_split_wall()`) and makes the two pier pieces `pillar` walls of `JPIER_THICK_T` times the thicker wall, the joining one reaching P/2 past the axis; a hollow or hollow-piers pillar is filled. The L: `JPIER_L` of the 3-arm junctions open one run of the crossing wall 1 px past the joining wall's face. The asymmetry: every stub `JPIER_STUB` or, in `JPIER_LONG` of them, `JPIER_LONG_STUB` thicknesses of its own piece past the face it starts from; the joining piece `JPIER_THICK_TJ` in half of the thick piers; each piece moved off its axis in `JPIER_SHIFT` of them (by up to half the difference of the pier's and the thin wall's thickness, half of the moves the whole of it), the joining one then reaching to the far face of the moved crossing piece. A thick pier whose piece would run along a parallel wall closer than R25 allows (`_glued_pier()`) is taken back whole. Measured on 300 plans: R32 passages in 123, 87 thick piers; the audit passed | done |
-| R54 | `clear_sweeps()`: a passage whose clearance meets a wall or a swing is taken back; `passage_clearance()`: the zone kept free of `furnish()` and `_glued_forbid()` (R50, R51, R53), not of the junk of the chaos mode (ADR 0023) | done; no data built by it |
+| R54 | `passage_clearance()`: the clearance of every `door-s`, `opening` and `empty` cut, both faces; added to the zone of `furnish()` and to `_glued_forbid()` (R50, R51, R53) | done; no data built by it |
 
 ## The recipe
 
 | what | share / value | from |
 |---|---|---|
-| a garage front | 0.35 of the plans (moved from the look-alikes' recipe 2026-12-12) | Plan features |
+| passages kept clear (R54) | in front of a sliding door, an opening, an empty passage, both faces: 0.6 of the gap deep (at least 1.6 wall thicknesses, at most 0.05 of the sheet) | R54 |
 | lone piers at junctions (R32) | 0.8 of the plans, 2-5 junctions each; the stub 0.3-1.5 wall thicknesses; 0.75 of the passages dashed; 0.7 of the T's with three arms a thick pier, 1.6-3.2 wall thicknesses; 0.6 of the T's with three arms an L; 0.25 of the stubs long (1.5-5); the joining piece its own thickness (1-3.2) in 0.5; each piece off its axis in 0.5 | here |
 | walls with a jog (R70) | 0.4 of the plans; 1-2 inner walls; the part moved 1.0-3.0 thicknesses aside; its far end 2 thicknesses or more from the ends of the wall it joins and from other junctions | here |
 

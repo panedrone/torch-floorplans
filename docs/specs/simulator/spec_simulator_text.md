@@ -60,7 +60,6 @@ R74. Pale letters across a wall leave it a wall (the author, 2026-12-09, on the 
 
 | what | share / value | from |
 |---|---|---|
-| dimension chains, axis bubbles, leaders | 1.0 (R35; moved from the look-alikes' recipe 2026-12-12) | v29 |
 | text | a real font 0.65; slanted 0.35; Cyrillic 0.3 of the plans not in an Eastern script; an Eastern script (R21) 0.25, its seven scripts equally; names over door swings 0.6 | v31; R21 here |
 | pale letters across walls (R74) | 0.3 of the plans; 1-2 words; the letters 1.5-4.0 wall thicknesses high; the strength 0.1-0.3; hollow in 0.4 of the words | here |
 

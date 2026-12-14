@@ -922,3 +922,15 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   could not stay 40 levels lighter than its wall (merged lines), its lines never paler than 135 (R83). For `v127`.
 - 2026-12-14. Floors R98, measured: `v127` e150 finds every door of the coloured pool plan `vpo-2.0-foto-10-512x414.jpg`,
   for the first time in two years (the author); his screenshot under R98 (`images/floors/R98_v127_e150.png`).
+- 2026-12-14. The specs rebuilt to the generator of `v101` (ee8b4b5) in this repository: every recipe row read
+  against its constants. Changed back: the sheet's resolution (`LONG_MAX` 1280, R28 as in the monolith), R91 turned at
+  the drawing's resolution, the colour, the tiled floors, parquet (R33 withdrawn, 0) and the floor tones; the framed
+  outer walls (a tenth), the closet strips; the window types (four types, the bar 0), R78 (ten offsets over the wall's
+  darkest), the sill off a face, mullions (one box), the loggias, long and bay windows (0); the subtypes and the snake
+  of a sliding door (six subtypes, the frame, the textures); the entrance mark, the swing doors as their leaf, R71;
+  the look-alikes (R50, R51, R65, the phantoms switched off 2026-12-10), the furniture (R11, R53), the passages (R54),
+  the room labels over doors (a name over 0.35 of the doors). Brought back: the rows of the garage front and the
+  patio, the dimension chains, the empty gaps (0007), the negative pieces, the passages kept clear. Removed (after
+  `v101`): R92-R99, `CORRIDOR_MIN`, the chaos mode, the golden stand, window type 5, windows thicker than the gap,
+  merged lines and the whole opening lighter than the wall, the tiled wet rooms, the doors' originals, the specs of
+  the empty gaps, the openings and the junk.

@@ -67,11 +67,6 @@ R25. Two walls never run glued to each other, and two lines along a wall's face 
        walls closer than that face to face along more than two thicknesses -- not on the two sides of a crossing
        wall, not two walls of other thicknesses joined end to end off one axis -- the shorter one that is not an outer
        wall is left out with its openings; two outer walls stay (the audit counts them).
-     - No room and no corridor is narrower than a person walks (the author, 2026-12-12, on a strip of 26-44 px between
-       two inner walls with gaps facing each other: "a rat's crawl"): two labelled parallel walls face to face are at
-       least `CORRIDOR_MIN` (0.07 of the sheet, the longest door's width) apart, but the walls of a closet strip and
-       its cells (closets, a small toilet), which keep the 2.5 thicknesses above. `unglue()` leaves the shorter inner
-       one out as above.
      - ~~Hollow-piers obeys the limit of R17: an outline with filled piers only where no wall of the group is over
        `HOLLOW_T_MAX`; otherwise one of the filled styles.~~ (Withdrawn 2026-12-06 by R42.)
      - A dimension chain may run inside a room along a wall's face, 0.5-2 thicknesses off it: one thin line with its
@@ -83,7 +78,6 @@ R25. Two walls never run glued to each other, and two lines along a wall's face 
 *R25, crops of the generator: walls kept apart. Labels: walls green.*
 
 R34. A small mark is no pillar (the author, 2026-12-06, on `v54` e060 over an office plan: a pillar box on each of
-     (Not drawn in the chaos mode of ADR 0023: no small marks there; the junk takes their place.)
      the twelve small light-yellow squares of an electrical layout, two rows of six in a meeting room; "it must be
      weaned off pillars that are not squares and not rectangles"). A pillar is drawn in the walls' own fill (R16,
      R32, the free pillars): the ink or a grey wall tone (the hatching of its group too, until R43). Everything else small and
@@ -118,7 +112,6 @@ R34. A small mark is no pillar (the author, 2026-12-06, on `v54` e060 over an of
 *R34, crops of the generator: small marks, unlabelled. Labels: walls green.*
 
 R37. As many irregular pillars as regular ones (the author, 2026-12-06, on `v58` e030-e070, the boxes on the office
-     (Not read in a set of the chaos mode, ADR 0023.)
      marks still there: "why do the ficuses vanish perfectly and the pillars do not? ... We are not getting rid of
      the square and the rectangular ones -- those, on the contrary, matter. Any irregularity of a pillar is the
      signal not to label it. And the regular and the irregular must be equal on the drawings, and the evaluator
@@ -287,8 +280,7 @@ R44. A black wall with a faint pattern inside is a black wall (the author, 2026-
        equally. (2026-12-10: no hatching is drawn anywhere, the principles; the hint of hatching withdrawn.)
      - Faint: the pattern only lightens the ink, by at most `FAINT_DEPTH` 10-40 levels (one depth per group). The ink
        is 0-60, so the wall stays darker than 100: under every grey wall (110 and more) and far under the fill of a
-       mark (170 and more, R34). (Since R97, 2026-12-14, the ink of a difficult plan goes up to 120, so a faint wall
-       up to 160: still under the fill of a mark; it may then match a grey wall of the plan.)
+       mark (170 and more, R34).
      - The label does not change: the style is solid; the label says the kind (`"faint"`).
      - It is not the hatched style withdrawn by R43 (paper between thin strokes, a mean tone of 170 and more) and
        not the white cross on an ink square of R39 (the paper's tone inside: a mark). Those are light inside; this
@@ -308,7 +300,7 @@ R44. A black wall with a faint pattern inside is a black wall (the author, 2026-
 
 ![R44, as drawn (x3): a hint of hatching, a grain, a mottle in the ink of a solid wall.](img/0006-r44-faint-fills.png)
 
-R49 (switched off 2026-12-11: a paper strip along a wall is the picture of a window). A framed outer wall is a wall to its whole thickness (the author, 2026-12-07, on the 1951 plan of the viewer's
+R49. A framed outer wall is a wall to its whole thickness (the author, 2026-12-07, on the 1951 plan of the viewer's
      gallery with `v67` e200, where the lower wall of a room is not found: "it also seems not taken into account that
      walls may not always be straight lines").
      Looked at (not the author's words): that wall is as thick as the solid walls next to it, about 30 px, but only a
@@ -378,42 +370,6 @@ R55. A gap may be figured: narrower where the window or the door stands, wider o
 ![The generator of v87 (300 plans, seed 2): figured gaps (rows 1-2), windows inset in the gap, labelled without the sill and the outer face (rows 3-4), sunk into the wall ends with their boxes (row 3, crops 1, 2, 8)](images/windows_v87s_fig_inset.png)
 
 *The generator of v87 (300 plans, seed 2): figured gaps (rows 1-2), windows inset in the gap, labelled without the sill and the outer face (rows 3-4), sunk into the wall ends with their boxes (row 3, crops 1, 2, 8).*
-R95. Stripes in the grey walls, a subtype of the wall, not a class (the author, 2026-12-13, on a real plan whose
-     grey-framed walls carry lengthwise stripes, seen when it is enlarged, and were taken for windows: "the network
-     now sees striping as a property of windows" since R43 took the hatched walls away; 2026-12-14, on `v122` e100:
-     "striping has to come back, not as a class but as a subtype: we must simply tell the network that a wall is not
-     always solid"). Of the plans, a third keep their grey walls smooth, a third get stripes strictly along the wall,
-     a third stripes at 45 degrees to it, "as it was" with the hatched walls. The two kinds are drawn the same way,
-     only the stripes' way differs (the author: "the contrast and the intensity of the hatching simulated the same in
-     the lengthwise one and the 45 one"): the pitch of the old hatching, 3-7 px on the sheet; dark and light stripes of
-     equal width; the dark ones 6-40 levels under the fill, one depth a plan, so that one plan has them barely seen and
-     another as dark as a window's lines. On the fill only, never on the frame of a grey-framed wall, never on a solid
-     wall. The 45-degree stripes keep the old limits of the hatched walls (R42): never on a pillar, never on a tilted
-     wall (one off the plan's own axes); the lengthwise ones go on both. The labels do not change: a striped wall is a
-     wall. Drawn by the generator, right after the walls are filled, so the windows' measure of the light part
-     (spec_simulator_windows) sees the stripes; the kind, the pitch and the depth by dice of their own, the plan's
-     stream untouched (2026-12-14, the author: "move it into the generator"; until then laid by the pass of the
-     scenes over the drawn sheets).
-
-R97. Madness is the norm: the difficulty of a plan (the author, 2026-12-14, on `2_png_jpg.rf...` of the pool with
-     `v124` e120, a plan of thin double-lined walls with a light grey middle whose windows and walls are the same
-     from two metres away: "ideality must be a share, as the mad paleness is, something like a normal
-     distribution"; then: "we take madness as the norm, the extreme cases, giving what is closer to the ideal the
-     more rarely the closer it is to it; as we block walls and windows with junk, telling the network there will be
-     no ideal, so we make it learn on the extreme cases, so that its feature is what the difference between a window
-     and a wall is, not a wall is something dark and solid and a window something dark and striped"). Every plan
-     has one difficulty d from 0 (the ideal) to 1 (the mad), the nearer the ideal the rarer: three plans in four
-     above the middle, one in sixteen in the easiest quarter (d the square root of an even draw, by dice of its own,
-     the plan's stream untouched). It moves the plan's tones together, from where they are drawn now (at d = 0) to
-     the pale and the dark: the walls' ink (solid walls, frames, pillars) from its 0-60 towards 120; the fill of a
-     grey group from its 110-190 towards 175 (a group with a free pillar keeps its 150, R41; 195 until 2026-12-14, when a
-     window of a thin wall at 195 could not be 40 levels lighter than its wall, its lines never paler than 135, R83); the windows' lines from
-     their ink towards black (the windows' spec); the furniture lighter than the walls the less often (furniture, R11).
-     The limits keep the margins of the other rules: a mark and a furniture fill 40 levels over every wall tone
-     (R14, R34), the lighter furniture 40 over the ink. What tells a window from a wall stays in the pixels whatever
-     d is: the light part of an opening, the paper between its lines and the whole opening lighter than the wall
-     (the windows' spec) pale the windows of a pale wall as of any other.
-
 ## As drawn by the generator
 
 | rule | how the generator does it | state |
@@ -428,8 +384,6 @@ R97. Madness is the norm: the difficulty of a plan (the author, 2026-12-14, on `
 | R55 | `figure_gaps()` in `render()` after the windows' bands, before the masks: `wl.fig[(a, b)]` = (side, the narrow part's inner edge, widening before, widening after, splayed); the niche into the gap mask (`fig_poly()`); the window band moved into the narrow part, its label clamped to it; `annotate()` cuts the niches out of the wall pieces (`wall_piece()`); `hollow_jambs()`, R46 sills and `framed_runs()` keep off a figured gap | done; no data built by it |
 | R49 | `render()`, after the walls' look is drawn and before the windows: `framed_walls()` in `P_FRAMED_WALL` of the plans (no random number drawn when off) -- every outer wall of `FRAMED_T_MIN` px or more in `FRAMED_WALLS`, its outer face the one whose point 3 px off it is outside the outline; `framed_runs()` the runs between the gaps, the junctions and the ends, 2 thicknesses off them, `FRAMED_RUN_MIN` thicknesses long or more; the paper strip and the ribs drawn in the wall's ink; the labels unchanged | done; no data built by it |
 | R44 | `render()`: `faint` -- for a solid group, in `P_FAINT_FILL` of them, a kind of `FAINT_KINDS` and a depth from `FAINT_DEPTH`, chosen with the walls' look (the tones of `_WLOOK` hold the ink plus the depth); `faint_fill()` after `draw_wall_style()`; the wall labels carry `"faint"`; 300 plans: the audit passed | done |
-| R95 | `stripe_walls()` in `render()` right after `draw_wall_style()`, by its own dice (`random.Random` of the plan's seed and number, `_STRIPES`): the kind one a plan (`STRIPE_KINDS`, `STRIPE_KIND_W`), the pitch (`STRIPE_PITCH` at the network's input, over `_TSCALE` in the drawing) and the depth (`STRIPE_DARK`) one a plan; every wall of a grey or grey-framed group on its own rectangle, the stripes along its axis or at 45 degrees to it, only on the pixels of the group's tone (the frame left alone), a pixel of two walls striped once; the 45-degree kind skips pillars and walls more than `STRIPE_TILT` degrees off the drawing's axes | done; golden cases `walls/stripes_along`, `walls/stripes_diagonal` |
-| R97 | `_DIFF`, the plan's difficulty, set by `_one_plan()` from `DIFF_RANGE` and dice of its own (`random.Random` of the plan's seed and number): the low end plus the span x the square root of an even draw; `_pick_wall_look()` moves the ink r (0-60, as before) to r + (`DIFF_INK` - r) x d; `render()` moves a grey group's tone t to t + (`DIFF_GREY` - t) x d (a group with a free pillar to its `GREY_FREE_PILLAR_MAX`), the windows' ink w to w x (1 - d); the furniture is lighter in `FURN_LIGHT` x (1 - d) of the plans (R11); every formula the old draw at d = 0, the random stream of the plan the same | done 2026-12-14; golden cases `walls/mad_solid`, `walls/mad_grey`, `walls/mad_framed` |
 | R43 | `WALL_STYLES` solid, grey, grey-framed; `_pick_wall_look()`: one of the three, the inner walls of a mixed plan another one (`styles()` of R42 removed); the hatched branch of `draw_wall_style()`, `HATCH_MIN_PX`, `_HATCH_STEP` and the hatch floor of `sheet_scale()` removed; 300 plans: the audit passed, no hatched wall | done |
 | R42 | (the hatched part replaced by R43) `WALL_STYLES` without hollow; `_pick_wall_look()`: `styles()` leaves hatched out for a group that holds a pillar or a tilted wall (`is_tilted()`), the inner walls of a mixed plan take another of the group's styles; `pier_mask()`, `HOLLOW_T_MAX`, `P_PIERS` and the hollow branches of `draw_wall_style()` removed; 300 plans: the audit passed, no hollow wall, no hatched pillar, no tilted hatched wall | done |
 | R41 | `render()`: `grey_max()` -- the tone of a grey / grey-framed group from 110 to `GREY_FREE_PILLAR_MAX` when the group holds a pillar that is no pier piece, else to 190; `small_marks()`: `plain_first` (the first group without a texture), `no_outline` (a light-filled square group without its outline); 300 plans: the audit passed, the grey groups with a free pillar at most 150 | done |
@@ -444,17 +398,15 @@ R97. Madness is the norm: the difficulty of a plan (the author, 2026-12-14, on `
 | inner walls in their own style | 0.4 | |
 | wall styles | solid, grey, grey-framed in 0.68, 0.16, 0.16 of the plans (equally until 2026-12-10); no hatched wall (R43), no hollow and no hollow-piers wall (R42) | 0001, R42, R43; the 372 real plans of the labelled set: 68% solid walls, 32% grey |
 | figured gaps (R55) | 0.3 of the plans: 0.6 of the gaps of the walls 8 px thick or more (x PX); the narrow part 0.25-0.6 of the thickness, the niche 0.3-1.2 thicknesses wider a side, 0.5 of the thickness of solid wall kept around it; splayed in 0.5 of those plans, else stepped; a window's gap only in the plans whose windows are of type 4 (windows spec, 2026-12-10) | R55 |
-| framed outer walls (R49) | none: switched off 2026-12-11 (the author: a paper strip along a wall, labelled wall, is the picture of a window, and real pale windows were called wall), its code removed the same day (no drawing outside the specs) | here |
+| framed outer walls (R49) | 0.1 of the plans (a quarter until 2026-12-09): 0.6 of their outer walls of 8 px or more, drawn solid; a paper strip 0.5-0.75 of the thickness along the outer face, pairs of ribs every 2.0-5.0 thicknesses; on runs of 4.0 thicknesses or more, 2 thicknesses off gaps, junctions and ends; labelled wall | here |
 | a faint pattern in solid walls | 0.4 of the wall groups drawn solid: a grain or a mottle equally (the hint of hatching withdrawn 2026-12-10), lighter than the ink by 10-40 levels at most | R44 |
-| the difficulty of a plan (R97) | every plan; d from 0.0 to 1.0, the square root of an even draw (the nearer the ideal the rarer); at d = 1 the walls' ink 120, a grey fill 175 (195 until 2026-12-14), the windows' lines black, no furniture lighter than the walls | R97 |
-| stripes in the grey walls (R95) | a third of the plans none, a third along the wall, a third at 45 degrees (not on pillars and tilted walls); the pitch 3-7 px, the dark stripes 6-40 levels under the fill, one depth a plan | R95 |
 | pillars | drawn in their group's style (R38): solid, grey or grey-framed (no group is hatched, R43, or hollow, R42); a grey or grey-framed group with a free-standing pillar at most 150, the other grey groups up to 190 (R41) | 0007, R38, R41, R42, R43 |
 | pillar rows (R16) | 0.35 of the plans | here |
-| small marks (R34) | 1.0 of the plans with pillars, as many marks as labelled pillars (R37), the first group light-filled squares; light fill in 0.6 of the other square groups; a soft outline in 0.5 of the filled ones; a grey fill (60-245) in 0.6 of the circle and oval groups not filled with the ink; a texture inside (never a crosshatch since 2026-12-10) in 0.8 of the groups of every shape (R39); a square group after the first filled with the ink and textured in white in 0.25; no outline in 0.3 of the light-filled square groups; nothing inside the first group in 0.5 of the plans (R41); none in the chaos mode (ADR 0023) | here |
+| small marks (R34) | 1.0 of the plans with pillars, as many marks as labelled pillars (R37), the first group light-filled squares; light fill in 0.6 of the other square groups; a soft outline in 0.5 of the filled ones; a grey fill (60-245) in 0.6 of the circle and oval groups not filled with the ink; a texture inside (never a crosshatch since 2026-12-10) in 0.8 of the groups of every shape (R39); a square group after the first filled with the ink and textured in white in 0.25; no outline in 0.3 of the light-filled square groups; nothing inside the first group in 0.5 of the plans (R41) | here |
 | strips glued to filled walls (R18) | tried in 1.0 of the plans (R35); drawn where a filled wall has free room for one (26 of 120 plans measured) | here |
 | dense plans (8-30 small rooms, thin walls) | 0.4 of all the plans, all among those not of window type 4 (2026-12-10) | Plan features |
-| closet strips in the normal plans | 0.5; at least 2.5 wall thicknesses deep, face to face (R25); a cell 0.25 of the sheet long at most | Plan features, R25 |
-| rooms and corridors at least this wide face to face (R25) | 0.07 of the sheet (x the dense plan's factor); closet strips and their cells aside | the author, 2026-12-12 |
+| closet strips in the normal plans | 0.5; at least 2.5 wall thicknesses deep, face to face (R25) | Plan features, R25 |
+| empty gaps | as many unlabelled empty gaps as labelled ones, outer and inner walls apart; none added to the outer walls beyond that (0.94 of them measured, the rest has no room; in the thick walls of the plans of window type 4 0.82-0.90, 2026-12-10); never more: where windows become wall at the sheet's scale (R86), the added empty gaps become wall too | 0007 |
 | dimension chains inside rooms along a wall (R25) | 1.0 of the plans (R35); 1-4 rooms each | here |
 
 ## The audit
@@ -463,4 +415,4 @@ R97. Madness is the norm: the difficulty of a plan (the author, 2026-12-14, on `
 |---|---|---|
 | two labelled parallel walls closer than `CLOSET_CLEAR` thicknesses of the thicker, face to face (touching or overlapping too), along more than two thicknesses | R25 | 0.5% of the plans |
 | a wall whose style is not solid, grey or grey-framed (hollow, hollow-piers, hatched), or a faint pattern on a wall that is not solid | R42, R43, R44 | none |
-| a plan whose marks differ from its pillar labels by more than max(1, a tenth) | R37 | 0.5% of the plans (not read in a set of the chaos mode, ADR 0023) |
+| a plan whose marks differ from its pillar labels by more than max(1, a tenth) | R37 | 0.5% of the plans |
