@@ -974,3 +974,7 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   `trim_sliders()`, `room_runs()` removed. Why: the ported doors fitted only walls of 11 px and more, 0.27 a plan
   against 1.53 in v101. The openings stay as ported; the measure of the gap (`measure_gaps()`) and the clearance check
   of `clear_sweeps()` apply to the openings only.
+- 2026-12-15, the sliding doors (the author, on v101.2 e200 over the gallery: windows with a post in the middle taken
+  for sliding doors): the subtype "a line with a mark" (0.1 of the plans) withdrawn, the other subtypes in 0.61, 0.11,
+  0.06, 0.13, 0.09; `SLIDE_TICK` and `SLIDE_BOX` removed. The leaves of one or two hair lines stay: the author looked
+  at them drawn alone and called every one a sliding door.

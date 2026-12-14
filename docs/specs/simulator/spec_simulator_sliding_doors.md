@@ -44,7 +44,6 @@ dashed lines of a beam or a cabinet overhead may cross it; the wardrobe's name s
 - The tracks keep 1 px of paper between them and stay off the faces; where three do not fit, two; the leaves are thinned
   till the tracks stay apart, and only on a wall too thin even for hair lines do the tracks stand past the faces (R61).
 - Leaves 0.15-0.45 of the thickness (1.5 px at least); grey fills 140-215; two hair lines 2-4 hair widths apart (R61).
-- The stile: the box in the middle of the one-line door of subtype 3, 0.25-0.45 of the thickness (3 px at least) (R61).
 - The jamb squares: white, outlined in the snake's ink, 0.6-1.0 of the wall's thickness a side; else, in 0.6 of the
   other doors, jamb lines across the wall at the ends (R61).
 - The frame: the faces drawn across the gap, pale only, 25-60 levels under the paper of the gap and 40 or more lighter
@@ -53,7 +52,7 @@ dashed lines of a beam or a cabinet overhead may cross it; the wardrobe's name s
 
 ## The subtypes (from the originals, 2026-12-10)
 
-Read from 93 sliding doors of the labelled real plans (one or two a drawing, 159 drawings); the originals below. Six subtypes, every one drawn but the long multi-panel front (the author: take all); what tells each from the
+Read from 93 sliding doors of the labelled real plans (one or two a drawing, 159 drawings); the originals below. Six subtypes, every one drawn but the long multi-panel front and the line with a mark (the author: take all; the mark withdrawn 2026-12-15); what tells each from the
 others:
 
 1. **Snake in the wall.** Two to four leaves, each its own piece, on two or three tracks inside the wall's
@@ -63,7 +62,9 @@ others:
 3. **A straight line with a mark.** One line from jamb to jamb, the leaves told only by a small box, a dot or a
    short tick in the middle (and often boxes at the jambs): the stile of R61, always of hair lines; the middle box at
    least 3 px, past the faces of a thin wall (Q5), never shrunk to a dot. The mark may be two short dark ticks across
-   the line instead of the box, the jambs then often bare wall ends (Q7, a row of patio sliders).
+   the line instead of the box, the jambs then often bare wall ends (Q7, a row of patio sliders). Not drawn (the
+   author, 2026-12-15): a line with a box or a dot in the middle reads as a window with a post, and v101.2 took such
+   windows for sliding doors.
 4. **Symmetric.** The leaves mirror about the middle: two fixed panels at the jambs and two sliding ones between
    (bi-parting: four leaves on the tracks 0, 1, 1, 0, the middle two meeting), or a long multi-panel front with
    posts. The long front is not drawn: a hair pair with posts across is a window with joints, and drawn as door-s it
@@ -193,7 +194,7 @@ on the face about a tenth, symmetric and pocket a few each. Not a random sample 
 
 | rules | paragraph |
 |---|---|
-| R61 (the snake, its textures, the stile, the jamb squares, the pale frame), R60 (never one bar) | what a sliding door is |
+| R61 (the snake, its textures, the jamb squares, the pale frame), R60 (never one bar) | what a sliding door is |
 | R61 (not a window, not the stick at a face), R51 and R24 (look-alikes, in the look-alikes' spec) | how it is told from a window |
 | R67 (the band of the snake); R64 (the whole gap) replaced by R67; R58 (the leaves) withdrawn by R64 | how it is labelled |
 
@@ -201,8 +202,8 @@ on the face about a tenth, symmetric and pocket a few each. Not a random sample 
 
 | what | share / value | from |
 |---|---|---|
-| the subtypes of a sliding door | snake, stepped line, a line with a mark, symmetric, on the face, pocket in 0.55, 0.10, 0.10, 0.05, 0.12, 0.08 of the plans, one subtype a plan (provisional: 93 real ones counted by eye, not drawn at random); on the face the leaves past each jamb by 0.0-0.25 of the gap; the pocket's slot 0.33-0.67 of the gap long; the mark two short dark ticks in 0.4 of the doors, a white box otherwise | the originals, 2026-12-10 |
-| the snake of a sliding door (R61) | 2, 3 or 4 leaves in 0.5, 0.2, 0.3 (a wardrobe 2-4); each overlapping the next by 0.06-0.15 of a leaf; three tracks in 0.3 of the doors of 3 leaves or more; the texture an outline, an outline filled grey, the ink, one hair line, two hair lines in 0.25, 0.25, 0.1, 0.25, 0.15; the stile (subtype 3) 0.25-0.45 of the thickness across; jamb boxes in 0.5 of the doors (any texture, no wardrobe), 0.6-1.0 of the thickness a side; the frame (both faces drawn across the gap, unlabelled) in 0.35 of the doors, pale only: 25-60 levels under the paper, 40 or more lighter than the snake's lines (the dark frame withdrawn 2026-12-08) | R61 |
+| the subtypes of a sliding door | snake, stepped line, symmetric, on the face, pocket in 0.61, 0.11, 0.06, 0.13, 0.09 of the plans (the line with a mark: none: withdrawn 2026-12-15), one subtype a plan (provisional: 93 real ones counted by eye, not drawn at random); on the face the leaves past each jamb by 0.0-0.25 of the gap; the pocket's slot 0.33-0.67 of the gap long | the originals, 2026-12-10 |
+| the snake of a sliding door (R61) | 2, 3 or 4 leaves in 0.5, 0.2, 0.3 (a wardrobe 2-4); each overlapping the next by 0.06-0.15 of a leaf; three tracks in 0.3 of the doors of 3 leaves or more; the texture an outline, an outline filled grey, the ink, one hair line, two hair lines in 0.25, 0.25, 0.1, 0.25, 0.15; jamb boxes in 0.5 of the doors (any texture, no wardrobe), 0.6-1.0 of the thickness a side; the frame (both faces drawn across the gap, unlabelled) in 0.35 of the doors, pale only: 25-60 levels under the paper, 40 or more lighter than the snake's lines (the dark frame withdrawn 2026-12-08) | R61 |
 
 ## The audit
 
