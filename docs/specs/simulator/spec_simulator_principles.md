@@ -209,7 +209,7 @@ twice, the left one never repainted; a crop whose source is not at hand says so 
 | class | subtypes and the table of the originals |
 |---|---|
 | windows | done 2026-12-10 (59 originals) |
-| sliding doors | the subtypes and their originals 2026-12-10; since 2026-12-14 three drawn, each a zigzag: the snake, the stepped line, the zigzag with joints |
+| sliding doors | the subtypes and their originals 2026-12-10; all drawn but the long multi-panel front (a window with joints) |
 | openings | done 2026-12-13 (five originals, two subtypes: single and double) |
 | doors | not yet |
 | double doors | not yet |

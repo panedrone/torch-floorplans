@@ -16,43 +16,25 @@ SLIDE_OVER = (0.06, 0.15)  # R61: each leaf overlaps the next by this share of a
 SLIDE_TRACK3 = 0.3  # R61: three tracks (a triple snake) in this share of the doors of 3 leaves or more
 
 
-SLIDE_TEX_W = (0.42, 0.41, 0.17)  # R61: outline, outline filled grey, the ink (never hair lines: the zigzag is seen)
+SLIDE_TEX_W = (0.25, 0.25, 0.1, 0.25, 0.15)  # R61: outline, outline grey, the ink, one hair line, two hair lines
 
 
-SLIDE_SUBS = ("snake", "step", "joints")  # the subtypes (spec_simulator_sliding_doors) ...
+SLIDE_SUBS = ("snake", "step", "mark", "mirror", "face", "pocket")  # the subtypes (spec_simulator_sliding_doors) ...
 
 
-SLIDE_SUB_W = (0.57, 0.10, 0.33)  # ... one a plan, in these shares (93 real ones by eye, provisional)
+SLIDE_SUB_W = (0.55, 0.1, 0.1, 0.05, 0.12, 0.08)  # ... one a plan, in these shares (93 real ones by eye, provisional)
 
 
-SLIDE_LEAF = (0.15, 0.3)  # R61: a leaf in the wall this share of the thickness wide ...
+SLIDE_FACE_OVER = (0.0, 0.25)  # on the face: the leaves past each jamb by this share of the gap
 
 
-SLIDE_LEAF_MIN = 4.0  # ... and this many px at least; a wall too thin for two takes none (thin_sliders())
+SLIDE_TICK = 0.4  # the mark: two short dark ticks across the line, a white box otherwise
 
 
-SLIDE_THIN = 0.75  # the paper of the gap beside the zigzag too dark (gap_breaks()): the leaves this much thinner, again
+SLIDE_POCKET = (0.33, 0.67)  # the pocket: its slot in the wall this share of the gap long
 
 
-SLIDE_JOINT_STEP = 0.5  # subtype 3, the zigzag with joints: its base the stepped line in this share of the doors, else the snake ...
-
-
-SLIDE_JOINT_LEAVES = 2  # ... a joint this many leaves long, a terminal this many leaves square ...
-
-
-SLIDE_JOINT_FILL = 0.5  # ... joints and terminals filled with the ink in this share of the doors, else white outlined ...
-
-
-SLIDE_CAP = 0.5  # ... caps on the wall ends in this share of the doors ...
-
-
-SLIDE_CAP_ALONG = 0.5  # ... a cap this share of the thickness along the wall ...
-
-
-SLIDE_CAP_SIZE = (1.0, 1.5)  # ... and this share of the thickness across, past the faces
-
-
-SLIDE_JAMB_ROOM = 2.0  # R61: jamb squares only where they leave this many thicknesses of the gap for the leaves
+SLIDE_BOX = (0.25, 0.45)  # R61: the stile and the jamb boxes, share of the thickness across (3 px at least)
 
 
 SLIDE_JAMB_BOX = 0.5  # R61: white squares at the jambs of a sliding door (any texture, no wardrobe)
@@ -61,28 +43,13 @@ SLIDE_JAMB_BOX = 0.5  # R61: white squares at the jambs of a sliding door (any t
 SLIDE_JAMB_SIZE = (0.6, 1.0)  # R61: the side of a jamb square, share of the thickness
 
 
-SLIDE_PER_WIN = 1.0  # spec_simulator_sliding_doors, where they stand: as many sliding doors on a plan as windows ...
+SLIDE_FRAME = 0.35  # R61: both faces drawn across the gap around the snake, pale only (the dark frame withdrawn)
 
 
-SLIDE_OUTER = 0.1  # ... of them this share in the outer walls (a patio door), the rest inner ...
+SLIDE_FRAME_PALE = (25, 60)  # R61: the frame's lines, levels under the paper of the gap
 
 
-SLIDE_SMALL = 0.33  # ... the inner ones first in the walls of this share of the rooms, the smallest by area (closets) ...
-
-
-SLIDE_CLEAR_TRIES = 6  # ... a place whose clearance is blocked tried again this many times a door, then fewer doors ...
-
-
-SLIDE_WIN_LEN = (0.8, 1.2)  # ... an added door as long as a window of its plan times this (balance_sliders())
-
-
-SLIDE_LEN = (0.055, 0.2)  # place_openings(): a sliding door that is no wardrobe, share of the frame (smaller on a dense plan) ...
-
-
-ROBE_LEN = (0.1, 0.3)  # ... a wardrobe slider (style 3: 2..4 leaves and a ROBE / LINEN label next to it) ...
-
-
-P_ROBE = 0.45  # ... the share of wardrobe sliders among the sliding doors of the inner straight walls
+SLIDE_FRAME_GAP = 40  # R61: the frame at least this many levels lighter than the snake's lightest line
 
 
 OPEN_P = (0.75, 0.35)  # spec_simulator_openings: the first opening of an inner wall in this share of them (a tilted wall's) ...
@@ -226,94 +193,133 @@ def entry_marks(img, walls, gap_mask, poly, rnd):
     return drawn
 
 
-def slide_fits(t):
-    """spec_simulator_sliding_doors, the snake: two tracks of SLIDE_LEAF_MIN fit inside a wall t thick, the gap's hair
-    between them and 1 px off each face"""
-    return t >= 2 * SLIDE_LEAF_MIN + _GAP_HAIR + 2
-
-
-def thin_leaves(walls):
-    """spec_simulator_sliding_doors: a sliding door whose gap, the paper beside its zigzag, breaks the rule of the gap
-    (render()'s measure, wl.greyfail) is drawn again with its leaves SLIDE_THIN as thick; one whose leaves are
-    SLIDE_LEAF_MIN already becomes wall -> how many changed"""
-    n = 0
-    for wl in walls:
-        for a, b in list(getattr(wl, "greyfail", {})):
-            c = next((c for c in wl.cuts if c[0] == a and c[1] == b and c[2] == "door-s"), None)
-            if c is None:
-                continue
-            if wl.slt[(a, b)] <= SLIDE_LEAF_MIN + 1e-6:  # no thinner leaf is seen: the slider becomes wall
-                wl.cuts = [x for x in wl.cuts if x is not c]
-                getattr(wl, "bal_slide", set()).discard((a, b))
-            else:
-                if not hasattr(wl, "sthin"):
-                    wl.sthin = {}
-                wl.sthin[(a, b)] = wl.sthin.get((a, b), 1.0) * SLIDE_THIN
-            n += 1
-    return n
-
-
 def slide_subtype(rnd):
     """spec_simulator_sliding_doors, the subtypes: the one of the plan's sliding doors"""
     return rnd.choices(SLIDE_SUBS, SLIDE_SUB_W)[0]
 
 
-def draw_sliding(img, wl, a, b, style, ink, rnd, line_ink=None, sub=None):
+def _paper_only(img, poly, ink):
+    """True when the polygon covers paper alone: nothing darker than the ink's midway to the paper there (a wall, a
+    line) -- leaves on a face and a pocket never cross another object"""
+    m = np.zeros(img.shape[:2], np.uint8)
+    cv2.fillPoly(m, [ipoly(poly)], 1)
+    v = img[m > 0]
+    if v.size == 0 or not np.all((np.float32(poly) >= 0) & (np.float32(poly) < np.array(img.shape[1::-1]))):
+        return False
+    return int(v.min()) > (int(np.median(v)) + ink) / 2
+
+
+def draw_sliding(img, wl, a, b, style, ink, rnd, hair_ink=None, sub=None):
     """door-s as on real plans, spec_simulator_sliding_doors. sub, the plan's subtype (slide_subtype()): "snake" -- n
     leaves of equal length along the gap, each overlapping the next, every leaf on the next track across the wall (two
-    tracks, or three: 0, 1, 2, 1, 0 ...); "step" -- the leaves as one stroke stepping from track to track; "joints" --
-    a snake or a stepped line with joints at its steps, terminals at its ends and, in some doors, caps on the wall
-    ends; look-alikes (sub None) draw the snake.
+    tracks, or three: 0, 1, 2, 1, 0 ...); "step" -- the leaves as one stroke stepping from track to track; "mark" --
+    one hair line from jamb to jamb with the stile box in the middle; "mirror" -- four leaves on the tracks 0, 1, 1, 0,
+    the middle two meeting; "face" -- one or two leaves off the wall along a face, past the jambs (only on paper); "pocket"
+    -- one leaf whose tail runs into a slot in the wall beside a jamb, a box at the other jamb. The face and the pocket
+    fall back to the snake where they find no room, and look-alikes (sub None) draw the snake.
     style 0: 2-4 leaves (SLIDE_N_W); style 3: a wardrobe slider, 2-4 leaves along a long gap and a ROBE / LINEN label
-    beside it. The texture, one a door (SLIDE_TEX_W): outline, outline filled grey, the ink -- always the zigzag, no
-    leaf of hair lines; every line in line_ink (the plan's windows' ink; the walls' ink when None). White jamb squares
-    in SLIDE_JAMB_BOX (SLIDE_JAMB_SIZE), the jamb lines across the wall otherwise in 0.6; no frame of the faces across
-    the gap (a window's drawing). No lone leaf (R60). -> (j0, j1, lo, hi): the label (R67), along between the jamb
-    squares, across the band of the leaves"""
+    beside it. The texture, one a door (SLIDE_TEX_W): outline, outline filled grey, the ink, one hair line, two hair
+    lines; white jamb squares in SLIDE_JAMB_BOX (SLIDE_JAMB_SIZE), the jamb lines across the wall otherwise in 0.6; the
+    faces drawn across the gap (the frame, unlabelled) in SLIDE_FRAME, pale only. No lone leaf (R60). -> (j0, j1, lo,
+    hi): the label (R67), along between the jamb squares, across the band of the leaves (past a face on "face")"""
     t, L = wl.t, b - a
     sub = sub or "snake"
-    joints = sub == "joints"  # subtype 3: a snake or a stepped line, with joints, terminals and caps
-    if joints:
-        sub = "step" if rnd.random() < SLIDE_JOINT_STEP else "snake"
-    lk = seen_ink(img, wl, a, b, ink if line_ink is None else line_ink)  # R62; every line of the door in it
-    if not hasattr(wl, "wink"):
-        wl.wink = {}
-    wl.wink[(a, b)] = lk  # drawn: its gap measured (render(), gap_breaks())
+    hair_ink = seen_ink(img, wl, a, b, ink if hair_ink is None else hair_ink)  # R62
+    paper = seen_ink(img, wl, a, b, 255) + INK_CONTRAST  # the paper of the gap before the snake (R61, the frame)
     n = rnd.choice([2, 3, 4]) if style == 3 else rnd.choices([2, 3, 4], SLIDE_N_W)[0]
-    tex = rnd.choices(range(3), SLIDE_TEX_W)[0]
-    lt = max(SLIDE_LEAF_MIN, t * rnd.uniform(*SLIDE_LEAF))  # the zigzag seen: no two boxes, no hair
+    tex = rnd.choices(range(5), SLIDE_TEX_W)[0]
+    if sub == "mark":
+        tex = 3
+    elif sub == "face" and tex == 3:  # a leaf off the face is never one hair line (R60)
+        tex = 0
+    elif sub == "pocket":  # the pocket's leaf: an outline or two hair lines, half the wall wide (a hair or a bar is a window)
+        tex = rnd.choice([0, 4])
+    hair = tex >= 3
+    lt = (float(_GAP_HAIR) if tex == 3 else rnd.uniform(2.0, 4.0) * _GAP_HAIR if tex == 4
+          else max(1.5 * PX, t * rnd.uniform(0.15, 0.45)))
     m = 3 if sub == "snake" and n >= 3 and rnd.random() < SLIDE_TRACK3 else 2
-    if m == 3 and 3 * SLIDE_LEAF_MIN + 2 * _GAP_HAIR > t - 2:  # three tracks of leaves do not fit: two
+    if m == 3 and 3 * min(lt, 2.0) + 2 > t - 2:  # three tracks do not fit: two
         m = 2
-    lt_wall = max(SLIDE_LEAF_MIN, min(lt, (t - 2 - (m - 1) * _GAP_HAIR) / m))  # the tracks never merge into one bar (R60)
-    lt = max(SLIDE_LEAF_MIN, lt_wall * getattr(wl, "sthin", {}).get((a, b), 1.0))  # its gap too dark: thinner (thin_leaves())
-    if not hasattr(wl, "slt"):
-        wl.slt = {}
-    wl.slt[(a, b)] = lt
+    lt_wall = max(float(_GAP_HAIR), min(lt, (t - 2 - (m - 1) * _GAP_HAIR) / m))  # the tracks never merge into one bar (R60)
+    if sub == "face":  # a leaf, not a share of the wall
+        lt = max(2.0 * _GAP_HAIR + 1, rnd.uniform(2.0, 4.0) * PX)
+    else:
+        lt = lt_wall
+    if tex == 4 and lt < 2.0 * _GAP_HAIR:  # two hair lines need paper between them
+        tex, lt = 3, float(_GAP_HAIR)
+        hair = True
     room = max(0.0, t / 2 - lt / 2 - 1)  # the outer tracks stay off the faces
-    Q = max((lt + _GAP_HAIR) / 2 * (m - 1), room * rnd.uniform(0.6, 1.0))  # the tracks apart, inside the wall
+    Q = max((lt + _GAP_HAIR) / 2 * (m - 1), room * rnd.uniform(0.6, 1.0))  # past the faces only on a wall too thin
     qs = [-Q + 2 * Q * j / (m - 1) for j in range(m)]
     if rnd.random() < 0.5:
         qs = qs[::-1]
+    box = max(3.0, rnd.uniform(*SLIDE_BOX) * t)
+    box = min(box, max(3.0, t - 2))  # the mark's stile never a dot
     if style == 3:
         robe_label(img, wl, a, b, rnd)
-    fill = rnd.randint(140, 215) if tex == 1 else lk if tex == 2 else None  # a leaf half the wall at most: told by its thickness
+    fill = rnd.randint(140, 215) if tex == 1 else ink if tex == 2 else None
     ov = rnd.uniform(*SLIDE_OVER)
 
-    def leaf(s0, s1, q):  # one leaf from s0 to s1 along, its axis q across, in the door's texture
-        r = seg_rect(wl.p0, wl.p1, lt, a=s0, b=s1, n0=q - lt / 2, n1=q + lt / 2)
-        if fill is not None:
-            cv2.fillPoly(img, [ipoly(r)], fill, cv2.LINE_AA)
-        cv2.polylines(img, [ipoly(r)], True, lk, _GAP_HAIR, cv2.LINE_AA)
+    def leaf(s0, s1, q, w_=None):  # one leaf from s0 to s1 along, its axis q across, in the door's texture
+        w_ = lt if w_ is None else w_
+        if tex == 3:
+            cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, q)])[0], ipoly([at(wl.p0, wl.p1, s1, q)])[0], hair_ink, _GAP_HAIR,
+                     cv2.LINE_AA)
+        elif tex == 4:
+            for e in (-w_ / 2, w_ / 2):
+                cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, q + e)])[0], ipoly([at(wl.p0, wl.p1, s1, q + e)])[0],
+                         hair_ink, _GAP_HAIR, cv2.LINE_AA)
+        else:
+            r = seg_rect(wl.p0, wl.p1, w_, a=s0, b=s1, n0=q - w_ / 2, n1=q + w_ / 2)
+            if fill is not None:
+                cv2.fillPoly(img, [ipoly(r)], fill, cv2.LINE_AA)
+            cv2.polylines(img, [ipoly(r)], True, ink, _GAP_HAIR, cv2.LINE_AA)
 
-    jbox = style != 3 and not joints and rnd.random() < SLIDE_JAMB_BOX
+    e_ = lt / 2 + (_GAP_HAIR / 2 if tex in (3, 4) else 0)  # a leaf stands this far past its axis
+    plan = None  # the face or the pocket, where it finds room: (side, along [u0, u1] of the leaves, extra)
+    if sub == "face":
+        n_f = 2  # one bar off a face is a line (R60)
+        off = rnd.uniform(1.0, 3.0)
+        depth = off + n_f * lt + (n_f - 1) * (1 + _GAP_HAIR)
+        prev = max([c[1] for c in wl.cuts if c[1] <= a + 1e-6 and (c[0], c[1]) != (a, b)] + [0.0])
+        nxt = min([c[0] for c in wl.cuts if c[0] >= b - 1e-6 and (c[0], c[1]) != (a, b)] + [wl.len])
+        el = min(rnd.uniform(*SLIDE_FACE_OVER) * L, max(0.0, a - prev - t))
+        er = min(rnd.uniform(*SLIDE_FACE_OVER) * L, max(0.0, nxt - b - t))
+        for sd in rnd.sample([-1, 1], 2):
+            n0, n1 = sorted((sd * (t / 2 + 0.5), sd * (t / 2 + depth + 1)))
+            if _paper_only(img, seg_rect(wl.p0, wl.p1, t, a=a - el, b=b + er, n0=n0, n1=n1), ink):
+                plan = (sd, n_f, off, el, er)
+                break
+        sub = "face" if plan else "snake"
+    if sub == "pocket":
+        P = rnd.uniform(*SLIDE_POCKET) * L
+        prev = max([c[1] for c in wl.cuts if c[1] <= a + 1e-6 and (c[0], c[1]) != (a, b)] + [0.0])
+        nxt = min([c[0] for c in wl.cuts if c[0] >= b - 1e-6 and (c[0], c[1]) != (a, b)] + [wl.len])
+        sides = [sd for sd in (-1, 1) if (a - prev if sd < 0 else nxt - b) >= P + 2 * t]
+        if sides and t >= 7:  # a slot with a leaf in it needs the room
+            plan = (rnd.choice(sides), P)
+        sub = "pocket" if plan else "snake"
+    jbox = sub in ("snake", "step", "mark", "mirror") and style != 3 and rnd.random() < SLIDE_JAMB_BOX
     jb = min(max(3.0, rnd.uniform(*SLIDE_JAMB_SIZE) * t), max(1.0, t - 1)) if jbox else 0.0
-    if jbox and L - 2 * jb < SLIDE_JAMB_ROOM * t:  # the squares leave the leaves room for the zigzag
-        jbox, jb = False, 0.0
+    q0 = rnd.uniform(-0.15, 0.15) * t * 0.5 if hair and sub != "face" else 0.0
     j0, j1 = (a + jb, b - jb) if jbox else (a, b)
-    if sub == "step":  # one stroke stepping from track to track where the leaves meet
+    mid = (a + b) / 2
+    if sub == "mark":  # one line, the meeting stile in the middle
+        cv2.line(img, ipoly([at(wl.p0, wl.p1, j0, q0)])[0], ipoly([at(wl.p0, wl.p1, j1, q0)])[0], hair_ink, _GAP_HAIR,
+                 cv2.LINE_AA)
+        if rnd.random() < SLIDE_TICK:  # two short dark ticks across the line (Q7)
+            tw, gp = max(1.5, 0.2 * box), max(1.0, 0.15 * box)
+            for s_ in (mid - gp / 2 - tw, mid + gp / 2):
+                cv2.fillPoly(img, [ipoly(seg_rect(wl.p0, wl.p1, box, a=s_, b=s_ + tw, n0=q0 - box / 2,
+                                                  n1=q0 + box / 2))], ink, cv2.LINE_AA)
+        else:  # a white box
+            r = seg_rect(wl.p0, wl.p1, box, a=mid - box / 2, b=mid + box / 2, n0=q0 - box / 2, n1=q0 + box / 2)
+            cv2.fillPoly(img, [ipoly(r)], 255, cv2.LINE_AA)
+            cv2.polylines(img, [ipoly(r)], True, hair_ink, _GAP_HAIR, cv2.LINE_AA)
+        lo, hi = q0 - box / 2, q0 + box / 2
+    elif sub == "step":  # one stroke stepping from track to track where the leaves meet
         k = 1 if n == 2 or rnd.random() < 0.6 else 2
-        qa, qb = qs[0], qs[-1]
+        qa, qb = q0 + qs[0], q0 + qs[-1]
         xs = [j0 + (j1 - j0) * (i + 1) / (k + 1) for i in range(k)]
         pts, q = [at(wl.p0, wl.p1, j0, qa)], qa
         for x in xs:
@@ -321,52 +327,73 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, line_ink=None, sub=None):
             q = qb if q == qa else qa
             pts.append(at(wl.p0, wl.p1, x, q))
         pts.append(at(wl.p0, wl.p1, j1, q))
-        th = max(_GAP_HAIR, int(round(min(lt, 3.0 * PX))))
-        cv2.polylines(img, [ipoly(pts)], False, fill if fill is not None else lk, th, cv2.LINE_AA)
+        th = _GAP_HAIR if hair else max(_GAP_HAIR, int(round(min(lt, 3.0 * PX))))
+        cv2.polylines(img, [ipoly(pts)], False, hair_ink if hair else (fill if fill is not None else ink), th, cv2.LINE_AA)
         lo, hi = min(qa, qb) - th / 2 - 0.5, max(qa, qb) + th / 2 + 0.5
-        steps, ends = xs, (qa, q)
-    else:  # the snake
-        order = [k % (2 * m - 2) for k in range(n)]
-        order = [o if o < m else 2 * m - 2 - o for o in order]
-        w_ = (j1 - j0) / (n - (n - 1) * ov)
-        spans = [(j0 + k * w_ * (1 - ov), j1 if k == n - 1 else j0 + k * w_ * (1 - ov) + w_) for k in range(n)]
-        qq = [qs[o] for o in order]
-        lo, hi = min(qq) - lt / 2, max(qq) + lt / 2
+    elif sub == "face":  # off the wall along a face, past the jambs
+        sd, n_f, off, el, er = plan
+        qq = [sd * (t / 2 + off + lt / 2 + j * (lt + 1 + _GAP_HAIR)) for j in range(n_f)]
+        w_ = (L + el + er) / (2 - ov)
+        leaf(a - el, a - el + w_, qq[1])
+        leaf(b + er - w_, b + er, qq[0])
+        far = max(abs(q) for q in qq) + e_
+        lo, hi = (-t / 2, far) if sd > 0 else (-far, t / 2)
+    elif sub == "pocket":  # the leaf's tail in a slot of the wall beside a jamb, a box at the other jamb
+        sd, P = plan
+        bw = max(3.0, t - 2)  # the slot, hollow, nearly the wall
+        lt = max(2.0 * _GAP_HAIR + 1, 0.5 * t)
+        e_ = lt / 2 + (_GAP_HAIR / 2 if tex == 4 else 0)
+        jb = min(max(3.0, rnd.uniform(*SLIDE_JAMB_SIZE) * t), max(1.0, t - 1))
+        s0, s1 = (a - P, a) if sd < 0 else (b, b + P)
+        slot = seg_rect(wl.p0, wl.p1, bw, a=s0, b=s1, n0=q0 - bw / 2, n1=q0 + bw / 2)
+        cv2.fillPoly(img, [ipoly(slot)], 255, cv2.LINE_AA)
+        cv2.polylines(img, [ipoly(slot)], True, hair_ink if hair else ink, _GAP_HAIR, cv2.LINE_AA)
+        bx = (b - jb, b) if sd < 0 else (a, a + jb)
+        r = seg_rect(wl.p0, wl.p1, jb, a=bx[0], b=bx[1], n0=-jb / 2, n1=jb / 2)
+        cv2.fillPoly(img, [ipoly(r)], 255, cv2.LINE_AA)
+        cv2.polylines(img, [ipoly(r)], True, hair_ink if hair else ink, _GAP_HAIR, cv2.LINE_AA)
+        tail = rnd.uniform(0.3, 0.9) * P
+        if sd < 0:
+            leaf(a - tail, b - jb, q0)
+            j0, j1 = a, b - jb
+        else:
+            leaf(a + jb, b + tail, q0)
+            j0, j1 = a + jb, b
+        lo, hi = q0 - max(e_, bw / 2), q0 + max(e_, bw / 2)
+    else:  # the snake, or the mirror: four leaves on the tracks 0, 1, 1, 0, the middle two meeting
+        if sub == "mirror":
+            n, order = 4, [0, 1, 1, 0]
+            w_ = (j1 - j0) / (4 - 2 * ov)
+            spans = [(j0, j0 + w_), (j0 + w_ * (1 - ov), mid), (mid, j1 - w_ * (1 - ov)), (j1 - w_, j1)]
+        else:
+            order = [k % (2 * m - 2) for k in range(n)]
+            order = [o if o < m else 2 * m - 2 - o for o in order]
+            w_ = (j1 - j0) / (n - (n - 1) * ov)
+            spans = [(j0 + k * w_ * (1 - ov), j1 if k == n - 1 else j0 + k * w_ * (1 - ov) + w_) for k in range(n)]
+        qq = [q0 + qs[o] for o in order]
+        lo, hi = min(qq) - e_, max(qq) + e_
         for (s0, s1), q in zip(spans, qq):
             leaf(s0, s1, q)
-        steps, ends = [(spans[k][1] + spans[k + 1][0]) / 2 for k in range(n - 1)], (qq[0], qq[-1])
-    cap = False
-    if joints:  # subtype 3: a joint at every step, a terminal at each end, caps on the wall ends
-        jfill = lk if rnd.random() < SLIDE_JOINT_FILL and hi - lo <= t / 2 else 255  # filled only when plainly thinner than the wall
-        jl = SLIDE_JOINT_LEAVES * lt
-        ts_ = min(jl, t - 2)  # a terminal, never past the faces
-        boxes = [(x - jl / 2, x + jl / 2, lo, hi) for x in steps]
-        boxes += [(j0, j0 + ts_, ends[0] - ts_ / 2, ends[0] + ts_ / 2), (j1 - ts_, j1, ends[1] - ts_ / 2, ends[1] + ts_ / 2)]
-        for s0, s1, n0, n1 in boxes:
-            n0, n1 = max(n0, 1 - t / 2), min(n1, t / 2 - 1)
-            r = seg_rect(wl.p0, wl.p1, n1 - n0, a=s0, b=s1, n0=n0, n1=n1)
-            cv2.fillPoly(img, [ipoly(r)], jfill, cv2.LINE_AA)
-            cv2.polylines(img, [ipoly(r)], True, lk, _GAP_HAIR, cv2.LINE_AA)
-            lo, hi = min(lo, n0), max(hi, n1)
-        cap = rnd.random() < SLIDE_CAP
-        if cap:  # white blocks on the wall ends, past the faces, outside the label
-            ca, cw = SLIDE_CAP_ALONG * t, rnd.uniform(*SLIDE_CAP_SIZE) * t
-            for s0, s1 in ((a - ca, a), (b, b + ca)):
-                r = seg_rect(wl.p0, wl.p1, cw, a=s0, b=s1, n0=-cw / 2, n1=cw / 2)
-                cv2.fillPoly(img, [ipoly(r)], 255, cv2.LINE_AA)
-                cv2.polylines(img, [ipoly(r)], True, lk, _GAP_HAIR, cv2.LINE_AA)
     if jbox:  # white squares at the jambs, the leaves between them
         for s_ in (a, b - jb):
             r = seg_rect(wl.p0, wl.p1, jb, a=s_, b=s_ + jb, n0=-jb / 2, n1=jb / 2)
             cv2.fillPoly(img, [ipoly(r)], 255, cv2.LINE_AA)
-            cv2.polylines(img, [ipoly(r)], True, lk, _GAP_HAIR, cv2.LINE_AA)
-    elif not cap and rnd.random() < 0.6:
+            cv2.polylines(img, [ipoly(r)], True, hair_ink if hair else ink, _GAP_HAIR, cv2.LINE_AA)
+    elif sub != "pocket" and rnd.random() < 0.6:
         for s_ in (a, b):
-            cv2.line(img, ipoly([at(wl.p0, wl.p1, s_, -t / 2)])[0], ipoly([at(wl.p0, wl.p1, s_, t / 2)])[0], lk, _GAP_HAIR,
+            cv2.line(img, ipoly([at(wl.p0, wl.p1, s_, -t / 2)])[0], ipoly([at(wl.p0, wl.p1, s_, t / 2)])[0], ink, _GAP_HAIR,
                      cv2.LINE_AA)
+    if SLIDE_FRAME and sub != "face" and rnd.random() < SLIDE_FRAME:  # R61: the pale frame, the faces across the gap
+        tone = paper - rnd.randint(*SLIDE_FRAME_PALE)
+        if tone >= max(ink, hair_ink) + SLIDE_FRAME_GAP:  # else the snake is too light for a pale frame: none
+            for e in (-t / 2 + 0.5, t / 2 - 0.5):
+                cv2.line(img, ipoly([at(wl.p0, wl.p1, a, e)])[0], ipoly([at(wl.p0, wl.p1, b, e)])[0], tone, _GAP_HAIR,
+                         cv2.LINE_AA)
     if not hasattr(wl, "ssub"):
         wl.ssub = {}
-    wl.ssub[(a, b)] = "joints" if joints else sub  # as drawn, for the image entry
+    wl.ssub[(a, b)] = sub  # as drawn (the face and the pocket fall back to the snake), for the image entry
+    if sub == "face":
+        return j0, j1, lo, hi
     return j0, j1, max(-t / 2, lo), min(t / 2, hi)
 
 
@@ -490,14 +517,13 @@ def gap_breaks(gap, walls):
 
 
 def measure_gaps(img, walls):
-    """spec_simulator_openings and spec_simulator_sliding_doors, the gap: every opening and sliding door drawn
-    (wl.wink) measured on the finished drawing img shrunk to the network's input (_TSCALE); the ones whose gap breaks
-    the rule into wl.greyfail, for short_openings() and thin_leaves()"""
+    """spec_simulator_openings, its gap: every opening drawn (wl.wink) measured on the finished drawing img shrunk to
+    the network's input (_TSCALE); the ones whose gap breaks the rule into wl.greyfail, for short_openings()"""
     net = None
     for wl in walls:
         wl.greyfail = {}
         for a, b, kind, _, _ in wl.cuts:
-            if kind not in ("door-s", "opening") or (a, b) not in getattr(wl, "wink", {}):
+            if kind != "opening" or (a, b) not in getattr(wl, "wink", {}):
                 continue
             st = wall_stretches(wl, a, b)
             if not st:

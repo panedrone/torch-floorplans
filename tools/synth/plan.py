@@ -204,17 +204,6 @@ class Wall:
             return False
         return all(b + margin <= c[0] or a >= c[1] + margin for c in self.cuts + self.blocked)
 
-    def free_runs(self, margin):
-        """the stretches of the wall where free(a, b, margin) holds for any [a, b] inside them"""
-        runs, s0 = [], margin
-        for c in sorted(list(self.cuts) + [tuple(x) for x in self.blocked]):
-            if c[0] - margin > s0:
-                runs.append((s0, c[0] - margin))
-            s0 = max(s0, c[1] + margin)
-        if self.len - margin > s0:
-            runs.append((s0, self.len - margin))
-        return runs
-
     def free_edges(self, a, b, edge, gap):
         """like free(), but the distance to other cuts may be as small as gap (piers between openings)"""
         if a < edge or b > self.len - edge:
@@ -663,7 +652,6 @@ def _split_wall(walls, W, cuts_at):
         w.cuts = [(c[0] - s, c[1] - s) + tuple(c[2:]) for c in W.cuts if c[0] >= s - 1e-6 and c[1] <= e + 1e-6]
         w.blocked = [(c0 - s, c1 - s) for c0, c1 in W.blocked]
         w.bal_empty = {(a - s, b - s) for a, b in getattr(W, "bal_empty", ()) if a >= s - 1e-6 and b <= e + 1e-6}
-        w.bal_slide = {(a - s, b - s) for a, b in getattr(W, "bal_slide", ()) if a >= s - 1e-6 and b <= e + 1e-6}
         pieces.append(w)
     k = next(i for i, x in enumerate(walls) if x is W)
     walls[k:k + 1] = pieces
@@ -966,13 +954,15 @@ def place_openings(walls, rnd):
                 if wl.free(a, a + L, wl.t + 3):
                     wl.cuts.append((a, a + L, "opening", 0, 0))
                     break
-        # door-s (sliding) in the inner walls (closets, robes; the outer ones, patio doors, a tenth of them, come from
-        # balance_sliders()); hinge field = drawing style 0/3; inner straight walls get long wardrobe / linen sliders
-        # (style 3: 2..4 leaves + a ROBE / LINEN label next to them)
-        if not wl.outer and slide_fits(wl.t) and rnd.random() < (0.45 if not tilted else 0.1):  # in a wall its snake fits in
-            robe = not tilted and rnd.random() < P_ROBE
+        # door-s (sliding / pocket), mostly in inner walls (closets, robes), sometimes outer (patio
+        # doors -- exactly where the model confuses them with windows); hinge field = drawing style 0/1/2
+        # v18: ~3x more often (real labels: 1 door-s per 9 windows; v17 synthetic: 1 per 26); inner walls get long
+        # wardrobe / linen sliders (style 3: 2..4 leaves + a ROBE / LINEN label next to them)
+        p_slide = 0.2 if wl.outer else (0.45 if not tilted else 0.1)
+        if rnd.random() < p_slide:
+            robe = not wl.outer and not tilted and rnd.random() < 0.45
             for tries in range(10):
-                L = rnd.uniform(*ROBE_LEN) * S if robe else rnd.uniform(*SLIDE_LEN) * S
+                L = rnd.uniform(0.1, 0.3) * S if robe else rnd.uniform(0.055, 0.2) * S
                 if wl.len - L <= 0:
                     continue
                 a = rnd.uniform(0, wl.len - L)
@@ -983,28 +973,9 @@ def place_openings(walls, rnd):
         wl.cuts.sort()
 
 
-def room_runs(wl, rooms):
-    """the stretches of wl, along it, that bound one of the rooms (x0, y0, x1, y1): the wall's axis on a side of the
-    room, within its thickness of it; a tilted wall bounds none"""
-    if is_tilted(wl.p0, wl.p1):
-        return []
-    u = unit((wl.p1[0] - wl.p0[0], wl.p1[1] - wl.p0[1]))
-    out = []
-    for x0, y0, x1, y1 in rooms:
-        for ea, eb in (((x0, y0), (x1, y0)), ((x0, y1), (x1, y1)), ((x0, y0), (x0, y1)), ((x1, y0), (x1, y1))):
-            d = (ea[0] - wl.p0[0], ea[1] - wl.p0[1])
-            if abs((eb[0] - ea[0]) * u[1] - (eb[1] - ea[1]) * u[0]) > 1e-6 or abs(d[0] * u[1] - d[1] * u[0]) > wl.t:
-                continue  # a side across the wall, or off its axis
-            sa, sb = sorted((d[0] * u[0] + d[1] * u[1], (eb[0] - wl.p0[0]) * u[0] + (eb[1] - wl.p0[1]) * u[1]))
-            if sb > 0 and sa < wl.len:
-                out.append((sa, sb))
-    return out
-
-
-def clearance_free(walls, wl, a, b, slides=True):
+def clearance_free(walls, wl, a, b):
     """R54: the clearance of the passage [a, b] of wl on both faces meets no other wall and no swing of a door, beyond
-    a few pixels (R31's measure); slides: nor the clearance of another sliding door (an added sliding door, the
-    sliding doors' spec)"""
+    a few pixels (R31's measure)"""
     d = wl.t / 2 + min(max(CLEAR_MIN * wl.t, CLEAR_DEPTH * (b - a)), CLEAR_MAX * SIZE)
     box = np.float32(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=-d, n1=d)).reshape(-1, 2)
     x0, y0 = np.floor(box.min(0)).astype(int) - 1
@@ -1017,103 +988,14 @@ def clearance_free(walls, wl, a, b, slides=True):
         if o is not wl:
             cv2.fillPoly(other, [np.round(np.float32(seg_rect(o.p0, o.p1, o.t, o.e0, o.e1)) - off).astype(np.int32)], 1)
         for c in o.cuts:
-            if c[2] in ("door", "door2"):
-                sw = np.float32(door_geom(o, c[0], c[1], c[2], c[3], c[4])[0]).reshape(-1, 2)
-            elif slides and c[2] == "door-s" and not (o is wl and c[0] == a):
-                e = o.t / 2 + min(max(CLEAR_MIN * o.t, CLEAR_DEPTH * (c[1] - c[0])), CLEAR_MAX * SIZE)
-                sw = np.float32(seg_rect(o.p0, o.p1, o.t, a=c[0], b=c[1], n0=-e, n1=e)).reshape(-1, 2)
-            else:
+            if c[2] not in ("door", "door2"):
                 continue
+            sw = np.float32(door_geom(o, c[0], c[1], c[2], c[3], c[4])[0]).reshape(-1, 2)
             cv2.fillPoly(other, [np.round(sw - off).astype(np.int32)], 1)
     own = np.zeros_like(m)
     cv2.fillPoly(own, [np.round(np.float32(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1)) - off).astype(np.int32)], 1)
     hit = int(((m > 0) & (other > 0) & (own == 0)).sum())
     return hit <= max(4, 0.05 * int(m.sum()))
-
-
-def balance_sliders(walls, rooms, rnd):
-    """spec_simulator_sliding_doors, where they stand: after place_openings(), sliding doors added at free places of
-    the walls till the plan has SLIDE_PER_WIN of them a window, SLIDE_OUTER of them in the outer walls; those
-    place_openings() put count; a side whose walls have no room gets fewer (the outer walls never take what the inner
-    ones have no room for). A door: as long as a window of the plan (SLIDE_WIN_LEN of it), in a free stretch of a wall
-    it fits in, the wall thick enough for its snake (slide_fits()), drawn at random; an inner one first in a wall of the SLIDE_SMALL of the rooms smallest by area (the way
-    into a closet), in any inner wall where none of them has room; only where its clearance is free (clearance_free())"""
-    by_area = sorted(rooms, key=lambda r: (r[2] - r[0]) * (r[3] - r[1]))
-    small = by_area[:max(1, round(SLIDE_SMALL * len(by_area)))] if by_area else []
-    kinds = [(w.outer, c[2]) for w in walls for c in w.cuts]
-    wins = [c[1] - c[0] for w in walls for c in w.cuts if c[2] == "window"]  # the lengths of the plan's windows
-    n = round(SLIDE_PER_WIN * len(wins))
-    n_out = sum(rnd.random() < SLIDE_OUTER for _ in range(n))  # each door outside by the share: a tenth of a set
-    for outer, want in ((False, n - n_out), (True, n_out)):
-        need = want - kinds.count((outer, "door-s"))
-        tries = SLIDE_CLEAR_TRIES * max(0, need)
-        while need > 0:
-            L = max(10 * PX, rnd.choice(wins) * rnd.uniform(*SLIDE_WIN_LEN))  # as long as a window of the plan
-            spans = [(wl, r) for wl in walls
-                     if wl.outer == outer and not wl.pillar and slide_fits(wl.t) and wl.len >= 3 * wl.t + 12
-                     for r in ((r0, min(r1, wl.len - wl.t - 3)) for r0, r1 in wl.free_runs(wl.t + 3))
-                     if r[1] - r[0] >= L]  # a block of a junction past the wall's end ends no run
-            if not outer:  # a closet first: the stretch of the free run along a small room's side
-                near = [(wl, (max(r[0], i0), min(r[1], i1))) for wl, r in spans for i0, i1 in room_runs(wl, small)
-                        if min(r[1], i1) - max(r[0], i0) >= L]
-                spans = near or spans
-            if not spans:
-                break  # no wall of this side has room for one
-            wl, (r0, r1) = rnd.choice(spans)
-            robe = not outer and not is_tilted(wl.p0, wl.p1) and rnd.random() < P_ROBE
-            a = rnd.uniform(r0, r1 - L)
-            if not clearance_free(walls, wl, a, a + L):
-                tries -= 1  # its clearance blocked: another place, a few times, then fewer doors
-                if tries <= 0:
-                    break
-                continue
-            wl.cuts.append((a, a + L, "door-s", 0, 3 if robe else 0))
-            wl.cuts.sort()
-            if not hasattr(wl, "bal_slide"):
-                wl.bal_slide = set()
-            wl.bal_slide.add((a, a + L))  # trim_sliders() may take it back
-            need -= 1
-
-
-def thin_sliders(walls):
-    """spec_simulator_sliding_doors, the snake: a wall too thin for two tracks of SLIDE_LEAF_MIN inside it, the gap's
-    hair between them and 1 px off each face, takes no sliding door: one there becomes wall (the leaves never stand
-    past the faces) -> how many"""
-    n = 0
-    for wl in walls:
-        if slide_fits(wl.t):
-            continue
-        for c in [c for c in wl.cuts if c[2] == "door-s"]:
-            wl.cuts = [x for x in wl.cuts if x is not c]
-            getattr(wl, "bal_slide", set()).discard((c[0], c[1]))
-            n += 1
-    return n
-
-
-def trim_sliders(walls, scale, key):
-    """spec_simulator_sliding_doors, where they stand: counted against the windows left. The windows that became wall
-    in thin walls (thin_windows()) left the sliding doors added for them in surplus; the added ones become wall again
-    till the plan has SLIDE_PER_WIN of them a window left, each door outside by the share SLIDE_OUTER again, those of
-    walls under WIN_THIN_T px at the network's input (the drawing x scale) first; the dice from key, the same in every
-    pass -> how many"""
-    n = round(SLIDE_PER_WIN * sum(c[2] == "window" for w in walls for c in w.cuts))
-    dice = random.Random(f"{key}:slide:out")  # each door left outside by the share, as balance_sliders() sends them
-    n_out = sum(dice.random() < SLIDE_OUTER for _ in range(n))
-    dropped = 0
-    for outer, want in ((False, n - n_out), (True, n_out)):
-        group = [w for w in walls if w.outer == outer]
-        surplus = sum(c[2] == "door-s" for w in group for c in w.cuts) - want
-        cand = [(w, c) for w in group for c in w.cuts
-                if c[2] == "door-s" and (c[0], c[1]) in getattr(w, "bal_slide", ())]
-        if surplus <= 0 or not cand:
-            continue
-        random.Random(f"{key}:slide:{int(outer)}").shuffle(cand)
-        cand.sort(key=lambda wc: wc[0].t * scale >= WIN_THIN_T)  # the thin walls first, shuffled within
-        for w, c in cand[:surplus]:
-            w.cuts = [x for x in w.cuts if x is not c]
-            w.bal_slide.discard((c[0], c[1]))
-            dropped += 1
-    return dropped
 
 
 def add_garage_front(walls, rnd):
@@ -1488,8 +1370,8 @@ def unglue(walls):
 
 def clear_sweeps(walls):
     """docs/adr/0006 R31: a door whose box covers another wall beyond its own jambs (more than 4 px and a twentieth of
-    the box) is not drawn -- its cut is taken back, the wall stays whole; R54: so is a sliding door or an opening whose
-    clearance meets another wall or a door's swing (clearance_free())"""
+    the box) is not drawn -- its cut is taken back, the wall stays whole; R54: so is an opening whose clearance meets
+    another wall or a door's swing (clearance_free())"""
     for wl in walls:
         keep = []
         for c in wl.cuts:
@@ -1515,6 +1397,5 @@ def clear_sweeps(walls):
                 continue
             keep.append(c)
         wl.cuts = keep
-    for wl in walls:  # R54: a sliding door or an opening blocked by a wall or a swing is not made, its wall whole
-        wl.cuts = [c for c in wl.cuts
-                   if c[2] not in ("door-s", "opening") or clearance_free(walls, wl, c[0], c[1], slides=False)]
+    for wl in walls:  # R54: an opening blocked by a wall or a swing is not made, its wall whole
+        wl.cuts = [c for c in wl.cuts if c[2] != "opening" or clearance_free(walls, wl, c[0], c[1])]

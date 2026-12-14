@@ -968,3 +968,9 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
 - 2026-12-14. Floors R98, floors of many tones (the author, from the main generator, with its measurement: every door of
   the coloured pool plan found): 0.5 of the plans not clean (was 0.3), the corridors toned in 0.6 (was 0.4), the rooms
   in turn from the dark and the light half of 185-248; the faint tile grid of the toned rooms (0.0) removed.
+- 2026-12-14. Sliding doors back to v101's drawing and placement (the author): the spec, `draw_sliding()` with its six
+  subtypes and the `SLIDE_*` constants, the placement in `place_openings()` (inner and outer walls, any thickness) and
+  the look-alikes as at v101; `slide_fits()`, `thin_leaves()`, `thin_sliders()`, `balance_sliders()`,
+  `trim_sliders()`, `room_runs()` removed. Why: the ported doors fitted only walls of 11 px and more, 0.27 a plan
+  against 1.53 in v101. The openings stay as ported; the measure of the gap (`measure_gaps()`) and the clearance check
+  of `clear_sweeps()` apply to the openings only.

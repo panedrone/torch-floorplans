@@ -11,7 +11,7 @@ The steps, each skipped when its result is already there (so a stopped build goe
   1. data/synth_val_VER (300 plans, seed 2) by tools/synth_plans.py, checked by tools/audit_synth.py (a failed audit
      stops the build), and data/val_VER from it by tools/mix_sets.py;
   2. data/synth_VER and data/aug_VER in one pass (docs/adr/0022): tools/augment_set.py --draw 1 draws plan j of the
-     run (PLANS, seed 1) and makes its two scenes, j as drawn and j + PLANS augmented or the other way round, in the same worker (runs/augment_v101.json, on the
+     run (EPOCHS x STEPS, seed 1) and augments it as scene j in the same worker (runs/augment_v101.json, on the
      processor: a CUDA context a worker next to the generator's), the clean plans and their labels kept in data/synth_VER for the audit, which follows; the generator
      (tools/synth_plans.py with its parts, tools/synth/) is copied next to the set, data/synth_VER/generator_VER/. A
      pass stopped half way is made again: from the set's files when the set is whole (--once, the pixel-wise steps on
@@ -33,8 +33,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import full_speed  # noqa: E402,F401  (no power throttling of a hidden window)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EPOCHS, STEPS = 200, 100
-PLANS, VAL_PLANS = EPOCHS * STEPS // 2, 300  # docs/adr/0022: one plan a pair of scenes, as drawn and augmented
+EPOCHS, STEPS = 200, 318
+PLANS, VAL_PLANS = EPOCHS * STEPS, 300  # docs/adr/0022: one fresh plan a scene (4000 up to v100)
 AUGMENT = "runs/augment_v101.json"  # docs/adr/0008, 0022: v68 with no orientations (v68-v100: augment_v68)
 TRAIN_FLAGS = ["--amp", "--ema", "0.999", "--batch", "4", "--gpu-mem", "11", "--val-every", "10", "--say", "10",
                "--workers", "6", "--resume"]
@@ -93,7 +93,7 @@ def main():
         run("tools/audit_synth.py", f"data/synth_{v}")
     if a.train:
         run("tools/train.py", f"runs/r50v2_1024_{a.run or v}", "--pre", f"data/aug_{v}", "--val", f"data/val_{v}",
-            "--epochs", str(EPOCHS), "--steps", str(STEPS), *TRAIN_FLAGS)
+            "--epochs", str(EPOCHS), *TRAIN_FLAGS)
 
 
 if __name__ == "__main__":

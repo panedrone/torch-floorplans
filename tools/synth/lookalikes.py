@@ -152,10 +152,7 @@ PHANTOM_LEN = {"window": (0.035, 0.17), "door": (0.025, 0.08), "door2": (0.055, 
 def phantom(lay, walls, rooms, cls, ink, rnd, wm):
     """a symbol of class cls drawn by its own function on an invisible wall inside a room: a swing, a window frame,
     sliding leaves, a dashed line -- with no wall gap it is not the object (a door or a window is a gap in a wall)"""
-    ts = [w.t for w in walls if not w.pillar and (cls != "door-s" or slide_fits(w.t))]  # a snake only where it fits
-    if not ts:
-        return False
-    t = rnd.choice(ts)
+    t = rnd.choice([w.t for w in walls if not w.pillar])
     for _ in range(10):
         x0, y0, x1, y1 = rnd.choice(rooms)
         L = rnd.uniform(*PHANTOM_LEN[cls]) * SIZE
@@ -344,12 +341,7 @@ def gap_objects_without_opening(img, walls, poly, ink, lw, rnd, win_ink, win_loo
             if done >= goal:
                 break
             L = rnd.choice(lens[cls]) if lens[cls] else rnd.uniform(*PHANTOM_LEN[span[cls]]) * SIZE
-            ts = [w.t for w in straight] or [6 * PX]
-            if cls == "door-s":  # a snake only in a wall it fits inside, as the labelled ones
-                ts = [x for x in ts if slide_fits(x)]
-                if not ts:
-                    break
-            t = rnd.choice(ts)
+            t = rnd.choice([w.t for w in straight] or [6 * PX])
             place = rnd.choice(("air", "outside"))
             m_ = 0.25 * L + 2 * t
             if CW < L + 2 * m_ or CH < L + 2 * m_:
@@ -550,7 +542,7 @@ def glued_doors(img, walls, gap_mask, ink, lw, rnd):
         if L > wl.len - 2 * t:
             continue
         sgn = rnd.choice([-1, 1])
-        d = 0.18 * L if cls == "door-f" else L if cls == "door" else L / 2 if cls == "door2" else max(2 * SLIDE_LEAF_MIN + _GAP_HAIR + 2, t)
+        d = 0.18 * L if cls == "door-f" else L if cls == "door" else L / 2 if cls == "door2" else max(4.0, t)
         runs = [(s0, s1) for s0, s1 in _free_runs(forbid, wl, sgn, d + 3) if s1 - s0 >= L + 2]
         if not runs:
             continue

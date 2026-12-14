@@ -40,7 +40,7 @@ DRAW = ["furnish", "_armchairs_at_empty_gaps", "pieces_at_windows", "wall_plants
         "glued_lookalikes", "glued_doors", "distract", "wall_letters", "label_doors", "decorate",
         "inner_dims", "dimensions", "robe_label", "sheet_in_air", "phantom"]
 STRUCTS = ["add_jogs", "add_garage_front", "add_loggias", "add_hall_passage", "add_small_walls", "add_bays",
-           "junction_piers", "figure_gaps", "unglue", "place_openings", "balance_sliders", "balance_empty"]
+           "junction_piers", "figure_gaps", "unglue", "place_openings", "balance_empty"]
 
 
 def _absdiff(u, v):
