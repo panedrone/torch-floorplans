@@ -1,0 +1,495 @@
+{
+ "S02": {
+  "set": "val",
+  "file": "11_png_jpg.rf.e72e6c99cb4c13f81d6a85038e57427b.jpg",
+  "bbox": [
+   489,
+   196,
+   9,
+   78
+  ]
+ },
+ "S06": {
+  "set": "train",
+  "file": "Meraas-Central-Park-At-City-Walk-Floor-Plans-1BR_jpg.rf.4909aac13fe5a73c28e1bd5799378efc.jpg",
+  "bbox": [
+   402,
+   90,
+   154,
+   17
+  ]
+ },
+ "S16": {
+  "set": "train",
+  "file": "679_png_jpg.rf.93bbc85f3f1bf30532851e22a977cf2f.jpg",
+  "bbox": [
+   189,
+   334,
+   185,
+   9
+  ]
+ },
+ "S126": {
+  "set": "train",
+  "file": "7_jpg.rf.0d0db8fc25bf7f67e8cbb919a572b2d5.jpg",
+  "bbox": [
+   565,
+   165,
+   17,
+   187
+  ]
+ },
+ "S143": {
+  "set": "train",
+  "file": "2794aad50d1f208f92dd2b4335748660_jpg.rf.c31edd86889563d19382f52e87811f07.jpg",
+  "bbox": [
+   303,
+   247,
+   144,
+   9
+  ]
+ },
+ "S150": {
+  "set": "train",
+  "file": "2_png_jpg.rf.810fa37295dab3ba99344eb72fed3f22.jpg",
+  "bbox": [
+   267,
+   232,
+   107,
+   8
+  ]
+ },
+ "S63": {
+  "set": "val",
+  "file": "3_png_jpg.rf.10a1dd748ac2023b3b0c57209a1960ef.jpg",
+  "bbox": [
+   109,
+   97,
+   77,
+   15
+  ]
+ },
+ "S15": {
+  "set": "train",
+  "file": "Small-House-Plan-1200_jpg.rf.e03e22547a9b64485212b9ac3c3cdc74.jpg",
+  "bbox": [
+   25,
+   361,
+   99,
+   7
+  ]
+ },
+ "S20": {
+  "set": "train",
+  "file": "4c186ceabac74eb05222d85d959ad9af_jpg.rf.0ebbfb73e8e2de768aca11965e0a299c.jpg",
+  "bbox": [
+   241,
+   385,
+   5,
+   60
+  ]
+ },
+ "S84": {
+  "set": "val",
+  "file": "w575_jpg.rf.1826748f8a2671ba7978dbf74bfd43e5.jpg",
+  "bbox": [
+   430,
+   288,
+   83,
+   7
+  ]
+ },
+ "S110": {
+  "set": "train",
+  "file": "Plan2001060Image_17_5_2018_91_47_684_jpg.rf.4ac2b88724be990f45c73d0b983a8458.jpg",
+  "bbox": [
+   223,
+   164,
+   69,
+   12
+  ]
+ },
+ "S04": {
+  "set": "train",
+  "file": "Bailie14-single-storey-home-design-floor-plan-LHS_jpg.rf.7576f42e0e75bae55f25c5e053755bd7.jpg",
+  "bbox": [
+   460,
+   130,
+   82,
+   11
+  ]
+ },
+ "S25": {
+  "set": "train",
+  "file": "B1_jpeg_jpg.rf.7edea221be5760de69e4b18dbe84160b.jpg",
+  "bbox": [
+   131,
+   132,
+   102,
+   9
+  ]
+ },
+ "S49": {
+  "set": "test",
+  "file": "4_png_jpg.rf.0a9e99566c6628942163a5b3093937dc.jpg",
+  "bbox": [
+   513,
+   397,
+   6,
+   87
+  ]
+ },
+ "S98": {
+  "set": "train",
+  "file": "56_png_jpg.rf.44b50388d00fbea18ad8b10ee33104c0.jpg",
+  "bbox": [
+   48,
+   350,
+   199,
+   14
+  ]
+ },
+ "S18": {
+  "set": "train",
+  "file": "K5_jpg.rf.c6549e9f15245dcd0b46084dc8fa13e6.jpg",
+  "bbox": [
+   401,
+   496,
+   6,
+   89
+  ]
+ },
+ "S101": {
+  "set": "train",
+  "file": "ed757e73e5c2ed894ebb1eacf51ff6ca_jpg.rf.5c8c9bb61d51d266cefe760bb3a0bf34.jpg",
+  "bbox": [
+   231,
+   501,
+   184,
+   15
+  ]
+ },
+ "S36": {
+  "set": "test",
+  "file": "Sunday-Smart-Home-Range-1-_jpeg_jpg.rf.1ee415f1fd435dd809d5f4cf9aba2305.jpg",
+  "bbox": [
+   145,
+   296,
+   125,
+   7
+  ]
+ },
+ "S87": {
+  "set": "train",
+  "file": "334fa8661eda1c4f8c3eb5f618fe1d0b_jpg.rf.8eac080313870c0c7b03ff8859ad219b.jpg",
+  "bbox": [
+   515,
+   338,
+   77,
+   8
+  ]
+ },
+ "S113": {
+  "set": "test",
+  "file": "ID13305-Floorplan_webp_jpg.rf.95c818868c4c9176cf1256d19e6d4514.jpg",
+  "bbox": [
+   464,
+   369,
+   8,
+   94
+  ]
+ },
+ "S151": {
+  "set": "train",
+  "file": "a52dcbb20923403e0e18b8d129fe1e42_jpg.rf.99eb329262721795dd1f41097bf7b64d.jpg",
+  "bbox": [
+   354,
+   78,
+   13,
+   347
+  ]
+ },
+ "S08": {
+  "set": "train",
+  "file": "a4176712-9e48-474f-9ac2-a0d9c0ed8e3b_jpeg_jpg.rf.244fb2d0eab3c9939ea28c1df3dd9d04.jpg",
+  "bbox": [
+   284,
+   522,
+   101,
+   8
+  ]
+ },
+ "S104": {
+  "set": "train",
+  "file": "C5_jpg.rf.5b5eac88e3074639dedb7314566a6724.jpg",
+  "bbox": [
+   383,
+   177,
+   11,
+   92
+  ]
+ },
+ "S132": {
+  "set": "train",
+  "file": "H-WATBVR10SA-belvedere-std-classic-lhs_0_png_jpg.rf.0eb1bec48ef1aebfc1641b99f8a759e5.jpg",
+  "bbox": [
+   480,
+   250,
+   105,
+   11
+  ]
+ },
+ "S38": {
+  "set": "test",
+  "file": "H-WDNLSB-Lisbon-Std-Classic-lhs_png_jpg.rf.3f27fa084cfa2102a157bdc39c491fa1.jpg",
+  "bbox": [
+   134,
+   150,
+   112,
+   13
+  ]
+ },
+ "S76": {
+  "set": "val",
+  "file": "I2_jpeg_jpg.rf.a9c1ba9e7f3e004e69027e9a426be545.jpg",
+  "bbox": [
+   225,
+   233,
+   13,
+   80
+  ]
+ },
+ "S89": {
+  "set": "test",
+  "file": "A3_jpg.rf.0c3b42552e0275c79d82f7ae897cdb29.jpg",
+  "bbox": [
+   345,
+   235,
+   11,
+   74
+  ]
+ },
+ "S96": {
+  "set": "train",
+  "file": "Low-budgetmodern3-bedroomhousedesign-ID13420-Mainhouse_cleanup_webp_jpg.rf.5d411c037e63466cb1b83b6b22382f25.jpg",
+  "bbox": [
+   303,
+   502,
+   72,
+   9
+  ]
+ },
+ "S99": {
+  "set": "train",
+  "file": "Casa_jpeg_jpg.rf.b6b0d4e00f9ca3730e7366079f564480.jpg",
+  "bbox": [
+   110,
+   488,
+   177,
+   5
+  ]
+ },
+ "S127": {
+  "set": "test",
+  "file": "ID11107-FloorPlan_webp_jpg.rf.2302f84fa0d72448c618369aeaaa4d7f.jpg",
+  "bbox": [
+   91,
+   450,
+   174,
+   11
+  ]
+ },
+ "S07": {
+  "set": "test",
+  "file": "house-plan-1_jpeg_jpg.rf.66bf4293798cddb0738b1e94af6a7bb2.jpg",
+  "bbox": [
+   347,
+   95,
+   6,
+   28
+  ]
+ },
+ "S30": {
+  "set": "train",
+  "file": "rectangular-house-floor-plan_png_jpg.rf.55812b5c633983abee1d6b131f2319d5.jpg",
+  "bbox": [
+   293,
+   364,
+   71,
+   23
+  ]
+ },
+ "S62": {
+  "set": "train",
+  "file": "L_png_jpg.rf.0f775ce4fc9b2a34e53801bea3827757.jpg",
+  "bbox": [
+   164,
+   150,
+   10,
+   74
+  ]
+ },
+ "S64": {
+  "set": "train",
+  "file": "B3_jpeg_jpg.rf.44dbc0df79852d3b0e4620af7f05b595.jpg",
+  "bbox": [
+   380,
+   268,
+   9,
+   34
+  ]
+ },
+ "S122": {
+  "set": "train",
+  "file": "B5_jpg.rf.4198d039571114ac4377a8060b4b163c.jpg",
+  "bbox": [
+   168,
+   285,
+   8,
+   47
+  ]
+ },
+ "S139": {
+  "set": "train",
+  "file": "bb70065596ee10f591656615b49fe7c6_jpg.rf.b857cc5d7b817331c10d8581318bb1b8.jpg",
+  "bbox": [
+   338,
+   94,
+   17,
+   47
+  ]
+ },
+ "S106": {
+  "set": "test",
+  "file": "5667_jpg.rf.de54d78b21da87c39760a549e41b1ab9.jpg",
+  "bbox": [
+   360,
+   161,
+   9,
+   104
+  ]
+ },
+ "S93": {
+  "set": "train",
+  "file": "a700f6d687655741c87c1a925b584936_jpg.rf.90913a60b9f266868cd7e3a2c4606412.jpg",
+  "bbox": [
+   249,
+   567,
+   185,
+   18
+  ]
+ },
+ "S103": {
+  "set": "test",
+  "file": "b3_03_png_jpg.rf.b3760ed907568d518d9f1951020a9264.jpg",
+  "bbox": [
+   444,
+   339,
+   11,
+   110
+  ]
+ },
+ "S91": {
+  "set": "train",
+  "file": "home-plans-to-build-2-bedroom-house-simple-plan-simple-house-floor-plan-of-home-plans-to-build_jpg.rf.c8b118584ce160d505df290190f87ed2.jpg",
+  "bbox": [
+   123,
+   265,
+   52,
+   14
+  ]
+ },
+ "S142": {
+  "set": "train",
+  "file": "540cb850e693b7683c2ce52c9add9af6_jpg.rf.376b1de6c77c18db98b0347037756846.jpg",
+  "bbox": [
+   503,
+   211,
+   12,
+   52
+  ]
+ },
+ "S47": {
+  "set": "train",
+  "file": "Screenshot-2024-08-20-141617_png_jpg.rf.b0ec77c4bee644509a00f5378552b7cd.jpg",
+  "bbox": [
+   55,
+   352,
+   67,
+   11
+  ]
+ },
+ "Q1": {
+  "pool": "2-Bed-1-Bath-Apartment-Lower-796-sq-ft-small_2024-10-23_16_10_47.jpg",
+  "bbox": [
+   452,
+   22,
+   7,
+   107
+  ]
+ },
+ "Q2": {
+  "pool": "2-Bed-1-Bath-Apartment-Lower-796-sq-ft-small_2024-10-23_16_10_47.jpg",
+  "bbox": [
+   204,
+   312,
+   87,
+   8
+  ]
+ },
+ "Q3": {
+  "pool": "example5_2024-12-04_14_50_30.png",
+  "bbox": [
+   383,
+   285,
+   141,
+   9
+  ]
+ },
+ "Q4": {
+  "pool": "example5_2024-12-04_14_50_30.png",
+  "bbox": [
+   659,
+   404,
+   96,
+   9
+  ]
+ },
+ "Q5": {
+  "pool": "example4.png",
+  "bbox": [
+   316,
+   526,
+   149,
+   12
+  ]
+ },
+ "Q6": {
+  "pool": "example4.png",
+  "bbox": [
+   575,
+   639,
+   93,
+   9
+  ]
+ },
+ "Q7": {
+  "pool": "data/real_val/images/looking-for-feedback-on-this-floor-plan-v0-x58vmixxeneh1.jpeg",
+  "bbox": [
+   420,
+   330,
+   50,
+   390
+  ]
+ },
+ "Q8": {
+  "set": "train",
+  "file": "1_png_jpg.rf.b577c0ab2c96050e6f63a08f069a8a17.jpg",
+  "bbox": [
+   36,
+   376,
+   7,
+   84
+  ]
+ }
+}

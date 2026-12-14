@@ -1,0 +1,74 @@
+# Double doors
+
+Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/doors.py`
+(`draw_door()`, `door_label()`) and placed by `place_openings()`; labelled `door2` (orange in the viewer). Split from
+the doors' spec on 2026-12-09. A folding (bi-fold) door is a `door2` too: one class since
+[0001](../../adr/0001-classes.md) (2026-12-03); the generator draws no `door-f`.
+
+## The rules
+
+**What a double door is.** Two leaves hinged at the two jambs of one gap, meeting in the middle, each with its arc
+in front; wider than a single door. The leaves may be open to any angle; partially open, their sweeps may run back to
+the middle of the gap, a W touching the wall in the middle; the arcs may be drawn whole, as chords or short; a partially open
+pair may have no arcs. A fully open double door always has its arcs: two sticks square to the wall are no double
+door (2026-12-09, the author, on `v88` e110: double doors found where there are none). A bi-fold door, a zigzag in front of the gap with no arcs, is a double door too. Two
+double doors may stand in a row through a narrow pier (French doors), each a door of its own; sidelights may stand
+by them.
+
+![double doors and bi-fold doors with their labels, orange](images/double_doors.png)
+
+**What is not a double door.** The leaves of two gaps are two doors, not one double door, however close they
+stand; a partially open double door next to another stays two double doors, not a folding door. The mark of an
+entrance beside the swing of a single door is no second leaf ([the doors' spec](spec_simulator_doors.md)). A double
+door never lies over a wall and never has a wall inside it (the author, 2026-12-11, on `v103` over a 1951 plan: a
+double door predicted across an outer wall and the inner walls at an entrance): two single doors on both sides of
+a wall that joins theirs, hinged at their far jambs, swinging to the side of that wall, their arcs meeting at it,
+are two doors, each labelled as a door.
+
+**How it is labelled.** One polygon: the gap across the wall and both swings in front of it, meeting in the middle,
+each from its leaf closed along the wall round the arc to the tip and back along the leaf; a partially open pair up
+to its leaves; a pair with short arcs or none, the sectors the whole arcs would close; a bi-fold door, the gap and
+its zigzag, the W the label's edge. The leaves and the arcs lie on the label's edge.
+
+**What may cover it.** As a single door: nothing stands in the swings or right at the frame; only text, room names
+and dimensions, may lie over the swings, never in the gap, the leaves and the arcs drawn over it.
+
+**The details.**
+
+- 0.25 of the double doors are bi-fold; half of the others partially open, half of those with the sweep drawn back to
+  the middle of the gap (the W).
+- French doors: a second double door through a pier of 0.6-1.6 thicknesses, partially open at 25-60 degrees when the
+  first is fully open; two double doors, never a folding one.
+- Two close single doors, each labelled as a door and no double door (the author, 2026-12-11: "the yellow close
+  doors labelled and the double one not, more of such examples"): a pair on both sides of an inner wall's joint,
+  each 0.3-1.0 thicknesses off the joining wall's face, the arcs towards it; or a pair in one inner wall through a
+  pier of 0.3-1.0 thicknesses, hinged at the far jambs, the arcs meeting over the pier.
+- Sills, sidelights and the entrance mark as for the single doors; no sticks (R71 withdrawn).
+
+## Where the old rules went
+
+| rules | paragraph |
+|---|---|
+| R57 (a double door one polygon, the two sectors meeting in the middle; a folding door the gap and its zigzag) | how it is labelled |
+| R68 (the entrance mark beside a door's swing read as two leaves) | what is not a double door |
+| R46 (a sill under the leaves) | what a double door is, as for every swing door |
+| R71 (the leaf alone): single doors only since 2026-12-09 | what a double door is |
+
+## As the generator draws them
+
+0.35 of the doors placed are double, 0.055-0.15 of the side wide (single 0.025-0.08); 0.25 of the double doors are
+bi-fold; half of the others partially open (20-70 degrees), half of those with the whole sweep back to the middle
+(`P_DOOR2_SWEEP`); 0.4 of the double doors that are not bi-fold get a second one through a pier of 0.6-1.6
+thicknesses. These shares live in `place_openings()` and were never in a recipe table; they are named here, not
+mirrored by the tests.
+
+## The recipe
+
+| what | share / value | from |
+|---|---|---|
+| two doors at a joining wall | 0.7 of the plans (was four tenths); there 0.5 of the joints of an inner wall (was three tenths), the doors 0.3-1.0 thicknesses off the joining wall's face, single door lengths | here, 2026-12-11 |
+| two doors through a pier | 0.5 of the plans; there 0.3 of the inner walls with room for them, the pier 0.3-1.0 thicknesses, single door lengths, the arcs on one side | here, 2026-12-11 |
+
+## The audit
+
+(none)
