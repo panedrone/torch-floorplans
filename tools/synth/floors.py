@@ -8,12 +8,12 @@ sees. What is drawn and how often is decided by docs/adr/0006; the constants her
 # flake8: noqa: F821
 
 # v29: share of plans whose rooms have their own floor tones (floor_fills(): the tone changes in the door gaps)
-P_FLOOR = 0.3  # 2026-12-10: by the real set, 15% of all plans (was 1.0, R35; 0.4 before)
+P_FLOOR = 0.5  # R98 (2026-12-14): floors of many tones (0.3 from 2026-12-10, by the real set)
+FLOOR_PLAN = 0.6  # R98: share of those plans whose rest (the corridors) takes a tone of its own
+FLOOR_TONE = (185, 248)  # R98: the rooms' tones, from its dark and its light half in turn
 
 
 P_ZONES = 0.4
-# the share of toned rooms with a faint tile grid (floor_fills()): switched off 2026-12-10 (was 0.2)
-FILL_TILES = 0.0
 
 
 # v38 (docs/adr/0006): share of plans with tiled floors -- a grey grid on a white / light floor right up to the walls
@@ -103,30 +103,27 @@ def parquet_floors(img, rooms, poly, rnd):
 def floor_fills(img, walls, rooms, poly, rnd):
     """v29 (docs/adr/0001, plan9_): room floors in their own light tones, NOT annotated. The rooms run along the wall
     axes, so the tone changes right in the door gaps, on the wall axis -- one edge along the gap, exactly the "one line"
-    window look; v28 (no real plans) found windows at every such threshold. Some rooms get a faint tile grid, some door
-    gaps a drawn threshold line along the axis (both belong to the door: its label covers the gap)."""
+    window look; v28 (no real plans) found windows at every such threshold. Some door gaps get a drawn threshold line
+    along the axis (it belongs to the door: its label covers the gap). R98: the rooms in turn from the dark and the
+    light half of FLOOR_TONE, so that rooms side by side differ sharply."""
     plan = np.zeros_like(img)
     cv2.fillPoly(plan, [ipoly(poly)], 1)
     # v40 (docs/adr/0006 R14): a floor is lighter than every wall tone of its plan by 40 levels
     lo = min(248, max(_WLOOK["tones"] + [0]) + 40)
-    if rnd.random() < 0.4:  # the whole plan on a tone, the rooms on others
+    t0, t1 = FLOOR_TONE
+    low = max(lo, t0)
+    mid = (low + t1) // 2
+    if rnd.random() < FLOOR_PLAN:  # the whole plan on a tone, the rooms on others
         img[plan > 0] = rnd.randint(max(228, lo), 250)
+    dark = rnd.random() < 0.5
     for (x0, y0, x1, y1) in rooms:
         if rnd.random() < 0.25:
             continue
         m = np.zeros_like(img)
         cv2.rectangle(m, (int(round(x0)), int(round(y0))), (int(round(x1)), int(round(y1))), 1, -1)
         m &= plan
-        tone = rnd.randint(max(185, lo), 248)
-        img[m > 0] = tone
-        if rnd.random() < FILL_TILES:  # tiles: a faint grid a little darker than the floor
-            st, ink = rnd.uniform(7, 16) * PX, max(0, tone - rnd.randint(12, 40))
-            grid = np.zeros_like(img)
-            for x in np.arange(x0, x1, st):
-                cv2.line(grid, (int(x), int(y0)), (int(x), int(y1)), 1, 1)
-            for y in np.arange(y0, y1, st):
-                cv2.line(grid, (int(x0), int(y)), (int(x1), int(y)), 1, 1)
-            img[(grid > 0) & (m > 0)] = ink
+        img[m > 0] = rnd.randint(low, mid) if dark else rnd.randint(mid, t1)  # R98: the dark and the light half in turn
+        dark = not dark
     if rnd.random() < 0.3:  # threshold lines along the axis of door gaps
         ink = rnd.randint(90, 200)
         for wl in walls:

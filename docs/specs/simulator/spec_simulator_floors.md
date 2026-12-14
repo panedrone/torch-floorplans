@@ -12,6 +12,17 @@ R14. A floor is lighter than every wall tone of its plan by 40 levels at least (
 
 *R14, crops of the generator: floor fills.*
 
+R98. Floors of many tones (the author, 2026-12-14, on a pool plan whose rooms are filled each in its own colour, the
+     corridor in another: "rooms with floors of many colours, as in the example"). The model sees grey only (the
+     sheet, the scenes and the server's input are grey), so a colour is a tone. Half of the plans that are not clean
+     have toned floors; the rest of the plan, the corridors, takes a tone of its own in most of them; the rooms one
+     after another take a tone from the dark half and from the light half of the range in turn, so that rooms side by
+     side differ sharply; never under R14's limit. Measured (the author, 2026-12-14): the first weights trained with
+     it find every door of the pool plan `vpo-2.0-foto-10-512x414.jpg` (rooms filled each in its own colour); no
+     weights of the last two years found them all.
+
+![R98 measured: the pool plan of rooms filled each in its own colour and the prediction beside it, every door found (the author's screenshot, 2026-12-14)](images/floors/R98_v127_e150.png)
+
 R33. A parquet floor is no wall (the author, 2026-12-05, on `v50` e050 over a plan whose rooms are all parquet:
      wall boxes on the diamond cells; "what exactly could have taught it these tiles?"). A cell of parquet --
      parallel hatch lines inside a small square, often turned by 45 degrees -- is, to the model, the drawing of a
@@ -60,6 +71,7 @@ R39. A texture inside means background, except for doors, windows and openings (
 | rule | how the generator does it | state |
 |---|---|---|
 | R14 | `floor_fills()`: the plan tone and every room tone start at the darkest wall tone + 40 | done |
+| R98 | `floor_fills()`: `P_FLOOR` of the plans not clean; the rest of the plan toned in `FLOOR_PLAN`; the rooms' tones from the dark and the light half of `FLOOR_TONE` in turn | done |
 | R33 | `parquet_floors()`, in `render()` where `tile_floors()` is not drawn: `P_PARQUET` of those plans; rooms picked with a share of 0.3-1 (one at least); square cells of `PARQUET_CELL` px x PX, never under 12 px; 3-6 hatch lines a cell, the pitch never under 3 px; the hatch alternating cell by cell in 0.6 (basketweave), else the same in every cell and then always with the cell borders, otherwise borders in 0.6; turned by 45 degrees in 0.6; one-pixel lines in a tone of 0-200; drawn before the walls | withdrawn 2026-12-10: `P_PARQUET` 0 |
 
 ## The recipe
@@ -67,7 +79,7 @@ R39. A texture inside means background, except for doors, windows and openings (
 | what | share / value | from |
 |---|---|---|
 | parquet floors (R33) | 0.0 of the plans (withdrawn 2026-12-10, no hatching anywhere; was 0.25 of the plans not clean and without tiled floors); cells 10-30 px x PX | R33, here |
-| floor tones per room (R14) | 0.3 of the plans not clean, about 15% of all (2026-12-10, by the real set: a toned floor over a tenth of the sheet in 34 of its 222 plans, 15%, against 41% of `v98`; was every plan not clean, R35, R36); the whole plan on a tone in two in five of them, the room tones 185-248, never under R14's limit; a faint tile grid in 0.0 of the toned rooms (switched off 2026-12-10 with the tiled floors) | v29, here |
+| floor tones per room (R14, R98) | 0.5 of the plans not clean, about 25% of all; the rest of the plan (the corridors) on a tone of its own in 0.6 of them; the room tones 185-248, the rooms from its dark and its light half in turn, never under R14's limit | v29, R98 |
 
 ## The audit
 

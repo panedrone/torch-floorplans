@@ -213,7 +213,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "dimension chains,": lambda: [sp.P_DIMS],
         "dimension chains inside rooms": lambda: [sp.P_INNER_DIM],
         "large-scale plans": lambda: [sp.P_GRAND, *sp.GRAND_T_IN],
-        "floor tones per room": lambda: [sp.P_FLOOR, sp.FILL_TILES],
+        "floor tones per room": lambda: [sp.P_FLOOR, sp.FLOOR_PLAN],
         "clean white plans": lambda: [sp.P_CLEAN],
         "tiled floors": lambda: [sp.P_TILES, sp.TILE_DIAG],
         "small marks": lambda: [sp.P_MARKS, sp.MARK_LIGHT, sp.MARK_SOFT, sp.MARK_GREY_CIRCLE, sp.MARK_TEXTURE,

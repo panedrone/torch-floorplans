@@ -965,3 +965,6 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   the windows left (`trim_sliders()`); `place_openings()` puts sliding doors in the inner walls only. Unlike the later
   generator, a door is placed only in a wall its snake fits in: this generator's walls are mostly thinner, and the
   doors put in them all became wall. The look-alikes that draw a snake (switched off) take only walls it fits in.
+- 2026-12-14. Floors R98, floors of many tones (the author, from the main generator, with its measurement: every door of
+  the coloured pool plan found): 0.5 of the plans not clean (was 0.3), the corridors toned in 0.6 (was 0.4), the rooms
+  in turn from the dark and the light half of 185-248; the faint tile grid of the toned rooms (0.0) removed.
