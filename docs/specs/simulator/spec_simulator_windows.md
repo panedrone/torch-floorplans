@@ -39,10 +39,16 @@ be unequal: a wide paper gap at each face and a group of lines in the middle (A2
 
 **The band as thick as the gap** is type 3 too, by three signs: its outer lines run flush with the gap (the sill edge
 and the outer face); the lines are about equal; joints and frames may be on them. Pressed to one face with paper to
-the other (A23, A24), sashes with frame blocks (A15), joints (A13, R24), equal lines over a window wider
-than its thin wall (R22, G63) are not drawn. Labelled face to face, from the sill edge to the outer
-face, and along to the widest part of the gap: the network does not leave the sill edge and the outer face out of such
-a band.
+the other (A23, A24), sashes with frame blocks (A15), joints (A13, R24) are not drawn. Labelled face to face, from the
+sill edge to the outer face, and along to the widest part of the gap: the network does not leave the sill edge and the
+outer face out of such a band.
+
+**Wider than its thin wall** (R22, G63): in a thin wall the equal lines of type 3 may run over a box wider than the
+wall, out past both faces alike; the outer lines are the box's edges, no face line is drawn across the gap. Labelled
+over the whole box, the part out of the wall included. Not in a niche (R55), not under a door's leaf (R46), not in the
+look-alikes.
+
+![wider than its thin wall, drawn: plain | labelled](images/windows/gen_wide.png)
 
 **Type 4: a band narrower than the gap.** A band of lines of one kind at an equal step, plainly narrower than the
 wall, with paper or the wall's ends between it and both faces; it breaks the mirror of type 3 -- off the axis, or with
@@ -212,8 +218,8 @@ right.
 | ![R24](images/windows/R24.png) | solid grey, 13 px | 2, a band at a face | no | two joints | face to face: the sill edge to the outer face | the band at a face, nearly the wall's thickness |
 | ![A13](images/windows/A13.png) | solid grey; author's crop | 2-3, a band | yes | a frame with two joints (posts) | face to face: the sill edge to the outer face | the band fills the wall between the faces |
 | ![A24](images/windows/A24.png) | solid black; author's crop | 2, pressed to a face | yes | a frame with a joint | face to face: the sill edge to the outer face | as A23 |
-| ![R22](images/windows/R22.png) | solid black, 5 px | 2, a box wider than the wall | -- | the window sticks out of the thin wall | face to face, the box out of the wall in it | equal lines over the whole box; wider than its thin wall: not drawn |
-| ![G63](images/windows/G63.png) | solid black, 6 px | 2, wider than the wall | -- | a blurred band standing out of a thin wall | face to face: all four lines | equal lines over the whole window; wider than its thin wall: not drawn |
+| ![R22](images/windows/R22.png) | solid black, 5 px | 2, a box wider than the wall | -- | the window sticks out of the thin wall | face to face, the box out of the wall in it | equal lines over the whole box, out of both faces: drawn |
+| ![G63](images/windows/G63.png) | solid black, 6 px | 2, wider than the wall | -- | a blurred band standing out of a thin wall | face to face: all four lines | equal lines over the whole window, out of both faces: drawn |
 
 ### Type 4: a band narrower than the wall
 
@@ -294,6 +300,7 @@ The code and the other specs cite the numbers of ADR 0006; their old texts are i
 | what | share / value | from |
 |---|---|---|
 | window types (R45) | type 1, 2, 3, 4 in 0.08, 0.05, 0.44, 0.43 of the windows drawn, the plans picked in the same shares and those of type 4 with thick outer walls (provisional, 2026-12-10: the 39 gallery windows the author sorted; that sample was picked for the review, not drawn at random); type 1's middle a bar, a hair line with knots, a dashed line in 0.0, 0.5, 0.5 (the bar not drawn since 2026-12-10), the dashes 0.6 of the thickness long with gaps of 0.3; type 2 only in a wall under the thin limit of the row below, else drawn as type 3; type 3 of 3, 4, 5 lines in 0.56, 0.33, 0.11 (ten, six and two of its originals); type 4 a band of 2 or 3 lines in 0.65, 0.35, its width 0.2-0.6 of the thickness (its originals; was fifteen hundredths to the whole) (never past the room between the faces), pressed to a face in 0.4 of the plans, else anywhere between the faces, and pressed to a face where the faces go on and no frame blocks are drawn (the mirror of type 3 broken), a pressed band 5 px and 0.2 of the thickness wide at least, the faces across the gap in 0.75 of the plans (twenty-two of its thirty originals), lines across the ends in 0.5 of the plans of types 3 and 4, frame blocks at the ends in 0.3, outlined boxes in 0.5 of those; type 3 with the wide paper at the faces (A25, G50) in 0.07 of its windows: 2 or 3 inner lines in 0.5, 0.5, the paper at each face 2.0-3.0 of their steps wide, labelled face to face; a type 4 band between drawn faces with its gaps within 1.5 of each other is type 3 | the real windows, 2026-12-10 |
+| windows wider than their thin wall (R22, G63) | in 0.5 of the plans of type 3 the windows of their thin walls (under the thin limit of the row "windows by the thickness of their wall") are a box 1.5-2.2 of the thickness wide, out past both faces alike, labelled over the whole box | R22, G63, the author, 2026-12-14 |
 | windows with ends of their own (R52) | 0.25 of the windows of the outer walls flush with a joint at one end; 0.15 with a balcony door on one side through a post 0.15-0.6 thicknesses | R52 |
 | windows sunk into the wall (R66) | type 4: 0.15 of its plans (four of its thirty originals: A12, R24, R36, R39), the frame 0.5-1.0 of the thickness into each wall end, labelled with it | R66, the real windows, 2026-12-10 |
 | windows with mullions (R48) | 0.5 of the plans (13 of the 24 drawings with long windows): the joints by the length, a section of 4.0-10.0 wall thicknesses drawn per plan, as many joints as the window holds sections less one (none under one and a half sections); a small box across the band in 0.5 of those plans, filled in 0.5 of those, else two close lines | R48, the real windows, 2026-12-10 |

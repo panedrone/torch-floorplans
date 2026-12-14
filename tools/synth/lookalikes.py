@@ -177,6 +177,7 @@ def phantom(lay, walls, rooms, cls, ink, rnd, wm):
             continue
         if cls == "window":
             look = window_look(rnd)
+            look["wide"] = 0.0  # R22, G63: never in the look-alikes
             draw_window(lay, wl, 0, L, ink, rnd, look, window_band(t, look))
         elif cls == "door-s":
             draw_sliding(lay, wl, 0, L, 0, ink, rnd)
@@ -365,7 +366,8 @@ def gap_objects_without_opening(img, walls, poly, ink, lw, rnd, win_ink, win_loo
             if cls == "door-s":
                 draw_sliding(img, wl, 0, L, 0, ink, rnd, win_ink)
             elif cls == "window":
-                draw_window(img, wl, 0, L, win_ink, rnd, dict(win_look, sill=False), window_band(t, win_look))
+                draw_window(img, wl, 0, L, win_ink, rnd, dict(win_look, sill=False, wide=0.0),
+                            window_band(t, dict(win_look, wide=0.0)))
             elif cls == "opening":
                 draw_opening(img, wl, 0, L, ink, rnd)
             else:

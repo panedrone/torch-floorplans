@@ -107,6 +107,10 @@ def render(walls, rooms, poly, rnd):
         cv2.fillPoly(wall_mask, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 255, cv2.LINE_8)
         for a, b, *_ in wl.cuts:
             cv2.fillPoly(gap_mask, [ipoly(seg_rect(wl.p0, wl.p1, wl.t + 2, a=a, b=b))], 255, cv2.LINE_8)
+            n0, n1, _ = wl.win.get((a, b), (0.0, 0.0, 0))
+            if n1 - n0 > wl.t:  # R22, G63: the box out of the wall kept free too
+                cv2.fillPoly(gap_mask, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=n0 - 1, n1=n1 + 1))], 255,
+                             cv2.LINE_8)
             if (a, b) in wl.fig:  # R55: the niche is part of the gap
                 cv2.fillPoly(gap_mask, [ipoly(fig_poly(wl, a, b))], 255, cv2.LINE_8)
     wall_mask[gap_mask > 0] = 0
@@ -256,7 +260,7 @@ def render(walls, rooms, poly, rnd):
                                      cv2.LINE_AA)
             else:
                 if (a, b) in wl.sill:  # R46: a sill drawn as the windows of the plan, under the leaf
-                    look_s = dict(win_look, sill=False, thick=False)  # R46: never a thick window under the leaf
+                    look_s = dict(win_look, sill=False, thick=False, wide=0.0)  # R46: never a thick or wide window under the leaf
                     draw_window(img, wl, a, b, wd, rnd, look_s, window_band(wl.t, look_s))
                 draw_door(img, wl, a, b, kind, side, hinge, ink, lw)
                 if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47: a door out to it

@@ -189,6 +189,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "window types (R45)": lambda: [*sp.WIN_TYPES_W, *sp.WIN1_MID_W, *sp.WIN_DASH, *sp.WIN3_LINES_W, *sp.WIN4_LINES_W,
                                        *sp.WIN_INSET_W, sp.P_WIN_TO_FACE, sp.WIN_FACE_MIN[1], sp.P_WIN_RIMS, sp.P_WIN_ENDS,
                                        sp.P_WIN_BOSS, sp.WIN_BOSS_HOLLOW, sp.P_WIN3_UNEVEN, *sp.WIN3_INNER_W, *sp.WIN3_GAP, sp.WIN4_EQUAL],
+        "windows wider than their thin wall": lambda: [sp.P_WIN3_WIDE, *sp.WIN3_WIDE_T],
         "pillar rows": lambda: [sp.P_PILLAR_ROW],
         "strips glued": lambda: [sp.P_WALL_STRIP],
         "a sheet that does not fill the frame": lambda: [sp.P_SHEET],
@@ -650,8 +651,12 @@ class TestWindowBand(unittest.TestCase):
             n0, n1, k = band
             with self.subTest(i=i, look=look, t=round(t, 1)):
                 self.assertFalse(((img < 200) & (lab == 0)).any(), "ink outside the label")
-                self.assertTrue(-t / 2 <= n0 <= n1 <= t / 2)
                 self.assertTrue(k == 1 or (n1 - n0) / (k - 1) >= 2 - 1e-9, "lines closer than 2 px")
+                if sp.wide_wall(t, look):  # R22, G63: a box wider than the thin wall, out past both faces alike
+                    self.assertAlmostEqual(n1 - n0, look["wide"] * t)
+                    self.assertAlmostEqual(n0, -n1)
+                    continue
+                self.assertTrue(-t / 2 <= n0 <= n1 <= t / 2)
                 if look["inset"] is None and look["k"] <= 3:  # R82: the edges alone or with the middle
                     self.assertEqual((n0, n1), (-t / 2, t / 2), "a flush window of 2-3 lines is the whole gap")
                 if n1 - n0 < t:  # R82: lines between the edges stay off them

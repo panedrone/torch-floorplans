@@ -48,6 +48,9 @@ WIN3_INNER_W = (0.5, 0.5)  # ... 2 or 3 inner lines ...
 WIN3_GAP = (2.0, 3.0)  # ... the paper at each face this many inner steps wide
 
 
+P_WIN3_WIDE = 0.5  # R22, G63 (2026-12-14): plans of type 3 whose windows in thin walls are wider than the wall ...
+WIN3_WIDE_T = (1.5, 2.2)  # ... a box this many thicknesses wide, out past both faces alike, labelled whole
+
 P_WIN_BOSS = 0.3  # type 4: ink blocks of the frame at the ends of its band ...
 WIN_BOSS_HOLLOW = 0.5  # ... outlined boxes with paper inside in this share of those plans (2026-12-10)
 
@@ -238,7 +241,7 @@ def window_look(rnd):
     typ = rnd.choices(WIN_TYPES, WIN_TYPES_W)[0]
     look = {"type": typ, "k": 3, "inset": None, "face": 0, "rims": True, "ends": False, "boss": False,
             "bhollow": False, "sill": False, "sunk": False, "thick": False, "knots": False, "dash": False,
-            "mull": 0, "mbox": False, "mfill": False, "balcony": rnd.random() < P_WIN_BALCONY}  # R47
+            "mull": 0, "mbox": False, "mfill": False, "wide": 0.0, "balcony": rnd.random() < P_WIN_BALCONY}  # R47
     if typ == 1:  # the faces and a middle that differs: a bar (R75), a knotted hair line, a dashed line
         mid = rnd.choices(("bar", "knots", "dash"), WIN1_MID_W)[0]
         look.update(thick=mid != "dash", knots=mid == "knots", dash=mid == "dash")
@@ -251,6 +254,8 @@ def window_look(rnd):
         look["uneven"] = True
     elif typ == 3:  # equal lines, flush
         look["k"] = rnd.choices((3, 4, 5), WIN3_LINES_W)[0]
+        if rnd.random() < P_WIN3_WIDE:  # R22, G63: in a thin wall, a box wider than the wall
+            look["wide"] = rnd.uniform(*WIN3_WIDE_T)
     elif typ == 4:  # a band narrower than the gap
         look["k"] = rnd.choices((2, 3), WIN4_LINES_W)[0]
         look["inset"] = rnd.uniform(*WIN_INSET_W)
@@ -356,6 +361,8 @@ def window_band(t, look):
     the network's input (win_lines_cap(): two, or as the look draws them); the look's lines given up one by one"""
     if look.get("thick") and t >= WIN_THICK_T:
         return _window_band(t, look)
+    if wide_wall(t, look):  # R22, G63: the lines of the box, as many as it holds
+        return _window_band(t, look)
     cap, lk = win_lines_cap(t * _TSCALE, t), dict(look)
     if pale_wall(t):  # 2026-12-10: drawn pale there (draw_window()), lines kept
         cap = 99
@@ -392,6 +399,12 @@ def _window_band(t, look):
         return -t / 2, t / 2, min(3, most)  # the dashed middle (draw_window()); two lines where three do not fit
     if typ == 2 and t * _TSCALE < WIN_THIN_T:  # only in a thin wall
         return -t / 2, t / 2, 2
+    if wide_wall(t, look):  # R22, G63: equal lines over a box wider than the thin wall, out past both faces
+        w = look["wide"] * t
+        fit = max(2, 1 + int((w - 1) // e))
+        if _WIN_CEIL:
+            fit = min(fit, max([m for m in range(2, 8) if w / (m - 1) * win_net(_WIN_CEIL) >= WIN_STEP_NET] or [2]))
+        return -w / 2, w / 2, max(3, min(look["k"], fit))
     if typ in (2, 3) and not look.get("uneven"):
         return -t / 2, t / 2, min(max(3, look["k"]), most)  # most is 2 where three lines keep no paper
     if typ == 3:  # with the wide paper at the faces  # the inner step s_: the paper at each face r steps wide; a thin wall takes fewer lines, less paper
@@ -416,6 +429,12 @@ def _window_band(t, look):
     if look["rims"] and max(gaps) <= WIN4_EQUAL * min(gaps):  # with the faces drawn: equal lines flush, type 3 (2026-12-10)
         return -t / 2, t / 2, min(3, most)
     return c - w / 2, c + w / 2, g
+
+
+def wide_wall(t, look):
+    """R22, G63: whether the windows of a wall t px thick are drawn wider than it -- a plan of type 3 that draws them
+    so (look["wide"]), and a thin wall"""
+    return look.get("type") == 3 and not look.get("uneven") and look.get("wide", 0.0) > 0 and t * _TSCALE < WIN_THIN_T
 
 
 def window_type(t, look, band):
@@ -448,7 +467,9 @@ def window_label(wl, a, b):
     f = getattr(wl, "fig", {}).get((a, b))
     if f:  # R55: never into the niche
         lo, hi = (lo, f[1]) if f[0] > 0 else (f[1], hi)
-    if band[1] - band[0] >= wl.t - 1e-6 or getattr(wl, "wfull", False):  # types 1, 2, 3: the gap, face to face
+    if band[1] - band[0] > wl.t + 1e-6:  # R22, G63: the whole box, out of the wall
+        n0, n1 = band[0], band[1]
+    elif band[1] - band[0] >= wl.t - 1e-6 or getattr(wl, "wfull", False):  # types 1, 2, 3: the gap, face to face
         n0, n1 = lo, hi
     else:
         m = min(WIN_MARGIN, (WIN_STEP - 1) * _HAIR / 2)  # R82: never as far as the edges
@@ -517,13 +538,14 @@ def seen_ink(img, wl, a, b, ink, lift=False):
     return int(ink)
 
 
-def window_paper(img, wl, a, b, ink):
-    """R83 (2026-12-10): the gap [a, b] of wl cleared to the sheet's paper (WIN_PAPER_TONE) from face to face, no
-    floor tone under it; the ink kept at most WIN_BG_OVER under the paper -> (the ink, the paper)"""
+def window_paper(img, wl, a, b, ink, n0=None, n1=None):
+    """R83 (2026-12-10): the gap [a, b] of wl cleared to the sheet's paper (WIN_PAPER_TONE) from face to face (or
+    across n0..n1, a box wider than the wall: R22, G63), no floor tone under it; the ink kept at most WIN_BG_OVER under
+    the paper -> (the ink, the paper)"""
     paper = int(WIN_PAPER_TONE)
     ink = int(min(ink, paper - WIN_BG_OVER))
     m = np.zeros(img.shape[:2], np.uint8)
-    cv2.fillPoly(m, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b))], 1)
+    cv2.fillPoly(m, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=n0, n1=n1))], 1)
     img[m > 0] = paper
     return ink, paper
 
@@ -535,7 +557,8 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None):
     t, (n0, n1, k) = wl.t, band
     h = t / 2  # R81 (amended): a line on a face straddles it
     bare = look["inset"] is not None and n1 - n0 < t and not look["rims"]  # R82: the band alone (never since 2026-12-10)
-    ink, paper = window_paper(img, wl, a, b, ink)  # R62, R78, R83: the walls' ink on the sheet's paper
+    wide = n1 - n0 > t + 1e-6  # R22, G63: a box out past both faces
+    ink, paper = window_paper(img, wl, a, b, ink, *((n0, n1) if wide else ()))  # R62, R78, R83: the walls' ink on the sheet's paper
     if not (look.get("thick") and t >= WIN_THICK_T) and pale_wall(t):
         ink = int(paper - rnd.uniform(*WIN_PALE_UNDER))  # pale windows: the lines much paler than the wall
         if not hasattr(wl, "pale"):
@@ -550,7 +573,8 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None):
         q1, w1 = on_pixels(wl, q1)
         hair_line(img, at(wl.p0, wl.p1, s0, q0), at(wl.p0, wl.p1, s1, q1), ink, max(w0, w1))  # R63: _HAIR px of ink
 
-    qs = [0.0] if k == 1 else [min(h, max(-h, n0 + (n1 - n0) * j / (k - 1))) for j in range(k)]
+    lo_, hi_ = (n0, n1) if wide else (-h, h)
+    qs = [0.0] if k == 1 else [min(hi_, max(lo_, n0 + (n1 - n0) * j / (k - 1))) for j in range(k)]
     for q in qs:
         if (look.get("dash") or look.get("thick")) and k == 3 and q == qs[1]:  # type 1: the dashed middle (G14), a bar's wall too thin
             dl, gl = max(3.0, WIN_DASH[0] * t), max(2.0, WIN_DASH[1] * t)
@@ -586,7 +610,7 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None):
         if not hasattr(wl, "bare"):
             wl.bare = set()
         wl.bare.add((a, b))
-    if k > 1 and not bare:  # R82: the edges, the sill and the outer face, across the gap; outside the label of a band
+    if k > 1 and not bare and not wide:  # R82: the edges, the sill and the outer face, across the gap; outside the label of a band
         for f in (-h, h):
             if min(abs(f - q) for q in qs) >= 1.5:
                 if fig and (f > 0) == (fig[0] > 0):  # R55: the niche's face, its whole width (the wide sill)
@@ -747,7 +771,7 @@ def window_need(wl, n0, n1, k, hair):
     """dense windows (2026-12-10): the factor from the drawing to the network's input that puts the lines of a band
     WIN_STEP_NET apart (hair: kept for the callers)"""
     h = wl.t / 2  # the lines stand where draw_window() puts them: a face line on the face
-    step = (min(n1, h) - max(n0, -h)) / (k - 1)
+    step = ((n1 - n0) if n1 - n0 > wl.t + 1e-6 else (min(n1, h) - max(n0, -h))) / (k - 1)  # R22, G63: the box's own
     return WIN_STEP_NET / step if step > 0 else float("inf")
 
 

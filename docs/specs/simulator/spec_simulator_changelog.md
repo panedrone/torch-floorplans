@@ -934,3 +934,6 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   `v101`): R92-R99, `CORRIDOR_MIN`, the chaos mode, the golden stand, window type 5, windows thicker than the gap,
   merged lines and the whole opening lighter than the wall, the tiled wet rooms, the doors' originals, the specs of
   the empty gaps, the openings and the junk.
+- 2026-12-14. Windows wider than their thin wall (R22, G63) are drawn (the author: "allow them"): in half the plans
+  of type 3 the windows of thin walls are a box 1.5-2.2 thicknesses wide, out past both faces, labelled over the whole
+  box. Until now they were not drawn.

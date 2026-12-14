@@ -195,7 +195,7 @@ def figure_gaps(walls, poly, look, rnd):
             wl.fig[(a, b)] = (sg, edge, w0, w1, splay)
             last = b + w1
             if kind == "window" and (a, b) in getattr(wl, "win", {}):  # the band in the narrow part
-                n0, n1, k = window_band(narrow, look)
+                n0, n1, k = window_band(narrow, dict(look, wide=0.0))  # R22, G63: never wide in a niche
                 c = -sg * (h - narrow / 2)
                 wl.win[(a, b)] = (n0 + c, n1 + c, k)
             getattr(wl, "sill", set()).discard((a, b))
