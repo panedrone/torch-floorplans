@@ -1,0 +1,136 @@
+# Openings: doorless passages labelled `opening`
+
+Part of the [specification of the simulator](spec_simulator_principles.md). A spec of its own since 2026-12-13 (the
+author: "openings of one dash do not exist, and of two I have not met either; I did not find a separate spec
+for the openings, as if we had no such class"). Until then the class stood on one line of the principles (a single or
+double dashed line in a wall gap, nothing else, docs/adr/0001) and on the shrink rule of the sheet's spec (R63); it
+was never drawn from real originals. Drawn by `tools/synth/doors.py` (`draw_opening()`), placed by
+`tools/synth/plan.py` (`place_openings()`, the dashed passages at junctions); labelled `opening`.
+
+Status: the subtypes written from the author's originals (2026-12-13); the shares of the subtypes and of the line's
+place are mine, provisional (five originals); no audit: `tools/audit_synth.py` and the evaluators `tools/evaluate_*.py`
+have no check of the openings yet; the dashed line along a whole wall's face (N1) is not drawn by this generator.
+
+## What it is
+
+A passage in an inner wall with no door in it, its gap crossed by dashed lines from jamb to jamb -- many short
+dashes, never one or two (the author, 2026-12-13: "openings of one dash do not exist, and of two I have not met
+either"): a line holds 5 dashes at least; on a short gap the dashes and the gaps between them are drawn shorter,
+down to 2 hair widths each, and a gap too short for 5 such dashes is no opening, it becomes wall. The dashes 3-7 px
+with gaps of 2-4 px (x `PX`), drawn `round(1 / f)` times longer and wider on a shrunk sheet so a gap stays a pixel
+(R63, the sheet's spec); the first dash starts at the jamb. No solid line in the gap (a solid line is a window's), no
+hatching, no ticks at the ends. Labelled as a rectangle: along the wall from jamb to jamb (R64), across it only
+from the outer edge of one dashed line to that of the other -- a single line's own width, a double's from face to
+face (the author, 2026-12-13: "the label takes only the outer edges of the bands that make the dashes"). Two
+subtypes (the author, 2026-12-13: "I propose only two classes, single and double").
+
+**Its gap.** No opening without a gap in its wall, as no window and no sliding door (the author, 2026-12-13: "openings,
+as windows and sliders, do not exist without gaps, so the rules about the lines and the background of the gap hold"):
+the dashes darker than the paper of the gap (R62, as a window's lines). The gap is measured on the finished drawing
+shrunk to the network's input (`measure_gaps()`): the profile across the wall from face to face over the middle three
+fifths of the gap (the median along it), and its light part -- the mean of its points lighter than its own mean --
+stands 40 levels over the light part of the wall beside it (the darkest of the profiles across the wall's body a
+thickness long, a quarter, one and two thicknesses off either jamb), or the opening becomes wall (its dashes are hair
+lines already; a paler one would be a smear). The same measure holds for the sliding doors (their spec).
+
+**How it is told from its neighbours.** From an empty gap by the dashes; from a window by the dashes against the
+window's solid lines; from a door or a sliding door by the absence of a leaf.
+
+## The originals
+
+The author's crops, 2026-12-13. O4 is cut from a whole plan the author sent the same day.
+
+### Subtype 1: single
+
+One dashed line across the gap, along a face of the wall or along its axis (the author, 2026-12-13: "both
+positions").
+
+![single: the generator, on the axis and at a face; plain | labelled](images/openings/gen_single.png)
+
+*plain | labelled*
+
+| | crop | wall | the line | dashes | why |
+|---|---|---|---|---|---|
+| 🔵 | ![O1](images/openings/O1.png) | solid black, T-ends at both jambs | along the upper face | a few, light | one line, at a face |
+| 🔵 | ![O2](images/openings/O2.png) | solid black, vertical | along the axis | many, long gap | one line, on the axis |
+| 🔵 | ![O3](images/openings/O3.png) | solid black, outlined end left | along the lower face | 14, 4 px with 6 px gaps | one line, at a face |
+
+### Subtype 2: double
+
+Two dashed lines across the gap, along both faces of the wall.
+
+![double: the generator, a long and a short gap; plain | labelled](images/openings/gen_double.png)
+
+*plain | labelled*
+
+| | crop | wall | the lines | dashes | why |
+|---|---|---|---|---|---|
+| 🔵 | ![O4](images/openings/O4.png) | grey, framed, pillars at the jambs | both faces, right and bottom | many | two lines, the faces carried across |
+| 🔵 | ![O5](images/openings/O5.png) | thin solid | both faces | many | two lines; the cross of dashes in it is not drawn |
+
+A whole plan the author showed the same day (no file at hand, no crop): double dashed openings in walls as thick as
+any of the plan's, between the hall and the rooms around it, and a double line across a kitchen's whole side, about
+0.4 of the sheet long -- "they are thick enough, and long enough too" (the author, 2026-12-13).
+
+### Not openings
+
+A dashed line where the wall goes on whole. The rows of the subtypes are marked blue, these red (the author,
+2026-12-13).
+
+| | crop | what | drawn | why |
+|---|---|---|---|---|
+| 🔴 | ![N1](images/openings/N1.png) | one dashed line along a face, a hair off it, the wall whole behind it | not by this generator | the single opening at a face with no gap: no gap, no opening |
+| 🔴 | ![N2](images/openings/N2.png) | dashed lines along both faces of a whole wall | never | the double opening laid over a wall, "a variant of the second" (the author, 2026-12-13: "we ban it") |
+
+Never drawn either: a dashed line running along a solid line as thin as its dashes, in a gap or anywhere (the
+author, 2026-12-13: "a dashed line along a wall or parallel to a non-dashed line of the same thickness as the
+dashes is banned").
+
+## What may cover it
+
+As an empty gap and a sliding door: on both faces of its wall a clearance as long as the gap and 0.6 of its length
+deep (1.6 thicknesses of the wall at least) is kept free of the furniture, the look-alikes and the pieces at windows
+(R54, the plan's spec); a passage whose clearance meets another wall or a door's swing is not made (`clear_sweeps()`).
+
+## Details
+
+- None in an outer wall (the author, 2026-12-12: "these are drawings of houses, not of caves").
+- A dashed passage may start a short stub at a junction of walls (R32, the plan's spec, `JPIER_DASHED`); such a
+  passage too short for 5 dashes becomes wall.
+- Look-alikes of an opening (R24, R65) are not drawn: they are switched off in the look-alikes' spec.
+- A cross of dashed lines over a passage (O5) is not drawn (the author, 2026-12-13); no dashed line is drawn
+  anywhere but in an opening (the look-alikes' spec, the dashed background lines withdrawn 2026-12-10).
+- On a dense plan its length shrinks with every length of the plan, by `_DK` 0.45-0.7 (the plan's spec).
+- Its gap may be figured (R55, the walls' spec): a stepped or splayed niche on either side, as a sliding door's.
+- No sill in an opening (the doors' spec): nothing but the lines would tell it from a window.
+- A floor's texture stops at it: the opening keeps its own lines (R39, the floors' spec).
+- The furniture keeps off it (R12, the furniture's spec) and off its clearance (R54).
+- A shrunk sheet: the dashes and their gaps drawn `round(1 / f)` larger (R63, the sheet's spec): the double line
+  coming out as two solid lines, a slot labelled `opening`, found as an opening on real slots from `v72` to `v82`
+  (the author, 2026-12-08).
+- Told from a window of two lines (the windows' spec) only by the dashes.
+- An opening drawn as one or two dashes is never drawn: 5 at least, else wall (the author, 2026-12-13).
+
+## Where the old rules went
+
+| rules | paragraph |
+|---|---|
+| docs/adr/0001 (a dashed line in a gap is an opening), the principles' list of classes | what it is |
+| R63 (the dashes survive the shrink), the sheet's spec | what it is |
+| the single and double dashed line of docs/adr/0001 | the subtypes |
+| R64 (labelled as its gap) | what it is |
+| R54 (passages kept clear), the plan's spec | what may cover it |
+| R55 (figured gaps), the walls' spec; R39, R12, R65, R24, the sills, `_DK` | details |
+
+## The recipe
+
+| what | share / value | from |
+|---|---|---|
+| openings in an inner wall | the first in 0.75 of the inner walls (0.35 of the tilted), a second in 0.3 of that; 0.035-0.4 of the sheet long (the upper bound the author's, 2026-12-13, on a plan with a double line along a kitchen's side; was thirteen hundredths), where its wall has room: after a try with no room the longest of the next 0.7 as long, so that as many are placed as when they were short; none outside | the generator; the length the author; the shortening mine (2026-12-13: up to the author's bound alone, a third fewer were placed) |
+| the subtypes of an opening | single, double in 0.4, 0.6 of the openings; a single line along the axis in 0.5 of them, else along a face | single and double: the author, 2026-12-13; the shares: the generator's 0.4 kept, the axis a half, mine (one of three originals) |
+| the dashes of an opening | 5 at least a line; 3-7 px, gaps 2-4 px (x `PX`), shorter on a short gap down to 2 hair widths each, then wall | the author, 2026-12-13 (5: mine, taken with "yes") |
+| the gap of an opening or a sliding door | its light part 40.0 levels over the wall's, the wall measured a thickness long, 0.25, 1.0 and 2.0 thicknesses off either jamb; else the opening becomes wall, the sliding door's leaves thinner, then wall | the author, 2026-12-13; the margin of R14 (a floor over the walls' tones) |
+
+## The audit
+
+None yet.

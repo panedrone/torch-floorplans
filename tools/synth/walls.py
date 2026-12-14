@@ -151,8 +151,7 @@ def figure_gaps(walls, poly, look, rnd):
         last = -wl.e0  # what came before along the wall ends here
         for i, (a, b, kind, side, hinge) in enumerate(cuts):
             nxt = cuts[i + 1][0] if i + 1 < len(cuts) else wl.len + wl.e1
-            if (kind == "empty" and hinge >= 2) or (kind == "opening" and hinge == 1) or \
-                    rnd.random() >= FIG_GAPS:
+            if (kind == "empty" and hinge >= 2) or rnd.random() >= FIG_GAPS:
                 last = b
                 continue
             if kind == "window" and look.get("type", 4) != 4:  # a figured window is a band narrower than the wall

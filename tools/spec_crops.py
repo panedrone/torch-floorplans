@@ -35,12 +35,12 @@ plans = []
 HITS, STRUCT = [], []
 DRAW = ["furnish", "_armchairs_at_empty_gaps", "pieces_at_windows", "wall_plants", "wall_strips", "small_marks",
         "faint_fill", "framed_walls", "hollow_jambs", "draw_balcony", "draw_window", "draw_thick_window",
-        "face_lines", "draw_sliding", "draw_door", "entry_marks", "draw_opening", "draw_boundary", "floor_fills",
+        "face_lines", "draw_sliding", "draw_door", "entry_marks", "draw_opening", "floor_fills",
         "parquet_floors", "tile_floors", "paste_negatives", "doors_without_opening", "gap_objects_without_opening",
         "glued_lookalikes", "glued_doors", "distract", "wall_letters", "label_doors", "decorate",
         "inner_dims", "dimensions", "robe_label", "sheet_in_air", "phantom"]
 STRUCTS = ["add_jogs", "add_garage_front", "add_loggias", "add_hall_passage", "add_small_walls", "add_bays",
-           "junction_piers", "figure_gaps", "unglue", "place_openings", "balance_empty"]
+           "junction_piers", "figure_gaps", "unglue", "place_openings", "balance_sliders", "balance_empty"]
 
 
 def _absdiff(u, v):

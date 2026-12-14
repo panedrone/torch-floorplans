@@ -14,6 +14,7 @@ The specs by class:
 - [Doors: swing doors and entrances](spec_simulator_doors.md)
 - [Double doors](spec_simulator_double_doors.md)
 - [Sliding doors](spec_simulator_sliding_doors.md)
+- [Openings](spec_simulator_openings.md)
 - [Look-alikes: what looks like a class and is not labelled](spec_simulator_lookalikes.md)
 - [Furniture](spec_simulator_furniture.md)
 - [Floors and textures](spec_simulator_floors.md)
@@ -38,7 +39,7 @@ Six classes, labels 1..6 in this order, every label a polygon:
 4. `door-s` -- a sliding door (the sliding doors' spec).
 5. `door2` -- two swing leaves from both jambs, and every folding door (the double doors' spec); `door-f` is never
    written.
-6. `opening` -- a doorless passage in a wall gap, a single or double dashed line across it.
+6. `opening` -- a doorless passage in a wall gap, a single or double dashed line across it (the openings' spec).
 
 Not labelled, drawn as noise: an empty gap (the wall just stops), dashed lines anywhere else, text, furniture and
 fixtures, stairs, dimension lines, titles, scale bars, look-alikes (the look-alikes' spec). An ambiguous drawing is not
@@ -208,7 +209,8 @@ twice, the left one never repainted; a crop whose source is not at hand says so 
 | class | subtypes and the table of the originals |
 |---|---|
 | windows | done 2026-12-10 (59 originals) |
-| sliding doors | the subtypes and their originals 2026-12-10; all drawn but the long multi-panel front (a window with joints) |
+| sliding doors | the subtypes and their originals 2026-12-10; since 2026-12-14 three drawn, each a zigzag: the snake, the stepped line, the zigzag with joints |
+| openings | done 2026-12-13 (five originals, two subtypes: single and double) |
 | doors | not yet |
 | double doors | not yet |
 | walls (thin walls first: the author's worry) | not yet |

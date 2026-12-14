@@ -86,6 +86,7 @@ def render(walls, rooms, poly, rnd):
         wl.thick = {}  # R75: filled as the windows are drawn
         wl.sunk = {}  # R66: filled as the windows are drawn
         wl.ssub = {}  # the subtypes of the sliding doors as drawn
+        wl.wink = {}  # the openings and sliding doors drawn, their ink: their gaps measured (measure_gaps())
         wl.pale = set()  # how it looks: marked again at every drawing
     sills = bool(P_DOOR_SILL) and rnd.random() < P_DOOR_SILL  # R46; no random number drawn when off
     for wl in walls:
@@ -226,13 +227,10 @@ def render(walls, rooms, poly, rnd):
                 if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47
                     draw_balcony(img, wl, a, b, win_ink, rnd, poly, wall_mask)
             elif kind == "opening":
-                if hinge == 1:  # open-plan boundary
-                    draw_boundary(img, wl, a, b, ink, rnd)
-                else:
-                    draw_opening(img, wl, a, b, ink, rnd)
+                draw_opening(img, wl, a, b, ink, rnd)
             elif kind == "door-s":
                 wl.slide = getattr(wl, "slide", {})
-                wl.slide[(a, b)] = draw_sliding(img, wl, a, b, hinge, ink, rnd, win_ink, sub=_LOOK["slide"])  # R67: its label
+                wl.slide[(a, b)] = draw_sliding(img, wl, a, b, hinge, ink, rnd, wd, sub=_LOOK["slide"])  # R67: its label; R78: the windows' ink
                 if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47: a door out to it
                     draw_balcony(img, wl, a, b, win_ink, rnd, poly, wall_mask)
             elif kind == "empty":  # nothing drawn in the gap -- but for the door line of a garage bay
@@ -297,6 +295,7 @@ def render(walls, rooms, poly, rnd):
             img = cv2.resize(small, (SIZE, SIZE), interpolation=rnd.choice([cv2.INTER_LINEAR, cv2.INTER_CUBIC]))
     elif rnd.random() < 0.5:
         img = cv2.GaussianBlur(img, (3, 3), rnd.uniform(0.3, 0.8))
+    measure_gaps(img, walls)  # the gaps of the openings and sliding doors on the finished drawing, before the colour
     if P_COLOUR and rnd.random() < P_COLOUR:  # R30, the last step: the blur and the JPEG above stay grey
         img = colourize(img, roles, rooms, poly, rnd)
     return img
@@ -501,8 +500,9 @@ def annotate(walls):
                     n0 = lo - WIN_MARGIN if lo < -h_ - 1e-6 else max(-h_, lo - WIN_MARGIN)
                     n1 = hi + WIN_MARGIN if hi > h_ + 1e-6 else min(h_, hi + WIN_MARGIN)
                     anns.append((kind, seg_rect(wl.p0, wl.p1, wl.t, a=j0, b=j1, n0=n0, n1=n1), None))
-            elif kind == "opening":  # the wall gap (R64)
-                anns.append((kind, seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b), None))
+            elif kind == "opening":  # the gap along (R64), the outer edges of its dashed lines across
+                n0, n1 = getattr(wl, "oband", {}).get((a, b), (-wl.t / 2, wl.t / 2))  # the whole gap while nothing is drawn
+                anns.append((kind, seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=n0, n1=n1), None))
             else:
                 _, kp, _ = door_geom(wl, a, b, kind, side, hinge)
                 poly = door_label(wl, a, b, kind, side, hinge)  # R57: as drawn, not the box
@@ -555,6 +555,7 @@ def _one_plan(job):
         if loggia:
             add_loggias(walls, rnd)
         place_openings(walls, rnd)
+        balance_sliders(walls, rooms, rnd)  # as many sliding doors as windows, a tenth outside (the sliding doors' spec)
         if GAP_BALANCE:
             balance_empty(walls, rnd, edges=loggia)
         if P_HALL and rnd.random() < P_HALL:
@@ -593,8 +594,13 @@ def _one_plan(job):
         if not SHEET_SHORT:
             break
         f2 = min(max(f, window_paper_scale(walls), wall_floor_scale(walls)), max(f, _WIN_CEIL))  # never past the object limits
-        dropped = drop_tight_windows(walls, f2)  # R86: what does not fit at the ceiling becomes wall
-        dropped += thin_windows(walls, f2 * min(1.0, SIZE / (_LT * f2)), f"{seed}:{i}")  # few in thin walls
+        thin = f2 * min(1.0, SIZE / (_LT * f2))  # the drawing -> the network's input
+        dropped = thin_leaves(walls)  # a slider whose gap breaks the rule of the gap: thinner leaves, then wall
+        dropped += drop_tight_windows(walls, f2)  # R86: what does not fit at the ceiling becomes wall
+        dropped += thin_windows(walls, thin, f"{seed}:{i}")  # few in thin walls
+        dropped += thin_sliders(walls)  # no sliding door in a wall too thin for its snake
+        dropped += short_openings(walls)  # no opening of one or two dashes, none whose gap breaks the rule of the gap
+        dropped += trim_sliders(walls, thin, f"{seed}:{i}")  # the sliding doors counted against the windows left
         if GAP_BALANCE:
             dropped += trim_empty(walls, f"{seed}:{i}")  # 0007: the empty gaps no more than the labelled left
         if f2 == f and not dropped:

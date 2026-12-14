@@ -937,3 +937,31 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
 - 2026-12-14. Windows wider than their thin wall (R22, G63) are drawn (the author: "allow them"): in half the plans
   of type 3 the windows of thin walls are a box 1.5-2.2 thicknesses wide, out past both faces, labelled over the whole
   box. Until now they were not drawn.
+- 2026-12-14. Openings get a spec of their own, `spec_simulator_openings.md`, ported from the later generator: two
+  subtypes, single (one dashed line, on the axis in `OPEN_SINGLE_AXIS` 0.5, else at a face) and double (both faces),
+  `OPEN_SINGLE` 0.4; 5 dashes a line at least (`OPEN_DASHES`), shorter on a short gap down to 2 hair widths, else
+  wall (`short_openings()`); the first dash at the jamb; labelled across only from the outer edge of one dashed line to
+  that of the other (was the whole gap); none in an outer wall (was 0.15 of them); the first in `OPEN_P` 0.75 of the
+  inner walls (0.35 of the tilted), a second in `OPEN_SECOND` 0.3 of those, `OPEN_LEN` 0.035-0.4 of the sheet (was
+  0.035-0.13), `OPEN_SHRINK` 0.7 after a try with no room. The gap of an opening and of a sliding door is measured on
+  the finished drawing at the network's input (`measure_gaps()`): its light part `GAP_LIGHT_OVER` 40 levels over the
+  wall's beside it (`WALL_OFF` 0.25, 1.0, 2.0 thicknesses off the jambs), else the opening becomes wall. R54 amended:
+  an opening or a sliding door whose clearance meets another wall or a door's swing is taken back (`clear_sweeps()`,
+  `clearance_free()`). The open-plan boundary (a dashed line along a whole wall, `P_BOUNDARY` 0, `draw_boundary()`)
+  removed: no dashed line but an opening's.
+- 2026-12-14. Sliding doors: the spec replaced by the later generator's, three subtypes, one a plan: the snake, the
+  stepped line and the zigzag with joints (new) in `SLIDE_SUB_W` 0.57, 0.10, 0.33 (the shares of 2026-12-10: snake,
+  stepped line, a line with a mark, symmetric, on the face, pocket in 0.55, 0.10, 0.10, 0.05, 0.12, 0.08; the line with
+  a mark, the symmetric, the face and the pocket withdrawn with `SLIDE_FACE_OVER`, `SLIDE_TICK`, `SLIDE_POCKET`,
+  `SLIDE_BOX`). The leaves 0.15-0.3 of the wall and 4 px at least (`SLIDE_LEAF`, `SLIDE_LEAF_MIN`; were 0.15-0.45 and
+  1.5 px), never hair lines: the texture an outline, an outline filled grey, the ink in `SLIDE_TEX_W` 0.42, 0.41, 0.17
+  (were 0.25, 0.25, 0.1 with one and two hair lines 0.25, 0.15); the pale frame withdrawn (`SLIDE_FRAME` and its
+  constants); jamb squares only where they leave `SLIDE_JAMB_ROOM` 2.0 thicknesses for the leaves; every line in the
+  plan's windows' ink (R78; was the walls'); a wall too thin for two tracks of 4 px takes none (`slide_fits()`,
+  `thin_sliders()`); a gap breaking the rule of the gap drawn again with leaves `SLIDE_THIN` 0.75 as thick, then wall
+  (`thin_leaves()`). Where they stand (the author's of 2026-12-12): as many as windows (`SLIDE_PER_WIN` 1.0), a tenth
+  outside (`SLIDE_OUTER` 0.1), the inner first at the `SLIDE_SMALL` 0.33 smallest rooms, an added one `SLIDE_WIN_LEN`
+  0.8-1.2 of a window long where its clearance is free (`balance_sliders()`, `SLIDE_CLEAR_TRIES` 6), counted against
+  the windows left (`trim_sliders()`); `place_openings()` puts sliding doors in the inner walls only. Unlike the later
+  generator, a door is placed only in a wall its snake fits in: this generator's walls are mostly thinner, and the
+  doors put in them all became wall. The look-alikes that draw a snake (switched off) take only walls it fits in.

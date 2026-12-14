@@ -5,10 +5,11 @@ entry and its COCO annotations, the category by name), one label file a scene: a
 makes (one JSON of a whole run is 1 GB, parsed by every loader). train.py --pre DIR trains on them in order.
 
 Scene k of epoch e comes from a random plan of the set with its own seed ("seed:e:k"): the same bytes on any number
-of processes; with --once (docs/adr/0022) scene j of the run is plan j, every plan augmented once; with --draw SEED (0022, amended 2026-12-10) the plans are not read
+of processes; with --once (docs/adr/0022) plan j makes scenes j and j + half the run, one as drawn, one augmented; with --draw SEED
+(0022) the plans are not read
 from a set but drawn in the same worker by the generator (tools/synth_plans.py, the plan j of SEED, its clean image and
-labels written to --data for the audit) and augmented there at once: no worker reads the set's JSON (1.5 GB at
-63600 plans, parsed by each of 18 workers, took the machine's memory). The pass keeps a
+labels written to --data for the audit) and made into its two scenes there at once: no worker reads the set's JSON
+(1.5 GB at 63600 plans, parsed by each of 18 workers, took the machine's memory). The pass keeps a
 copy of the augmentation it was made with (augment.py). Every core but two works on it; the pixel-wise steps of 0008 (camera light, grey paper, noise) run
 on the card, one CUDA context a process (augment.use_gpu(); --cpu: all on the processor).
 
@@ -58,9 +59,10 @@ def _init_draw(synth, draw_seed, aug_json, out, size, seed, gpu):
 
 
 def _draw(job):
-    """(epoch, k, plan id) -> (image entry, labels, tilted, objects kept): plan j drawn into the set (its clean image
-    for the audit) and augmented as scene j at once (docs/adr/0022)"""
-    e, k, img_id = job
+    """(plan id, its two scenes (epoch, k, scene id)) -> (image entry, labels, tilted, objects kept): plan j drawn into
+    the set (its clean image for the audit) and made into its two scenes at once, one as drawn, one augmented
+    (docs/adr/0022)"""
+    img_id, scenes_ = job
     sp = _W["sp"]
     entry, anns, tilted = sp._one_plan((_W["synth"], _W["draw_seed"], img_id))
     labelled = []
@@ -69,13 +71,15 @@ def _draw(job):
         if name in scenes.CLASSES:
             labelled.append((scenes.CLASSES.index(name) + 1, a))
     path = os.path.join(_W["synth"], "images", entry["file_name"])
-    r = random.Random(f"{_W['seed']}:{e}:{k}")
-    return entry, anns, tilted, _scene(r, e, k, img_id, entry, labelled, path)
+    n = 0
+    for (e, k, s), clean in zip(scenes_, (img_id % 2 == 0, img_id % 2 == 1)):  # docs/adr/0022: as drawn, augmented
+        n += _scene(random.Random(f"{_W['seed']}:{e}:{k}"), e, k, s, entry, labelled, path, clean)
+    return entry, anns, tilted, n
 
 
 def _one(job):
     """(epoch, k, image id) -> the number of objects kept; the image and its labels are written"""
-    e, k, img_id, item = job
+    e, k, img_id, item, clean = job
     r = random.Random(f"{_W['seed']}:{e}:{k}")
     if _W["once"]:  # docs/adr/0022: one fresh plan a scene, its labels in a file of its own (_split())
         with open(item, encoding="utf-8") as fh:
@@ -83,13 +87,15 @@ def _one(job):
         im, anns, path = d["image"], [(c, a) for c, a in d["anns"]], d["path"]
     else:
         im, anns, path = _W["items"][r.randrange(len(_W["items"]))]
-    return _scene(r, e, k, img_id, im, anns, path)
+    return _scene(r, e, k, img_id, im, anns, path, clean)
 
 
-def _scene(r, e, k, img_id, im, anns, path):
-    """scene k of epoch e (its dice r) from the plan im (its labels anns, its image at path) -> the objects kept"""
+def _scene(r, e, k, img_id, im, anns, path, clean=None):
+    """scene k of epoch e (its dice r) from the plan im (its labels anns, its image at path) -> the objects kept;
+    clean True / False: the plan as drawn / augmented (docs/adr/0022), None: the recipe's own p_clean"""
     _, rgb, polys, _ = scenes.load_image_polys(path, im, anns, _W["size"])
-    aug = augment.Augment({**_W["aug"].cfg, "seed": r.randrange(2 ** 63)})
+    aug = augment.Augment({**_W["aug"].cfg, "seed": r.randrange(2 ** 63),
+                           **({} if clean is None else {"p_clean": 1.0 if clean else 0.0})})
     img, kept, keep, boxes, area = aug.augment_polys(rgb, polys)
     h, w = img.shape[:2]
     name = f"e{e:03d}_{k:04d}.png"
@@ -124,7 +130,8 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=None, help="default: every core but two")
     ap.add_argument("--cpu", action="store_true", help="the card is not touched (default: the pixel-wise steps on it)")
-    ap.add_argument("--once", action="store_true", help="scene j is plan j, every plan once (docs/adr/0022)")
+    ap.add_argument("--once", action="store_true", help="plan j makes scenes j and j + half the run, one as drawn, "
+                    "one augmented (docs/adr/0022)")
     a = ap.parse_args()
     a.once = a.once or a.draw is not None
     if os.path.exists(os.path.join(a.out, "pass.json")):
@@ -134,23 +141,27 @@ def main():
     # every class of the set, so that the labels are read back as they were (read_coco maps them by name)
     src = (os.path.join(a.data, "instances_synth.json"), os.path.join(a.data, "images"), scenes.CLASSES)
     jobs = [(e, k, (e - 1) * a.steps + k) for e in range(1, a.epochs + 1) for k in range(a.steps)]
+    half = len(jobs) // 2  # docs/adr/0022: plan j makes scenes j and j + half
+    if a.once and len(jobs) % 2:
+        sys.exit("--once: the run must take an even number of scenes, a pair a plan")
     if a.once and a.draw is None:  # the set's labels split, one file a plan, by a process of its own that gives its
         # memory back before the workers start: 1.5 GB of JSON at 63600 plans is many GB parsed, and parsed by each of
         # 18 workers, or held by this process next to them, it took the machine's memory (2026-12-10)
         split = os.path.join(a.out, "plans")
-        if not all(os.path.isfile(os.path.join(split, f)) for f in (f"{len(jobs) - 1:06d}.json", "categories.json")):
-            p = multiprocessing.get_context("spawn").Process(target=_split, args=(src, split, len(jobs)))
+        if not all(os.path.isfile(os.path.join(split, f)) for f in (f"{half - 1:06d}.json", "categories.json")):
+            p = multiprocessing.get_context("spawn").Process(target=_split, args=(src, split, half))
             p.start()
             p.join()
             if p.exitcode:
                 sys.exit(f"--once: the labels of {a.data} not split (exit {p.exitcode})")
-        jobs = [job + (os.path.join(split, f"{job[2]:06d}.json"),) for job in jobs]
+        jobs = [job + (os.path.join(split, f"{job[2] % half:06d}.json"), (job[2] < half) == (job[2] % 2 == 0))
+                for job in jobs]
     elif a.draw is None:
-        jobs = [job + (None,) for job in jobs]
+        jobs = [job + (None, None) for job in jobs]
     n = a.workers or max(1, (os.cpu_count() or 1) - 2)
     t0, n_obj = time.time(), 0
     if a.draw is not None:
-        n_obj = _draw_all(a, jobs, n, t0)
+        n_obj = _draw_all(a, [(j, (jobs[j], jobs[j + half])) for j in range(half)], n, t0)
     else:
         init = (src, a.augment, a.out, a.size, a.seed, not a.cpu, a.once)
         with multiprocessing.get_context("spawn").Pool(n, _init, init) as pool:
@@ -176,7 +187,7 @@ def _split(src, split, n):
         cats = json.load(fh)["categories"]
     items = scenes.read_coco(*src)
     if len(items) < n or any(it[0]["id"] != j for j, it in enumerate(items[:n])):
-        sys.exit(f"{len(items)} plans for {n} scenes, plan j for scene j")
+        sys.exit(f"{len(items)} plans for {n} pairs of scenes, plan j for the pair j")
     os.makedirs(split, exist_ok=True)
     with open(os.path.join(split, "categories.json"), "w", encoding="utf-8") as fh:
         json.dump({"categories": cats}, fh)  # what the workers read instead of the whole set
