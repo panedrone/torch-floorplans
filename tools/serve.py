@@ -17,7 +17,8 @@ The working folder is ${FP_CHECKPOINTS} (paths.json; default runs/): every run f
 stays the same from run to run: a new run is a new folder in it, and docs/adr/0016 keeps there only the runs of the
 current synthetic set and the "keep" ones.
 
-The viewer in web/:
+The viewer in web/ (/ shows the gallery of the repository; /dev/ the same viewer on the folder DEV_GALLERY next to the
+repository, plans kept out of git, its API under /dev/api/...):
     GET  /api/gallery                          [{name, image}] of the images in the gallery folders
     GET  /api/gallery/{image}                  the image itself
     DELETE /api/gallery/{image}                deletes the image file from its gallery folder
@@ -56,7 +57,7 @@ import numpy as np
 import torch
 import uvicorn
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -71,6 +72,7 @@ WEB_DIST = os.path.join(ROOT, "web", "dist")
 WEIGHTS = os.path.join(ROOT, "weights")
 CKPT = os.path.join(WEIGHTS, "r50v2_1024.pt")  # the shipped weights
 GALLERY = [os.path.join(ROOT, "preds_web_demo", "commons")]  # the first folder also receives saved images
+DEV_GALLERY = os.path.join(os.path.dirname(ROOT), "torch-floorplans-gallery-dev")  # /dev/: plans kept out of git
 # predictions of gallery images, kept across restarts (git-ignored); one JSON per (checkpoint, image) pair
 PRED_CACHE = os.path.join(ROOT, "preds_web_demo", "cache")
 SHAPES = ",".join(plan_io.POLY_CLASSES)  # in the cache keys: another list of polygon classes (docs/adr/0021), another file
@@ -207,6 +209,17 @@ def create_app(engine, gallery_dirs):
                 "message": f"Failed to execute: {request.method}: {request.url}. Detail: {err}"})
         return PlainTextResponse("Internal Server Error", status_code=500)
 
+    if os.path.isdir(DEV_GALLERY):  # the viewer on the folder kept out of git; its relative api/ calls land here
+        dev = FastAPI()
+        add_web_api(dev, engine, [DEV_GALLERY])
+        if os.path.isdir(WEB_DIST):
+            dev.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
+
+        @app.get("/dev", include_in_schema=False)
+        def dev_root():
+            return RedirectResponse("/dev/")  # the viewer's relative api/ calls need the slash
+
+        app.mount("/dev", dev, name="dev")
     if os.path.isdir(WEB_DIST):  # last: it takes every path the routes above leave
         app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
     return app
