@@ -43,6 +43,7 @@ import multiprocessing
 import os
 import random
 import re
+import statistics
 import string
 import time
 import zlib

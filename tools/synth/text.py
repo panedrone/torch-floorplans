@@ -254,6 +254,7 @@ _put_text_raw = put_text
 
 def put_text(img, txt, org, font, sc, ink, thick, line_type=cv2.LINE_AA):  # noqa: F811
     """put_text above; on the drawing (or a layer of its size) the pixels it changed are marked in _TEXT"""
+    thick = lw_(thick)  # R94: the stroke written in pixels, k times on a big sheet
     if _TEXT is None or img.shape[:2] != _TEXT.shape:
         return _put_text_raw(img, txt, org, font, sc, ink, thick, line_type)
     (tw, th), base = text_size(txt, font, sc, thick)
@@ -278,7 +279,7 @@ def line_in_passage(p, q):
     if _PASS is None:
         return False
     m = np.zeros(_PASS.shape, np.uint8)
-    cv2.line(m, ipoly([p])[0], ipoly([q])[0], 1, 3)  # every pixel the line and its anti-aliasing touch
+    cv2.line(m, ipoly([p])[0], ipoly([q])[0], 1, lw_(1) + 2)  # every pixel the line and its anti-aliasing touch
     return bool((_PASS & (m > 0)).any())
 
 
@@ -320,7 +321,7 @@ def label_doors(img, walls, gap_mask, poly, rnd):
             lines = [rnd.choice(DOOR_TEXT) if rnd.random() < 0.75 else
                      f"{rnd.randint(4, 24)}'{rnd.randint(0, 11)} x {rnd.randint(4, 24)}'{rnd.randint(0, 11)}"]
             sc = rnd.uniform(0.35, 0.65) * PX
-            th_px = rnd.choice([1, 1, 2, 2, 3]) if PX > 1.3 else rnd.choice([1, 1, 2])
+            th_px = rnd.choice([1, 1, 2, 2, 3]) if PX / LW > 1.3 else rnd.choice([1, 1, 2])
         sizes = [text_size(s, font, sc, th_px)[0] for s in lines]
         th = max(s[1] for s in sizes)
         tw = max(s[0] for s in sizes)
@@ -395,12 +396,12 @@ def decorate(img, rooms, poly, rnd, face=0.0, keep=None):
                 continue  # R54: no box in front of a passage
             col = rnd.randint(60, 170)
             if rnd.random() < 0.7:
-                cv2.rectangle(img, (int(fx), int(fy)), (int(fx + fw), int(fy + fh)), col, 1, cv2.LINE_AA)
+                cv2.rectangle(img, (int(fx), int(fy)), (int(fx + fw), int(fy + fh)), col, lw_(1), cv2.LINE_AA)
                 _look("wall")
                 if rnd.random() < 0.5:
-                    cv2.line(img, (int(fx), int(fy)), (int(fx + fw), int(fy + fh)), col, 1, cv2.LINE_AA)
+                    cv2.line(img, (int(fx), int(fy)), (int(fx + fw), int(fy + fh)), col, lw_(1), cv2.LINE_AA)
             else:
-                cv2.circle(img, (int(fx + fw / 2), int(fy + fh / 2)), int(min(fw, fh) / 2), col, 1, cv2.LINE_AA)
+                cv2.circle(img, (int(fx + fw / 2), int(fy + fh / 2)), int(min(fw, fh) / 2), col, lw_(1), cv2.LINE_AA)
     if P_DIMS:
         if rnd.random() < P_DIMS:
             dimensions(img, poly, g, rnd, face)
@@ -410,11 +411,11 @@ def decorate(img, rooms, poly, rnd, face=0.0, keep=None):
         off = rnd.uniform(14, 28) * PX
         for p, q in (((bx0, by0 - off), (bx1, by0 - off)), ((bx1 + off, by0), (bx1 + off, by1))):
             if 2 < p[0] < SIZE - 2 and 2 < p[1] < SIZE - 2 and 2 < q[0] < SIZE - 2 and 2 < q[1] < SIZE - 2:
-                cv2.line(img, ipoly([p])[0], ipoly([q])[0], g, 1, cv2.LINE_AA)
+                cv2.line(img, ipoly([p])[0], ipoly([q])[0], g, lw_(1), cv2.LINE_AA)
                 _look("wall")
                 for e in (p, q):
                     k = 4 * PX
-                    cv2.line(img, (int(e[0] - k), int(e[1] + k)), (int(e[0] + k), int(e[1] - k)), g, 1, cv2.LINE_AA)
+                    cv2.line(img, (int(e[0] - k), int(e[1] + k)), (int(e[0] + k), int(e[1] - k)), g, lw_(1), cv2.LINE_AA)
                 mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
                 put_text(img, f"{rnd.uniform(3, 15):.2f}", (int(mid[0] - 12 * PX), int(mid[1] - 3 * PX)),
                             cv2.FONT_HERSHEY_PLAIN, 0.8 * PX, g, 1, cv2.LINE_AA)
@@ -493,19 +494,19 @@ def inner_dims(img, walls, rooms, rnd):
         (tw, th), _ = text_size(txt, font, fsc, 1)
         side = inward if rnd.random() < 0.7 else -inward  # the number mostly on the room side
         layer = np.full(img.shape, 255, np.uint8)
-        cv2.line(layer, ipoly([pt(a0)])[0], ipoly([pt(a1)])[0], ink, 1, cv2.LINE_AA)
+        cv2.line(layer, ipoly([pt(a0)])[0], ipoly([pt(a1)])[0], ink, lw_(1), cv2.LINE_AA)
         for a in (a0, a1):
             c = pt(a)
             if tick == "slash":
-                cv2.line(layer, (int(c[0] - q), int(c[1] + q)), (int(c[0] + q), int(c[1] - q)), ink, 1, cv2.LINE_AA)
+                cv2.line(layer, (int(c[0] - q), int(c[1] + q)), (int(c[0] + q), int(c[1] - q)), ink, lw_(1), cv2.LINE_AA)
             elif tick == "dot":
                 cv2.circle(layer, ipoly([c])[0], max(1, int(1.6 * PX)), ink, -1, cv2.LINE_AA)
             elif tick == "bar":
-                cv2.line(layer, ipoly([pt(a, -q)])[0], ipoly([pt(a, q)])[0], ink, 1, cv2.LINE_AA)
+                cv2.line(layer, ipoly([pt(a, -q)])[0], ipoly([pt(a, q)])[0], ink, lw_(1), cv2.LINE_AA)
             else:
                 sg = 1 if a == a0 else -1
                 for sn in (-0.6, 0.6):
-                    cv2.line(layer, ipoly([c])[0], ipoly([pt(a + sg * 2 * q, sn * q)])[0], ink, 1, cv2.LINE_AA)
+                    cv2.line(layer, ipoly([c])[0], ipoly([pt(a + sg * 2 * q, sn * q)])[0], ink, lw_(1), cv2.LINE_AA)
         mid = (a0 + a1) / 2
         if horiz:
             org = (int(mid - tw / 2), int(n + (th + 4 if side > 0 else -4)))
@@ -591,27 +592,27 @@ def dimensions(img, poly, ink, rnd, face=0.0):
         for ti, ts in enumerate(tiers):
             n = off + step * ti
             over = rnd.uniform(3, 8) * PX if run_on else 0
-            cv2.line(img, ipoly([pt(ts[0] - over, n)])[0], ipoly([pt(ts[-1] + over, n)])[0], ink, 1, cv2.LINE_AA)
+            cv2.line(img, ipoly([pt(ts[0] - over, n)])[0], ipoly([pt(ts[-1] + over, n)])[0], ink, lw_(1), cv2.LINE_AA)
             _look("wall")
             for a in ts:
                 c = pt(a, n)
                 if tick == "slash":
                     cv2.line(img, (int(c[0] - q), int(c[1] + q)), (int(c[0] + q), int(c[1] - q)), ink,
-                             2 if PX > 1.3 else 1, cv2.LINE_AA)
+                             lw_(2 if PX / LW > 1.3 else 1), cv2.LINE_AA)
                 elif tick == "dot":
                     cv2.circle(img, ipoly([c])[0], max(1, int(1.6 * PX)), ink, -1, cv2.LINE_AA)
                 elif tick == "bar":
-                    cv2.line(img, ipoly([pt(a, n - q)])[0], ipoly([pt(a, n + q)])[0], ink, 1, cv2.LINE_AA)
+                    cv2.line(img, ipoly([pt(a, n - q)])[0], ipoly([pt(a, n + q)])[0], ink, lw_(1), cv2.LINE_AA)
                 else:  # arrows both ways
                     for sg in (-1, 1):
                         for sn in (-0.6, 0.6):
-                            cv2.line(img, ipoly([c])[0], ipoly([pt(a + sg * 2 * q, n + sn * q)])[0], ink, 1,
+                            cv2.line(img, ipoly([c])[0], ipoly([pt(a + sg * 2 * q, n + sn * q)])[0], ink, lw_(1),
                                      cv2.LINE_AA)
                 if ext and (ti == len(tiers) - 1 or a in (ts[0], ts[-1])):
                     g0 = face + rnd.uniform(2, 8) * PX
                     if crosses(g0, n + 3 * PX, a, a):  # R54: no extension line through a passage
                         continue
-                    cv2.line(img, ipoly([pt(a, g0)])[0], ipoly([pt(a, n + 3 * PX)])[0], ink, 1,
+                    cv2.line(img, ipoly([pt(a, g0)])[0], ipoly([pt(a, n + 3 * PX)])[0], ink, lw_(1),
                              cv2.LINE_AA)
             for a0, a1 in zip(ts, ts[1:]):  # the numbers: above a horizontal chain, turned along a vertical one
                 txt = _dim_text(rnd, unit_)
@@ -625,7 +626,7 @@ def dimensions(img, poly, ink, rnd, face=0.0):
                     put_text(img, txt, (int(m - tw / 2), int(base + out * n - 3 * PX)), font, fsc, ink, 1)
                     continue
                 t = np.full((th + 6, tw + 2), 255, np.uint8)
-                cv2.putText(t, txt, (1, th + 1), font, fsc, 0, 1, cv2.LINE_AA)
+                cv2.putText(t, txt, (1, th + 1), font, fsc, 0, lw_(1), cv2.LINE_AA)
                 t = np.maximum(cv2.rotate(t, cv2.ROTATE_90_COUNTERCLOCKWISE), ink).astype(np.uint8)
                 x, y = int(base + out * n - 3 * PX - t.shape[1]), int(m - t.shape[0] / 2)
                 if x >= 0 and y >= 0 and x + t.shape[1] < SIZE and y + t.shape[0] < SIZE:
@@ -641,14 +642,14 @@ def dimensions(img, poly, ink, rnd, face=0.0):
                 p0, p1 = pt(a, face + rnd.uniform(2, 6) * PX), pt(a, e)
                 if line_in_passage(p0, p1):  # R54: no axis line through a passage
                     continue
-                cv2.line(img, ipoly([p0])[0], ipoly([p1])[0], ink, 1, cv2.LINE_AA)
+                cv2.line(img, ipoly([p0])[0], ipoly([p1])[0], ink, lw_(1), cv2.LINE_AA)
                 _look("wall")
                 c = pt(a, e + r)
-                cv2.circle(img, ipoly([c])[0], int(r), ink, 1, cv2.LINE_AA)
+                cv2.circle(img, ipoly([c])[0], int(r), ink, lw_(1), cv2.LINE_AA)
                 (tw, th), _ = cv2.getTextSize(labels[i], font, fsc * 1.2, 1)
                 bx, by = max(0, int(c[0] - tw / 2) - 4), max(0, int(c[1] - th / 2) - 4)
                 before = img[by:by + th + 12, bx:bx + tw + 8].copy()
-                cv2.putText(img, labels[i], (int(c[0] - tw / 2), int(c[1] + th / 2)), font, fsc * 1.2, ink, 1,
+                cv2.putText(img, labels[i], (int(c[0] - tw / 2), int(c[1] + th / 2)), font, fsc * 1.2, ink, lw_(1),
                             cv2.LINE_AA)
                 mark_text(bx, by, img[by:by + th + 12, bx:bx + tw + 8] != before)
     for _ in range(rnd.randint(1, 4) if rnd.random() < 0.3 else 0):  # leader lines to blocks of notes
@@ -677,10 +678,10 @@ def dimensions(img, poly, ink, rnd, face=0.0):
         p2 = (p1[0] + (tw if dx > 0 else -tw), p1[1])  # the shelf under the notes
         if line_in_passage(p0, p1) or line_in_passage(p1, p2):  # R54: no leader, nor its shelf, through a passage
             continue
-        cv2.line(img, ipoly([p0])[0], ipoly([p1])[0], ink, 1, cv2.LINE_AA)
+        cv2.line(img, ipoly([p0])[0], ipoly([p1])[0], ink, lw_(1), cv2.LINE_AA)
         _look("wall")
         if dot:
             cv2.circle(img, ipoly([p0])[0], max(1, int(1.5 * PX)), ink, -1, cv2.LINE_AA)
-        cv2.line(img, ipoly([p1])[0], ipoly([p2])[0], ink, 1, cv2.LINE_AA)
+        cv2.line(img, ipoly([p1])[0], ipoly([p2])[0], ink, lw_(1), cv2.LINE_AA)
         for i, t in enumerate(notes):
             put_text(img, t, (x, int(p1[1] - 3 * PX - (len(notes) - 1 - i) * th)), font, sc, ink, 1)

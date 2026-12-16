@@ -9,7 +9,18 @@ sees. What is drawn and how often is decided by docs/adr/0006; the constants her
 
 # ... the recipe: every share below mirrors docs/adr/0006 ("The recipe of the set"); nothing is set from the command
 # line. "0 == off" in the notes below is the history of a share, not a switch .....................................
-SIZE = 1024  # canvas side
+SIZE = 1024  # canvas side (R94: k times it while a big sheet is drawn, back to NET_SIDE before every plan)
+
+
+NET_SIDE = 1024  # the network's input: the long side a sheet is shrunk to by the loader (R28)
+
+
+LW = 1.0  # R94: the line-width factor of the current plan, k on a big sheet
+
+
+def lw_(n):
+    """R94: a line width written in pixels at the plan's line-width factor (a fill, -1, and 0 as they are)"""
+    return n if n <= 0 else max(1, int(round(n * LW)))
 
 
 PX = 1.0  # per-plan pixel scale of the absolute sizes (line widths stay 1 px): random in

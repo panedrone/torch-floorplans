@@ -7,18 +7,18 @@ Both ports answer both APIs; API docs at /docs. A hot reload from the .NET viewe
 
     python tools/serve.py          on the CPU (the GPU is left to a training that may be running)
     python tools/serve.py --gpu    on the GPU (CUDA); the other settings are the constants below
-    python tools/serve.py --newest    on the newest checkpoint of the training runs (with --gpu too)
 
-The model at the start: the shipped weights (weights/r50v2_1024.pt), the ones a clone of the repository has; with
---newest, the newest eNNN.pt of the working folder of checkpoints (the shipped weights when it has none), and the
-re-infer button of the viewer in web/ first moves the server to the newest one again (a training goes on writing
-them). A hot reload may pick a run's checkpoint either way.
+The model: the shipped weights (weights/r50v2_1024.pt), the ones a clone of the repository has; /dev/ (below) holds a
+model of its own on the newest eNNN.pt of the working folder of checkpoints (the shipped weights when it has none).
+A hot reload of the .NET viewer may pick a run's checkpoint.
 The working folder is ${FP_CHECKPOINTS} (paths.json; default runs/): every run folder in it, one level down. It
 stays the same from run to run: a new run is a new folder in it, and docs/adr/0016 keeps there only the runs of the
 current synthetic set and the "keep" ones.
 
 The viewer in web/ (/ shows the gallery of the repository; /dev/ the same viewer on the folder DEV_GALLERY next to the
-repository, plans kept out of git, its API under /dev/api/...):
+repository, plans kept out of git, its API under /dev/api/..., on a model of its own on the newest eNNN.pt of the
+runs, the working tree's viewer: a click shows the cached prediction, the re-infer button moves it to the newest
+checkpoint first):
     GET  /api/gallery                          [{name, image}] of the images in the gallery folders
     GET  /api/gallery/{image}                  the image itself
     DELETE /api/gallery/{image}                deletes the image file from its gallery folder
@@ -155,7 +155,7 @@ class Engine:
         self.device = device
         self.lock = threading.Lock()  # one request on the network at a time; also guards a reload
         self.net, self.size, self.path = None, 1024, ""
-        self.newest = False  # --newest: a re-infer of the viewer in web/ first loads the newest run checkpoint
+        self.newest = False  # /dev/: a re-infer of the viewer first loads the newest run checkpoint
 
     def load(self, path):
         net, size, epoch = mdl.load(path, self.device, score_thresh=CONF)  # outside the lock: requests go on
@@ -179,8 +179,8 @@ class Engine:
         return f"{folder}/{self.device}_{tag}"
 
     def follow(self):
-        """--newest: on the newest eNNN.pt of the runs; a checkpoint that does not load (still being written)
-        leaves the model as it is"""
+        """/dev/: on the newest eNNN.pt of the runs; a checkpoint that does not load (still being written) leaves the
+        model as it is"""
         run = run_checkpoints() if self.newest else []
         if run and os.path.normcase(os.path.abspath(run[0])) != os.path.normcase(os.path.abspath(self.path)):
             try:
@@ -211,7 +211,11 @@ def create_app(engine, gallery_dirs):
 
     if os.path.isdir(DEV_GALLERY):  # the viewer on the folder kept out of git; its relative api/ calls land here
         dev = FastAPI()
-        add_web_api(dev, engine, [DEV_GALLERY])
+        dev_engine = Engine(engine.device)  # the newest checkpoint of the runs, whatever the root holds
+        dev_engine.newest = True
+        run = run_checkpoints()
+        dev_engine.load(run[0] if run else CKPT)
+        add_web_api(dev, dev_engine, [DEV_GALLERY])
         if os.path.isdir(WEB_DIST):
             dev.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
 
@@ -270,7 +274,7 @@ def add_web_api(app, engine, gallery_dirs):
         last one of any checkpoint (its badge in the viewer names the checkpoint that made it). Files written
         before the "latest" file existed are found by the keys of the checkpoints at hand, the newest file wins"""
         if not os.path.isfile(engine.path):  # the server's checkpoint removed (docs/adr/0016: a new run cleans
-            engine.follow()  # the old ones): --newest moves to the newest; else the cache of others answers
+            engine.follow()  # the old ones): /dev/ moves to the newest; else the cache of others answers
         try:
             own = cache_file(engine.path, engine.device, path)
         except OSError:
@@ -532,17 +536,11 @@ def listen(host, ports):
 def main():
     ap = argparse.ArgumentParser(description="the inference server of the viewer in web/ and the .NET viewer")
     ap.add_argument("--gpu", action="store_true", help="run the model on the GPU (CUDA); default: the CPU")
-    ap.add_argument("--newest", action="store_true",
-                    help="start on the newest eNNN.pt of the training runs instead of the shipped weights "
-                         "(weights/r50v2_1024.pt)")
     args = ap.parse_args()
     if args.gpu and not torch.cuda.is_available():
         raise SystemExit("--gpu: CUDA is not available to this torch (a CPU build, or no driver)")
-    run = run_checkpoints() if args.newest else []
-    ckpt = run[0] if run else CKPT
     engine = Engine("cuda" if args.gpu else "cpu")
-    engine.newest = args.newest
-    engine.load(ckpt)
+    engine.load(CKPT)
     app = create_app(engine, GALLERY)
     print(f"the viewer in web/: http://{HOST}:{PORT}, the .NET viewer: http://{HOST}:{WINFORMS_PORT}/api/")
     uvicorn.Server(uvicorn.Config(app)).run(sockets=listen(HOST, (PORT, WINFORMS_PORT)))

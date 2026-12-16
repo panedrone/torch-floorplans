@@ -174,7 +174,7 @@ stays free.
   drawing, right the window predicted over it. `v101.3` e170 did the same on the 1_png plan: the grey framed pier
   between the two windows over the master bedroom called a window (0.58).*
 - A window's lines stand 2 px from line to line at the network's input at least, as the dense real ones (The
-  originals: dense windows of thin walls), at the largest scale the sheet may take (LONG_MAX and R28; the sheet is
+  originals: dense windows of thin walls), at the largest scale the sheet may take (the top of SHEET_LONG and R28; the sheet is
   never blown past them for a window); two lines where three do not fit (type 2), never fewer. A narrow band (types 3 and 4) is never
   narrower than its lines' step at that scale; with no room for that, the equal lines.
 - A narrow band (the band plans: type 3 with its faces across, type 4 without) is never in a thin wall (under the

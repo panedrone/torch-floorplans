@@ -173,7 +173,7 @@ def figure_gaps(walls, poly, look, rnd):
             else:
                 sg = rnd.choice([-1, 1])
             narrow = rnd.uniform(*FIG_NARROW) * wl.t
-            if kind == "window" and (narrow < WIN_EDGES_T or narrow * _TSCALE < WIN_THIN_T):  # R82; R55: no figured
+            if kind == "window" and (narrow < WIN_EDGES_T * LW or narrow * _TSCALE < WIN_THIN_T):  # R82; R55: no figured
                 # window with a narrow part too thin for its lines
                 last = b
                 continue
@@ -267,7 +267,7 @@ def hollow_jambs(img, walls, ink, rnd):
                     continue
                 pp = ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=s0, b=s1, n0=-W / 2, n1=W / 2))
                 cv2.fillPoly(img, [pp], 255, cv2.LINE_8)
-                cv2.polylines(img, [pp], True, ink, 1, cv2.LINE_8)
+                cv2.polylines(img, [pp], True, ink, lw_(1), cv2.LINE_8)
 
 
 def framed_runs(wl, margin):
@@ -288,7 +288,7 @@ def framed_walls(img, walls, poly, ink, rnd):
     strip along the outer face (the face line kept) crossed by pairs of ribs; the labels do not change"""
     pg = np.array(poly, np.float32)
     for wl in walls:
-        if not wl.outer or wl.pillar or wl.t < FRAMED_T_MIN or rnd.random() >= FRAMED_WALLS \
+        if not wl.outer or wl.pillar or wl.t < FRAMED_T_MIN * LW or rnd.random() >= FRAMED_WALLS \
                 or getattr(wl, "style", "solid") != "solid":  # R49 (2026-12-09): solid walls only, any tone
             continue
         t, h = wl.t, wl.t / 2
@@ -302,13 +302,13 @@ def framed_walls(img, walls, poly, ink, rnd):
         for a, b in framed_runs(wl, 2 * t):
             cv2.fillPoly(img, [ipoly(seg_rect(wl.p0, wl.p1, t, a=a, b=b, n0=n0, n1=n1))], 255, cv2.LINE_AA)
             face = s * (h - 0.5)  # the face line, whole again where the paper's antialiased edge touched it
-            cv2.line(img, ipoly([at(wl.p0, wl.p1, a, face)])[0], ipoly([at(wl.p0, wl.p1, b, face)])[0], ink, 1,
+            cv2.line(img, ipoly([at(wl.p0, wl.p1, a, face)])[0], ipoly([at(wl.p0, wl.p1, b, face)])[0], ink, lw_(1),
                      cv2.LINE_AA)
             k = max(1, int((b - a) // step))
             for j in range(1, k):
                 u = a + (b - a) * j / k
                 for v in (u - gap / 2, u + gap / 2):
-                    cv2.line(img, ipoly([at(wl.p0, wl.p1, v, n0)])[0], ipoly([at(wl.p0, wl.p1, v, n1)])[0], ink, 1,
+                    cv2.line(img, ipoly([at(wl.p0, wl.p1, v, n0)])[0], ipoly([at(wl.p0, wl.p1, v, n1)])[0], ink, lw_(1),
                              cv2.LINE_AA)
 
 
@@ -413,11 +413,11 @@ def wall_letters(img, walls, rnd):
         hgt = max(12.0, rnd.uniform(*WALL_LETTERS_H) * wl.t)
         (tw, th), _ = cv2.getTextSize(word, font, 1.0, 1)
         sc = hgt / max(1, th)
-        thick = rnd.randint(1, 3)
+        thick = lw_(rnd.randint(1, 3))  # R94
         layer = np.zeros((H, W), np.uint8)
         org = (int(cx - tw * sc / 2), int(cy + hgt / 2))
         hollow = rnd.random() < WALL_LETTERS_HOLLOW
-        cv2.putText(layer, word, org, font, sc, 255, thick + (2 if hollow else 0), cv2.LINE_AA)
+        cv2.putText(layer, word, org, font, sc, 255, thick + lw_(2 if hollow else 0), cv2.LINE_AA)
         if hollow:  # the outline only: the inside of every stroke taken out again
             cv2.putText(layer, word, org, font, sc, 0, thick, cv2.LINE_AA)
         u = unit((wl.p1[0] - wl.p0[0], wl.p1[1] - wl.p0[1]))
@@ -474,21 +474,21 @@ def wall_strips(img, walls, gap_mask, style_of, rnd):
         v = img[m > 0]
         if (m & forbid).any() or v.size == 0 or int(v.max()) - int(v.min()) > 25:
             continue
-        cv2.polylines(img, [rect], True, col, 1, cv2.LINE_AA)
+        cv2.polylines(img, [rect], True, col, lw_(1), cv2.LINE_AA)
         inner = rnd.choice(["empty", "cross", "rod"])
         if inner == "rod":
             q = sgn * (h + d / 2)
-            cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, a + ln, q)])[0], col, 1,
+            cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, a + ln, q)])[0], col, lw_(1),
                      cv2.LINE_AA)
         elif inner == "cross":
             k = max(1, round(ln / d))
             for i in range(k):
                 s0, s1 = a + ln * i / k, a + ln * (i + 1) / k
                 for qa, qb in ((n0, n1), (n1, n0)):
-                    cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, qa)])[0], ipoly([at(wl.p0, wl.p1, s1, qb)])[0], col, 1,
+                    cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, qa)])[0], ipoly([at(wl.p0, wl.p1, s1, qb)])[0], col, lw_(1),
                              cv2.LINE_AA)
                 if i:
-                    cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, n0)])[0], ipoly([at(wl.p0, wl.p1, s0, n1)])[0], col, 1,
+                    cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, n0)])[0], ipoly([at(wl.p0, wl.p1, s0, n1)])[0], col, lw_(1),
                              cv2.LINE_AA)
         forbid |= cv2.dilate(m, np.ones((5, 5), np.uint8))
         _look("wall")

@@ -1,6 +1,6 @@
 # 0016. Old checkpoints and augmentation passes are cleaned when a run starts
 
-- Status: accepted, implemented (`clean_old_runs()`, `clean_old_passes()`, `ship()` and `run.json` in `tools/train.py`; `tools/slim_ckpt.py`; `paths.checkpoints_dir()`; `tools/serve.py --newest`).
+- Status: accepted, implemented (`clean_old_runs()`, `clean_old_passes()`, `ship()` and `run.json` in `tools/train.py`; `tools/slim_ckpt.py`; `paths.checkpoints_dir()`; `/dev/` of `tools/serve.py`, ~~`--newest`~~ until 2026-12-16).
 - Date: 2026-12-06
 
 ## Context
@@ -34,8 +34,10 @@ of the latest finished training, and the viewers have to see the current run wit
   by an outage, by `--max-steps`) ships nothing; `--no-ship` keeps a finished run (an ablation, a test) from shipping.
   There is no `last.pt`: `--resume` goes on from the newest `eNNN.pt`. A commit and a push of the file stay the
   author's call.
-- The viewer's server starts on the shipped weights, what a clone shows; `tools/serve.py --newest` starts it on the
-  newest checkpoint of the working folder instead, for looking at a run.
+- The viewer's server starts on the shipped weights, what a clone shows; ~~`tools/serve.py --newest` starts it on the
+  newest checkpoint of the working folder instead, for looking at a run.~~ (2026-12-16, the author: the key removed;
+  `/dev/` of the viewer starts on the newest checkpoint of the working folder and its re-infer button moves it to the
+  newest again; the root holds the shipped weights.)
 
 ## Alternatives rejected
 

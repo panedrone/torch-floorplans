@@ -105,12 +105,12 @@ def setUpModule():
             (img.copy(), list(sp._WLOOK["tones"])))),
     }
     try:
-        sheet_short, sp.SHEET_SHORT = sp.SHEET_SHORT, None  # the rules are checked in the drawing's pixels (R28 off)
+        sheet_long, sp.SHEET_LONG = sp.SHEET_LONG, None  # the rules are checked in the drawing's pixels (R28 off)
         turn, sp.P_TURN = sp.P_TURN, 0.0  # ... and its axes (R91 off; TestSheetResolution draws turned sheets)
         try:
             sp.generate(OUT, N_PLANS, SEED)
         finally:
-            sp.SHEET_SHORT, sp.P_TURN = sheet_short, turn
+            sp.SHEET_LONG, sp.P_TURN = sheet_long, turn
     finally:
         for name, f in origs.items():
             setattr(sp, name, f)
@@ -277,9 +277,9 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
     def test_resolution(self):
         """R28: the sheet's sides and the limits of the objects in pixels"""
         cell = self._cell("the sheet's resolution").replace("R28", "")
-        ints = [int(x) for x in re.findall(r"\d+", cell)]
+        nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", cell)]
         o = sp.OBJ_PX
-        self.assertEqual(ints, [*sp.SHEET_SHORT, *o["wall"], *o["door"], sp.LONG_MAX])
+        self.assertEqual(nums, [*sp.SHEET_LONG, sp.SHEET_MEDIAN, sp.SHEET_LOG_SD, *o["wall"], *o["door"]])
 
     def test_canvas_and_wall_styles(self):
         self.assertIn(f"{sp.SIZE} px", self._cell("canvas"))
@@ -297,7 +297,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
 
 
 class TestSheetResolution(unittest.TestCase):
-    """R28: the sheet resampled to a short side in SHEET_SHORT (the long side at most LONG_MAX), the labels with it"""
+    """R28, R94: the sheet's long side in SHEET_LONG (over the network's input drawn big), the labels with it"""
 
     def test_sizes_and_labels(self):
         with tempfile.TemporaryDirectory() as d:
@@ -310,9 +310,7 @@ class TestSheetResolution(unittest.TestCase):
                 w, h = im["width"], im["height"]
                 g = cv2.imread(os.path.join(out, "images", im["file_name"]), cv2.IMREAD_UNCHANGED)
                 self.assertEqual(g.shape[:2], (h, w))
-                self.assertLessEqual(max(w, h), sp.LONG_MAX)
-                capped = max(w, h) >= sp.LONG_MAX - 1
-                self.assertTrue(min(w, h) >= sp.SHEET_SHORT[0] - 1 or capped, (w, h))
+                self.assertTrue(sp.SHEET_LONG[0] - 1 <= max(w, h) <= sp.SHEET_LONG[1] + 1, (w, h))
                 walls = []
                 for a in coco["annotations"]:
                     if a["image_id"] == im["id"]:
@@ -320,8 +318,11 @@ class TestSheetResolution(unittest.TestCase):
                         self.assertTrue((p >= -0.5).all() and (p[:, 0] <= w + 0.5).all() and (p[:, 1] <= h + 0.5).all())
                         if sp.CATS[a["category_id"]] == "wall":
                             walls.append(min(cv2.minAreaRect(np.float32(p))[1]))
-                # the object limits of R28: the median wall not under its minimum (rounding of the resample aside)
-                self.assertTrue(capped or np.median(walls) >= sp.OBJ_PX["wall"][0] - 0.5, (w, h, np.median(walls)))
+                # the object limits of R28 at the network's input: the median wall not under its minimum (rounding of
+                # the resample aside) unless the sheet is at the most the input takes
+                net = min(1.0, sp.NET_SIDE / max(w, h))
+                self.assertTrue(net < 1.0 or max(w, h) >= sp.NET_SIDE - 1 or
+                                net * np.median(walls) >= sp.OBJ_PX["wall"][0] - 0.5, (w, h, np.median(walls)))
             self.assertTrue(any(im.get("turn") for im in coco["images"]), "R91: no turned sheet among six")
 
     def test_colour_keeps_brightness(self):

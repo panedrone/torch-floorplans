@@ -264,8 +264,7 @@ give the same detections.
   orientations, a slight affine, scan noise, grey paper and a camera in bad light, watermarks, area badges and dust,
   grey input. Masks are augmented, boxes are recomputed from them.
 - `tools/serve.py` runs on the CPU by default, so the GPU stays with a training; `--gpu` puts it on CUDA. It serves
-  the shipped weights (`weights/r50v2_1024.pt`); `--newest` starts it on the newest checkpoint of your runs in
-  `runs/` instead.
+  the shipped weights (`weights/r50v2_1024.pt`).
 - The viewer's sources are in `web/` (React 18, React-Bootstrap, Vite); `web/dist` is prebuilt. Rebuild only after
   changing it (Node 18+): `cd web && npm install && npm run build`. `npm run dev` serves it on :3001 with hot reload.
 

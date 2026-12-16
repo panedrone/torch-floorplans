@@ -184,12 +184,12 @@ WIN_DOOR_POST = (0.15, 0.6)  # ... through a post of this many thicknesses
 WIN_STEP = 2  # R81: the lines of a window this many hair widths apart (one of paper between); 4 in v87-v88
 
 
-_WIN_CEIL = 0.0  # the sheet's largest factor (LONG_MAX), set by _one_plan(); 0: no sheet, no limit
+_WIN_CEIL = 0.0  # the sheet's largest factor (SHEET_LONG), set by _one_plan(); 0: no sheet, no limit
 WIN_LINES_T = (0.0, 6.0, 10.0, 13.0)  # how it looks: walls this many px thick at the network's input start the bins ...
 WIN_LINES_P = ((0.19, 0.0), (0.66, 0.14), (0.86, 0.31), (0.9, 0.43))  # ... a third line, a fourth (the real, 2026-12-10)
 WIN_GAP_MAX = 3.0  # docs/adr/0026: the paper between two lines of a window at most this many times its thickest line
 WIN_STEP_NET = 2.0  # dense windows (2026-12-10, D01-D10): a window's lines this many px apart at the network's input
-_NET_CAP = 0.0  # the factor that brings the sheet's long side to the network's input (SIZE / it), set by _one_plan()
+_NET_CAP = 0.0  # the factor that brings the sheet's long side to the network's input (NET_SIDE / it), set by _one_plan()
 _GX = _GY = 0.0  # drawing px -> px at the network's input along x and y, set by _one_plan() before each drawing
 _TSCALE = 1.0  # the factor from the drawing to the network's input, set by _one_plan() before each drawing
 WIN_THIN_T = 6.0  # what a window is: a wall under this many px at the network's input carries few windows ...
@@ -363,7 +363,7 @@ def win_lines_cap(ts, t):
 def window_band(t, look):
     """how it looks: the band of _window_band() with no more lines than the real take in a wall of this thickness at
     the network's input (win_lines_cap(): two, or as the look draws them); the look's lines given up one by one"""
-    if look.get("thick") and t >= WIN_THICK_T:
+    if look.get("thick") and t >= WIN_THICK_T * LW:
         return _window_band(t, look)
     if wide_wall(t, look):  # R22, G63: the lines of the box, as many as it holds
         return _window_band(t, look)
@@ -397,7 +397,7 @@ def _window_band(t, look):
         # three do not (the author, 2026-12-10: two lines there, not a wall)
         fit = max(2, max([m for m in range(2, 8) if t / (m - 1) * win_net(_WIN_CEIL) >= WIN_STEP_NET] or [2]))
         most = min(most, fit)
-    if typ == 1 and look.get("thick") and t >= WIN_THICK_T:  # R75: the bar or the knotted line between the faces
+    if typ == 1 and look.get("thick") and t >= WIN_THICK_T * LW:  # R75: the bar or the knotted line between the faces
         return -t / 2, t / 2, 3
     if typ == 1:
         return -t / 2, t / 2, min(3, most)  # the dashed middle (draw_window()); two lines where three do not fit
@@ -417,7 +417,7 @@ def _window_band(t, look):
             if r >= WIN3_GAP[0]:  # less paper at the faces would be the equal lines of type 3
                 w = (m - 1) * (t - 1) / (2 * r + m - 1)
                 keep = 1.05 * (m - 1) * WIN_STEP_NET / win_net(_WIN_CEIL) if _WIN_CEIL else 0.0
-                if w >= max(WIN_BAND_MIN, keep):  # an inner band of 3 px at least, as every band, and its paper (R81)
+                if w >= max(WIN_BAND_MIN * LW, keep):  # an inner band of 3 px at least, as every band, and its paper (R81)
                     return -w / 2, w / 2, m
         return -t / 2, t / 2, min(3, most)
     if t * _TSCALE < WIN_THIN_T:  # type 4 never in a thin wall: no room for a sill and a reveal (the author, 2026-12-10)
@@ -425,9 +425,9 @@ def _window_band(t, look):
     room = t - 2 * e  # type 4: where its lines may stand, away from the faces
     g = min(look["k"], 1 + int(max(0.0, room) // e))
     keep = 1.05 * (max(g, 2) - 1) * WIN_STEP_NET / win_net(_WIN_CEIL) if _WIN_CEIL else 0.0  # its step
-    if g < 2 or room < max(WIN_BAND_MIN, keep):  # no room for a band and its paper: the equal lines of type 3
+    if g < 2 or room < max(WIN_BAND_MIN * LW, keep):  # no room for a band and its paper: the equal lines of type 3
         return -t / 2, t / 2, min(3, most)
-    w = min(room, max(e * (g - 1), WIN_BAND_MIN, look["inset"] * t, keep))
+    w = min(room, max(e * (g - 1), WIN_BAND_MIN * LW, look["inset"] * t, keep))
     c = look["face"] * (room - w) / 2
     gaps = (c - w / 2 + t / 2, w / (g - 1), t / 2 - c - w / 2)  # the paper to a face, the step, the paper to the other
     if look["rims"] and max(gaps) <= WIN4_EQUAL * min(gaps):  # with the faces drawn: equal lines flush, type 3 (2026-12-10)
@@ -498,7 +498,7 @@ def _band_label(wl, a, b):
     f = getattr(wl, "fig", {}).get((a, b))
     if f:
         lo, hi = (lo, f[1]) if f[0] > 0 else (f[1], hi)
-    m = min(WIN_MARGIN, (WIN_STEP - 1) * _HAIR / 2)
+    m = min(WIN_MARGIN * LW, (WIN_STEP - 1) * _HAIR / 2)
     b0, b1 = max(lo, n0 - m), min(hi, n1 + m)  # the sunk frame's strip, as the band's label was
     es = getattr(wl, "sunk", {}).get((a, b), 0.0)
     box = getattr(wl, "sillbox", {}).get((a, b))
@@ -530,7 +530,7 @@ def _window_label(wl, a, b):
     elif band[1] - band[0] >= wl.t - 1e-6 or getattr(wl, "wfull", False):  # types 1, 2, 3: the gap, face to face
         n0, n1 = lo, hi
     else:
-        m = min(WIN_MARGIN, (WIN_STEP - 1) * _HAIR / 2)  # R82: never as far as the edges
+        m = min(WIN_MARGIN * LW, (WIN_STEP - 1) * _HAIR / 2)  # R82: never as far as the edges
         n0, n1 = max(lo, band[0] - m), min(hi, band[1] + m)
         e = getattr(wl, "sunk", {}).get((a, b), 0.0)  # R66: the frame sunk into the wall ends, whole in the label
         return seg_rect(wl.p0, wl.p1, wl.t, a=a - e, b=b + e, n0=n0, n1=n1)
@@ -569,7 +569,7 @@ def draw_balcony(img, wl, a, b, ink, rnd, poly, walls_mask, avoid=None, door=Fal
     if (m.astype(bool) & (walls_mask > 0)).any() or not np.all((np.float32(r) >= 0) & (np.float32(r) < SIZE)):
         return
     edge = np.zeros_like(m)
-    cv2.polylines(edge, [ipoly(r)], True, 1, 3)
+    cv2.polylines(edge, [ipoly(r)], True, 1, lw_(3))
     if (not door or avoid is not None) and in_passage(edge):  # R54: a window's or a swing door's balcony keeps out of
         # a passage beside it (a sliding door's own clearance is its: its balcony lies beyond it)
         return
@@ -577,9 +577,9 @@ def draw_balcony(img, wl, a, b, ink, rnd, poly, walls_mask, avoid=None, door=Fal
 
     def outline(q):  # the face side (corners 0-1 when the balcony is on +n, 2-3 on -n) left open out of a door
         if not door:
-            cv2.polylines(img, [q], True, ink, 1, cv2.LINE_AA)
+            cv2.polylines(img, [q], True, ink, lw_(1), cv2.LINE_AA)
         else:
-            cv2.polylines(img, [q[[1, 2, 3, 0]] if s > 0 else q[[2, 1, 0, 3]]], False, ink, 1, cv2.LINE_AA)
+            cv2.polylines(img, [q[[1, 2, 3, 0]] if s > 0 else q[[2, 1, 0, 3]]], False, ink, lw_(1), cv2.LINE_AA)
 
     outline(p)
     if rnd.random() < P_BALCONY_DOUBLE:  # R47: a second outline inside, background as the first
@@ -588,8 +588,8 @@ def draw_balcony(img, wl, a, b, ink, rnd, poly, walls_mask, avoid=None, door=Fal
                       n1=q1 - (g if s > 0 else g))
         outline(ipoly(r2))
     if rnd.random() < P_BALCONY_CROSS and not door:
-        cv2.line(img, tuple(int(v) for v in p[0]), tuple(int(v) for v in p[2]), ink, 1, cv2.LINE_AA)
-        cv2.line(img, tuple(int(v) for v in p[1]), tuple(int(v) for v in p[3]), ink, 1, cv2.LINE_AA)
+        cv2.line(img, tuple(int(v) for v in p[0]), tuple(int(v) for v in p[2]), ink, lw_(1), cv2.LINE_AA)
+        cv2.line(img, tuple(int(v) for v in p[1]), tuple(int(v) for v in p[3]), ink, lw_(1), cv2.LINE_AA)
 
 
 def seen_ink(img, wl, a, b, ink, lift=False):
@@ -713,7 +713,7 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None):
     bare = look["inset"] is not None and n1 - n0 < t and not look["rims"]  # R82: the band alone -- type 4, the window sunk into the gap
     wide = n1 - n0 > t + 1e-6  # R22, G63: a box out past both faces
     ink, paper = window_paper(img, wl, a, b, ink, *((n0, n1) if wide else ()))  # R62, R78, R83: the walls' ink on the sheet's paper
-    if not (look.get("thick") and t >= WIN_THICK_T) and pale_wall(t):
+    if not (look.get("thick") and t >= WIN_THICK_T * LW) and pale_wall(t):
         ink = int(paper - rnd.uniform(*WIN_PALE_UNDER))  # pale windows: the lines much paler than the wall
         if not hasattr(wl, "pale"):
             wl.pale = set()
@@ -721,7 +721,7 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None):
     if not hasattr(wl, "sillbox"):
         wl.sillbox = {}
     wl.sillbox.pop((a, b), None)  # drawn anew: the box of this drawing alone (window_label())
-    if look.get("thick") and t >= WIN_THICK_T:  # R75
+    if look.get("thick") and t >= WIN_THICK_T * LW:  # R75
         draw_thick_window(img, wl, a, b, ink, rnd, look, solid)
         return
 

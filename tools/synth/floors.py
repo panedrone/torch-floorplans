@@ -52,5 +52,5 @@ def floor_fills(img, walls, rooms, poly, rnd):
             for a, b, kind, side, hinge in wl.cuts:
                 gap = kind in ("door", "door2") or kind == "empty" and not wl.outer
                 if gap and rnd.random() < 0.6:
-                    cv2.line(img, ipoly([at(wl.p0, wl.p1, a)])[0], ipoly([at(wl.p0, wl.p1, b)])[0], ink, 1, cv2.LINE_AA)
+                    cv2.line(img, ipoly([at(wl.p0, wl.p1, a)])[0], ipoly([at(wl.p0, wl.p1, b)])[0], ink, lw_(1), cv2.LINE_AA)
                     _look("window")

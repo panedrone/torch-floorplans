@@ -98,10 +98,10 @@ def cap_ok(wl, k=1):
 def win_fit(wl):
     """what a window in wl holds at the sheet's scale (the step before): -> its band (n0, n1, k) with the lines the
     paper takes (R86), or None -- a wall too thin (R82), or two lines with no paper between"""
-    if wl.t < WIN_EDGES_T:
+    if wl.t < WIN_EDGES_T * LW:
         return None
     n0, n1, k = window_band(wl.t, _WINLOOK)
-    if _WINLOOK.get("thick") and wl.t >= WIN_THICK_T:
+    if _WINLOOK.get("thick") and wl.t >= WIN_THICK_T * LW:
         return n0, n1, k  # R75: the bar and its knots keep their own paper
     net, hair = win_net(_F), hair_of(_F)
     while k > 2 and window_need(wl, n0, n1, k, hair) > net:
@@ -381,7 +381,7 @@ def plan_scale(walls, rnd, bays):
     ceil = max(f, reach_scale(walls))
     global _HAIR, _TSCALE, _WIN_CEIL
     _WIN_CEIL = ceil  # R81: what a window's lines may ask (two where three do not fit)
-    _HAIR, _TSCALE = hair_of(f), f * min(1.0, SIZE / (_LT * f))
+    _HAIR, _TSCALE = hair_of(f), f * min(1.0, NET_SIDE / (_LT * f))
     need = 0.0
     for wl in walls:
         if wl.outer and not wl.pillar and wl.t >= WIN_EDGES_T:
@@ -395,7 +395,7 @@ def plan_scale(walls, rnd, bays):
             if bays:  # R72: the legs, at their most lines
                 tb = bay_band(wl)
                 need = max(need, (WIN_PAPER + 2 * WIN_AA) / ((tb - 1) / (bay_lines(tb) - 1) - _HAIR))
-    return min(max(f, need), ceil)
+    return min(max(f, min(need, _NET_CAP)), ceil)  # past the network's input the paper gains nothing (R94)
 
 
 def fire_clear(wl, f):

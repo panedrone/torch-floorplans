@@ -35,17 +35,17 @@ def audit_plan(p, found, n):
             bad.append(a["id"])
     if bad:
         found["bad_polygon"].append({"plan": p.name, "objects": bad[:10]})
-    capped = max(p.W, p.H) >= sp.LONG_MAX - 1
-    if not capped and p.walls:
+    net = min(1.0, sp.NET_SIDE / max(p.W, p.H))  # R28 (2026-12-16): the limits at the network's input
+    if p.walls:
         import evaluate_walls  # noqa: E402
 
-        mw = float(np.median([evaluate_walls.rect(a["segmentation"][0])[3] for a in p.walls]))
-        md = float(np.median([evaluate_walls.rect(a["segmentation"][0])[2] for a in p.doors])) if p.doors else None
+        mw = net * float(np.median([evaluate_walls.rect(a["segmentation"][0])[3] for a in p.walls]))
+        md = net * float(np.median([evaluate_walls.rect(a["segmentation"][0])[2] for a in p.doors])) if p.doors else None
         (w0, w1), (d0, d1) = sp.OBJ_PX["wall"], sp.OBJ_PX["door"]
         out = []
-        if not w0 - 0.5 <= mw <= w1 + 0.5:
+        if mw > w1 + 0.5 or mw < w0 - 0.5 and max(p.W, p.H) < sp.NET_SIDE - 1:  # a thin wall at the most the input takes: let be
             out.append(f"median wall {mw:.1f} px")
-        if md is not None and not d0 - 0.5 <= md <= d1 + 0.5:
+        if md is not None and (md > d1 + 0.5 or md < d0 - 0.5 and max(p.W, p.H) < sp.NET_SIDE - 1):
             out.append(f"median door {md:.1f} px")
         if out:
             found["object_px"].append({"plan": p.name, "what": out, "size": [p.W, p.H]})

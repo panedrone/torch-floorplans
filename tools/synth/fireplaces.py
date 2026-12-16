@@ -20,6 +20,7 @@ FIRE_HEARTH_WIDE = (0.0, 0.15)  # ... past the breast at each end this share of 
 FIRE_GREY = 0.5  # the blocks filled grey of their own (else the walls' ink), 100-170
 FIRE_FLAME = 0.5  # a flame symbol in the box or the firebox ...
 FIRE_FP = 0.3  # ... else the letters "F.P." by the firebox in this share
+FIRE_PX = ("D", "out", "box", "inset", "lw", "hd", "he")  # the sizes of fire_look() in px: a big sheet multiplies them (R94)
 
 
 def fire_look(wl, L, sub, rnd):

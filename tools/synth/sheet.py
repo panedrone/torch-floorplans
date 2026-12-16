@@ -10,11 +10,14 @@ sees. What is drawn and how often is decided by docs/adr/0006; the constants her
 PAR_MIN_PLANS = 50  # generate(): a pool of processes only from this many plans a process (a test set is drawn here)
 
 
-# docs/adr/0006 R28: the sheet resampled to a short side in this range (log-uniform), its long side at most LONG_MAX
-SHEET_SHORT = (320, 1280)  # 2026-12-09: blown up by 1.25 at most (2048 before)
+# docs/adr/0006 R28 (the author, 2026-12-16): the sheet's long side in this range, no thresholds; over the network's
+# input the plan is drawn at that size (R94), never a stretched drawing (the short side 320-1280 before) ...
+SHEET_LONG = (320, 2048)  # the author, 2026-12-16: the miniatures too (640 the same day before)
+SHEET_MEDIAN = 1141.0  # ... log-normal, fitted to the real sizes of the viewers' galleries (71 images): its median ...
+SHEET_LOG_SD = 0.47  # ... and the sigma of the logarithm (half-normal from 640 and uniform before)
 
 
-# docs/adr/0006 R28: the size of the objects in the sheet's pixels after the resample, (min, max) of the plan's median:
+# docs/adr/0006 R28: the size of the objects at the network's input (2026-12-16; the sheet's pixels before), (min, max) of the plan's median:
 # the thickness of a wall, the width of a door (its longer side). The resolution is drawn inside the scales that keep
 # both, never blind to the detail
 OBJ_PX = {"wall": (3.0, 40.0), "door": (12.0, 240.0)}
@@ -23,7 +26,6 @@ OBJ_PX = {"wall": (3.0, 40.0), "door": (12.0, 240.0)}
 P_TURN = 0.5  # R91 (the author, 2026-12-10: any turn of a drawing is thrown at us): plans turned whole ...
 TURN_DEG = (0.0, 360.0)  # ... by an angle uniform here, at the drawing's resolution, the labels with it; never mirrored
 _LT = 0.0  # R91: the long side of the plan's turned drawing, set by _one_plan()
-LONG_MAX = 1280  # 2026-12-10: 1640 tried and withdrawn (spec_simulator_sheet R28); 2026-12-09: the augmentation shrinks a larger sheet back to the model's side (2560 before)
 
 
 # v41 (docs/adr/0006 R19): share of plans drawn as a sheet that does not fill the frame -- its edge, its shadow and
@@ -79,10 +81,10 @@ def passages_blocked(walls, roles):
 
 
 def render(walls, rooms, poly, rnd):
-    global TEXT_FONT, _SLID_KEEP, _PASS, _TEXT
+    global TEXT_FONT, _SLID_KEEP, _PASS, _TEXT, _GAPINK
     _PASS = passage_clearance(walls) > 0
     _OWN.clear()
-    _GAPINK[...] = False
+    _GAPINK = np.zeros((SIZE, SIZE), bool)  # R94: the canvas of this plan
     _TEXT = np.zeros((SIZE, SIZE), bool)
     fonts = font_files()
     TEXT_FONT = rnd.choice(fonts) if fonts and rnd.random() < P_TTF else None
@@ -127,7 +129,7 @@ def render(walls, rooms, poly, rnd):
     net, hair = win_net(_F), hair_of(_F)
     for wl in walls:  # R86 (amended): a window's lines as many as the paper of its own band takes, two at least
         for ab, (n0, n1, k) in list(wl.win.items()):
-            if wl.t >= WIN_THICK_T and win_look.get("thick"):
+            if wl.t >= WIN_THICK_T * LW and win_look.get("thick"):
                 continue  # R75: the bar and its knots keep their own paper
             while k > 2 and window_need(wl, n0, n1, k, hair) > net:
                 k -= 1
@@ -271,7 +273,7 @@ def render(walls, rooms, poly, rnd):
         g = 0 if len(parts) == 1 or wl.outer else 1
         return parts[g][1] != "solid" and tones[g] is not None and win_dark(wl) < tones[g]
 
-    lw = 1
+    lw = lw_(1)  # R94
     _SLID_KEEP = np.zeros((SIZE, SIZE), np.uint8)  # what a thin leaf keeps off: walls, door swings, fireplaces
     for wl in walls:
         cv2.fillPoly(_SLID_KEEP, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 1, cv2.LINE_8)
@@ -381,14 +383,14 @@ def render(walls, rooms, poly, rnd):
     if rnd.random() < P_SOFT:  # R20; the strength is held back on thin walls: a wall stays 1.5 px or more
         t_med = _WLOOK["t_med"]
         if rnd.random() < 0.5:
-            img = cv2.GaussianBlur(img, (0, 0), rnd.uniform(1.0, min(2.5, 1.0 + 0.25 * t_med)))
+            img = cv2.GaussianBlur(img, (0, 0), rnd.uniform(1.0, min(2.5, 1.0 + 0.25 * t_med / LW)) * LW)  # R94
         else:
-            k = rnd.uniform(max(0.3, min(0.5, 1.5 / t_med)), 0.5)
+            k = rnd.uniform(max(0.3, min(0.5, 1.5 * LW / t_med)), 0.5)
             small = cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
             small = cv2.imdecode(cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, rnd.randint(40, 75)])[1], 0)
             img = cv2.resize(small, (SIZE, SIZE), interpolation=rnd.choice([cv2.INTER_LINEAR, cv2.INTER_CUBIC]))
     elif rnd.random() < 0.5:
-        img = cv2.GaussianBlur(img, (3, 3), rnd.uniform(0.3, 0.8))
+        img = cv2.GaussianBlur(img, (3, 3) if LW == 1 else (0, 0), rnd.uniform(0.3, 0.8) * LW)  # R94
     if P_COLOUR and rnd.random() < P_COLOUR:  # R30, the last step: the blur and the JPEG above stay grey
         img = colourize(img, roles, rooms, poly, rnd)
     return img
@@ -506,11 +508,9 @@ def sheet_in_air(img, rnd):
 
 # ... annotation .........................................................................................
 
-def sheet_scale(walls, rnd, door=None):
-    """R28: the factor of the resample. The scales allowed by the sheet (short side in SHEET_SHORT, long side at most
-    LONG_MAX) are cut to those that keep the plan's median wall thickness and median door width inside OBJ_PX; the
-    factor is log-uniform in what is left. Where nothing is left the detail wins: the smallest factor that keeps
-    the minimum, the long side still at most LONG_MAX. door: the doors' median when none is cut yet (plan_scale())"""
+def _obj_medians(walls, door=None):
+    """R28: the plan's median wall thickness and door width in the drawing's px ({kind: median or None}); door: the
+    doors' median when none is cut yet (plan_scale())"""
     sizes = {"wall": [], "door": []}
     for kind, pp, _ in annotate(walls):
         (_, _), (w, h), _ = cv2.minAreaRect(np.float32(pp).reshape(-1, 2))
@@ -520,32 +520,40 @@ def sheet_scale(walls, rnd, door=None):
             sizes["door"].append(max(w, h))
     if door and not sizes["door"]:
         sizes["door"] = [door]
-    cap = LONG_MAX / _LT  # R91: the long side of the turned drawing
-    lo, hi = SHEET_SHORT[0] / min(CW, CH), min(SHEET_SHORT[1] / min(CW, CH), cap)
-    for k, (a, b) in OBJ_PX.items():
-        if sizes[k]:
-            m = float(np.median(sizes[k]))
-            lo, hi = max(lo, a / m), min(hi, b / m)
+    return {k: float(np.median(v)) if v else None for k, v in sizes.items()}
+
+
+def _scale_range(walls, door=None):
+    """R28 (2026-12-16): (lo, hi) of the sheet factor -- the long side of the turned drawing (R91) brought into
+    SHEET_LONG, cut to the factors that keep the plan's median wall and door inside OBJ_PX at the network's input. A
+    factor past NET_SIDE / _LT changes nothing there (the loader shrinks the sheet back), so a lower limit asks for
+    that much at most and an upper one cuts only under it. lo > hi: the detail wins (lo)"""
+    net = NET_SIDE / _LT
+    lo, hi = SHEET_LONG[0] / _LT, SHEET_LONG[1] / _LT
+    for k, m in _obj_medians(walls, door).items():
+        if m:
+            a, b = OBJ_PX[k]
+            lo = max(lo, min(a / m, net))
+            if b / m < net:
+                hi = min(hi, b / m)
+    return lo, hi
+
+
+def sheet_scale(walls, rnd, door=None):
+    """R28 (2026-12-16): the sheet factor -- its long side from the log-normal law of SHEET_MEDIAN and SHEET_LOG_SD, cut
+    to what _scale_range() leaves (one uniform number through the law's inverse); where nothing is left the detail
+    wins: the smallest factor that keeps the minimum. Over 1 the plan is drawn big (R94)"""
+    lo, hi = _scale_range(walls, door)
     if lo >= hi:
-        return min(lo, cap)
-    return math.exp(rnd.uniform(math.log(lo), math.log(hi)))
+        return lo
+    law = statistics.NormalDist(math.log(SHEET_MEDIAN), SHEET_LOG_SD)
+    u = rnd.uniform(law.cdf(math.log(lo * _LT)), law.cdf(math.log(hi * _LT)))
+    return min(max(math.exp(law.inv_cdf(min(max(u, 1e-12), 1 - 1e-12))) / _LT, lo), hi)
 
 
 def reach_scale(walls):
-    """R28, R81: the largest factor the sheet may take -- the long side at most LONG_MAX, the median wall and door
-    inside OBJ_PX; what a window's lines may count on (2026-12-10)"""
-    sizes = {"wall": [], "door": []}
-    for kind, pp, _ in annotate(walls):
-        (_, _), (w, h), _ = cv2.minAreaRect(np.float32(pp).reshape(-1, 2))
-        if kind == "wall":
-            sizes["wall"].append(min(w, h))
-        elif kind.startswith("door"):
-            sizes["door"].append(max(w, h))
-    hi = LONG_MAX / _LT  # R91
-    for k, (_, b) in OBJ_PX.items():
-        if sizes[k]:
-            hi = min(hi, b / float(np.median(sizes[k])))
-    return hi
+    """R28, R81: the largest factor the sheet may take (_scale_range()); what a window's lines may count on"""
+    return max(_scale_range(walls))
 
 
 def annotate(walls):
@@ -588,8 +596,8 @@ def annotate(walls):
                 else:
                     j0, j1, lo, hi = sl
                     h_ = wl.t / 2  # never past a face -- but where the leaves hang on it (the subtype on the face)
-                    n0 = lo - WIN_MARGIN if lo < -h_ - 1e-6 else max(-h_, lo - WIN_MARGIN)
-                    n1 = hi + WIN_MARGIN if hi > h_ + 1e-6 else min(h_, hi + WIN_MARGIN)
+                    n0 = lo - WIN_MARGIN * LW if lo < -h_ - 1e-6 else max(-h_, lo - WIN_MARGIN * LW)
+                    n1 = hi + WIN_MARGIN * LW if hi > h_ + 1e-6 else min(h_, hi + WIN_MARGIN * LW)
                     anns.append((kind, seg_rect(wl.p0, wl.p1, wl.t, a=j0, b=j1, n0=n0, n1=n1), None))
             elif kind == "opening":  # the gap along (R64), the outer edges of its dashed lines across
                 n0, n1 = getattr(wl, "oband", {}).get((a, b), (-wl.t / 2, wl.t / 2))  # the whole gap while nothing is drawn
@@ -611,6 +619,25 @@ def clip_ok(poly):
     return (p >= 0).all() and (p[:, 0] <= CW - 1).all() and (p[:, 1] <= CH - 1).all()  # R27: inside the frame
 
 
+def scale_plan(walls, rooms, poly, k):
+    """R94: the plan laid out and its gaps cut, multiplied by k -- the walls (ends, thicknesses, cuts and the bays'
+    depths, junctions, fireplaces, the empty gaps the balance left), the rooms, the outline, the jogs' strips and the
+    small rooms -> (rooms, poly)"""
+    for w in walls:
+        w.p0, w.p1 = (w.p0[0] * k, w.p0[1] * k), (w.p1[0] * k, w.p1[1] * k)
+        w.t, w.e0, w.e1, w.len = w.t * k, w.e0 * k, w.e1 * k, w.len * k
+        w.cuts = [(c[0] * k, c[1] * k, c[2], c[3] * k, *c[4:]) if c[2] == "empty" and len(c) > 4 and c[4] >= 20
+                  else (c[0] * k, c[1] * k, *c[2:]) for c in w.cuts]  # R72: a bay's side field is its depth
+        w.blocked = [(a * k, b * k) for a, b in w.blocked]
+        w.fires = [(a * k, b * k, side, dict(look, **{q: look[q] * k for q in FIRE_PX}))
+                   for a, b, side, look in w.fires]
+        if hasattr(w, "bal_empty"):
+            w.bal_empty = {(a * k, b * k) for a, b in w.bal_empty}
+    _JOGS[:] = [([(x * k, y * k) for x, y in pts], (sx * k, sy * k)) for pts, (sx, sy) in _JOGS]
+    _CELLS[:] = [(tuple(v * k for v in r), front, s0 * k, s1 * k) for r, front, s0, s1 in _CELLS]
+    return [tuple(v * k for v in r) for r in rooms], [(x * k, y * k) for x, y in poly]
+
+
 def _one_plan(job):
     """plan i of the set of the given seed -> (image entry, labels without ids, tilted walls/windows). Every plan has
     its own random stream, seeded by (seed, i): the plans are drawn in any order and in any process, the set stays
@@ -618,6 +645,8 @@ def _one_plan(job):
     out, seed, i = job
     global PX, _DK, _CLUTTER, _GRAND, CW, CH, _HAIR, _GAP_HAIR, _TSCALE, _PALE_SHARE, _NET_CAP, _GX, _GY, _LT
     rnd = random.Random(f"{seed}:{i}")
+    global SIZE, LW
+    SIZE, LW = NET_SIDE, 1.0  # R94: every plan starts on the frame of the network's input
     _HAIR = _GAP_HAIR = 1  # R63: every plan is built at the drawing's hair -- the one before leaves nothing (the bands of R45 read it)
     if rnd.random() < P_SQUARE:  # R27
         CW = CH = SIZE
@@ -643,7 +672,7 @@ def _one_plan(job):
     turn = tr.uniform(*TURN_DEG) if tr.random() < P_TURN else 0.0
     co, si = abs(math.cos(math.radians(turn))), abs(math.sin(math.radians(turn)))
     LT = _LT = max(CW * co + CH * si, CW * si + CH * co)  # the long side of the turned drawing
-    _NET_CAP = SIZE / LT  # dense windows: the sheet at the network's input (win_net())
+    _NET_CAP = NET_SIDE / LT  # dense windows: the sheet at the network's input (win_net())
     while True:  # steps 2 and 3: the house in the sheet, its walls and small rooms; one sticking out: another
         _CELLS.clear()
         poly, walls, rooms, _ = make_plan(rnd, dense, thick=four)
@@ -656,13 +685,13 @@ def _one_plan(job):
             break
     # step 1's scale, the walls known: R28, R63; the windows' paper by the look of step 1 (R86)
     bays = rnd.random() < P_BAY  # R72: a long window may be a bay (step 5)
-    f = plan_scale(walls, rnd, bays) if SHEET_SHORT else 1.0  # None: the drawing scale kept (the tests: its pixels)
+    f = plan_scale(walls, rnd, bays) if SHEET_LONG else 1.0  # None: the drawing scale kept (the tests: its pixels)
     _PALE_SHARE = rnd.choice(WIN_PALE_SHARES) if rnd.random() < P_WIN_PALE else 0.0  # pale windows, once a plan
     _F = f
-    _HAIR, _TSCALE = hair_of(f), f * min(1.0, SIZE / (LT * f))
+    _HAIR, _TSCALE = hair_of(f), f * min(1.0, NET_SIDE / (LT * f))
     _GAP_HAIR = max(1, round(1 / f)) if f < 1 else 1  # R63: the doors, openings, look-alikes
     W_, H_ = max(1, int(round(CW * f))), max(1, int(round(CH * f)))  # the sheet, then the network's input
-    k_ = min(1.0, SIZE / max(W_, H_))  # (scenes.load_image_polys(): round(w * k))
+    k_ = min(1.0, NET_SIDE / max(W_, H_))  # (scenes.load_image_polys(): round(w * k))
     _GX, _GY = (round(W_ * k_) if k_ < 1 else W_) / CW, (round(H_ * k_) if k_ < 1 else H_) / CH
     if turn:  # R91: a turned sheet's lines as drawn
         _GX = _GY = 0.0
@@ -673,6 +702,17 @@ def _one_plan(job):
     make_plan_gaps(walls, poly, rnd, room, loggia)  # step 4
     if bays:
         add_bays(walls, poly, rnd)
+    big = f if f > 1 else 0.0
+    if big:  # R94: laid out at 1024, then everything multiplied: drawn at the sheet's size, no resample
+        global _WIN_CEIL
+        rooms, poly = scale_plan(walls, rooms, poly, big)
+        CW, CH, PX, SIZE, LW = int(round(CW * big)), int(round(CH * big)), PX * big, int(round(NET_SIDE * big)), big
+        LT = _LT = LT * big
+        f = _F = 1.0
+        _NET_CAP, _WIN_CEIL = NET_SIDE / LT, _WIN_CEIL / big
+        _HAIR, _TSCALE = hair_of(f), min(1.0, NET_SIDE / LT)
+        _GAP_HAIR = lw_(1)
+        _GX = _GY = 0.0  # the big sheet's lines as drawn
     img = render(walls, rooms, poly, rnd)[:CH, :CW]  # R27: the sheet cut to the frame
     M = np.float64([[1, 0, 0], [0, 1, 0]])  # R91: the drawing -> the turned drawing (DW x DH)
     DW, DH, fs = CW, CH, f
@@ -682,8 +722,8 @@ def _one_plan(job):
         M[:, 2] -= cs.min(0)
         DW, DH = (int(math.ceil(v)) + 1 for v in cs.max(0) - cs.min(0))
         img = cv2.warpAffine(img, M, (DW, DH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=255)
-        if SHEET_SHORT:
-            fs = min(f, LONG_MAX / max(DW, DH))  # the long side kept at most LONG_MAX
+        if SHEET_LONG:
+            fs = min(f, SHEET_LONG[1] / max(DW, DH))  # the long side kept in SHEET_LONG
     W, H = max(1, int(round(DW * fs))), max(1, int(round(DH * fs)))
     fx, fy = W / DW, H / DH
 
@@ -697,6 +737,7 @@ def _one_plan(job):
     fn = f"synth_{seed}_{i:05d}.png"
     cv2.imwrite(f"{out}/images/{fn}", img)
     entry = {"id": i, "file_name": fn, "width": W, "height": H, **({"tags": ["grand"]} if _GRAND else {}),
+             **({"big": round(big, 3)} if big else {}),
              **({"turn": round(turn, 2)} if turn else {}),
              "marks": _LOOK.get("pillar", 0), "wtype": _LOOK.get("wtype", 0),
              "wuneven": _LOOK.get("wuneven", False), "wmid": _LOOK.get("wmid", ""),
@@ -761,7 +802,7 @@ def _one_plan(job):
             continue
         arr = T(pp)  # R28: with the sheet's resolution; R91: turned
         arr = np.round(arr, 2).astype(np.float32)  # as written: the audit measures the stored polygon
-        if cv2.contourArea(arr) < 4:  # R28: a sliver left by the resample is not labelled
+        if cv2.contourArea(arr) * min(1.0, NET_SIDE / max(W, H)) ** 2 < 4:  # R28: a sliver at the network's input is not labelled
             continue
         x, y, w, h = cv2.boundingRect(np.round(arr).astype(np.int32))
         a = {"image_id": i, "category_id": CATS.index(kind),
@@ -781,6 +822,7 @@ def _one_plan(job):
         anns.append(a)
         ang = cv2.minAreaRect(arr)[2] % 90
         n_tilted += kind in ("wall", "window") and min(ang, 90 - ang) > 5
+    SIZE, LW = NET_SIDE, 1.0  # R94: the frame back for whatever reads it after the plan
     return entry, anns, n_tilted
 
 

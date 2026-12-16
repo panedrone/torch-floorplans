@@ -66,7 +66,7 @@ R28. The sheet comes at any resolution (the author, 2026-12-05: "from a tiny one
      median wall and door, not the lines of a window: two to four lines of a band shrunk 2-3 times become one
      dark bar that the label still calls a window. And a sheet blown up over the model's side is shrunk back to it
      by the augmentation ([0014](0014-small-sheets-as-they-are.md)): a round trip that only blurs.
-     - The sheet is blown up by 1.25 at most: the long side (1024 drawn) at most `LONG_MAX` 1280, the short side
+     - (Superseded 2026-12-16 by the amendment below: no stretch at all.) The sheet is blown up by 1.25 at most: the long side (1024 drawn) at most `LONG_MAX` 1280, the short side
        at most 1280. (2026-12-10: 1640 tried for the dense windows and withdrawn the same hour -- five seeds of 300:
        the windows on no paper 5.5-12% against 2.3-3.8% at 1280, the object limits broken on every seed.)
      - A shrink keeps the paper between the lines of every window: after the resample the paper between two lines
@@ -77,6 +77,24 @@ R28. The sheet comes at any resolution (the author, 2026-12-05: "from a tiny one
      - Still the generator draws at 1024 and resamples: drawing every plan at its sheet's size would mean bringing
        every pixel constant of the generator to the sheet's scale. The two points above take away what the
        resample destroyed (the paper of the windows) and what it only blurred (the blow-up over the model's side).
+
+     Amended 2026-12-16 (the author: "the long side of the generated scenes must not jump over thresholds -- from
+     640 to 2048, at random"; "what is pushed on us at 320 is their problem: we never stretch them"; on the law:
+     "take the log-normal one by the galleries"). The sheet's long side is drawn from a log-normal law fitted to the
+     real sizes in the galleries of the two viewers -- 71 images, the 640 px exports of the labelled set left out:
+     a median of 1141 px (`SHEET_MEDIAN`), a sigma of 0.47 of the logarithm (`SHEET_LOG_SD`, a factor of 1.6) --
+     cut to 320-2048 (`SHEET_LONG`; the author: "we aim at the miniatures that show our quality on small details"):
+     12% of the sheets under 640 and 46% under 1024 where a plan allows all of the range (640-2048 the same day
+     before). (The same
+     day a half-normal law peaked at 640 was taken first and replaced: the galleries peak near 1200, not at 640.)
+     The long side of the turned drawing (R91) is brought to it;
+     a factor over 1 is never a stretch of the drawn sheet: the plan is drawn at that size (R94). The object limits
+     above are measured at the network's input (a sheet over 1024 shrunk to it by the loader, a smaller one as it is):
+     a sheet over 1024 changes nothing there, so the limits cut only the small ones, and a plan whose walls pass the
+     upper limit at 1024 gets a small sheet: a sheet under 640 only for a plan whose walls and doors stay inside the
+     limits there. A small sheet goes in as it is ([0014](../../adr/0014-small-sheets-as-they-are.md)), never stretched.
+     The path to this law and what it replaced: [0028](../../adr/0028-sheet-size-log-normal-drawn-big.md). Was: the short side 320-1280 log-uniform, the long side at
+     most 1280, a 1024 drawing blown up 1.25 times at most.
 
      The principle, for every rule here and in [0008](0008-augmentation-recipe.md) that shrinks, blurs or degrades a
      picture: the strength is chosen against what is labelled on it (the median wall, as R20 does), never blind. A
@@ -146,18 +164,31 @@ R91. The sheet comes turned by any angle (the author, 2026-12-10: "we hold that 
      orientation of its gaps, doors and pieces itself). Half of the plans stand as drawn; the other half are turned
      whole by an angle drawn uniformly over the full circle, the drawing turned at its own resolution, then resampled
      to the sheet, with every label turned with it. The turned sheet takes the bounding box of the turned drawing, its
-     corners the sheet's paper, its long side kept at most `LONG_MAX` (the factor of the sheet lowered for it). Never
+     corners the sheet's paper, its long side kept at most the top of `SHEET_LONG` (the factor of the sheet lowered for it). Never
      mirrored: a mirror writes mirrored text, which no drawing has. The real labelled plans all stand along the axes
      (282 of 282 within 0.1 degree): the turn is not taken from them but from what the backend is given. A turned
      sheet's windows are tilted windows for the audit; its lines are not set on the pixels (windows, Details).
+
+R94. A big sheet (the author, 2026-12-12: real plans come larger than the network's input and are shrunk to it;
+     "take the generator itself and put a multiplier on everything by the size of a sheet larger than 1024"; restored
+     2026-12-16 in the v101 generator, which had lost it, as the upper part of R28's one scale). A plan whose sheet
+     factor f is over 1 is laid out as any other at 1024, its gaps cut; then its whole geometry -- the walls, their
+     thicknesses, gaps and junctions, the fireplaces, the bays, the rooms, the outline -- the frame, the canvas, the
+     pixel scale and every line width written in pixels are multiplied by k = f, and it is drawn at that size with
+     no resample. The loader shrinks it to the network's input like a real one (area interpolation), so its walls
+     and lines get the soft grey edges and the fractional widths of a large real plan, which the drawing at 1024
+     never has (its walls are cut on the pixel grid). Its lines are not set on the pixels. The thickness thresholds
+     the drawing reads (the bar of type 1, the framed walls) are multiplied by k too; the few margins written in
+     pixels (a gap's clearance of 3 px, a label's offset of 2 px) keep their drawing size.
 
 ## As drawn by the generator
 
 | rule | how the generator does it | state |
 |---|---|---|
-| R28 (2026-12-09) | `SHEET_SHORT` (320, 1280), `LONG_MAX` 1280: `sheet_scale()` never over 1.25; a turned sheet (R91) turned at the drawing's resolution, then resampled; after `render()` `window_paper_scale()` -- for every window band of k >= 2 lines, `WIN_PAPER` / (band / (k - 1) - `_HAIR`) -- and the factor is raised to it (never over the cap) | done; no data built by it |
+| R28 (2026-12-16) | `SHEET_LONG` (320, 2048), `SHEET_MEDIAN`, `SHEET_LOG_SD`: `sheet_scale()` log-normal in the long side, the object limits at the network's input (`NET_SIDE`); over 1 the plan drawn big (R94); a turned sheet (R91) turned at the drawing's resolution, then resampled; after `render()` `window_paper_scale()` -- for every window band of k >= 2 lines, `WIN_PAPER` / (band / (k - 1) - `_HAIR`) -- and the factor is raised to it (never over the cap) | done; no data built by it |
 | R19 | `sheet_in_air()`, the last step of `render()`: the sheet is the box of everything drawn plus 6-60 px a side, turned by up to 1.5 degrees; outside it a dark, a mid-grey or an almost white background with a slow gradient; a soft shadow in half of them and always on the almost white one; clips on the edge in a quarter; unlabelled | done; the sheet never cuts the drawing, no fold lines, no ruler |
 | R36 | `render()` draws first whether the plan is clean (`P_CLEAN`); a clean plan skips `floor_fills()` and `sheet_in_air()` without drawing their random numbers | done |
+| R94 (2026-12-16) | `_one_plan()`: after the gaps and the bays, f > 1: `scale_plan()` multiplies the walls, cuts, junctions, fireplaces, bays' depths, rooms, outline, jogs and small rooms by k = f, the frame `CW`, `CH`, the canvas `SIZE` and `PX` by k, `LW` = k, f = 1; every line width written in pixels is `lw_(n)`, `_HAIR` and `_GAP_HAIR` drawn again for the big sheet; `_GX`, `_GY` 0; `SIZE`, `LW` back before every plan, the network's input is `NET_SIDE` | done; no data built by it |
 | R63 | `_one_plan()`: `sheet_scale()` before `render()`; `_HAIR` = round(1 / f) when f < 1, else 1; `draw_window()`, `window_band()` (lines `_HAIR` wide, 2 `_HAIR` apart, `k` cut to fit), `glued_lookalikes()`, `draw_sliding()` (every line and outline, a hair leaf `_HAIR` thick, two hair lines 2-4 `_HAIR` apart), the stick and the garage line of `render()`; the dashes, gaps and lines of `draw_opening()` x `_GAP_HAIR` | done; no data built by it |
 
 ## The recipe
@@ -170,7 +201,7 @@ R91. The sheet comes turned by any angle (the author, 2026-12-10: "we hold that 
 | clean white plans (R36) | 0.5 of the plans: no floor tones, tiles, parquet or sheet in the air | here |
 | a sheet that does not fill the frame (R19) | 0.3 of the plans not clean (R36) | here |
 | tiled floors | none: withdrawn (switched off 2026-12-10, the author: a floor plan is no drawing of the tiling; the diagonal grid too; its code removed 2026-12-15, the author: "we will come back to it") | Plan features |
-| the sheet's resolution (R28) | the short side 320 .. 1280 px, log-uniform, inside the object limits of R28 (median wall 3-40 px, median door 12-240 px) and keeping the paper between the lines of every window (`WIN_PAPER`); the long side at most 1280 | here |
+| the sheet's resolution (R28) | the long side 320 .. 2048 px, log-normal by the galleries (median 1141 px, sigma 0.47 of the logarithm), inside the object limits of R28 at the network's input (median wall 3-40 px, median door 12-240 px) and keeping the paper between the lines of every window (`WIN_PAPER`); over the network's input drawn big, never stretched (the big sheet) | the author, 2026-12-16 |
 | colour (R30) | 0.0 of the plans (withdrawn, 0010; was a half); each role a hue in 2/3 of them (saturation 0.25-1), grey otherwise; rooms painted by zone in 0.4 of the colour plans | 0010, here |
 | the set | as many plans as the run takes scenes (318 an epoch, 200 epochs: 63600), seed 1, each augmented once (one fresh plan a scene, the author, 2026-12-10; 4000 before); validation 300, seed 2; then `tools/mix_sets.py` as drawn (no `--small`, no `--export-like`, R28, R29) | 0003 |
 
@@ -178,6 +209,6 @@ R91. The sheet comes turned by any angle (the author, 2026-12-10: "we hold that 
 
 | check | rule | limit |
 |---|---|---|
-| the median wall or door of a plan outside `OBJ_PX` (unless the long side is at its cap) | R28 | 0.5% of the plans |
+| the median wall or door of a plan outside `OBJ_PX` at the network's input (a wall under it on a sheet over the input is let be) | R28 | 0.5% of the plans |
 | a polygon outside the sheet or of under 4 px | R19, R27 | none |
 | a window of lines with no paper inside: its middle third darker than 100 in more than 0.8 of the pixels (`tools/evaluate_windows.py --ink`) | R28, R63 | 4% of the windows of lines |

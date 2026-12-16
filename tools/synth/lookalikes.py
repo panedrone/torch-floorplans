@@ -121,7 +121,7 @@ def paste_negatives(lay, walls, rnd, n=None, cls=None, wm=None):
     for _ in range(rnd.randint(1, 8) if n is None else n):
         im, seen = rnd.choice(pool)
         im = np.rot90(im, rnd.randint(0, 3))  # never mirrored: mirrored text does not exist on drawings
-        sc = rnd.uniform(0.7, 1.5)
+        sc = rnd.uniform(0.7, 1.5) * LW  # R94
         h, w = im.shape
         im = cv2.resize(np.ascontiguousarray(im), (max(2, round(w * sc)), max(2, round(h * sc))),
                         interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR)
@@ -184,7 +184,7 @@ def phantom(lay, walls, rooms, cls, ink, rnd, wm):
         elif cls == "opening":
             draw_opening(lay, wl, 0, L, ink, rnd)
         else:
-            draw_door(lay, wl, 0, L, cls, side, hinge, ink, 1)
+            draw_door(lay, wl, 0, L, cls, side, hinge, ink, lw_(1))
         _look(cls)
         return True
     return False
@@ -507,7 +507,7 @@ def distract(img, rooms, poly, gap_mask, rnd, win_gaps=None):
                 continue
             if True:
                 for p_, q_ in zip(pts[:-1], pts[1:]):
-                    cv2.line(lay, ipoly([p_])[0], ipoly([q_])[0], tone, 1, cv2.LINE_AA)
+                    cv2.line(lay, ipoly([p_])[0], ipoly([q_])[0], tone, lw_(1), cv2.LINE_AA)
                 _look("wall")
                 if rnd.random() < 0.5:  # the loose parallel line, inside the outline, along one of its three sides
                     k = rnd.randint(0, 2)
@@ -525,7 +525,7 @@ def distract(img, rooms, poly, gap_mask, rnd, win_gaps=None):
                     if t1 < ln - 3 * PX and gap < 0.5 * dep:
                         a_ = (ax + ux * t0 + nx * gap, ay + uy * t0 + ny * gap)
                         b_ = (ax + ux * t1 + nx * gap, ay + uy * t1 + ny * gap)
-                        cv2.line(lay, ipoly([a_])[0], ipoly([b_])[0], tone if rnd.random() < 0.5 else ink, 1,
+                        cv2.line(lay, ipoly([a_])[0], ipoly([b_])[0], tone if rnd.random() < 0.5 else ink, lw_(1),
                                  cv2.LINE_AA)
             break
     if rnd.random() < 0.35:  # title with a solid underline (single or double), above or below the plan
@@ -542,19 +542,19 @@ def distract(img, rooms, poly, gap_mask, rnd, win_gaps=None):
             put_text(lay, txt, (int(x), int(y)), font, sc, ink, 1 + (rnd.random() < 0.3), cv2.LINE_AA)
             for k in range(1 if rnd.random() < 0.7 else 2):
                 yy = int(round(u + k * 3 * PX))
-                cv2.line(lay, (int(x - ext), yy), (int(x + tw + ext), yy), ink, 1 + (rnd.random() < 0.3), cv2.LINE_AA)
+                cv2.line(lay, (int(x - ext), yy), (int(x + tw + ext), yy), ink, lw_(1 + (rnd.random() < 0.3)), cv2.LINE_AA)
                 _look("wall")
     if rnd.random() < 0.15:  # scale bar: a long thin line with ticks and numbers
         L = rnd.uniform(0.15, 0.35) * SIZE
         x, y = rnd.uniform(8, SIZE - L - 8), (by1 + rnd.uniform(15, 50) * PX) if rnd.random() < 0.5 else \
             (by0 - rnd.uniform(15, 50) * PX)
         if outside([(x, y - 8 * PX), (x + L, y + 8 * PX)]):
-            cv2.line(lay, (int(x), int(y)), (int(x + L), int(y)), ink, 1, cv2.LINE_AA)
+            cv2.line(lay, (int(x), int(y)), (int(x + L), int(y)), ink, lw_(1), cv2.LINE_AA)
             _look("wall")
             n = rnd.randint(2, 5)
             for k in range(n + 1):
                 xx = int(x + L * k / n)
-                cv2.line(lay, (xx, int(y - 4 * PX)), (xx, int(y)), ink, 1, cv2.LINE_AA)
+                cv2.line(lay, (xx, int(y - 4 * PX)), (xx, int(y)), ink, lw_(1), cv2.LINE_AA)
                 put_text(lay, str(k * rnd.choice([1, 2, 5])), (xx - 3, int(y + 12 * PX)), cv2.FONT_HERSHEY_PLAIN,
                             0.7 * PX, ink, 1, cv2.LINE_AA)
     gm = gap_mask
@@ -575,10 +575,10 @@ def _arc_symbol(P, kind, ink, rnd):
     h, w = P.shape
 
     def A(c, r, a0, a1):
-        cv2.ellipse(P, (int(c[0]), int(c[1])), (max(1, int(r)), max(1, int(r))), 0, a0, a1, ink, 1, cv2.LINE_AA)
+        cv2.ellipse(P, (int(c[0]), int(c[1])), (max(1, int(r)), max(1, int(r))), 0, a0, a1, ink, lw_(1), cv2.LINE_AA)
 
     def Ln(p, q):
-        cv2.line(P, (int(p[0]), int(p[1])), (int(q[0]), int(q[1])), ink, 1, cv2.LINE_AA)
+        cv2.line(P, (int(p[0]), int(p[1])), (int(q[0]), int(q[1])), ink, lw_(1), cv2.LINE_AA)
 
     def ray(c, r, a):
         return c[0] + r * math.cos(math.radians(a)), c[1] + r * math.sin(math.radians(a))
@@ -628,4 +628,4 @@ def _arc_symbol(P, kind, ink, rnd):
             Ln(c, (1, 1 + R))
         else:  # a leaf of some thickness
             t = rnd.randint(2, 3)
-            cv2.rectangle(P, (1, 1), (1 + t, 1 + R), ink, 1, cv2.LINE_AA)
+            cv2.rectangle(P, (1, 1), (1 + t, 1 + R), ink, lw_(1), cv2.LINE_AA)

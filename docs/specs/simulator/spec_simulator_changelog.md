@@ -1209,3 +1209,15 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
 - 2026-12-16, windows (the author, on the mush table): the mush window 0.2-0.85 of the way (0.6-0.85 by black
   walls, where the real stand 0.63-0.81), reckoned to the tone round the window -- the paper, or a toned floor
   (`window_round()`); was 0.3-0.7 to the paper.
+- 2026-12-16, sheet, R28 and R94 (the author: "from 640 to 2048, at random", no thresholds; "we never stretch"):
+  the long side uniform over 640-2048; a sheet over the network's input drawn at its size (R94, restored: the v101
+  generator had lost it) and shrunk by the loader, never a stretched 1024 drawing; the object limits at the network's
+  input. Was: the short side 320-1280 log-uniform, the long side at most 1280 (a stretch of 1.25 at most).
+- 2026-12-16, sheet, R28 (the author: "the right half of a bell, its peak at 640, 2048 two sigmas"): the long side
+  no longer uniform but half-normal from 640, sigma 704, cut at 2048. The galleries of the two viewers (61 real
+  sizes, the 640 px exports left out) peak at 1024-1536; the author chose the falling law.
+- 2026-12-16, sheet, R28 (the author: "take the log-normal one by the galleries"): the long side log-normal, median
+  1141 px, sigma 0.47 of the logarithm (fitted to 71 real sizes of the two viewers' galleries, the 640 px exports
+  left out), cut to 640-2048; replaces the half-normal law of the same day.
+- 2026-12-16, sheet, R28 (the author: "we aim at the miniatures that show our quality on small details"): the
+  log-normal law cut to 320-2048 (640-2048 before); a sheet under 640 only where the object limits allow it.

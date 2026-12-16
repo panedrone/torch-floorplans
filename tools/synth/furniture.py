@@ -213,7 +213,7 @@ def _symbol(kind, w, h, ink, rnd):
     """canonical patch h x w (back of the object at the top, against the wall), white 255, lines in ink"""
     P = np.full((max(3, int(h)), max(3, int(w))), 255, np.uint8)
     h, w = P.shape
-    lw = 1
+    lw = lw_(1)  # R94
 
     def R(x0, y0, x1, y1):
         cv2.rectangle(P, (int(x0), int(y0)), (int(x1), int(y1)), ink, lw, cv2.LINE_AA)
@@ -764,7 +764,7 @@ def small_marks(img, walls, rooms, wall_mask, gap_mask, ink, rnd, n, floor):
                     cv2.ellipse(img, (int(round(cx)), int(round(cy))), ax, 0, 0, 360, ink, -1, cv2.LINE_AA)
                 elif fill is not None:
                     cv2.ellipse(img, (int(round(cx)), int(round(cy))), ax, 0, 0, 360, fill, -1, cv2.LINE_AA)
-                cv2.ellipse(img, (int(round(cx)), int(round(cy))), ax, 0, 0, 360, ink if filled else line_ink, 1,
+                cv2.ellipse(img, (int(round(cx)), int(round(cy))), ax, 0, 0, 360, ink if filled else line_ink, lw_(1),
                             cv2.LINE_AA)
             elif shape == "circle":
                 pts = None
@@ -785,7 +785,7 @@ def small_marks(img, walls, rooms, wall_mask, gap_mask, ink, rnd, n, floor):
                     cv2.circle(img, c, rad, ink, -1, cv2.LINE_AA)
                 elif fill is not None:
                     cv2.circle(img, c, rad, fill, -1, cv2.LINE_AA)
-                cv2.circle(img, c, rad, ink if filled else line_ink, 1, cv2.LINE_AA)
+                cv2.circle(img, c, rad, ink if filled else line_ink, lw_(1), cv2.LINE_AA)
             else:
                 q = np.round(np.array(pts)).astype(np.int32)
                 if filled:
@@ -793,53 +793,53 @@ def small_marks(img, walls, rooms, wall_mask, gap_mask, ink, rnd, n, floor):
                 elif fill is not None:
                     cv2.fillPoly(img, [q], fill, cv2.LINE_AA)
                 if not no_outline:
-                    cv2.polylines(img, [q], True, ink if filled else line_ink, 1, cv2.LINE_AA)
+                    cv2.polylines(img, [q], True, ink if filled else line_ink, lw_(1), cv2.LINE_AA)
             if detail in ("cross", "diag"):  # a small x, or the diagonals corner to corner (a shaft, a void)
                 k = 0.6 if detail == "cross" or shape not in ("square", "rect") else 1.0
                 cv2.line(img, (int(round(cx - hw * k)), int(round(cy - hh * k))),
-                         (int(round(cx + hw * k)), int(round(cy + hh * k))), det_ink, 1, cv2.LINE_AA)
+                         (int(round(cx + hw * k)), int(round(cy + hh * k))), det_ink, lw_(1), cv2.LINE_AA)
                 cv2.line(img, (int(round(cx - hw * k)), int(round(cy + hh * k))),
-                         (int(round(cx + hw * k)), int(round(cy - hh * k))), det_ink, 1, cv2.LINE_AA)
+                         (int(round(cx + hw * k)), int(round(cy - hh * k))), det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "dots":
                 for f in (-0.45, 0.0, 0.45):
                     cv2.circle(img, (int(round(cx + f * hw)), int(round(cy + f * hh))), 1, det_ink, -1, cv2.LINE_AA)
             elif detail == "circle":
-                cv2.circle(img, c, max(1, int(round(0.6 * min(hw, hh)))), det_ink, 1, cv2.LINE_AA)
+                cv2.circle(img, c, max(1, int(round(0.6 * min(hw, hh)))), det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "grid":  # a mesh of two lines each way
                 for f in (-1 / 3, 1 / 3):
                     cv2.line(img, (int(round(cx - hw * 0.7)), int(round(cy + f * hh))),
-                             (int(round(cx + hw * 0.7)), int(round(cy + f * hh))), det_ink, 1, cv2.LINE_AA)
+                             (int(round(cx + hw * 0.7)), int(round(cy + f * hh))), det_ink, lw_(1), cv2.LINE_AA)
                     cv2.line(img, (int(round(cx + f * hw)), int(round(cy - hh * 0.7))),
-                             (int(round(cx + f * hw)), int(round(cy + hh * 0.7))), det_ink, 1, cv2.LINE_AA)
+                             (int(round(cx + f * hw)), int(round(cy + hh * 0.7))), det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "crosshatch":  # hatching both ways
                 for f in (-0.35, 0.35):
                     for sg in (1, -1):
                         cv2.line(img, (int(round(cx + (f - 0.35) * hw)), int(round(cy - sg * (f + 0.35) * hh))),
                                  (int(round(cx + (f + 0.35) * hw)), int(round(cy - sg * (f - 0.35) * hh))),
-                                 det_ink, 1, cv2.LINE_AA)
+                                 det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "zigzag":
                 q = [(cx + hw * (-0.6 + 0.3 * i), cy + hh * (0.25 if i % 2 else -0.25)) for i in range(5)]
-                cv2.polylines(img, [np.round(np.array(q)).astype(np.int32)], False, det_ink, 1, cv2.LINE_AA)
+                cv2.polylines(img, [np.round(np.array(q)).astype(np.int32)], False, det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "scribble":  # a few random strokes: a symbol of something
                 q = [(cx + hw * rnd.uniform(-0.6, 0.6), cy + hh * rnd.uniform(-0.6, 0.6))
                      for _ in range(rnd.randint(3, 5))]
-                cv2.polylines(img, [np.round(np.array(q)).astype(np.int32)], False, det_ink, 1, cv2.LINE_AA)
+                cv2.polylines(img, [np.round(np.array(q)).astype(np.int32)], False, det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "half":  # one half filled, as the switch and the outlet symbols are
                 q = [(cx - hw * 0.6, cy - hh * 0.6), (cx + hw * 0.6, cy - hh * 0.6), (cx - hw * 0.6, cy + hh * 0.6)]
                 cv2.fillPoly(img, [np.round(np.array(q)).astype(np.int32)], det_ink, cv2.LINE_AA)
             elif detail == "plus":
-                cv2.line(img, (int(cx - hw * 0.6), c[1]), (int(cx + hw * 0.6), c[1]), det_ink, 1, cv2.LINE_AA)
-                cv2.line(img, (c[0], int(cy - hh * 0.6)), (c[0], int(cy + hh * 0.6)), det_ink, 1, cv2.LINE_AA)
+                cv2.line(img, (int(cx - hw * 0.6), c[1]), (int(cx + hw * 0.6), c[1]), det_ink, lw_(1), cv2.LINE_AA)
+                cv2.line(img, (c[0], int(cy - hh * 0.6)), (c[0], int(cy + hh * 0.6)), det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "dot":
                 cv2.circle(img, c, 1, det_ink, -1, cv2.LINE_AA)
             elif detail == "line":
-                cv2.line(img, (int(cx - hw * 0.6), c[1]), (int(cx + hw * 0.6), c[1]), det_ink, 1, cv2.LINE_AA)
+                cv2.line(img, (int(cx - hw * 0.6), c[1]), (int(cx + hw * 0.6), c[1]), det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "ring":
-                cv2.circle(img, c, max(1, int(round(0.35 * min(hw, hh)))), det_ink, 1, cv2.LINE_AA)
+                cv2.circle(img, c, max(1, int(round(0.35 * min(hw, hh)))), det_ink, lw_(1), cv2.LINE_AA)
             elif detail == "ticks":  # short strokes on the corners, along the diagonals
                 for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
                     cv2.line(img, (int(round(cx + sx * hw * 0.7)), int(round(cy + sy * hh * 0.7))),
-                             (int(round(cx + sx * (hw + 1.5))), int(round(cy + sy * (hh + 1.5)))), det_ink, 1, cv2.LINE_AA)
+                             (int(round(cx + sx * (hw + 1.5))), int(round(cy + sy * (hh + 1.5)))), det_ink, lw_(1), cv2.LINE_AA)
             busy[by0:by1, bx0:bx1] = 1
             drawn += 1
     return drawn
