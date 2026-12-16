@@ -1,6 +1,6 @@
 # 0001. Classes: one drawing, one class; one wall class
 
-- Status: accepted, implemented (`tools/scenes.py` `CLASSES`, `TRAIN_CLASSES`, `class_name()`; `tools/synth/doors.py` `cut_class()`; `tools/plan_io.py` `out_class()`).
+- Status: accepted, implemented (`tools/scenes.py` `CLASSES`, `TRAIN_CLASSES`, `class_name()`; `tools/synth/doors.py` `cut_class()`; `tools/plan_io.py` `out_class()`). Amended 2026-12-15: a seventh class `fireplace` -- decided, not implemented: no class list, no generator part, no stand yet.
 - Date: 2026-12-03
 
 ## Context
@@ -43,7 +43,23 @@ Six training classes, labels 1..6 in this order:
 - Real labelled data, if any is added, follows the same definitions, checked by eye. A new class needs a drawing of
   its own, not a meaning of its own.
 
+Amended 2026-12-15 (the author, on `v101.3` e060: the fireplace of a den found as a double door; "fireplaces will be
+a class of their own"): a seventh training class.
+
+| # | class | what is drawn | label polygon |
+|---|---|---|---|
+| 7 | `fireplace` | a breast of masonry at a wall with a firebox splayed towards the room, a hearth in front at times ([fireplaces spec](../specs/simulator/spec_simulator_fireplaces.md)) | the rectangle of the breast and the hearth |
+
+- Its category id in the label files is 7 (`door-f` keeps 6, so that no id moves), its label 8 in the training
+  (`scenes.CLASSES`); it is the seventh output of the network (`TRAIN_CLASSES`).
+- Given out as its rectangle ([0021](0021-polygons-for-doors-only.md): polygons for the doors only).
+- No labelled real set has a fireplace: it is judged by eye on the gallery, not by the scores of the real sets.
+
 ## Alternatives rejected
+
+- **A fireplace as an unlabelled look-alike** (drawn, never labelled, as the arcs that are no door): it would keep
+  fireplaces out of the doors but leave them unfound, and a drawing with a definition of its own is a class by this
+  ADR's first rule; the author chose the class (2026-12-15).
 
 - **A separate folding-door class `door-f`** ("a W whose middle stays off the wall line"): on real plans it and a
   two-leaf door ajar are one drawing to the eye, so the model mixed them with reason. Drawing the two more

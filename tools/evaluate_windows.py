@@ -26,8 +26,10 @@ A window of R75 (one thick line between two face lines, labelled by the gap):
   sill       the face lines (the sill, the outer line) not thicker than it (plus AA_TOL px)
 A window of two lines and more (labelled by its outermost lines):
   lines      as many lines inside the label as the window has
-  edges      the outermost lines at the label's edges (within WIN_MARGIN plus EDGE_TOL px)
-  extra      more lines than drawn: a face line, a sill or a reveal inside the label
+  edges      the outermost lines at the label's edges (within WIN_MARGIN plus EDGE_TOL px, plus half a line drawn
+             thicker, docs/adr/0026; such a line's two dark sides one line)
+  extra      more lines than drawn: a face line, a sill or a reveal inside the label (a band narrower than the wall,
+             labelled face to face since 2026-12-15: its faces across the gap and its sill are drawn lines, counted)
   merged     fewer lines than drawn: the lines melted into one another
 Printed by the sheet's scale (its long side against the drawing's 1024); the failed windows kept as crops in --crops.
 Tilted windows and windows of figured gaps (R55) are counted apart: their profile is not one straight band.
@@ -155,10 +157,11 @@ def gap_profile(img, item):
     return np.median(rows, 0), gq
 
 
-def lines_of(pr, qs=None, half=None):
+def lines_of(pr, qs=None, half=None, apart=1.0):
     """-> [(index of the darkest point, prominence)] of the lines of a profile: the local minima standing PROM levels
     or more below the paper on both sides (the brightest point before a darker one, left and right). A line at an
-    edge of the label (qs, half given) needs it on the inner side only: past a face may lie a dark floor or wall"""
+    edge of the label (qs, half given) needs it on the inner side only: past a face may lie a dark floor or wall.
+    Two minima nearer than apart px are one line (a line drawn thicker, docs/adr/0026: its width)"""
     out, n = [], len(pr)
     for i in range(n):
         if (i and pr[i - 1] < pr[i]) or (i + 1 < n and pr[i + 1] < pr[i]):
@@ -178,7 +181,7 @@ def lines_of(pr, qs=None, half=None):
         elif qs is not None and qs[i] >= half - EDGE_TOL:
             prom = lp - pr[i]
         if prom >= PROM:
-            if out and qs is not None and qs[i] - qs[out[-1][0]] < 1.0:  # one line: its darker point
+            if out and qs is not None and qs[i] - qs[out[-1][0]] < apart:  # one line: its darker point
                 if pr[i] < pr[out[-1][0]]:
                     out[-1] = (i, prom)
                 continue
@@ -229,8 +232,9 @@ def crisp(img, item, f):
         return True, ""
     pr, qs = r
     hair = (max(1, round(1 / f)) if f < 1 else 1) * f
-    wmax = LINE_HAIRS * hair + AA_TOL
-    ls = lines_of(pr, qs, qs[-1])
+    lw = item.get("lw", 0.0)  # docs/adr/0026: a line drawn thicker than a hair, as wide as drawn
+    wmax = max(LINE_HAIRS * hair, lw) + AA_TOL
+    ls = lines_of(pr, qs, qs[-1], max(1.0, lw))
     strong = [(i, p) for i, p in ls if p >= PAPER_GAP]
     if any(p < PAPER_GAP for _, p in ls):
         return False, "weak"
@@ -300,7 +304,8 @@ def check(img, item, f=1.0):
     pr, qs, half = r
     thick = bool(item.get("thick"))
     res = dict.fromkeys(THICK if thick else LINES, False)
-    ls = lines_of(pr, qs, half)
+    lw = item.get("lw", 0.0)  # docs/adr/0026: a line drawn thicker than a hair
+    ls = lines_of(pr, qs, half, max(1.0, lw))
     res["crisp"], *res["levels"] = crisp(img, item, f)
     if thick:
         t = item["t"]
@@ -318,9 +323,18 @@ def check(img, item, f=1.0):
             wm = width_of(pr, qs, m, pm)
             res["sill"] = max(width_of(pr, qs, a0, pa), width_of(pr, qs, b1, pb)) <= wm + AA_TOL
         return "thick", res
-    tol = sp.WIN_MARGIN + EDGE_TOL
+    tol = sp.WIN_MARGIN + EDGE_TOL + lw / 2  # a thicker face line stands inward by half its width (docs/adr/0026)
     inside = [i for i, _ in ls if -half - IN_TOL <= qs[i] <= half + IN_TOL]  # lines in the label
-    k = item["k"]
+    k = item["k"] + int(item.get("sill", 0))  # a sill box's line and the face in its label (2026-12-14)
+    if item.get("band") and "lines" in item:  # a narrow band labelled face to face (2026-12-15): its band, the faces
+        # across the gap where they are drawn (a band pressed to a face shares a line with it) and the sill inside;
+        # nothing stands at the label's edges where the faces are not drawn
+        most = item["lines"]  # its sill counted in it
+        res["lines"] = k <= len(inside) <= most
+        res["extra"] = len(inside) > most
+        res["merged"] = len(inside) < k
+        res["edges"] = True
+        return "lines", res
     res["lines"] = len(inside) == k
     res["extra"] = len(inside) > k
     res["merged"] = len(inside) < k
@@ -533,6 +547,8 @@ def audit_plan(p, found, n):
     if allw:  # never paler than nature (2026-12-10): at the network's input, the measure of the real windows
         net, k = net_of(img)
     for w in allw:
+        if w.get("mush"):  # the author, 2026-12-16: a mush window is pale and blurred by its rule, none of these
+            continue
         v = box_of(net, k, w)
         if v.size < 12:
             continue
@@ -543,8 +559,8 @@ def audit_plan(p, found, n):
                 found[f"window_paler_{lv}"].append({"pale": bool(w.get("pale")), "plan": p.name, "seen": round(c)})
     # 2026-12-10: a pale window's lines merge into a light band, as the real pale windows do -- the checks of the
     # paper between dark lines leave it out (its contrast and length are checked above)
-    allw = [w for w in allw if not w.get("pale")]
-    wins = [w for w in wins if not w.get("pale")]
+    allw = [w for w in allw if not w.get("pale") and not w.get("mush")]
+    wins = [w for w in wins if not w.get("pale") and not w.get("mush")]
     for w in allw:  # R83 (amended 2026-12-10)
         bg = window_bg(box_of(net, k, w), w)
         if bg is not None:

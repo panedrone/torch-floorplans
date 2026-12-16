@@ -90,8 +90,8 @@ dashes is banned").
 ## What may cover it
 
 As an empty gap and a sliding door: on both faces of its wall a clearance as long as the gap and 0.6 of its length
-deep (1.6 thicknesses of the wall at least) is kept free of the furniture, the look-alikes and the pieces at windows
-(R54, the plan's spec); an opening whose clearance meets another wall or a door's swing is not made (`clear_sweeps()`).
+deep (1.6 thicknesses of the wall at least) is kept free of the furniture and the pieces at windows
+(R54, the plan's spec; only text and watermarks may lie there); an opening whose clearance meets another wall or a door's swing is not made (`clear_sweeps()`).
 
 ## Details
 
@@ -127,10 +127,10 @@ deep (1.6 thicknesses of the wall at least) is kept free of the furniture, the l
 
 | what | share / value | from |
 |---|---|---|
-| openings in an inner wall | the first in 0.75 of the inner walls (0.35 of the tilted), a second in 0.3 of that; 0.035-0.4 of the sheet long (the upper bound the author's, 2026-12-13, on a plan with a double line along a kitchen's side; was thirteen hundredths), where its wall has room: after a try with no room the longest of the next 0.7 as long, so that as many are placed as when they were short; none outside | the generator; the length the author; the shortening mine (2026-12-13: up to the author's bound alone, a third fewer were placed) |
+| openings in an inner wall | an inner gap not left empty filled by an opening in 0.29 of them, a tilted wall's in 0.4 (step 5 of the order of a plan, spec_simulator_plan, `v101.5`; was: the first in three quarters of the inner walls, a second in three tenths of those); 0.035-0.4 of the sheet long (the upper bound the author's, 2026-12-13, on a plan with a double line along a kitchen's side; was thirteen hundredths) | the generator; the length the author |
 | the subtypes of an opening | single, double in 0.4, 0.6 of the openings; a single line along the axis in 0.5 of them, else along a face | single and double: the author, 2026-12-13; the shares: the generator's 0.4 kept, the axis a half, mine (one of three originals) |
 | the dashes of an opening | 5 at least a line; 3-7 px, gaps 2-4 px (x `PX`), shorter on a short gap down to 2 hair widths each, then wall | the author, 2026-12-13 (5: mine, taken with "yes") |
-| the gap of an opening | its light part 40.0 levels over the wall's, the wall measured a thickness long, 0.25, 1.0 and 2.0 thicknesses off either jamb; else the opening becomes wall | the author, 2026-12-13; the margin of R14 (a floor over the walls' tones) |
+| the gap of an opening | not held since `v101.5`: a drawn opening is not taken back (was: its light part forty levels over the wall's, else the opening became wall; open: the author's); the wall beside a gap measured a thickness long, 0.25, 1.0 and 2.0 thicknesses off either jamb (kept for the windows' rule) | the author, 2026-12-13; the margin of R14 (a floor over the walls' tones) |
 
 ## The audit
 

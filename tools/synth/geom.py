@@ -28,7 +28,7 @@ CW, CH = SIZE, SIZE  # the frame of the current plan (docs/adr/0006 R27): the im
 _DK = 1.0  # scale of the opening lengths of the current plan: 1 == as ever, 0.45..0.7 on a dense plan
 
 
-CATS = ["wall", "window", "door", "door2", "opening", "door-s", "door-f"]
+CATS = ["wall", "window", "door", "door2", "opening", "door-s", "door-f", "fireplace"]
 
 
 # ... geometry ..........................................................................................

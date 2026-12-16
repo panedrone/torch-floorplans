@@ -8,10 +8,6 @@ Rule numbers are those of ADR 0006, kept: the code and other ADRs cite them.
 R14. A floor is lighter than every wall tone of its plan by 40 levels at least (the floors in the walls' tone were
      the largest source of unlabelled wall-like shapes: 1.31 a plan).
 
-![rule 14 crops](images/rule_14.png)
-
-*R14, crops of the generator: floor fills.*
-
 R98. Floors of many tones (the author, 2026-12-14, on a pool plan whose rooms are filled each in its own colour, the
      corridor in another: "rooms with floors of many colours, as in the example"). The model sees grey only (the
      sheet, the scenes and the server's input are grey), so a colour is a tone. Half of the plans that are not clean
@@ -32,10 +28,6 @@ R33. A parquet floor is no wall (the author, 2026-12-05, on `v50` e050 over a pl
      light grey: square cells with hatch lines whose direction alternates cell by cell (basketweave), or every cell
      hatched the same way, the cell borders drawn or not, the pattern square to the room or turned by 45 degrees.
      Withdrawn on 2026-12-10 (the author: no hatching anywhere): `P_PARQUET` 0, the code kept.
-
-![rule 33 crops](images/rule_33.png)
-
-*R33, crops of the generator: parquet floors: no wall. Labels: walls green.*
 
 R39. A texture inside means background, except for doors, windows and openings (the author, 2026-12-06, on `v59`
      e030-e040, the office boxes still there and one more on a square crossed by two thin diagonals: "inside there
@@ -63,22 +55,19 @@ R39. A texture inside means background, except for doors, windows and openings (
      The balance of R37 is unchanged: as many marks as labelled pillars.
 
 
-![rule 39 crops](images/rule_39.png)
-
-*R39, crops of the generator: textures inside: background. Labels: walls green, windows red, doors orange, sliding doors blue, openings purple.*
 ## As drawn by the generator
 
 | rule | how the generator does it | state |
 |---|---|---|
 | R14 | `floor_fills()`: the plan tone and every room tone start at the darkest wall tone + 40 | done |
 | R98 | `floor_fills()`: `P_FLOOR` of the plans not clean; the rest of the plan toned in `FLOOR_PLAN`; the rooms' tones from the dark and the light half of `FLOOR_TONE` in turn | done |
-| R33 | `parquet_floors()`, in `render()` where `tile_floors()` is not drawn: `P_PARQUET` of those plans; rooms picked with a share of 0.3-1 (one at least); square cells of `PARQUET_CELL` px x PX, never under 12 px; 3-6 hatch lines a cell, the pitch never under 3 px; the hatch alternating cell by cell in 0.6 (basketweave), else the same in every cell and then always with the cell borders, otherwise borders in 0.6; turned by 45 degrees in 0.6; one-pixel lines in a tone of 0-200; drawn before the walls | withdrawn 2026-12-10: `P_PARQUET` 0 |
+| R33 | `parquet_floors()` (removed), in `render()` where `tile_floors()` was not drawn: `P_PARQUET` of those plans; rooms picked with a share of 0.3-1 (one at least); square cells of `PARQUET_CELL` px x PX, never under 12 px; 3-6 hatch lines a cell, the pitch never under 3 px; the hatch alternating cell by cell in 0.6 (basketweave), else the same in every cell and then always with the cell borders, otherwise borders in 0.6; turned by 45 degrees in 0.6; one-pixel lines in a tone of 0-200; drawn before the walls | withdrawn 2026-12-10; its code removed 2026-12-15 |
 
 ## The recipe
 
 | what | share / value | from |
 |---|---|---|
-| parquet floors (R33) | 0.0 of the plans (withdrawn 2026-12-10, no hatching anywhere; was 0.25 of the plans not clean and without tiled floors); cells 10-30 px x PX | R33, here |
+| parquet floors (R33) | none: withdrawn (2026-12-10, no hatching anywhere; its code removed 2026-12-15, the author: "we will come back to it") | R33, here |
 | floor tones per room (R14, R98) | 0.5 of the plans not clean, about 25% of all; the rest of the plan (the corridors) on a tone of its own in 0.6 of them; the room tones 185-248, the rooms from its dark and its light half in turn, never under R14's limit | v29, R98 |
 
 ## The audit

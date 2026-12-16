@@ -1,6 +1,8 @@
 # 0015. The schedule without the 'all' stage: res2-res3 stay COCO's
 
 - Status: accepted, implemented (`DEFAULT_SCHEDULE`, `scaled_schedule()` in `tools/train.py`, `STAGES` / `set_stage()` in `tools/model.py`).
+  Not closed (2026-12-15, the author): the rejection of a start from ImageNet below was argued, never measured -- no
+  two runs on the same data, one from ImageNet and one from COCO, compared on real plans.
 - Date: 2026-12-06
 
 ## Context
@@ -26,4 +28,6 @@ or the heads and `4+`; heads -> `4+` -> `all` is the recipe for COCO itself, wit
 - **A start from ImageNet** (the backbone only, FPN / RPN / heads random) instead of COCO: ImageNet and COCO are both
   photos, equally far from drawings; what hurts is retraining the low layers on synthetic plans, not where they came
   from, and the FPN and RPN of COCO already find objects.
+  ~~Rejected~~ open (2026-12-15, the author): an argument with no measurement behind it, made while the schedule was
+  being changed by guess after guess; to be decided by two runs compared on real plans.
 - **Keeping `all` with a lower LR**: the low layers still drift towards the generator, only slower.

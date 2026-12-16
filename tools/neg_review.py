@@ -27,7 +27,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 COL = {"wall": (0, 0, 220), "window": (220, 90, 0), "door": (0, 150, 255), "door2": (200, 0, 200),
-       "door-f": (200, 0, 200), "door-s": (0, 170, 0), "opening": (200, 200, 0)}
+       "door-f": (200, 0, 200), "door-s": (0, 170, 0), "opening": (200, 200, 0),
+       "fireplace": (0, 106, 255)}
 EXT = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
 # copies of one plan in the viewer pool: name_<date>_<time>, name_adaptive_threshold..., name_x0.5
 COPY = re.compile(r"(_20\d\d-\d\d-\d\d_\d\d_\d\d_\d\d|_adaptive_threshold.*|_x0\.5)$")

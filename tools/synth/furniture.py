@@ -67,7 +67,6 @@ MARK_TEXTURE = 0.8  # R39: share of the mark groups (every shape) with a texture
 MARK_INK_SQUARE = 0.25  # R39: share of the square groups after the first filled with the ink, textured in white
 
 
-GREY_FREE_PILLAR_MAX = 150  # R41: the lightest grey of a wall group that holds a free-standing pillar (else 190)
 
 
 MARK_NO_OUTLINE = 0.3  # R41: share of the light-filled square groups drawn with no outline at all
@@ -470,6 +469,8 @@ def _armchairs_at_empty_gaps(lay, walls, gap_mask, swings, busy, wz, t_med, t_ma
             cv2.fillPoly(lab, [ipoly(pp)], 255, cv2.LINE_8)
     k = 2 * int(round(1.6 * t_max)) + 1
     zone = (cv2.dilate(lab, np.ones((k, k), np.uint8)) > 0) | (swings > 0)
+    if _PASS is not None:
+        zone |= _PASS  # R54 (2026-12-15): not even a quarter of it in front of the passage
     for wl in walls:
         dx, dy = wl.p1[0] - wl.p0[0], wl.p1[1] - wl.p0[1]
         L = math.hypot(dx, dy)
@@ -564,6 +565,7 @@ def furnish(img, walls, rooms, gap_mask, rnd, poly=None, win_gaps=None):
         keep |= cv2.dilate(win_gaps, np.ones((3, 3), np.uint8)) > 0  # R53: the window's gap itself stays free
     k = 2 * int(round(1.6 * t_max)) + 1  # a door frame (hollow_jambs()) sticks out of the wall by up to 1.3 thicknesses
     zone = keep | (cv2.dilate(gm, np.ones((k, k), np.uint8)) > 0) | (passage_clearance(walls) > 0)  # R54
+    zone |= fire_clearance(walls) > 0  # nothing walls a fireplace in (the author, 2026-12-15)
     reach = int(t_max) + 3
     arc_done = False
     for (x0, y0, x1, y1) in rooms:
@@ -680,6 +682,8 @@ def small_marks(img, walls, rooms, wall_mask, gap_mask, ink, rnd, n, floor):
                 cv2.fillPoly(busy, [ipoly(pp)], 1)
     k = 2 * int(round(max(3, 0.5 * _WLOOK["t_med"]))) + 1  # clear of a wall by half a wall, as furniture stands
     busy = cv2.dilate(busy, np.ones((k, k), np.uint8))
+    if _PASS is not None:
+        busy[_PASS] = 1  # R54: no mark in front of a passage
     lo = min(245, max(MARK_FLOOR, max(_WLOOK["tones"] + [0]) + 40))  # R14's margin over every wall
     h, w = img.shape
     def free(cx, cy, hw, hh, x1, y1):

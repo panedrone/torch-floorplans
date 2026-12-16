@@ -1,0 +1,26 @@
+{
+ "date": "2026-12-15",
+ "note": "the author, 2026-12-15: run the build (the window lines thicker by docs/adr/0026, the bands between the faces type 3 labelled face to face with the sill)",
+ "cases": [
+  "bifold",
+  "entry_at_door",
+  "french",
+  "open",
+  "open_thick",
+  "open_thin",
+  "partial_no_arc",
+  "partial_short",
+  "sidelights",
+  "sill",
+  "sweep_chord",
+  "sweep_w",
+  "text_over",
+  "two_at_joint",
+  "two_by_pier"
+ ],
+ "machine": {
+  "opencv": "5.1.0",
+  "numpy": "2.0.2",
+  "system": "Windows"
+ }
+}

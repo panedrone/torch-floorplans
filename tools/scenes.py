@@ -15,13 +15,13 @@ import numpy as np
 import augment
 import paths
 
-CLASSES = ["wall", "window", "door", "door-s", "door2", "opening", "door-f"]  # labels 1..7, see docs/adr/0001
+CLASSES = ["wall", "window", "door", "door-s", "door2", "opening", "door-f", "fireplace"]  # labels 1..8, docs/adr/0001
 # train.py --wall-styles: "wall" split by its fill (docs/adr/0001), labels 1..9; merged back to "wall" at the output.
 # Filled walls are one class whatever their tone: sharpness and shading in the augmentation turn black into grey
 # docs/adr/0001 (2026-12-03): the folding door is no class of its own any more -- a zigzag "W" and two leaves ajar
 # are one drawing to the eye and to the network. "door-f" labels are read as "door2" (any set, old or new); CLASSES
 # keeps its seven names only to name the outputs of the checkpoints trained with them
-TRAIN_CLASSES = CLASSES[:6]
+TRAIN_CLASSES = CLASSES[:6] + ["fireplace"]  # docs/adr/0001 (amended 2026-12-15): the seventh class
 # docs/adr/0001 (2026-12-03): two wall classes -- "wall" (solid and hollow) and
 # "h-wall" (hatched); the three subclasses of 0001 (wall-solid / wall-hollow / wall-hatched) are gone from the
 # training, their names live on in the checkpoints trained with them. A synthetic wall is "h-wall" by its "style",

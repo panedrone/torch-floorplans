@@ -4,9 +4,10 @@ export const CLASS_COLORS = {
     "window": "#ff00ff",
     "door": "#ffc800",
     "door-s": "#006400",
-    "door2": "#8a2be2",
+    "door2": "#ff6a00",
     "opening": "#a0522d",
     "door-f": "#a000a0",
+    "fireplace": "#8a2be2",
 };
 
 export const CLASSES = Object.keys(CLASS_COLORS);

@@ -1,0 +1,22 @@
+{
+ "date": "2026-12-15",
+ "note": "the author, 2026-12-15: the thin leaf only where it reads -- clean room, 12 px at least, its tone off its wall's",
+ "cases": [
+  "face",
+  "mirror",
+  "pocket",
+  "slid",
+  "slid_thin_wall",
+  "snake_grey",
+  "snake_ink",
+  "snake_outline",
+  "snake_thin_wall",
+  "step",
+  "wardrobe"
+ ],
+ "machine": {
+  "opencv": "5.1.0",
+  "numpy": "2.0.2",
+  "system": "Windows"
+ }
+}

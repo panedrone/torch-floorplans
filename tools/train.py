@@ -39,7 +39,6 @@ import itertools
 import json
 import re
 import os
-import shutil
 import subprocess
 import sys
 import threading
@@ -52,140 +51,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import model as mdl  # noqa: E402
 import paths  # noqa: E402
 import full_speed  # noqa: E402,F401  (no power throttling of a hidden window)
+import audit_sets  # noqa: E402
+import clean_passes  # noqa: E402
+import clean_runs  # noqa: E402
+import ship  # noqa: E402
+from banner import banner, finished  # noqa: E402
+from progress import cpu_load, hm  # noqa: E402  (the processor's load, h:mm:ss)
 from data import (TRAIN_CLASSES, WALL_STYLE_CLASSES, PlanDataset, PreScenes, ScenePool, collate,  # noqa: E402
                   gpu_free_gb, ram_gb, unpack)
-
-def to_recycle_bin(files):
-    """files -> the Recycle Bin (Windows, SHFileOperationW with undo); -> True when it was done. Elsewhere nothing is
-    deleted: there is no bin to take a file back from"""
-    if os.name != "nt" or not files:
-        return False
-    import ctypes
-    from ctypes import wintypes
-
-    class Op(ctypes.Structure):
-        _fields_ = [("hwnd", wintypes.HWND), ("func", ctypes.c_uint), ("src", wintypes.LPCWSTR),
-                    ("dst", wintypes.LPCWSTR), ("flags", ctypes.c_ushort), ("aborted", wintypes.BOOL),
-                    ("maps", ctypes.c_void_p), ("title", wintypes.LPCWSTR)]
-    # FO_DELETE; FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI
-    op = Op(None, 3, "\0".join(os.path.abspath(f) for f in files) + "\0\0", None, 0x40 | 0x10 | 0x4 | 0x400)
-    return ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op)) == 0 and not op.aborted
-
-
-def audit_sets(data_dirs):
-    """docs/adr/0006 R37: every synthetic set behind the training and validation data has passed its audit
-    (tools/audit_synth.py, run again when its audit.json is missing or stale); a failed one stops the training"""
-    import audit_synth
-    sets = set()
-    for d in filter(None, data_dirs):
-        for f in os.listdir(d):
-            if f.startswith("instances") and f.endswith(".json"):
-                with open(os.path.join(d, f), encoding="utf-8") as fh:
-                    for im in json.load(fh)["images"]:
-                        src = os.path.normpath(os.path.join(d, "images", im["file_name"]))
-                        src = os.path.dirname(os.path.dirname(src))  # <set>/images/<file>
-                        if os.path.basename(src).startswith("synth"):
-                            sets.add(src)
-    failed = {s: audit_synth.ensure(s) for s in sorted(sets)}
-    bad = {s: f for s, f in failed.items() if f}
-    if bad:
-        sys.exit("the training does not start: audit failed -- "
-                 + "; ".join(f"{s}: {', '.join(f)}" for s, f in bad.items()))
-    print(f"audit passed: {', '.join(os.path.basename(s) for s in sorted(sets))}", flush=True)
-
-
-def clean_old_runs(run_dir):
-    """docs/adr/0016: the checkpoints of every other run in the folder of run_dir go to the Recycle Bin, whatever set
-    they were trained on (a run on the same set too: the run that starts is the one that is looked at). Of a run with
-    "keep": true in its run.json (the shipped weights' run) only its newest eNNN.pt is kept; a run without run.json is
-    never touched"""
-    gone, size, unknown = [], 0, []
-    me = os.path.abspath(run_dir)
-    root = os.path.dirname(me)
-    for name in sorted(os.listdir(root)):
-        d = os.path.join(root, name)
-        if not os.path.isdir(d) or os.path.normcase(d) == os.path.normcase(me):
-            continue
-        cks = [os.path.join(d, f) for f in os.listdir(d) if f.endswith(".pt")]
-        if not cks:
-            continue
-        try:
-            info = json.load(open(os.path.join(d, "run.json"), encoding="utf-8"))
-        except (OSError, ValueError):
-            unknown.append(name)
-            continue
-        if info.get("keep"):
-            epochs = sorted(f for f in cks if re.fullmatch(r"e\d+\.pt", os.path.basename(f)))
-            cks = [f for f in cks if f not in epochs[-1:]]
-            if not cks:
-                continue
-        size += sum(os.path.getsize(f) for f in cks)
-        if to_recycle_bin(cks):
-            gone.append(name)
-    if gone:
-        print(f"old runs to the Recycle Bin, {size / 2 ** 30:.1f} GB: {' '.join(gone)}", flush=True)
-    if unknown:
-        print(f"left as they are (no run.json): {' '.join(unknown)}", flush=True)
-
-
-SHIPPED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "weights", "r50v2_1024.pt")
-
-
-def ship(run_dir, ckpt, dst=SHIPPED):
-    """docs/adr/0016: a run that trained its last epoch -> its inference copy is the shipped weights, the run is the
-    "keep" run and no other run of the folder is (the next start cleans the one shipped before)"""
-    import slim_ckpt
-    slim_ckpt.slim(ckpt, dst)
-    me = os.path.abspath(run_dir)
-    root = os.path.dirname(me)
-    for name in sorted(os.listdir(root)):
-        f = os.path.join(root, name, "run.json")
-        if not os.path.isfile(f):
-            continue
-        try:
-            info = json.load(open(f, encoding="utf-8"))
-        except ValueError:
-            continue
-        mine = os.path.normcase(os.path.join(root, name)) == os.path.normcase(me)
-        if bool(info.get("keep")) == mine:
-            continue
-        if mine:
-            info["keep"] = True
-        else:
-            info.pop("keep", None)
-        with open(f, "w", encoding="utf-8") as fh:
-            json.dump(info, fh, indent=1)
-    print(f"shipped: {os.path.basename(me)} -> {dst} (the \"keep\" run now)", flush=True)
-
-
-def clean_old_passes(run_dir, pre):
-    """docs/adr/0016: the augmentation passes (folders with pass.json) next to `pre` that neither this run nor a run
-    with "keep": true trains on are deleted for good -- a pass is made again from its training set in minutes, and
-    the Recycle Bin is on the same disk. A pass still being made has no pass.json and is never touched"""
-    if not pre:
-        return
-    key = lambda q: os.path.normcase(os.path.abspath(q))  # noqa: E731
-    keep = {key(pre)}
-    runs = os.path.dirname(os.path.abspath(run_dir))
-    for name in os.listdir(runs):
-        try:
-            info = json.load(open(os.path.join(runs, name, "run.json"), encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if info.get("keep") and info.get("pre"):
-            keep.add(key(info["pre"]))
-    root = os.path.dirname(os.path.abspath(pre))
-    gone, size = [], 0
-    for name in sorted(os.listdir(root)):
-        d = os.path.join(root, name)
-        if not os.path.isfile(os.path.join(d, "pass.json")) or key(d) in keep:
-            continue
-        size += sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(d) for f in fs)
-        shutil.rmtree(d, ignore_errors=True)
-        gone.append(name)
-    if gone:
-        print(f"old augmentation passes deleted, {size / 2 ** 30:.1f} GB: {' '.join(gone)}", flush=True)
-
 
 # docs/adr/0015: no 'all' stage (80:4+, 200:all:1e-4 before); docs/adr/0019: the heads alone to epoch 40 (20 before)
 DEFAULT_SCHEDULE = "40:heads:1e-3,200:4+:1e-3"
@@ -230,8 +103,9 @@ def val_text(v, prev):
 
 
 def col(text, code):
-    """1 bold, 2 dim, 90 grey, 32 green, 33 yellow, 35 magenta, 36 cyan, 94 bright blue; "1;32" = bold green. No red
-    (the author): a log that looks like an alarm is read as one; what needs attention is bold yellow"""
+    """1 bold, 2 dim, 90 grey, 32 green, 33 yellow, 35 magenta, 36 cyan, 94 bright blue, "38;5;100" olive; "1;32" =
+    bold green. No red (the author): a log that looks like an alarm is read as one; what needs attention is bold
+    yellow"""
     return f"[{code}m{text}[0m" if TTY else str(text)
 
 
@@ -585,7 +459,8 @@ class SceneCache(threading.Thread):
             return s
 
 
-def main():
+def run(argv=None):
+    """a training (the command line's arguments, or argv): opens with its banner, closes with its time"""
     ap = argparse.ArgumentParser()
     ap.add_argument("run_dir", nargs="?", help="default: ${FP_RUN} (paths.json)")
     ap.add_argument("--data", help="training set (output dir of synth_plans.py); not with --pre")
@@ -650,7 +525,7 @@ def main():
     ap.add_argument("--no-ship", action="store_true",
                     help="a run that finishes does not become the shipped weights (docs/adr/0016): an ablation, a test")
     ap.add_argument("--device", default="cuda")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     a.run_dir = a.run_dir or paths.value("FP_RUN")
     if bool(a.data) == bool(a.pre):
         ap.error("give --data (scenes made during the training) or --pre (a pass of tools/augment_set.py)")
@@ -662,7 +537,7 @@ def main():
         if a.cache:
             print("--pre: no scene cache (--cache ignored)", flush=True)
             a.cache = 0
-    print(f"run {a.run_dir}", flush=True)
+    banner("training", f"{a.run_dir}: {a.epochs} epochs", f"scenes {a.pre or a.data}, validation {a.val}")
     if a.schedule is None:
         a.schedule = scaled_schedule(DEFAULT_SCHEDULE, a.epochs)
     if a.lr_drop_epoch is None:
@@ -680,7 +555,7 @@ def main():
     pass_json = json.load(open(os.path.join(a.pre, "pass.json"))) if a.pre else {}
     pad = bool(pass_json.get("pad"))
     # before anything is written or cleaned, and before the card is touched: a failed audit leaves the GPU alone
-    audit_sets([pass_json.get("data") or a.data] + ([] if a.val_unaudited else [a.val]))
+    audit_sets.run(list(filter(None, [pass_json.get("data") or a.data] + ([] if a.val_unaudited else [a.val]))))
     os.makedirs(a.run_dir, exist_ok=True)
     dev = torch.device(a.device)
     classes = WALL_STYLE_CLASSES if a.wall_styles else TRAIN_CLASSES
@@ -694,8 +569,9 @@ def main():
         info.setdefault("pre", a.pre.replace("\\", "/"))
     with open(run_json, "w", encoding="utf-8") as fh:
         json.dump(info, fh, indent=1)
-    clean_old_runs(a.run_dir)
-    clean_old_passes(a.run_dir, a.pre)
+    clean_runs.run([a.run_dir])
+    if a.pre:
+        clean_passes.run([a.run_dir, a.pre])
     net = mdl.build(coco=True, size=a.size, num_classes=len(classes) + 1, pad=pad).to(dev)
     print(f"input: {'small sheets as they are in a black square (docs/adr/0014)' if pad else 'stretched to the side'}",
           flush=True)
@@ -806,7 +682,8 @@ def main():
     again0 = (0, 0)  # the cache counters at the start of the epoch
     writer = Writer()
     prev_loss = prev_val = None
-    epoch = start - 1  # a resume of a finished run trains nothing, and it still counts as finished (ship())
+    epoch = start - 1  # a resume of a finished run trains nothing, and it still counts as finished (tools/ship.py)
+    t_run = time.time()  # this process's start: how long it runs, and the ETA by its own epochs
     for epoch in range(start, a.epochs + 1):
         stage, lr = stage_of(schedule, epoch)
         lr *= lr_scale
@@ -815,9 +692,11 @@ def main():
         if stage != cur_stage or opt is None:
             params = mdl.set_stage(net, stage)
             opt = torch.optim.SGD(params, lr=lr, momentum=0.9, weight_decay=1e-4)  # fresh momentum, a resume too
-            cur_stage = stage
             n_tr = sum(p.numel() for p in params)
-            print(f"epoch {epoch}: stage '{stage}' LR {lr} trainable params {n_tr / 1e6:.1f}M", flush=True)
+            if cur_stage is not None:
+                finished()  # the stage before, with its time
+            cur_stage = stage
+            banner(f"stage '{stage}'", f"from epoch {epoch}", f"LR {lr:g}, trainable params {n_tr / 1e6:.1f}M")
         for g in opt.param_groups:
             g["lr"] = lr
         net.train()
@@ -884,16 +763,19 @@ def main():
                 cs = col(cs, "1;33" if "LOW" in cs else 90)
                 if n_gpu_wait:  # pauses this epoch for want of GPU memory: needs attention as well
                     cs += col(f" GPU-MEM waits {n_gpu_wait}", "1;33")
+                # the wait for data only when there was one, in olive (the author, 2026-12-15)
+                wait = col(f"(data wait {wait_ms:.0f}ms) ", "38;5;100") if round(wait_ms) > 0 else ""
                 print(col(f"epoch {epoch}/{a.epochs} "
                           # progress in images: people count pictures; the number of steps depends on the batch
-                          f"img {step * a.batch}/{n_steps * a.batch} (batch {a.batch}) "
-                          f"(data wait {wait_ms:.0f}ms) "
-                          f"{el / step / a.batch * 1000:.0f}ms/img "
+                          f"img {step * a.batch}/{n_steps * a.batch} (batch {a.batch}) ", 90)
+                      + wait
+                      + col(f"{step * a.batch / max(el, 1e-9):.1f} img/s "  # the author: images a second, as the generator
                           f"loss {loss_now:.4f} "
                           f"mask {sums['loss_mask'] / n:.4f} "
                           f"rpn_cls {sums['loss_objectness'] / n:.4f} rpn_box {sums['loss_rpn_box_reg'] / n:.4f} "
                           f"cls {sums['loss_classifier'] / n:.4f} box {sums['loss_box_reg'] / n:.4f} "
-                          f"gpu {torch.cuda.max_memory_allocated() / 2 ** 30 if dev.type == 'cuda' else 0:.1f}G", 90)
+                          f"gpu {torch.cuda.max_memory_allocated() / 2 ** 30 if dev.type == 'cuda' else 0:.1f}G"
+                          f"{cpu_load()}", 90)
                       + cs, flush=True)
             if a.max_steps and total_steps >= a.max_steps:
                 break
@@ -922,17 +804,20 @@ def main():
             f1, a1 = cache.t_fresh, cache.t_again
             rec["again"] = round((a1 - again0[1]) / max(f1 - again0[0] + a1 - again0[1], 1), 3)
             again0 = (f1, a1)
+        spent = time.time() - t_run
+        left = spent / (epoch - start + 1) * (a.epochs - epoch)  # the mean epoch of this process, the epochs left
         if TTY:  # the summary of the epoch, the words that matter in colour; the whole record goes to epochs.jsonl
             d = rec["loss"] - prev_loss if prev_loss is not None else 0.0
             saved = epoch in keep_epochs or epoch % a.keep_every == 0
             print(col(f"EPOCH {epoch}/{a.epochs}", "1;36") + f"  {rec['sec']:.0f}s  "
-                  + col(f"loss {rec['loss']:.4f}", "1;32" if d <= 0 else "1;33")
-                  + (col(f" ({d:+.4f})", 32 if d <= 0 else 33) if prev_loss is not None else "")
+                  + (f"loss {rec['loss']:.4f}" if d <= 0 else col(f"loss {rec['loss']:.4f}", "1;33"))
+                  + ((f" ({d:+.4f})" if d <= 0 else col(f" ({d:+.4f})", 33)) if prev_loss is not None else "")
                   + (val_text(rec["val_loss"], prev_val) if do_val else "")
                   + f"  mask {rec['loss_mask']:.4f} cls {rec['loss_classifier']:.4f} box {rec['loss_box_reg']:.4f}"
                   + col(f"  {stage} lr {lr:g}", 2)
                   + (col(f"  wait {rec['sec_wait']:.0f}s", 33) if rec["sec_wait"] > 2 else "")
-                  + (col(f"  -> e{epoch:03d}.pt", "1;32") if saved else ""), flush=True)
+                  + (f"  -> e{epoch:03d}.pt" if saved else "")
+                  + col(f"  elapsed {hm(spent)}" + ("" if epoch == a.epochs else f"  ETA {hm(left)}"), 2), flush=True)
         else:
             print(f"EPOCH {json.dumps(rec)}", flush=True)
         prev_loss = rec["loss"]
@@ -963,10 +848,13 @@ def main():
             print(f"max steps {a.max_steps} reached", flush=True)
             break
     writer.join()
-    finished = epoch == a.epochs and not (a.max_steps and total_steps >= a.max_steps)
-    if finished and not a.no_ship:  # docs/adr/0016: the last checkpoint of a finished run is what a user pulls
-        ship(a.run_dir, newest_kept(a.run_dir))  # eNNN.pt of the last epoch: its "model" is the EMA when --ema
+    if cur_stage is not None:
+        finished()  # the last stage
+    complete = epoch == a.epochs and not (a.max_steps and total_steps >= a.max_steps)
+    if complete and not a.no_ship:  # docs/adr/0016: the last checkpoint of a finished run is what a user pulls
+        ship.run([a.run_dir, newest_kept(a.run_dir)])  # eNNN.pt of the last epoch: its "model" is the EMA when --ema
+    finished()
 
 
 if __name__ == "__main__":
-    main()
+    run()

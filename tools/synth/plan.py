@@ -81,8 +81,17 @@ GRAND_T_OUT = (25, 45)
 GRAND_T_IN = (0.3, 0.6)
 
 
-# v30: share of the outer walls with an empty (unlabelled) gap, as inner walls have; 0 == none, as up to v29
-P_EMPTY_OUTER = 0.0
+# R100: the length laws of a gap, one drawn at random whatever goes in (a window, a sliding door, an opening, nothing)
+GAP_LAWS = ("window", "door-s", "opening", "empty")
+
+
+GAP_LAW_W = (0.25, 0.25, 0.25, 0.25)  # ... in these shares
+
+
+GAP_SLIDE_LEN = (0.055, 0.2)  # ... the sliding doors' law, shares of the sheet ...
+
+
+GAP_EMPTY_LEN = (0.045, 0.2)  # ... the empty passages' law (the windows' is R84, the openings' OPEN_LEN)
 
 
 # v41 (docs/adr/0006 R16): share of plans with a row of free-standing pillars -- equal filled squares on one line with
@@ -137,15 +146,9 @@ JPIER_SHIFT = 0.5
 
 
 # v39 (docs/adr/0006): share of NORMAL (not dense) plans with closets -- a strip 18..45 px (x PX) deep cut off a room
-# by an inner wall of the plan's own thickness, split into 1..3 cells (closet, bath, storage), each cell with a door in
-# its front mostly; up to v38 only the dense plans (thin walls) had small rooms; 0 == none
+# by an inner wall of the plan's own thickness, split into 1..3 cells (closet, bath, storage), each cell exactly one gap in
+# its front (v101.5, the order of a plan); up to v38 only the dense plans (thin walls) had small rooms; 0 == none
 P_CLOSETS = 0.5
-
-
-# v30: as many empty unlabelled gaps as labelled ones (balance_empty()); False == as up to v29
-GAP_BALANCE = True
-GAP_BALANCE_TRIES = 240  # tries a missing empty gap gets: 6 (up to 2026-12-10) left 0.6 of the labelled in inner walls;
-# 60 left 0.71 of them in the thick walls of the plans of window type 4 (2026-12-10)
 
 
 # v32: share of plans with a garage front (add_garage_front()); 0 == none, as up to v31
@@ -188,6 +191,7 @@ EDGE_SOLID_MIN = 4.0  # ... this wide (px) at least
 P_DENSE = 0.4
 
 
+_CELLS = []  # the small rooms of the current plan (step 3): (rect, front wall, the cell's span along it)
 _JOGS = []  # R70: (the strip a jog moved into another room, a point of that room) of the current plan
 
 
@@ -198,18 +202,21 @@ class Wall:
         self.cuts = []  # (a, b, kind, side, hinge) along the wall, kind in window/door/door2
         self.blocked = []  # (a, b): junctions with other walls, no opening there
         self.pillar = False
+        self.fires = []  # (a, b, side, look): the fireplaces at this wall (spec_simulator_fireplaces)
+        self.nmax = 0  # R101: the gaps it may hold (deal_counts(); a wall made later holds none past its own)
+        self.small = False  # the front wall of small rooms: their gaps only
 
     def free(self, a, b, margin):
         if a < margin or b > self.len - margin:
             return False
-        return all(b + margin <= c[0] or a >= c[1] + margin for c in self.cuts + self.blocked)
+        return all(b + margin <= c[0] or a >= c[1] + margin for c in self.cuts + self.blocked + self.fires)
 
     def free_edges(self, a, b, edge, gap):
         """like free(), but the distance to other cuts may be as small as gap (piers between openings)"""
         if a < edge or b > self.len - edge:
             return False
         return all(b + gap <= c[0] or a >= c[1] + gap for c in self.cuts) and \
-            all(b + edge <= c[0] or a >= c[1] + edge for c in self.blocked)
+            all(b + edge <= c[0] or a >= c[1] + edge for c in self.blocked + self.fires)
 
     def project(self, p):
         """-> (along, distance) of point p to this wall's axis"""
@@ -225,6 +232,17 @@ def win_len_t(wl, rnd):
     return (WIN_LEN_T[i] + (u - i) * (WIN_LEN_T[i + 1] - WIN_LEN_T[i])) * wl.t
 
 
+def gap_len(wl, rnd, S):
+    """R100: the length of a gap by one of the four laws, drawn at random: the length tells nothing of what goes in;
+    an outer wall by the three of what it may hold (no opening there)"""
+    laws = [(k, w) for k, w in zip(GAP_LAWS, GAP_LAW_W) if not (wl.outer and k == "opening")]
+    law = rnd.choices([k for k, _ in laws], [w for _, w in laws])[0]
+    if law == "window":
+        return win_len_t(wl, rnd)
+    lo, hi = GAP_SLIDE_LEN if law == "door-s" else OPEN_LEN if law == "opening" else GAP_EMPTY_LEN
+    return rnd.uniform(lo, hi) * S
+
+
 def win_len(L, wl):
     """R79: a window's gap at least WIN_MIN_T thicknesses of its wall long"""
     return max(L, WIN_MIN_T * wl.t)
@@ -232,7 +250,7 @@ def win_len(L, wl):
 
 def flush_window(wl, L, rnd):
     """R52: a window of length L with one end at the face of a wall meeting wl (a joint of wl.blocked: a corner or a
-    joined partition), the other end and the rest kept as Wall.free() keeps them -> (a, b) or None"""
+    joined partition), the other end and the rest kept as Wall.free() keeps them, fireplaces too -> (a, b) or None"""
     m = wl.t + 3
     spots = []
     for j0, j1 in wl.blocked:
@@ -242,7 +260,7 @@ def flush_window(wl, L, rnd):
         a, b = (f, f + L) if d > 0 else (f - L, f)
         if a < -0.5 or b > wl.len + 0.5 or (d > 0 and b > wl.len - m) or (d < 0 and a < m):
             continue
-        if all(b + m <= c[0] or a >= c[1] + m for c in wl.cuts) and all(
+        if all(b + m <= c[0] or a >= c[1] + m for c in wl.cuts + wl.fires) and all(
                 (d > 0 and abs(c[1] - 2 - f) < 1) or (d < 0 and abs(c[0] + 2 - f) < 1) or b + m <= c[0] or
                 a >= c[1] + m for c in wl.blocked):
             return max(a, 0.0), min(b, wl.len)
@@ -321,12 +339,14 @@ def outer_polygon(x0, y0, x1, y1, rnd):
     return clean, straight
 
 
-def subdivide(rooms, walls, poly, box, t_in, t_out, rnd):
+def subdivide(rooms, walls, poly, box, t_in, t_out, rnd, target=None):
     """v36: split the rooms further, the biggest first, until there are 8..30 of them or nothing splits: a wall
     across a room, T-joined at both ends; 1 in 5 is a stub from one side only (the room stays one). A wall ending
-    on the plan's bounding box must end on the outline itself (not in a chamfer, not across a bay)."""
+    on the plan's bounding box must end on the outline itself (not in a chamfer, not across a bay). target: the rooms
+    wanted (a plan that is not dense, two: spec_simulator_plan, step 3)"""
     x0, y0, x1, y1 = box
-    target, side_min = rnd.randint(8, 30), rnd.uniform(26, 44)
+    tries = 6 if target is None else 60  # a house that must have its second room: more places, both ways
+    target, side_min = target or rnd.randint(8, 30), rnd.uniform(26, 44)
     dead = set()
 
     def end_ok(q):
@@ -351,7 +371,12 @@ def subdivide(rooms, walls, poly, box, t_in, t_out, rnd):
         if span < 2 * side_min:
             dead.add(r)
             continue
-        for _try in range(6):  # a wall that would end in a chamfer or across a bay: another place
+        for _try in range(tries):  # a wall that would end in a chamfer or across a bay: another place
+            if _try >= 6:  # the other way too
+                vert = not vert
+                span = rw if vert else rh
+                if span < 2 * side_min:
+                    continue
             c = (rx0 if vert else ry0) + rnd.uniform(side_min, span - side_min)
             a, b = ((c, ry0), (c, ry1)) if vert else ((rx0, c), (rx1, c))
             if end_ok(a) and end_ok(b):
@@ -412,7 +437,7 @@ def make_plan(rnd, dense=False, thick=False):
     rooms = []
     keep = (CLOSET_CLEAR + 1) * max(t_in, t_out)  # R25: an inner wall never glued to a parallel outer one
     vx = pick_coord(straight["top"], straight["bottom"], max(0.25 * w * 0.5 + 20, keep), rnd)
-    if vx is not None and rnd.random() < 0.9:
+    if vx is not None:  # always: no one-room plan (the author, 2026-12-16; 0.9 of the plans before)
         walls.append(Wall((vx, y0), (vx, y1), t_in, t_out / 2, t_out / 2))
         for xa, xb, side in ((x0, vx, "left"), (vx, x1, "right")):
             if rnd.random() < 0.75:
@@ -429,6 +454,8 @@ def make_plan(rnd, dense=False, thick=False):
         rooms.append((x0, y0, x1, y1))
     if dense:
         subdivide(rooms, walls, poly, (x0, y0, x1, y1), t_in, t_out, rnd)
+    elif len(rooms) < 2:  # no place for the wall across: split once, as a dense plan is
+        subdivide(rooms, walls, poly, (x0, y0, x1, y1), t_in, t_out, rnd, target=2)
     elif P_CLOSETS and rnd.random() < P_CLOSETS:  # no random number drawn when off
         add_closets(rooms, walls, poly, (x0, y0, x1, y1), t_in, t_out, rnd)
     # inner 45-degree corner walls (closets, cut corners) inside a room: 135-degree junctions with straight walls
@@ -447,8 +474,8 @@ def make_plan(rnd, dense=False, thick=False):
 def add_closets(rooms, walls, poly, box, t_in, t_out, rnd):
     """v39 (docs/adr/0006): closets in a normal plan -- in 1..2 rooms a strip along one side, 18..45 px (x PX) deep,
     cut off by a full wall of the inner thickness (T-joined at both ends), split by 0..2 short walls into cells; every
-    cell becomes a room. A door, sliding door or double door is put into a cell's front wall in 85% of the cells
-    (place_openings() then goes around it). A wall ending on the plan's bounding box must end on the outline itself."""
+    cell becomes a room, a small one (_CELLS): its one gap is cut in step 4 (cell_gaps()). A wall ending on the plan's
+    bounding box must end on the outline itself."""
     x0, y0, x1, y1 = box
     pg = np.array(poly, np.float32)
 
@@ -504,16 +531,7 @@ def add_closets(rooms, walls, poly, box, t_in, t_out, rnd):
         cl, ch = min(edge, c), max(edge, c)
         for s0, s1 in zip(bounds, bounds[1:]):
             rooms.append((cl, lo + s0, ch, lo + s1) if vert else (lo + s0, cl, lo + s1, ch))
-            if rnd.random() < 0.85:  # the cell's door, inside the cell, clear of the junctions
-                m = t_in + 3
-                kind = rnd.choices(["door", "door-s", "door2"], [0.6, 0.25, 0.15])[0]
-                L = min(rnd.uniform(0.025, 0.06) * S * (1.6 if kind != "door" else 1.0), s1 - s0 - 2 * m)
-                if L >= 10 * PX:
-                    at = rnd.uniform(s0 + m, s1 - m - L)
-                    if kind == "door-s":
-                        front.cuts.append((at, at + L, kind, 0, 0))
-                    else:
-                        front.cuts.append((at, at + L, kind, rnd.choice([-1, 1]), rnd.choice([0, 1])))
+            _CELLS.append(((cl, lo + s0, ch, lo + s1) if vert else (lo + s0, cl, lo + s1, ch), front, s0, s1))
         walls.append(front)
         n_made += 1
 
@@ -575,7 +593,7 @@ def junction_piers(walls, rnd, S):
         arms = arms[:]
         rnd.shuffle(arms)
         k = len(arms) if thick or bare else rnd.randint(2, len(arms))
-        added = []
+        added = []  # the passages that fit, cut only when there are enough of them
         for arm in arms:
             W, s0, dr, jt = arm
             if len(added) == k:
@@ -592,28 +610,43 @@ def junction_piers(walls, rnd, S):
                 a, b = (s0 + stub, s0 + stub + L) if dr > 0 else (s0 - stub - L, s0 - stub)
                 if a < (0.0 if dr > 0 else m) or b > (W.len if dr < 0 else W.len - m):
                     continue
-                if not all(b + m <= c[0] or a >= c[1] + m for c in W.cuts):
+                if not all(b + m <= c[0] or a >= c[1] + m for c in W.cuts + [x[1] for x in added if x[0] is W]):
+                    continue
+                if not cap_ok(W, 1 + sum(x[0] is W for x in added)) or not clear_ok(_ROOM, W, a, b):
                     continue
                 jz = max(jt, Pc, Pj)
                 if not all(b + m <= c0 or a >= c1 + m for c0, c1 in W.blocked if c1 < s0 - jz or c0 > s0 + jz):
                     continue
                 cut = (a, b, "opening" if rnd.random() < JPIER_DASHED else "empty", 0, 0)
-                W.cuts.append(cut)
+                if cut[2] == "opening" and not open_fits(L):
+                    cut = (a, b, "empty", 0, 0)  # a gap too short for the dashes: an empty passage
                 added.append((W, cut, s0, dr))
                 break
-        if len(added) < (k if thick or bare else 2):  # one passage alone leaves no lone pier: taken back
-            for W, cut, *_ in added:
-                W.cuts.remove(cut)
+        if len(added) < (k if thick or bare else 2):  # one passage alone leaves no lone pier: none is cut
             continue
-        for W, *_ in added:
-            W.cuts.sort()  # annotate() walks the cuts in order; a short wall is not sorted by place_openings()
-        if thick:
-            saved = walls[:]
-            piers = _thicken_pier(walls, added, joining, crossing, Pc, Pj, dc, dj)
-            if any(_glued_pier(walls, pw) for pw in piers):  # R25 holds for a pier too: taken back whole
-                walls[:] = saved
-                for W, cut, *_ in added:
-                    W.cuts.remove(cut)
+        if thick:  # R25 holds for a pier too: the pier tried on copies of its walls, kept only when it holds
+            trial = walls[:]
+            twins = {}
+            for W, *_ in added:
+                if id(W) not in twins:
+                    twins[id(W)] = copy.copy(W)
+                    twins[id(W)].cuts = list(W.cuts)
+                    trial[next(j for j, x in enumerate(trial) if x is W)] = twins[id(W)]
+            t_added = [(twins[id(W)], cut, s0, dr) for W, cut, s0, dr in added]
+            for W, cut, *_ in t_added:
+                W.cuts.append(cut)
+                W.cuts.sort()
+            piers = _thicken_pier(trial, t_added, twins[id(joining)], twins[id(crossing)], Pc, Pj, dc, dj)
+            if any(_glued_pier(trial, pw) for pw in piers):
+                continue
+            walls[:] = trial
+            added = t_added
+        else:
+            for W, cut, *_ in added:
+                W.cuts.append(cut)
+                W.cuts.sort()
+        for W, cut, *_ in added:
+            _ROOM.clears[(id(W), round(cut[0], 3))] = clear_box(W, cut[0], cut[1])
 
 
 def _glued_pier(walls, pw):
@@ -773,6 +806,9 @@ def add_jogs(walls, poly, rnd):
     return done
 
 
+BAY_LEG_MIN = 3.0  # R72: a leg's window between its posts this many band widths long at least (2026-12-15)
+
+
 def bay_legs(wl, a, b, depth, hinge):
     """R72: the points of a bay standing out of the gap [a, b] of wl -- the empty cut's side field is the depth (px),
     the hinge field 20 + the legs, + 100 when the outside is the - side; the first and the last on the outer face"""
@@ -788,13 +824,13 @@ def bay_legs(wl, a, b, depth, hinge):
 
 
 def add_bays(walls, poly, rnd):
-    """docs/adr/0006 R72: BAY_WINS of the windows of the straight outer walls, 0.04 of the frame long or longer, become
+    """docs/adr/0006 R72: BAY_WINS of the windows of the straight outer walls, BAY_LEN of the frame long or longer, become
     bays -- the gap empty, the legs (a V, a trapezoid or an arc) out from the outer face, each a window; only where
-    the bay's box meets no other wall and no other bay -> how many"""
+    the bay's box meets no other wall and no other bay and stays on the sheet -> how many"""
     S = SIZE * _DK
     pg = np.array(poly, np.float32)
     cand = [(wl, i) for wl in walls if wl.outer and not wl.pillar and not is_tilted(wl.p0, wl.p1)
-            for i, c in enumerate(wl.cuts) if c[2] == "window" and c[1] - c[0] >= 0.04 * S]
+            for i, c in enumerate(wl.cuts) if c[2] == "window" and c[1] - c[0] >= BAY_LEN * S]
     if not cand:
         return 0
     rnd.shuffle(cand)
@@ -810,9 +846,15 @@ def add_bays(walls, poly, rnd):
         k = 2 if r < BAY_SHAPE[0] else 3 if r < BAY_SHAPE[0] + BAY_SHAPE[1] else rnd.randint(5, 7)
         hinge = 20 + k + (100 if s < 0 else 0)
         P, tb = np.float32(bay_legs(wl, a, b, depth, hinge)), bay_band(wl)
+        if k > 3 and min(math.dist(p, q) for p, q in zip(P, P[1:])) - bay_post(wl) < BAY_LEG_MIN * tb:
+            k, hinge = 3, 23 + (100 if s < 0 else 0)  # an arc of legs too short for a window each: a trapezoid
+            P = np.float32(bay_legs(wl, a, b, depth, hinge))
+        if min(math.dist(p, q) for p, q in zip(P, P[1:])) - bay_post(wl) < BAY_LEG_MIN * tb:
+            continue  # no room for a window between two posts
         box = (float(P[:, 0].min()) - tb, float(P[:, 1].min()) - tb, float(P[:, 0].max()) + tb,
                float(P[:, 1].max()) + tb)
-        if any(_boxes_meet(box, _rect_box(o)) for o in walls if o is not wl) or                 any(_boxes_meet(box, bx) for bx in boxes):
+        if not clip_ok([(box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3])]) or \
+                any(_boxes_meet(box, _rect_box(o)) for o in walls if o is not wl) or                 any(_boxes_meet(box, bx) for bx in boxes):
             continue
         wl.cuts[i] = (a, b, "empty", round(depth, 2), hinge)
         boxes.append(box)
@@ -820,182 +862,75 @@ def add_bays(walls, poly, rnd):
     return done
 
 
-def place_openings(walls, rnd):
-    block_junctions(walls)
-    S = SIZE * _DK  # the lengths of the openings: shares of the frame, smaller on a dense plan (v36)
-    if P_JPIER and rnd.random() < P_JPIER:  # R32; no random number drawn when off
-        junction_piers(walls, rnd, S)
-    long_plan = bool(P_WIN_LONG) and rnd.random() < P_WIN_LONG  # R76; no random number drawn when off
+P_DOOR_T = 0.7  # two doors at a joining wall (spec_simulator_double_doors): share of the plans (was 0.4) ...
+DOOR_T_JOINTS = 0.5  # ... of the joints of an inner wall there (was 0.3) ...
+DOOR_T_OFF = (0.3, 1.0)  # ... each door this share of the thickness off the joining wall's face
+
+
+def doors_at_joint(walls, rnd, S):
+    """the negative of a double door (spec_simulator_double_doors): two single doors on both sides of a wall that
+    joins an inner wall, hinged at their far jambs, swinging to the side of the joining wall, the arcs meeting at it"""
     for wl in walls:
-        if wl.len < 3 * wl.t + 12:
+        if wl.outer or wl.pillar or is_tilted(wl.p0, wl.p1):
             continue
-        tilted = is_tilted(wl.p0, wl.p1)
-        tries = 0
-        n_win = 0
-        if wl.outer:
-            n_win = rnd.choice([0, 1, 1, 2, 3]) if not tilted else rnd.choice([0, 1, 1, 2])
-            n_win *= wl.t >= WIN_EDGES_T  # R82: the dice drawn all the same, no window in a wall too thin
-        if long_plan and wl.outer and not tilted and not wl.pillar and wl.len > 0.2 * S and wl.t >= WIN_EDGES_T and                 rnd.random() < WIN_LONG_WALLS:  # R76: a long window first, the others where room is left
-            L = rnd.uniform(*WIN_LONG_LEN) * wl.len
-            m = 1.5 * wl.t + 3
-            if wl.len - L > 2 * m:
-                a = rnd.uniform(m, wl.len - L - m)
-                if wl.free(a, a + L, wl.t + 3):
-                    wl.cuts.append((a, a + L, "window"))
-                    n_win = max(0, n_win - 1)
-        for _ in range(n_win):
-            flush = bool(P_WIN_FLUSH) and rnd.random() < P_WIN_FLUSH  # R52: one end at a joint's face, every try
-            for tries in range(10):
-                L = win_len_t(wl, rnd)  # R84
-                if L >= wl.len:
-                    continue  # R84: drawn again
-                a = rnd.uniform(0, wl.len - L)
-                fl = flush_window(wl, L, rnd) if flush else None  # R52
-                if fl:
-                    a, L = fl[0], fl[1] - fl[0]
-                if fl or wl.free(a, a + L, wl.t + 3):
-                    wl.cuts.append((a, a + L, "window"))
-                    if P_WIN_DOOR and rnd.random() < P_WIN_DOOR:  # R52: a balcony door by the window
-                        post = max(1.5, rnd.uniform(*WIN_DOOR_POST) * wl.t)
-                        Ld = rnd.uniform(0.025, 0.045) * S if rnd.random() < 0.3 else rnd.uniform(0.045, 0.08) * S
-                        for sgn in rnd.sample([-1, 1], 2):
-                            s0 = a - post - Ld if sgn < 0 else a + L + post
-                            if wl.free_edges(s0, s0 + Ld, wl.t + 3, gap=post * 0.9):
-                                wl.cuts.append((s0, s0 + Ld, "door", rnd.choice([-1, 1]), rnd.choice([0, 1])))
-                                break
-                    # pier -- a short, almost square piece of wall between two windows
-                    if rnd.random() < PIER_WIN:  # R69
-                        more = rnd.choice(WIN_ROW_N) - 1 if rnd.random() < P_WIN_ROW else 1  # R86: a row
-                        a2 = a + L
-                        for _ in range(more):
-                            pier = rnd.uniform(*PIER_WIN_LEN) * wl.t
-                            L2 = win_len_t(wl, rnd)  # R84
-                            a2 += pier
-                            if not wl.free_edges(a2, a2 + L2, wl.t + 3, gap=pier * 0.9):
-                                break
-                            wl.cuts.append((a2, a2 + L2, "window"))
-                            a2 += L2
-                    break
-        p_door = 0.15 if wl.outer else 0.75
-        if tilted and wl.outer:
-            p_door *= 1.5
-        elif tilted:  # short inner corner walls: a door would eat almost all of the wall
-            p_door = 0.25 if wl.len > 0.2 * S else 0.0
-        if rnd.random() < p_door:
-            # door2 often and small too, 40% of them bi-fold
-            # (hinge field == 2); 30% of single doors small (16..29 px)
-            double = rnd.random() < 0.35
-            for tries in range(10):
-                if double:
-                    L = rnd.uniform(0.055, 0.15) * S
-                    hinge = 2 if rnd.random() < 0.25 else 0
-                else:
-                    L = rnd.uniform(0.025, 0.045) * S if rnd.random() < 0.3 else rnd.uniform(0.045, 0.08) * S
-                    hinge = rnd.choice([0, 1])
-                # partially open swing doors (single 35%, double 50%): the opening angle (20..70
-                # degrees) and "no arc" (30%) are packed into the hinge field, see door_code()
-                if hinge != 2 and rnd.random() < (0.5 if double else 0.35):
-                    mode = 1 if rnd.random() < 0.3 else 0
-                    if double and mode == 0 and rnd.random() < P_DOOR2_SWEEP:
-                        mode = rnd.choice([2, 3])
-                    hinge += 100 * rnd.randint(20, 70) + 10000 * mode
-                elif hinge != 2 and DOOR_STICK and rnd.random() < DOOR_STICK:  # R71: the leaf alone, at 90 degrees
-                    hinge += 10000  # arc mode 1, the angle field 0 (= 90)
-                if wl.len - L <= 0:
-                    continue
-                a = rnd.uniform(0, wl.len - L)
-                if wl.free(a, a + L, wl.t + 3):
-                    kind = "door2" if double else "door"
-                    side = rnd.choice([-1, 1])
-                    wl.cuts.append((a, a + L, kind, side, hinge))
-                    # sidelights: narrow windows right next to an (entry) door, through a narrow pier
-                    if (wl.outer or rnd.random() < 0.1) and rnd.random() < P_SIDELIGHT and wl.t >= WIN_EDGES_T:
-                        pier = rnd.uniform(0.3, 1.0) * wl.t
-                        lw_ = win_len(max(6 * PX, rnd.uniform(0.25, 0.5) * L), wl)  # R79
-                        sides = [-1, 1] if rnd.random() < 0.6 else [rnd.choice([-1, 1])]
-                        for sgn in sides:
-                            s0 = a - pier - lw_ if sgn < 0 else a + L + pier
-                            if wl.free_edges(s0, s0 + lw_, wl.t + 3, gap=pier * 0.9):
-                                wl.cuts.append((s0, s0 + lw_, "window"))
-                    # a second double door through a narrow pier (French doors in a row): a
-                    # partially open door2 next to another one is still two door2, not a folding door
-                    if double and hinge != 2 and rnd.random() < 0.4:
-                        pier = rnd.uniform(0.6, 1.6) * wl.t
-                        a2 = a + L + pier
-                        h2 = hinge if hinge >= 100 else hinge + 100 * rnd.randint(25, 60)
-                        if wl.free_edges(a2, a2 + L, wl.t + 3, gap=pier * 0.9):
-                            wl.cuts.append((a2, a2 + L, "door2", side, h2))
-                    break
-        # opening = dashed doorless passage, mostly in inner walls
-        # an EMPTY passage -- the wall just stops, nothing is drawn in the gap, NOT annotated (docs/adr/0001: only a
-        # dashed line in a gap is "opening"). Placed before the dashed openings so the inner walls still have room.
-        # v30 (d0a981...jpg): an empty gap in an OUTER wall was never drawn, so every outer gap was a window or a door
-        p_empty = P_EMPTY_OUTER if wl.outer else (0.45 if not tilted else 0.15)
-        if rnd.random() < p_empty:
-            for tries in range(10):
-                L = rnd.uniform(0.045, 0.2) * S
-                if wl.len - L <= 0:
-                    continue
-                a = rnd.uniform(0, wl.len - L)
-                if wl.free(a, a + L, wl.t + 3):
-                    wl.cuts.append((a, a + L, "empty", 0, 0))
-                    break
-        p_open = OPEN_P[0] if not tilted else OPEN_P[1]  # spec_simulator_openings
-        for k in range(0 if wl.outer else 2):  # none outside (no hole to the street); a second one sometimes
-            if rnd.random() >= (p_open if k == 0 else OPEN_SECOND * p_open):
-                break
-            hi = OPEN_LEN[1] * S
-            for tries in range(10):
-                L = rnd.uniform(OPEN_LEN[0] * S, max(OPEN_LEN[0] * S, hi))
-                hi *= OPEN_SHRINK  # no room for it: a shorter one next, as many openings as when they were short
-                if wl.len - L <= 0:
-                    continue
-                a = rnd.uniform(0, wl.len - L)
-                if wl.free(a, a + L, wl.t + 3):
-                    wl.cuts.append((a, a + L, "opening", 0, 0))
-                    break
-        # door-s (sliding / pocket), mostly in inner walls (closets, robes), sometimes outer (patio
-        # doors -- exactly where the model confuses them with windows); hinge field = drawing style 0/1/2
-        # v18: ~3x more often (real labels: 1 door-s per 9 windows; v17 synthetic: 1 per 26); inner walls get long
-        # wardrobe / linen sliders (style 3: 2..4 leaves + a ROBE / LINEN label next to them)
-        p_slide = 0.2 if wl.outer else (0.45 if not tilted else 0.1)
-        if rnd.random() < p_slide:
-            robe = not wl.outer and not tilted and rnd.random() < 0.45
-            for tries in range(10):
-                L = rnd.uniform(0.1, 0.3) * S if robe else rnd.uniform(0.055, 0.2) * S
-                if wl.len - L <= 0:
-                    continue
-                a = rnd.uniform(0, wl.len - L)
-                if wl.free(a, a + L, wl.t + 3):
-                    wl.cuts.append((a, a + L, "door-s", 0, 3 if robe else 0))
-                    break
-        wl.cuts = [c if len(c) == 5 else c + (0, 0) for c in wl.cuts]
-        wl.cuts.sort()
-
-
-def clearance_free(walls, wl, a, b):
-    """R54: the clearance of the passage [a, b] of wl on both faces meets no other wall and no swing of a door, beyond
-    a few pixels (R31's measure)"""
-    d = wl.t / 2 + min(max(CLEAR_MIN * wl.t, CLEAR_DEPTH * (b - a)), CLEAR_MAX * SIZE)
-    box = np.float32(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=-d, n1=d)).reshape(-1, 2)
-    x0, y0 = np.floor(box.min(0)).astype(int) - 1
-    x1, y1 = np.ceil(box.max(0)).astype(int) + 1
-    off = np.float32([x0, y0])
-    m = np.zeros((y1 - y0 + 1, x1 - x0 + 1), np.uint8)
-    cv2.fillPoly(m, [np.round(box - off).astype(np.int32)], 1)
-    other = np.zeros_like(m)
-    for o in walls:
-        if o is not wl:
-            cv2.fillPoly(other, [np.round(np.float32(seg_rect(o.p0, o.p1, o.t, o.e0, o.e1)) - off).astype(np.int32)], 1)
-        for c in o.cuts:
-            if c[2] not in ("door", "door2"):
+        for other in walls:
+            if other is wl or rnd.random() >= DOOR_T_JOINTS:
                 continue
-            sw = np.float32(door_geom(o, c[0], c[1], c[2], c[3], c[4])[0]).reshape(-1, 2)
-            cv2.fillPoly(other, [np.round(sw - off).astype(np.int32)], 1)
-    own = np.zeros_like(m)
-    cv2.fillPoly(own, [np.round(np.float32(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1)) - off).astype(np.int32)], 1)
-    hit = int(((m > 0) & (other > 0) & (own == 0)).sum())
-    return hit <= max(4, 0.05 * int(m.sum()))
+            for p, q in ((other.p0, other.p1), (other.p1, other.p0)):
+                s, d = wl.project(p)
+                if d >= wl.t / 2 + other.t or not 0 <= s <= wl.len:
+                    continue
+                _, dq = wl.project(q)
+                side = 1 if (at(wl.p0, wl.p1, s, 1)[0] - at(wl.p0, wl.p1, s, 0)[0]) * (q[0] - p[0]) + \
+                    (at(wl.p0, wl.p1, s, 1)[1] - at(wl.p0, wl.p1, s, 0)[1]) * (q[1] - p[1]) > 0 else -1
+                L = rnd.uniform(0.025, 0.045) * S if rnd.random() < 0.3 else rnd.uniform(0.045, 0.08) * S
+                g = other.t / 2 + rnd.uniform(*DOOR_T_OFF) * wl.t
+                left, right = (s - g - L, s - g), (s + g, s + g + L)
+                edge = wl.t + 3  # off the wall's ends, the other cuts and the other joints; the own joint between them
+                if cap_ok(wl, 2) and all(a >= edge and b <= wl.len - edge and
+                       all(b + edge <= c[0] or a >= c[1] + edge for c in wl.cuts + wl.fires) and
+                       all(b + edge <= c[0] or a >= c[1] + edge for c in wl.blocked if not c[0] <= s <= c[1])
+                       for a, b in (left, right)) and door_ok(_ROOM, wl, *left, "door", side, 0, None) and \
+                        door_ok(_ROOM, wl, *right, "door", side, 1, None):
+                    for (a, b), h in ((left, 0), (right, 1)):  # hinged at the far jambs
+                        wl.cuts.append((a, b, "door", side, h))
+                        _ROOM.swings.append(door_geom(wl, a, b, "door", side, h)[0])
+                    wl.cuts.sort()
+                break
+
+
+P_DOOR_PIER = 0.5  # two doors through a pier (spec_simulator_double_doors): share of the plans ...
+DOOR_PIER_WALLS = 0.3  # ... of the inner walls with room for them there ...
+DOOR_PIER = (0.3, 1.0)  # ... the pier this share of the thickness
+
+
+def doors_by_pier(walls, rnd, S):
+    """two close single doors in one inner wall through a short pier, hinged at the far jambs, the arcs on one side
+    meeting over the pier: two doors, never a double one (spec_simulator_double_doors)"""
+    for wl in walls:
+        if wl.outer or wl.pillar or is_tilted(wl.p0, wl.p1) or rnd.random() >= DOOR_PIER_WALLS:
+            continue
+        L = rnd.uniform(0.025, 0.045) * S if rnd.random() < 0.3 else rnd.uniform(0.045, 0.08) * S
+        pier = rnd.uniform(*DOOR_PIER) * wl.t
+        span = 2 * L + pier
+        if wl.len - span <= 0:
+            continue
+        a = rnd.uniform(0, wl.len - span)
+        side = rnd.choice([-1, 1])
+        two = (((a, a + L), 0), ((a + L + pier, a + span), 1))  # hinged at the far jambs
+        if cap_ok(wl, 2) and wl.free(a, a + span, wl.t + 3) and all(
+                door_ok(_ROOM, wl, x, y, "door", side, h, None) for (x, y), h in two):
+            for (x, y), h in two:
+                wl.cuts.append((x, y, "door", side, h))
+                _ROOM.swings.append(door_geom(wl, x, y, "door", side, h)[0])
+            wl.cuts.sort()
+
+
+def _joined(w, o):
+    """do the rectangles of the walls w and o touch (a wall meeting w at an end or across it)?"""
+    p = np.float32(seg_rect(w.p0, w.p1, w.t + 2, w.e0 + 1, w.e1 + 1))
+    q = np.float32(seg_rect(o.p0, o.p1, o.t + 2, o.e0 + 1, o.e1 + 1))
+    return cv2.intersectConvexConvex(p, q)[0] > 0
 
 
 def add_garage_front(walls, rnd):
@@ -1004,7 +939,6 @@ def add_garage_front(walls, rnd):
     there. Told from a window by the shape: a bay is wider than any window (>= 0.18 of the side against <= 0.17), its
     line runs along a face, a window's single line along the axis. Runs before place_openings(), so the windows and
     doors go around it. The hinge field of the "empty" cut: 2 / 3 = the door line on the +/- face, 0 = no line."""
-    block_junctions(walls)  # no bay over the spot where an inner wall joins
     # v34: thick walls only, bays from 0.08 of the side. The real bays (2.jpeg, 3.jpeg) are 0.09-0.12 wide -- window
     # size -- so the width cannot tell them from a window; the line on a FACE can, against a window's line on the axis,
     # and only where the wall is thick enough to show which of the two it is
@@ -1020,18 +954,19 @@ def add_garage_front(walls, rnd):
             if total > wl.len - 2 * (wl.t + 6):
                 continue
             a = rnd.uniform(wl.t + 6, wl.len - total - wl.t - 6)
-            if not wl.free(a, a + total, wl.t + 3):
+            if not wl.free(a, a + total, wl.t + 3) or not cap_ok(wl, n) or not all(
+                    clear_ok(_ROOM, wl, a + k * (L + pier), a + k * (L + pier) + L) for k in range(n)):
                 continue
             line = rnd.choice([2, 2, 3, 3, 2, 3, 0])  # one look for the whole front
             for k in range(n):
                 a0 = a + k * (L + pier)
                 wl.cuts.append((a0, a0 + L, "empty", 0, line))
+                _ROOM.clears[(id(wl), round(a0, 3))] = clear_box(wl, a0, a0 + L)
+            wl.cuts.sort()
             done = True
             break
         if done:
             break
-    for w in walls:  # place_openings() finds the junctions itself
-        w.blocked = []
     return done
 
 
@@ -1055,8 +990,7 @@ def edge_band(wl, side, hinge):
 def add_loggias(walls, rnd):
     """R56: a loggia -- in LOGGIA_WALLS outer walls EDGE_T_MIN thick or more one long empty gap, LOGGIA_LEN of the
     longest run free of junctions and other gaps (the margin of Wall.free()), with an edge (edge_spec()). Runs before
-    place_openings(), after the garage front -> how many were cut"""
-    block_junctions(walls)
+    the other gaps, after the garage front; R101, R54 -> how many were cut"""
     cand = [w for w in walls if w.outer and not w.pillar and not is_tilted(w.p0, w.p1)
             and w.t >= EDGE_T_MIN * max(1.0, PX)
             and w.len > 0.15 * SIZE]
@@ -1077,76 +1011,24 @@ def add_loggias(walls, rnd):
             continue
         L = rnd.uniform(*LOGGIA_LEN) * (s1 - s0)
         a = rnd.uniform(s0, s1 - L)
+        if not cap_ok(wl) or not clear_ok(_ROOM, wl, a, a + L):
+            continue
+        _ROOM.clears[(id(wl), round(a, 3))] = clear_box(wl, a, a + L)
         side, hinge = edge_spec(wl, rnd)
         wl.cuts.append((a, a + L, "empty", side, hinge))
         wl.cuts.sort(key=lambda c: c[0])
         done += 1
-    for w in walls:  # place_openings() finds the junctions itself
-        w.blocked = []
     return done
 
 
-def balance_empty(walls, rnd, edges=False):
-    """v30 (docs/adr/0007): as many EMPTY (unlabelled) gaps as labelled ones, outer and inner walls apart -- up to v29
-    one empty gap per ~20 labelled, none in outer walls, so any gap read as a window or a door. Their lengths are
-    drawn from the labelled gaps of the same group; they get no symbol, only what the floor tones and thresholds give
-    them (floor_fills: an inner empty gap may get a threshold line, an outer one never -- a line in an outer gap is
-    a window)."""
-    for outer in (True, False):
-        group = [w for w in walls if w.outer == outer and not w.pillar and w.len >= 3 * w.t + 12]
-        lens = [c[1] - c[0] for w in group for c in w.cuts if c[2] != "empty"]
-        need = len(lens) - sum(1 for w in group for c in w.cuts if c[2] == "empty")
-        for _ in range(max(0, need) * GAP_BALANCE_TRIES):
-            if need <= 0 or not group:
-                break
-            wl = rnd.choice(group)
-            L = rnd.choice(lens) * rnd.uniform(0.8, 1.2)
-            if wl.len - L <= 2 * (wl.t + 3):
-                continue
-            a = rnd.uniform(0, wl.len - L)
-            if wl.free(a, a + L, wl.t + 3):
-                # v34 (docs/adr/0006): with garage fronts on, 3 in 10 of the empty gaps of thick outer walls carry the
-                # door line on a face too -- the bays of a front alone were a handful against thousands of windows
-                side, line = 0, 0
-                if P_GARAGE and outer and wl.t >= GARAGE_T * PX and rnd.random() < 0.3:
-                    line = rnd.choice([2, 3])
-                elif edges and outer and wl.t >= EDGE_T_MIN * max(1.0, PX) and rnd.random() < EDGE_GAPS:  # R56
-                    side, line = edge_spec(wl, rnd)
-                wl.cuts.append((a, a + L, "empty", side, line))
-                wl.cuts.sort()
-                if not hasattr(wl, "bal_empty"):
-                    wl.bal_empty = set()
-                wl.bal_empty.add((a, a + L))  # trim_empty() may take it back
-                need -= 1
-
-
-def trim_empty(walls, key):
-    """0007, the walls' recipe (2026-12-10): never more empty gaps than labelled ones, outer and inner walls apart.
-    The windows that become wall at the sheet's scale (R86 drop_tight_windows(), thin_windows()) left their group's
-    empty gaps in surplus (outer walls: 1.2-1.4 of the labelled); the gaps balance_empty() added become wall again, as
-    many as the surplus (never the legs of a bay); the dice from key, the same in every pass; -> how many"""
-    n = 0
-    for outer in (True, False):
-        group = [w for w in walls if w.outer == outer and not w.pillar]
-        surplus = sum(1 if c[2] == "empty" else -1 for w in group for c in w.cuts)
-        cand = [(w, c) for w in group for c in w.cuts
-                if c[2] == "empty" and c[4] < 20 and (c[0], c[1]) in getattr(w, "bal_empty", ())]
-        if surplus <= 0 or not cand:
-            continue
-        random.Random(f"{key}:{int(outer)}").shuffle(cand)
-        for w, c in cand[:surplus]:
-            w.cuts = [x for x in w.cuts if x is not c]
-            w.bal_empty.discard((c[0], c[1]))
-            n += 1
-    return n
-
-
 def add_hall_passage(walls, poly, rnd):
-    """v29 (docs/adr/0001, avito4): a short corridor ending in an EMPTY passage (not annotated), with door swings right
-    at its jambs. Two new walls run from an inner wall to the next parallel wall; the gap between them in the first wall
-    stays open; each corridor wall carries a door next to the passage, swinging into the corridor. Without it a gap
-    between two swings never occurs (0 of 1 511 empty passages in 2 000 plans) and the model puts a door there."""
-    cand = [w for w in walls if not w.outer and not w.pillar and not is_tilted(w.p0, w.p1) and w.len > 0.25 * SIZE]
+    """v29 (docs/adr/0001, avito4): a short corridor ending in an EMPTY passage (not annotated), with door swings near
+    its jambs. Two new walls run from an inner wall to the next parallel wall; the gap between them in the first wall
+    stays open; each corridor wall carries a door next to the passage, swinging into the corridor -- just past the
+    passage's clearance (R54, 2026-12-15: the passage is never blocked, its doors too). Without it a gap between two
+    swings never occurs (0 of 1 511 empty passages in 2 000 plans) and the model puts a door there."""
+    cand = [w for w in walls if not w.outer and not w.pillar and not is_tilted(w.p0, w.p1) and w.len > 0.25 * SIZE
+            and not w.small and cap_ok(w)]
     rnd.shuffle(cand)
     for W in cand:
         for tries in range(6):
@@ -1185,6 +1067,8 @@ def add_hall_passage(walls, poly, rnd):
                     pp = door_geom(wl, c0, c1, kind, side, hinge)[0] if kind in ("door", "door2") else \
                         seg_rect(wl.p0, wl.p1, wl.t, a=c0, b=c1)
                     cv2.fillPoly(busy, [ipoly(pp)], 1)
+            for pp in _ROOM.swings + _ROOM.fires + list(_ROOM.clears.values()):
+                cv2.fillPoly(busy, [ipoly(pp)], 1)
             n0, n1 = sorted((sgn * (W.t / 2 + 2), sgn * (D - X.t / 2 - 2)))
             corridor = seg_rect(W.p0, W.p1, 0, a=a - tj - 2, b=a + L + tj + 2, n0=n0, n1=n1)
             m = np.zeros_like(busy)
@@ -1207,20 +1091,28 @@ def add_hall_passage(walls, poly, rnd):
             if not any(with_door):
                 with_door[rnd.randint(0, 1)] = True
             js = []
+            cb = np.float32(clear_box(W, a, a + L)).reshape(-1, 2)  # R54: the passage's clearance, from W's axis
+            dc = float(np.abs((cb - np.float32(at(W.p0, W.p1, a))) @ np.float32(d)).max())
             for k, (base, t, _) in enumerate(ends):
                 j = Wall(base, (base[0] + d[0] * D, base[1] + d[1] * D), tj, W.t / 2, X.t / 2)
                 # the door: next to the passage, swinging into the corridor (towards +u from the first wall, -u from
                 # the second); at most 0.48 of the corridor deep, so two facing swings never overlap
                 Ld = rnd.uniform(0.35, 0.48) * L
-                c0 = W.t / 2 + rnd.uniform(0.3, 1.2) * tj
-                if with_door[k] and c0 + Ld < D - X.t / 2 - tj:
-                    j.cuts.append((c0, c0 + Ld, "door", -sgn if k == 0 else sgn, rnd.choice([0, 1])))
+                c0 = dc + DOOR_INK + rnd.uniform(0.3, 1.2) * tj  # past the passage's clearance, its ink too (R54)
+                cut = (c0, c0 + Ld, "door", -sgn if k == 0 else sgn, rnd.choice([0, 1]))
+                if with_door[k] and c0 + Ld < D - X.t / 2 - tj and door_ok(_ROOM, j, *cut, None):  # R31, R54
+                    j.cuts.append(cut)
                 js.append(j)
             if not any(j.cuts for j in js):
                 continue
             W.cuts.append((a, a + L, "empty", 0, 0))
             W.cuts.sort()
+            _ROOM.clears[(id(W), round(a, 3))] = clear_box(W, a, a + L)
+            for j in js:
+                for c in j.cuts:
+                    _ROOM.swings.append(door_geom(j, *c)[0])
             walls.extend(js)
+            block_junctions(js + [W, X])
             return True
     return False
 
@@ -1367,35 +1259,3 @@ def unglue(walls):
             if changed:
                 break
 
-
-def clear_sweeps(walls):
-    """docs/adr/0006 R31: a door whose box covers another wall beyond its own jambs (more than 4 px and a twentieth of
-    the box) is not drawn -- its cut is taken back, the wall stays whole; R54: so is an opening whose clearance meets
-    another wall or a door's swing (clearance_free())"""
-    for wl in walls:
-        keep = []
-        for c in wl.cuts:
-            a, b, kind, side, hinge = c
-            if kind in ("window", "opening", "door-s", "empty"):
-                keep.append(c)
-                continue
-            box = np.float32(door_geom(wl, a, b, kind, side, hinge)[0]).reshape(-1, 2)
-            x0, y0 = np.floor(box.min(0)).astype(int) - 1
-            x1, y1 = np.ceil(box.max(0)).astype(int) + 1
-            w_, h_ = x1 - x0 + 1, y1 - y0 + 1
-            off = np.float32([x0, y0])
-            m_box = np.zeros((h_, w_), np.uint8)
-            cv2.fillPoly(m_box, [np.round(box - off).astype(np.int32)], 1)
-            own = np.zeros_like(m_box)
-            cv2.fillPoly(own, [np.round(np.float32(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1)) - off).astype(np.int32)], 1)
-            other = np.zeros_like(m_box)
-            for o in walls:
-                if o is not wl:
-                    cv2.fillPoly(other, [np.round(np.float32(seg_rect(o.p0, o.p1, o.t, o.e0, o.e1)) - off).astype(np.int32)], 1)
-            hit = int(((m_box > 0) & (other > 0) & (own == 0)).sum())
-            if hit > max(4, 0.05 * int(m_box.sum())):
-                continue
-            keep.append(c)
-        wl.cuts = keep
-    for wl in walls:  # R54: an opening blocked by a wall or a swing is not made, its wall whole
-        wl.cuts = [c for c in wl.cuts if c[2] != "opening" or clearance_free(walls, wl, c[0], c[1])]

@@ -35,6 +35,7 @@ there is no rule or recipe parameter. To change the set: change the ADR, then th
 Output: <out>/images/*.png, <out>/instances_synth.json (COCO).
 """
 import argparse
+import copy
 import glob
 import json
 import math
@@ -49,6 +50,7 @@ import zlib
 import cv2
 import numpy as np
 
+from banner import banner, finished
 from progress import progress
 import full_speed  # noqa: E402,F401  (no power throttling of a hidden window)
 
@@ -60,11 +62,12 @@ except ImportError:  # no Pillow: Hershey fonts only
 
 # the generator in parts, one file per class of drawn objects (tools/synth/); run here, in this order, in this
 # module's namespace: the parts share it as the single file did (sp.NAME is what every part sees, a test may patch it)
-PARTS = ("geom", "text", "plan", "walls", "windows", "doors", "lookalikes", "furniture", "floors", "sheet")
+PARTS = ("geom", "text", "plan", "walls", "windows", "doors", "lookalikes", "furniture", "fireplaces", "floors", "order",
+         "sheet")
 for _part in PARTS:
     _path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "synth", _part + ".py")
     with open(_path, encoding="utf-8") as _fh:
         exec(compile(_fh.read(), _path, "exec"))
 
 if __name__ == "__main__":
-    main()
+    run()

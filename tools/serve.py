@@ -88,7 +88,7 @@ POOL = "front-end/static/pool/shared"
 # the client indexes its own copy of this list (in its Shared/ sources): category_id = index here
 CLIENT_CLASSES = ["BG", "doors", "bathtub", "bed", "bed2", "door", "door-s", "door2", "h-wall", "l-sofa", "opening",
                   "shower", "sink", "sofa1", "sofa2", "sofa3", "stair", "stove", "toilet", "vanity", "wall", "window",
-                  "door-f"]
+                  "door-f", "fireplace"]
 WINFORMS_ROUTES = ("/api/shared", "/api/dnn/", "/api/inference/by-rel-path/")
 
 

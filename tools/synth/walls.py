@@ -110,6 +110,9 @@ _WLOOK = None  # the walls' look of the current plan -- fill tones, ink, median 
 # (docs/adr/0001: "grey" without an outline is new in v27, "grey-framed" is the "grey" of v26 and before)
 WALL_STYLES = ["solid", "grey", "grey-framed"]  # docs/adr/0006 R42, R43: no wall is an empty outline, none is hatched
 WALL_STYLE_W = (0.68, 0.16, 0.16)  # 2026-12-10: the real plans, 68% solid and 32% grey (framed or not)
+GREY_MIN, GREY_MAX = 110, 150  # the tone of a grey wall group, no frame: never paler than 150 (the author, 2026-12-16; 190 before)
+GREY_FRAMED_MAX = 210  # ... a grey-framed group: its black frame holds it (the author, 2026-12-16)
+GREY_PILLAR_MAX = 150  # R41: a group with a free-standing pillar, framed or not
 
 
 def _pick_wall_look(wall_mask, walls, rnd):
@@ -124,6 +127,10 @@ def _pick_wall_look(wall_mask, walls, rnd):
         for wl in walls:
             if wl.outer:
                 cv2.fillPoly(outer_mask, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 255, cv2.LINE_8)
+                for a, b, kind, side, hinge in wl.cuts:  # R72: a bay's posts are its outer wall
+                    if kind == "empty" and hinge >= 20:
+                        for pp in bay_posts(wl, bay_legs(wl, a, b, side, hinge)):
+                            cv2.fillPoly(outer_mask, [ipoly(pp)], 255, cv2.LINE_8)
         outer_mask[wall_mask == 0] = 0
         inner_mask = wall_mask.copy()
         inner_mask[outer_mask > 0] = 0
@@ -312,9 +319,9 @@ def draw_wall_style(img, mask, style, ink, rnd, walls=(), tone=None):
     if style == "solid":
         img[inner] = ink
     elif style == "grey":  # grey fill, no outline (v27, docs/adr/0001)
-        img[inner] = rnd.randint(110, 190) if tone is None else tone
+        img[inner] = rnd.randint(GREY_MIN, GREY_MAX) if tone is None else tone
     elif style == "grey-framed":  # grey fill with a dark outline ("grey" up to v26)
-        img[inner] = rnd.randint(110, 190) if tone is None else tone
+        img[inner] = rnd.randint(GREY_MIN, GREY_FRAMED_MAX) if tone is None else tone
         img[edge] = ink
     else:
         raise ValueError(f"no such wall style: {style}")  # docs/adr/0006 R42, R43: neither hollow nor hatched
@@ -351,6 +358,8 @@ def wall_plants(img, walls, rnd):
     for kind, pp, _ in annotate(walls):
         if kind != "wall":
             cv2.fillPoly(forbid, [ipoly(pp)], 1, cv2.LINE_8)
+    if _PASS is not None:
+        forbid[_PASS] = 1  # R54: no plant in front of a passage
     forbid = cv2.dilate(forbid, np.ones((5, 5), np.uint8))
     straight = [w for w in walls if not is_tilted(w.p0, w.p1) and w.len > 2 * w.t]
     if not straight:
@@ -419,6 +428,8 @@ def wall_letters(img, walls, rnd):
         k, tone = rnd.uniform(*WALL_LETTERS_K), rnd.uniform(235, 255)
         f = img.astype(np.float32)
         img[...] = np.clip(f * (1 - a * k) + tone * a * k, 0, 255).astype(np.uint8)
+        if img.shape[:2] == (SIZE, SIZE):
+            mark_text(0, 0, a > 0)
         n += 1
     return n
 
@@ -437,6 +448,8 @@ def wall_strips(img, walls, gap_mask, style_of, rnd):
     for kind, pp, _ in annotate(walls):
         if kind in ("door", "door2", "door-f", "door-s", "opening"):
             cv2.fillPoly(forbid, [ipoly(pp)], 1, cv2.LINE_8)
+    if _PASS is not None:
+        forbid[_PASS] = 1  # R54: no strip in front of a passage
     forbid = cv2.dilate(forbid, np.ones((3, 3), np.uint8))
     col = rnd.randint(_WLOOK["ink"], 170)
     need = rnd.randint(1, 4)

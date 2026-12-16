@@ -32,6 +32,7 @@ import numpy as np  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import augment  # noqa: E402
 import scenes  # noqa: E402
+from banner import banner, finished  # noqa: E402
 from progress import progress  # noqa: E402
 import full_speed  # noqa: E402,F401  (no power throttling of a hidden window)
 
@@ -58,19 +59,19 @@ def _init_draw(synth, draw_seed, aug_json, out, size, seed, gpu):
 
 
 def _draw(job):
-    """(epoch, k, plan id) -> (image entry, labels, tilted, objects kept): plan j drawn into the set (its clean image
-    for the audit) and augmented as scene j at once (docs/adr/0022)"""
-    e, k, img_id = job
+    """(plan j, [(epoch, k, scene id)]) -> (image entry, labels, tilted, objects kept): plan j drawn into the set (its
+    clean image for the audit) and made into its scenes at once, each with its own dice (docs/adr/0022)"""
+    j, todo = job
     sp = _W["sp"]
-    entry, anns, tilted = sp._one_plan((_W["synth"], _W["draw_seed"], img_id))
+    entry, anns, tilted = sp._one_plan((_W["synth"], _W["draw_seed"], j))
     labelled = []
     for a in anns:
         name = scenes.class_name(sp.CATS[a["category_id"]], a, scenes.CLASSES)
         if name in scenes.CLASSES:
             labelled.append((scenes.CLASSES.index(name) + 1, a))
     path = os.path.join(_W["synth"], "images", entry["file_name"])
-    r = random.Random(f"{_W['seed']}:{e}:{k}")
-    return entry, anns, tilted, _scene(r, e, k, img_id, entry, labelled, path)
+    kept = sum(_scene(random.Random(f"{_W['seed']}:{e}:{k}"), e, k, s, entry, labelled, path) for e, k, s in todo)
+    return entry, anns, tilted, kept
 
 
 def _one(job):
@@ -110,7 +111,8 @@ def _scene(r, e, k, img_id, im, anns, path):
     return len(out)
 
 
-def main():
+def run(argv=None):
+    """the pass (the command line's arguments, or argv): opens with its banner, closes with its time"""
     ap = argparse.ArgumentParser()
     ap.add_argument("out", help="the new pass (images/, labels/, augment.json, pass.json)")
     ap.add_argument("--data", required=True, help="the training set (instances_synth.json, images/); with --draw "
@@ -124,33 +126,38 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=None, help="default: every core but two")
     ap.add_argument("--cpu", action="store_true", help="the card is not touched (default: the pixel-wise steps on it)")
-    ap.add_argument("--once", action="store_true", help="scene j is plan j, every plan once (docs/adr/0022)")
-    a = ap.parse_args()
+    ap.add_argument("--once", action="store_true", help="scene s is plan s mod PLANS (docs/adr/0022)")
+    ap.add_argument("--plans", type=int, default=None, help="with --once or --draw: the set's plans, scene s made "
+                    "from plan s mod PLANS (docs/adr/0022, amended 2026-12-15); default one plan a scene")
+    a = ap.parse_args(argv)
     a.once = a.once or a.draw is not None
     if os.path.exists(os.path.join(a.out, "pass.json")):
         sys.exit(f"{a.out} already holds a pass")
+    banner("one pass: plans " + ("drawn" if a.draw is not None else "read") + " and augmented",
+           f"{a.out} from {a.data}: {a.epochs} epochs of {a.steps} scenes, recipe {a.augment}")
     for d in ("images", "labels"):
         os.makedirs(os.path.join(a.out, d), exist_ok=True)
     # every class of the set, so that the labels are read back as they were (read_coco maps them by name)
     src = (os.path.join(a.data, "instances_synth.json"), os.path.join(a.data, "images"), scenes.CLASSES)
     jobs = [(e, k, (e - 1) * a.steps + k) for e in range(1, a.epochs + 1) for k in range(a.steps)]
+    n_plans = min(a.plans or len(jobs), len(jobs))
     if a.once and a.draw is None:  # the set's labels split, one file a plan, by a process of its own that gives its
         # memory back before the workers start: 1.5 GB of JSON at 63600 plans is many GB parsed, and parsed by each of
         # 18 workers, or held by this process next to them, it took the machine's memory (2026-12-10)
         split = os.path.join(a.out, "plans")
-        if not all(os.path.isfile(os.path.join(split, f)) for f in (f"{len(jobs) - 1:06d}.json", "categories.json")):
-            p = multiprocessing.get_context("spawn").Process(target=_split, args=(src, split, len(jobs)))
+        if not all(os.path.isfile(os.path.join(split, f)) for f in (f"{n_plans - 1:06d}.json", "categories.json")):
+            p = multiprocessing.get_context("spawn").Process(target=_split, args=(src, split, n_plans))
             p.start()
             p.join()
             if p.exitcode:
                 sys.exit(f"--once: the labels of {a.data} not split (exit {p.exitcode})")
-        jobs = [job + (os.path.join(split, f"{job[2]:06d}.json"),) for job in jobs]
+        jobs = [job + (os.path.join(split, f"{job[2] % n_plans:06d}.json"),) for job in jobs]
     elif a.draw is None:
         jobs = [job + (None,) for job in jobs]
     n = a.workers or max(1, (os.cpu_count() or 1) - 2)
     t0, n_obj = time.time(), 0
     if a.draw is not None:
-        n_obj = _draw_all(a, jobs, n, t0)
+        n_obj = _draw_all(a, [(j, jobs[j::n_plans]) for j in range(n_plans)], n, t0)
     else:
         init = (src, a.augment, a.out, a.size, a.seed, not a.cpu, a.once)
         with multiprocessing.get_context("spawn").Pool(n, _init, init) as pool:
@@ -163,10 +170,11 @@ def main():
                     os.path.join(a.out, "augment.py"))  # the augmentation as it made the pass (0022)
     with open(os.path.join(a.out, "pass.json"), "w", encoding="utf-8") as fh:
         json.dump({"data": a.data, "augment": a.augment, "epochs": a.epochs, "steps": a.steps, "size": a.size,
-                   "seed": a.seed, "pad": True, "gpu": not a.cpu, "once": a.once, "draw": a.draw},  # docs/adr/0014: small sheets kept as they are
+                   "seed": a.seed, "pad": True, "gpu": not a.cpu, "once": a.once, "draw": a.draw, "plans": n_plans},  # docs/adr/0014: small sheets kept as they are
                   fh, indent=1)
     print(f"{len(jobs)} scenes ({a.epochs} epochs of {a.steps}), {n_obj} objects, in {a.out}, "
           f"{time.time() - t0:.0f} s, {n} processes" + ("" if a.cpu else ", the card"))
+    finished()
 
 
 def _split(src, split, n):
@@ -176,7 +184,7 @@ def _split(src, split, n):
         cats = json.load(fh)["categories"]
     items = scenes.read_coco(*src)
     if len(items) < n or any(it[0]["id"] != j for j, it in enumerate(items[:n])):
-        sys.exit(f"{len(items)} plans for {n} scenes, plan j for scene j")
+        sys.exit(f"{len(items)} plans, {n} wanted: plan j must be image j")
     os.makedirs(split, exist_ok=True)
     with open(os.path.join(split, "categories.json"), "w", encoding="utf-8") as fh:
         json.dump({"categories": cats}, fh)  # what the workers read instead of the whole set
@@ -202,7 +210,7 @@ def _draw_all(a, jobs, n, t0):
                 coco["annotations"].append({"id": len(coco["annotations"]), **ann})
             n_tilted += tilted
             n_obj += k
-            progress(i, len(jobs), t0, "plans drawn and augmented")
+            progress(i, len(jobs), t0, "plans drawn and made into their scenes")
     with open(os.path.join(a.data, "instances_synth.json"), "w", encoding="utf-8") as fh:
         json.dump(coco, fh)
     print(f"{len(jobs)} plans, {len(coco['annotations'])} objects ({n_tilted} tilted walls/windows) -> {a.data}")
@@ -210,4 +218,4 @@ def _draw_all(a, jobs, n, t0):
 
 
 if __name__ == "__main__":
-    main()
+    run()

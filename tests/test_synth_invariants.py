@@ -48,6 +48,7 @@ PIECES = []  # every furniture piece PLACED on a plan: (source, kind, P, walls' 
 _PENDING = []  # the piece made last, until furnish() places it (counts it with _look("wall")) or drops it
 FLOORS = []  # per floor_fills() call: (image after, walls' tones of the plan)
 _TMP = None
+_MARK = [0]  # how many pieces were recorded before the plan being drawn
 
 
 def _wrap(name, after=None, before=None):
@@ -78,12 +79,19 @@ def setUpModule():
         if cls == "wall" and _PENDING:
             PIECES.append(_PENDING.pop())
 
+    def again(walls, *_):
+        if PLANS and PLANS[-1]["walls"] is walls:
+            del PIECES[PLANS.pop()["pieces"]:]
+        _MARK[0] = len(PIECES)
+
     def drop(*_):  # furnish() rejected the last piece; the negatives and phantoms that follow count look-alikes too
         _PENDING.clear()
 
     origs = {
+        # a plan drawn again (a thin leaf with no clean room taken back): its first drawing's records dropped
         "render": _wrap("render", lambda img, walls, rooms, poly, rnd: PLANS.append(
-            {"walls": walls, "rooms": rooms, "poly": poly, "look": dict(sp._WLOOK)})),
+            {"walls": walls, "rooms": rooms, "poly": poly, "look": dict(sp._WLOOK), "pieces": _MARK[0]}),
+                        before=again),
         # a stamp is made before the size check, a drawn symbol after it: both wait for _look("wall")
         "furniture_stamp": _wrap("furniture_stamp", lambda r, *a: made(("stamp", r[1], r[0], dict(sp._WLOOK)))),
         "_symbol": _wrap("_symbol", lambda P, kind, *a: made(("drawn", kind, P, dict(sp._WLOOK)))),
@@ -151,7 +159,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "chamfered corners": lambda: [sp.P_CHAMFER],
         "inner walls in their own style": lambda: [sp.MIX_STYLES],
         "a faint pattern in solid walls": lambda: [sp.P_FAINT_FILL],
-        "windows with mullions": lambda: [sp.P_WIN_MULLION, *sp.WIN_MULL_STEP, sp.P_MULLION_BOX, sp.MULLION_BOX_FILL],
+        "windows with mullions": lambda: [sp.P_WIN_MULLION, *sp.WIN_MULL_STEP, sp.P_MULLION_BOX],
         "balconies": lambda: [sp.P_WIN_BALCONY, sp.BALCONY_GAPS, sp.P_BALCONY_CROSS, sp.P_BALCONY_DOUBLE],
         "sills in door gaps": lambda: [sp.P_DOOR_SILL, sp.DOOR_SILL_GAPS],
         "passages kept clear": lambda: [sp.CLEAR_DEPTH, sp.CLEAR_MIN, sp.CLEAR_MAX],
@@ -160,22 +168,23 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "windows sunk into the wall": lambda: [sp.P_WIN_SUNK, *sp.WIN_SUNK_DEPTH],
         "a line along the outer face; piers between windows": lambda: [sp.P_FACE_LINE, sp.PIER_WIN, *sp.PIER_WIN_LEN],
         "window lengths": lambda: list(sp.WIN_LEN_T),
+        "windows through posts": lambda: [sp.P_WIN_POSTS, *sp.WIN_POST_LEN, sp.WIN_POST_MIN],
         "rows of small windows": lambda: [sp.P_WIN_ROW],
         "window lines against their wall and paper": lambda: [sp.WIN_EDGES_T, sp.WIN_BG_OVER, sp.WIN_MIN_T, sp.WIN_MULL_SEC, sp.MULLION_BOX_SEC,
                                                               sp.WIN_AA, sp.HAIR_SEEN],
         "type 1's middle bar and knots": lambda: [*sp.WIN_THICK_W, sp.WIN_THICK_OFF, *sp.WIN_THICK_KNOT_STEP],
-        "long windows": lambda: [sp.P_WIN_LONG],  # switched off 2026-12-10
         "pale letters across walls": lambda: [sp.P_WALL_LETTERS, *sp.WALL_LETTERS_H, *sp.WALL_LETTERS_K,
                                               sp.WALL_LETTERS_HOLLOW],
         "plants on walls": lambda: [sp.P_WALL_PLANT, *sp.WALL_PLANT_AT, sp.WALL_PLANT_FICUS],
-        "bay windows": lambda: [sp.P_BAY],  # switched off 2026-12-10
+        "bay windows": lambda: [sp.P_BAY, sp.BAY_WINS, sp.BAY_LEN, *sp.BAY_DEPTH, *sp.BAY_SHAPE],
         "a sill off a face": lambda: [sp.P_WIN_SILL, *sp.WIN_SILL_DEPTH, sp.WIN_SILL_OVER],
-        "swing doors as their leaf alone": lambda: [sp.DOOR_STICK],
         "walls with a jog": lambda: [sp.P_JOG, *sp.JOG_OFF],
+        "the length of a window, a sliding door, an opening, an empty passage": lambda: [*sp.GAP_LAW_W, *sp.GAP_SLIDE_LEN,
+                                                                                          *sp.OPEN_LEN, *sp.GAP_EMPTY_LEN],
         "the mark of an entrance": lambda: [sp.P_ENTRY, sp.ENTRY_TWO, *sp.ENTRY_STEP_ALONG, *sp.ENTRY_STEP_DEPTH,
                                             sp.ENTRY_AT_DOOR],
         "windows with ends of their own": lambda: [sp.P_WIN_FLUSH, sp.P_WIN_DOOR, *sp.WIN_DOOR_POST],
-        "door look-alikes glued to walls": lambda: [sp.P_DOOR_GLUED],  # switched off 2026-12-10
+        "door look-alikes glued to walls": lambda: [sp.P_DOOR_GLUED, sp.GLUED_SWING_DOUBLE],
         "window look-alikes glued to walls": lambda: [sp.P_WIN_GLUED],  # switched off 2026-12-10
         "framed outer walls": lambda: [sp.P_FRAMED_WALL, sp.FRAMED_WALLS, *sp.FRAMED_STRIP_W, *sp.FRAMED_RIB_STEP,
                                        sp.FRAMED_RUN_MIN],
@@ -195,33 +204,41 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "a sheet that does not fill the frame": lambda: [sp.P_SHEET],
         "a small picture blown up": lambda: [sp.P_SOFT],
         "the lines a wall's windows take": lambda: [*sp.WIN_LINES_T, *[v for p in sp.WIN_LINES_P for v in p]],
-        "the subtypes of a sliding door": lambda: [*sp.SLIDE_SUB_W, *sp.SLIDE_FACE_OVER, *sp.SLIDE_POCKET],
+        "the subtypes of a sliding door": lambda: [*sp.SLIDE_SUB_W, *sp.SLIDE_FACE_OVER, *sp.SLIDE_POCKET, *sp.SLIDE_POCKET_OUT,
+                                                   *sp.SLIDE_SLID_OVER, *sp.SLIDE_SLID_RUN, *sp.SLIDE_SLID_W, sp.SLIDE_SLID_LEN],
         "the snake of a sliding door": lambda: [*sp.SLIDE_N_W, *sp.SLIDE_OVER, sp.SLIDE_TRACK3, *sp.SLIDE_TEX_W,
-                                                sp.SLIDE_JAMB_BOX, *sp.SLIDE_JAMB_SIZE, sp.SLIDE_FRAME],
-        "openings in an inner wall": lambda: [*sp.OPEN_P, sp.OPEN_SECOND, *sp.OPEN_LEN, sp.OPEN_SHRINK],
+                                                sp.SLIDE_JAMB_BOX, *sp.SLIDE_JAMB_SIZE, sp.SLIDE_JAMB_ROOM],
+        "openings in an inner wall": lambda: [sp.FILL_W["inner"]["opening"], sp.FILL_W["tilted"]["opening"], *sp.OPEN_LEN],
         "the subtypes of an opening": lambda: [sp.OPEN_SINGLE, 1 - sp.OPEN_SINGLE, sp.OPEN_SINGLE_AXIS],
-        "the gap of an opening": lambda: [sp.GAP_LIGHT_OVER, *sp.WALL_OFF],
+        "the gap of an opening": lambda: [*sp.WALL_OFF],
         "dense plans": lambda: [sp.P_DENSE],
         "closet strips": lambda: [sp.P_CLOSETS, sp.CLOSET_CLEAR],
         "a corridor ending in an empty passage": lambda: [sp.P_HALL],
         "a garage front; a patio outline": lambda: [sp.P_GARAGE, sp.P_PATIO],
-        "dashed background lines": lambda: [sp.P_DASH_BG],
         "dimension chains,": lambda: [sp.P_DIMS],
         "dimension chains inside rooms": lambda: [sp.P_INNER_DIM],
         "large-scale plans": lambda: [sp.P_GRAND, *sp.GRAND_T_IN],
         "floor tones per room": lambda: [sp.P_FLOOR, sp.FLOOR_PLAN],
         "clean white plans": lambda: [sp.P_CLEAN],
-        "tiled floors": lambda: [sp.P_TILES, sp.TILE_DIAG],
         "small marks": lambda: [sp.P_MARKS, sp.MARK_LIGHT, sp.MARK_SOFT, sp.MARK_GREY_CIRCLE, sp.MARK_TEXTURE,
                                 sp.MARK_INK_SQUARE, sp.MARK_NO_OUTLINE, sp.MARK_PLAIN_FIRST],
         "door jambs": lambda: [sp.P_JAMBS],
         "clutter pressed to the walls": lambda: [sp.P_CLUTTER],
         "text": lambda: [sp.P_TTF, sp.P_SLANT, sp.P_CYR, sp.P_EAST, sp.P_DOOR_TEXT],
+        "room labels over door swings": lambda: [sp.DOOR_TEXT_EACH, sp.DOOR_TEXT_BLOCK],
         "sidelights; the whole sweep of a double door": lambda: [sp.P_SIDELIGHT, sp.P_DOOR2_SWEEP],
         "furniture": lambda: [*sp.FURN_SCALE, sp.P_FURN_STAMP],
         "armchairs turned by an angle": lambda: [sp.P_TILT, sp.TILT_CORNER, sp.P_NEAR_GAP],
         "arcs that are no door": lambda: [sp.P_ARC],
         "doors with no opening": lambda: [sp.P_NOGAP_DOOR],
+        "two doors at a joining wall": lambda: [sp.P_DOOR_T, sp.DOOR_T_JOINTS, *sp.DOOR_T_OFF],
+        "two doors through a pier": lambda: [sp.P_DOOR_PIER, sp.DOOR_PIER_WALLS, *sp.DOOR_PIER],
+        "fireplaces": lambda: [sp.P_FIRE, *sp.FIRE_SUB],
+        "fireplace sizes": lambda: [*sp.FIRE_LEN, *sp.FIRE_DEPTH, *sp.FIRE_OUT, *sp.FIRE_BOX, *sp.FIRE_BOX_INSET,
+                                    *sp.FIRE_BOX_LW],
+        "fireplace firebox": lambda: [*sp.FIRE_MOUTH, *sp.FIRE_BACK],
+        "fireplace hearth": lambda: [*sp.FIRE_HEARTH, *sp.FIRE_HEARTH_DEPTH, *sp.FIRE_HEARTH_WIDE],
+        "fireplace fill and marks": lambda: [sp.FIRE_GREY, sp.FIRE_FLAME, sp.FIRE_FP],
         "negative pieces": lambda: [sp.P_NEG],
         "colour": lambda: [sp.P_COLOUR, sp.COLOUR_SAT[0], sp.P_ZONES],
     }
@@ -269,7 +286,9 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         self.assertEqual(re.findall(r"[\w-]+", self._cell("wall styles").split(" in ")[0]), sp.WALL_STYLES)
         self.assertIn("no group is hatched", self._cell("pillars"))  # R43
         self.assertEqual([float(x) for x in re.findall(r"\d+\.\d+", self._cell("wall styles"))], list(sp.WALL_STYLE_W))
-        self.assertIn(f"free-standing pillar at most {sp.GREY_FREE_PILLAR_MAX},", self._cell("pillars"))  # R41
+        self.assertIn(f"grey group {sp.GREY_MIN}-{sp.GREY_MAX}", self._cell("wall styles"))  # 2026-12-16
+        self.assertIn(f"grey-framed group {sp.GREY_MIN}-{sp.GREY_FRAMED_MAX}", self._cell("wall styles"))
+        self.assertIn(f"free-standing pillar at most {sp.GREY_PILLAR_MAX}", self._cell("pillars"))  # R41
         self.assertIn("{}-{} levels".format(*sp.FAINT_DEPTH), self._cell("a faint pattern in solid walls"))  # R44
 
     def test_piece_folders(self):
@@ -379,7 +398,10 @@ class TestCoco(unittest.TestCase):
                 self.assertLessEqual(max(abs(u - v) for u, v in zip(corners(a["bbox"]), corners(box))), 1,
                                      (a["bbox"], box))
                 self.assertEqual(a["iscrowd"], 0)
-                if name in GAP_CLASSES:
+                if name == "window":  # its sill box with it: the figure of the box and the gap (2026-12-14); a band
+                    # narrower than the wall also its sunk frame's strips in both wall ends (2026-12-15, _band_label())
+                    self.assertIn(len(p), (4, 8, 12, 16), "a window: 4 corners, 4 more for its sill box, 8 for its sunk frame")
+                elif name in GAP_CLASSES:
                     self.assertEqual(len(p), 4, "a gap is a 4-corner polygon")
                 elif name == "wall":  # R55: less the niche of a figured gap at each end, a step or a splay
                     self.assertIn(len(p), range(4, 9), "a wall piece is a polygon of 4 to 8 corners")
@@ -547,7 +569,7 @@ class TestFiguredGaps(unittest.TestCase):
 
 
 class TestGluedDoors(unittest.TestCase):
-    """docs/adr/0006 R51: a swing, sliding or folding door look-alike is glued off a wall face, never in the wall"""
+    """R51: a swing door look-alike (single or double) is glued off a wall face, never in the wall"""
 
     def test_off_the_wall(self):
         hair, sp._HAIR = sp._HAIR, 1  # the drawing's hair: a set drawn before leaves the hair of its last sheet
@@ -555,7 +577,7 @@ class TestGluedDoors(unittest.TestCase):
         gap_hair, sp._GAP_HAIR = sp._GAP_HAIR, 1  # the look-alikes draw with the hair of the gaps (R63)
         self.addCleanup(setattr, sp, "_GAP_HAIR", gap_hair)
         rnd = random.Random(5)
-        drawn = {"door": 0, "door2": 0, "door-s": 0, "door-f": 0}
+        drawn = {"door": 0, "door2": 0}
         old = (sp.CW, sp.CH)
         sp.CW = sp.CH = 1024
         try:
@@ -577,9 +599,8 @@ class TestGluedDoors(unittest.TestCase):
                     self.assertFalse((changed & (core > 0)).any(), "drawn inside the wall")
         finally:
             sp.CW, sp.CH = old
-        self.assertGreater(drawn["door-s"], 5, "hardly any sliding look-alike drawn")
-        self.assertGreater(drawn["door-f"], 5, "hardly any folding look-alike drawn")
         self.assertGreater(drawn["door"], 10, "hardly any swing door look-alike drawn")
+        self.assertGreater(drawn["door2"], 3, "hardly any double swing door look-alike drawn")
 
 
 class TestFramedWall(unittest.TestCase):
@@ -721,12 +742,14 @@ class TestLabels(unittest.TestCase):
                         self.assertGreaterEqual(a2, b1 - 1e-6, "two gaps overlap in one wall")
 
     def test_every_gap_but_empty_is_labelled_once(self):
-        """ADR 0001: an empty passage is not labelled; every other gap is, once, by its class; a bay (R72) as its legs"""
+        """ADR 0001: an empty passage is not labelled; every other gap is, once, by its class; a bay (R72) as its legs;
+        every fireplace once"""
         for i, plan in enumerate(PLANS):
             cuts = collections.Counter(sp.cut_class(c[2], c[4] if len(c) > 4 else 0)
                                        for wl in plan["walls"] for c in wl.cuts if c[2] != "empty")
             cuts["window"] += sum(c[4] % 100 - 20 for wl in plan["walls"] for c in wl.cuts  # R72: a bay, a window a leg
                                   if c[2] == "empty" and c[4] >= 20)
+            cuts["fireplace"] += sum(len(wl.fires) for wl in plan["walls"])  # the fireplaces' spec: one label each
             labels = collections.Counter(sp.CATS[a["category_id"]] for a in ANNS[i] if a["category_id"])
             self.assertEqual(+labels, +cuts, f"plan {i}")  # +: a count of 0 (a bay with no window) is no count
 
@@ -771,8 +794,8 @@ class TestLabels(unittest.TestCase):
                 self.assertIn(wl.style, sp.WALL_STYLES, f"plan {i}")
 
     def test_as_many_empty_gaps_as_labelled(self):
-        """ADR 0006 recipe / 0007: as many unlabelled empty gaps as labelled ones, outer and inner walls apart"""
-        for outer in (True, False):
+        """the walls' recipe: in the inner walls as many unlabelled empty gaps as labelled ones"""
+        for outer in (False,):
             empty = labelled = 0
             for plan in PLANS:
                 for wl in plan["walls"]:

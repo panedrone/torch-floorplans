@@ -3,14 +3,80 @@
 Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/plan.py`, checked by `tools/evaluate_plan.py`.
 Rule numbers are those of ADR 0006, kept: the code and other ADRs cite them.
 
+## The order of a plan (for `v101.5`, the author 2026-12-15)
+
+The author, 2026-12-15: "first random: the size and the elongation of the sheet; second: the size of the house in
+the sheet, with different padding; third: walls with no gaps, minding the little rooms -- toilets, built-in
+wardrobes, pantries, strictly one door there, a double door or a sliding one; then make the gaps, and then fill or
+not fill the gaps with instances; we get the areas free for the furniture and for the negative instances." Until
+`v101.4` the generator placed gaps kind by kind, added more, and took back at the end what did not fit (an opening
+tried shorter and shorter, empty passages added to balance the labelled, doors with no room to swing removed, six
+retreats when the sheet was drawn): long walls filled in a row, cracks of a pixel. From `v101.5` six steps in this
+order, each placing only into what the steps before left free, nothing taken back after:
+
+1. **The sheet**: its size and elongation (R27), and the scale it is drawn at (R28) -- what a window's lines need in
+   pixels is known before any gap is filled.
+2. **The house in the sheet**: its size and its margins, tight or loose (as now).
+3. **The walls, no gap in any**: the outline (corners cut, a bay of the outline), the inner walls, and the small
+   rooms laid in from the start -- toilets, wardrobes, pantries, the cells of a closet strip -- each known as small.
+   A plan is a dwelling of two rooms at least (the author, 2026-12-16: "stop drawing one-room sheds; plans of
+   dwellings come first"): the inner wall across the house is always drawn (it was left out in 0.1 of the plans), and
+   where it finds no place, the house is split once as a dense plan is (`subdivide()`). Measured on 600 plans before:
+   of the plans that are not dense 12% had one room.
+4. **The gaps**: a small room gets exactly one, into a bigger room or a corridor; every other wall none to five
+   (R101), the long ones solid in 0.3 of the cases. A gap's length by R100, never on a joint, never nearer than a
+   wall's thickness to another gap or a wall's end. A gap with no room is not made: nothing is shortened to fit.
+5. **What fills each gap**, or nothing (an empty passage): a small room's gap a door, a double door or a sliding
+   door; an outer wall a window, a door, a sliding door or nothing; an inner wall a door, a double door, a sliding
+   door, an opening or nothing. Only a kind that fits is chosen: a door where its leaf swings free, a window whose
+   lines keep their paper at the scale of step 1, a sliding door its snake or leaves, an opening its dashes. The
+   looks of every kind are those of their specs and stands, unchanged.
+6. **The free space**: furniture, the look-alikes and the pieces at windows, text -- off the walls, off the gaps and
+   off the clearances of the passages (R54). The instances known, one map of the free space is built once from them,
+   each with its own offset by its rule (the author, 2026-12-15: "the area for the furniture is set by the rules --
+   what may stand where; knowing the instances, we can build the offsets from them"): a wall's faces, a door's
+   swing, a passage's clearance on both faces, a window's band and what its rule lets stand at it (R53), a
+   fireplace's box and the clearance in front of it. Every piece of furniture, look-alike and text takes its place from that map and marks what it
+   took; no step keeps its own list of what to avoid (until `v101.4` each did, and a passage left out of one of them
+   was blocked).
+
+Withdrawn with it when the code lands: the empty passages balancing the labelled (0007, `balance_empty`,
+`trim_empty`), the doors taken back for their swing (`clear_sweeps`), the gaps shortened to fit (`OPEN_SHRINK`,
+`gap_floor`), and the retreats at the sheet (`drop_tight_windows`, `thin_windows`, `thin_sliders`, `short_openings`,
+`dark_windows`): each becomes a choice of step 4 or 5.
+
 ## What may cover an opening
 
-Nothing: in front of every opening and empty passage, on both faces of its wall, a clearance as long as the gap and
-0.6 of its length deep (1.6 thicknesses of the wall at least) is kept free of furniture, look-alikes and the pieces
-at windows (R54). A turned armchair may stand a quarter of its size into the clearance of an empty passage at most;
-the dashed lines of a beam or a cabinet overhead may cross it.
+No furniture: in front of every opening and empty passage, on both faces of its wall, a clearance as long as the gap
+and 0.6 of its length deep (1.6 thicknesses of the wall at least) is kept free of furniture and the pieces at windows
+and the look-alikes (R54); only text and a watermark may lie there (2026-12-15). A turned armchair may stand a quarter of its size into the clearance of an empty passage at most.
+No dashed beam or cabinet overhead is drawn (the dashed background withdrawn 2026-12-10).
 
 ## Rules
+
+R100. The length of a gap tells nothing of what stands in it (the author, 2026-12-15: "the gaps go at random, and at
+     random a window, a sliding door, an opening or just nothing goes in"). A gap of a window, a sliding door, a
+     dashed opening or an empty passage takes its length from one law for all four: one of the four length laws the
+     generator had (the windows' real deciles in thicknesses of the wall, R84; the sliding doors' 0.055-0.2 of the
+     sheet; the openings' 0.035-0.4; the empty passages' 0.045-0.2) chosen at random, whatever goes in. What goes in
+     is chosen as before, wall by wall (windows in outer walls, no opening outside, a wardrobe slider inside), so the
+     shares of the classes stay. Each drawing fits its length: a window keeps two thicknesses of its wall at least
+     (R79), an opening too short for its dashes becomes wall, a sliding door of 3-4 leaves in a short gap takes 2
+     (a leaf at least 1.5 thicknesses of its wall long). No gap is shorter than the shortest of the four laws, two
+     thicknesses of its wall (2026-12-15: an opening with no room was tried shorter and shorter, and the empty
+     passages added to balance the labelled took their lengths from those, leaving cracks of 1-6 px in a wall). The swing and folding doors keep their own lengths (their
+     leaf is their length). Not known: whether the windows' and the sliders' looks then hold in the lengths they never
+     had.
+
+R101. A wall holds five gaps at most, and many long walls none (the author, 2026-12-15: "a wall never has more than
+     five instances, the empty passages included -- this is not a prison or a barracks; simplifying the logic on long
+     walls stuffed with madness in a row, we steal from the network what it knows of the corners and of what stands
+     in them; and as a special case, long walls with no instances at all"). Every gap counts: a window, each window of
+     a row through posts (the network sees them one by one), a door, a double door, a sliding door, an opening, an
+     empty passage, those added to balance the labelled too. A wall at least a third of the frame long stays solid in
+     0.3 of the cases, no gap in it at all. The shares by eye on four real plans of the viewer's pool (2_x0.5, the two
+     Sensopia plans, the Kleinsiedlung of 1951): no wall with more than five, about one long wall in three solid
+     (over a garage, between a garage and the rooms, the middle wall of the Kleinsiedlung). For `v101.5`.
 
 R32. A junction may stand alone between doorless passages (the author, 2026-12-05, on `v47p` e160 over the hall of
      the viewer's 2.jpeg: "only one place bothers the eye: this stray cross"). There a filled T-shaped pier stands at
@@ -37,10 +103,6 @@ R32. A junction may stand alone between doorless passages (the author, 2026-12-0
      in half of the piers, moved off its wall's axis, at most until the thin wall runs flush with one of its faces
      (half of these moves go all the way). Crosses and junctions of three walls at angles are not drawn by R32.
 
-![rule 32 crops](images/rule_32.png)
-
-*R32, crops of the generator: lone junctions between passages. Labels: walls green.*
-
 R54. A passage is never blocked (the author, 2026-12-07, right after R53: "but the passages and all the sliding doors,
      on the contrary, must not be blocked -- that would keep people from walking and from getting their underwear out
      of the sliding wardrobes"). A swing door kept its swing free (its label, R12), but in front of a sliding door,
@@ -48,19 +110,32 @@ R54. A passage is never blocked (the author, 2026-12-07, right after R53: "but t
      kept only the gap itself.
      - In front of every sliding door (the wardrobe sliders too), opening and empty passage, on both faces of its
        wall, a clearance as long as the gap and `CLEAR_DEPTH` of its length deep (at least 1.6 thicknesses of the
-       wall, `CLEAR_MIN`, at most `CLEAR_MAX` of the sheet) is kept free of every piece: the furniture (R12), the look-alikes
-       glued to a wall (R50, R51) and the pieces at the windows (R53).
-     - Unchanged: the turned armchair of R22 beside an empty passage, a quarter of it in front of the gap at most
-       (the passage stays three quarters open); the lines of `distract()` (a beam or a cabinet overhead, drawn
-       dashed, does not block a passage).
+       wall, `CLEAR_MIN`, at most `CLEAR_MAX` of the sheet) is kept free of every piece: the furniture (R12), the
+       look-alikes glued to a wall (R50, R51) and the pieces at the windows (R53). A sliding door (but a wardrobe's)
+       and an empty passage whose clearance meets another wall or a door's swing are not made, as an opening is
+       (2026-12-15, the author: "passages for people are blocked neither by fittings nor by any other crazy lines";
+       text and watermarks may lie there).
+     - Nothing else is drawn there either (2026-12-15, the same words; every step that draws looks at the
+       clearances before it draws, nothing is erased afterwards): the boxes of the room decoration, the dimension
+       lines inside the rooms, the chains outside (pushed beyond the clearances), their extension, axis and leader
+       lines, the lines along an outer face (R69), the plants and marks at the walls, the strips along a face, the
+       fireplaces, the doors with no gap (R24), the entry arrows (R68), the patio, title and scale bar (none that
+       plan if one would), the balconies of the windows beside a passage, and out of a door a balcony only beyond
+       the clearance, open along the wall's face; a swing door's balcony keeps out of a passage beside it. A door's
+       swing (its box and 2 px round it) or a wall not joined to the passage's own wall over the clearance more than
+       4 px: the passage is not made (a joined wall, at the gap's end: a twentieth of it, R31's measure).
+     - The turned armchair of R22 no longer stands a quarter in front of an empty passage (2026-12-15): beside it
+       only, out of the clearance.
+     - The audit checks it (`tools/evaluate_passages.py`): the generator counts, as it draws, the pixels of every
+       passage's clearance that some other step drew -- furniture, decoration, another gap's drawing, a balcony,
+       a look-alike -- leaving out text (every text drawn is marked) and the passage's own drawing; a passage with
+       more than 2 such pixels is found, the limit none. On the 300 check plans (seed 2) it found 16% of the
+       passages so blocked before these changes, 0.64% after them (39 of 6100, 3-96 px) -- the rest: the drawing
+       of another gap or a wall end right at the clearance's edge, and a balcony beyond a sliding door touching it.
      - `tools/eval_clutter.py` measures what R53 is for (the author, the same day: "and we even have to write an
        evaluator for the degree of clutter right against the windows and the walls"): per labelled window and wall
        piece the share of ink in a ring around its label, off the labels (the clutter), and the recall of the
        checkpoint in bins of it.
-
-![rule 54 crops](images/rule_54.png)
-
-*R54, crops of the generator: passages kept clear. Labels: walls green, windows red, doors orange, sliding doors blue, openings purple.*
 
 R70. A wall may jog: two pieces off one line, joined by a short piece across (the author, 2026-12-09, on `plan5` of
      the viewer's pool and `looking-for-feedback-on-this-floor-plan-v0-x58vmixxeneh1` with `v84` e200: "it is also
@@ -82,17 +157,13 @@ R70. A wall may jog: two pieces off one line, joined by a short piece across (th
      - Labelled: the three pieces are walls, the piece across too (with `JOG_OFF` of a thickness or more, a thickness
        of it at least shows between the faces).
      - The rooms stay rectangles: the strip between the old line and the new one takes the floor of the room it now
-       belongs to (the tone sampled past the strip, after the floors and before the walls); a tile grid or a parquet
-       is not carried into the strip.
+       belongs to (the tone sampled past the strip, after the floors and before the walls).
      - Not drawn: a jog of an outer wall (the outline has corners of its own, `outer_polygon()`), two jogs in one
        wall.
      Not known: whether the model then takes a short piece across between any two parallel wall ends (a door's jamb
      pieces, R65) as a wall.
 
 
-![rule 70 crops](images/rule_70.png)
-
-*R70, crops of the generator: jogging walls. Labels: walls green.*
 ## Plan features
 
 Things the recipe draws that are not furniture and have no rule of their own. Each came from a real sheet the net
@@ -121,7 +192,7 @@ failed on; the share is in the recipe.
   at the jambs: a block of 0.6-1.6 wall thicknesses (one factor a plan) on both sides of every cut. The labels are the
   same wall rectangles. Why: a look of real drawings -- the black corners and jambs were found and the hollow runs
   between them missed; the generator had hollow or filled walls, never both on one wall. Thin since R25.
-- **Tiled floors** (`tile_floors()`), unlabelled. 30-70% of the rooms (at least one) get a white or light floor
+- ~~**Tiled floors**~~ (withdrawn 2026-12-10, `P_TILES` 0: a floor plan, not a tiling drawing). Was: unlabelled, 30-70% of the rooms (at least one) get a white or light floor
   (238-255) and a grid of 1-px lines 6-16 px apart (x `PX`), one grid a plan, 20% of the rooms diagonal; the grid tone
   150-220 reaches the grey of the "grey" walls (110-190); drawn before the walls, so the grid ends right at them. Why:
   on example5, with its tile grid erased, every checkpoint found 4-7 walls more.
@@ -154,6 +225,8 @@ failed on; the share is in the recipe.
 |---|---|---|
 | passages kept clear (R54) | in front of a sliding door, an opening, an empty passage, both faces: 0.6 of the gap deep (at least 1.6 wall thicknesses, at most 0.05 of the sheet) | R54 |
 | lone piers at junctions (R32) | 0.8 of the plans, 2-5 junctions each; the stub 0.3-1.5 wall thicknesses; 0.75 of the passages dashed; 0.7 of the T's with three arms a thick pier, 1.6-3.2 wall thicknesses; 0.6 of the T's with three arms an L; 0.25 of the stubs long (1.5-5); the joining piece its own thickness (1-3.2) in 0.5; each piece off its axis in 0.5 | here |
+| the gaps of a wall (R101) | five at most, every window of a row one; walls a third of the frame long or longer solid in 0.3 of the cases | R101 |
+| the length of a window, a sliding door, an opening, an empty passage (R100) | one of the four laws at random, in 0.25, 0.25, 0.25, 0.25: the windows' deciles (R84), 0.055-0.2, 0.035-0.4, 0.045-0.2 of the sheet | R100 |
 | walls with a jog (R70) | 0.4 of the plans; 1-2 inner walls; the part moved 1.0-3.0 thicknesses aside; its far end 2 thicknesses or more from the ends of the wall it joins and from other junctions | here |
 
 ## The audit

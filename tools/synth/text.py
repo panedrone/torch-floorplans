@@ -248,6 +248,51 @@ def put_text(img, txt, org, font, sc, ink, thick, line_type=cv2.LINE_AA):
     img[...] = np.asarray(pil)
 
 
+_TEXT = None  # render(): the drawing's pixels any text was drawn on -- text may lie in a passage (R54), nothing else
+_put_text_raw = put_text
+
+
+def put_text(img, txt, org, font, sc, ink, thick, line_type=cv2.LINE_AA):  # noqa: F811
+    """put_text above; on the drawing (or a layer of its size) the pixels it changed are marked in _TEXT"""
+    if _TEXT is None or img.shape[:2] != _TEXT.shape:
+        return _put_text_raw(img, txt, org, font, sc, ink, thick, line_type)
+    (tw, th), base = text_size(txt, font, sc, thick)
+    pad = 8 + 2 * th + int(abs(TEXT_SLANT) * (th + base))
+    x0, y0 = max(0, int(org[0]) - pad), max(0, int(org[1]) - th - pad)
+    x1, y1 = min(img.shape[1], int(org[0]) + tw + pad), min(img.shape[0], int(org[1]) + base + pad)
+    before = img[y0:y1, x0:x1].copy()
+    _put_text_raw(img, txt, org, font, sc, ink, thick, line_type)
+    if x1 > x0 and y1 > y0:
+        _TEXT[y0:y1, x0:x1] |= img[y0:y1, x0:x1] != before
+
+
+def mark_text(x, y, ink):
+    """a patch of text laid on the drawing at (x, y): its pixels (ink, a bool patch) marked in _TEXT"""
+    if _TEXT is not None:
+        h, w = ink.shape[:2]
+        _TEXT[y:y + h, x:x + w] |= ink[:_TEXT.shape[0] - y, :_TEXT.shape[1] - x]
+
+
+def line_in_passage(p, q):
+    """R54: does the straight line p-q, its soft edge too, run through the clearance of a passage?"""
+    if _PASS is None:
+        return False
+    m = np.zeros(_PASS.shape, np.uint8)
+    cv2.line(m, ipoly([p])[0], ipoly([q])[0], 1, 3)  # every pixel the line and its anti-aliasing touch
+    return bool((_PASS & (m > 0)).any())
+
+
+def in_passage(mask):
+    """R54: does mask (a full drawing's, or (mask, x, y) of a piece's box) meet the clearance of a passage?"""
+    if _PASS is None:
+        return False
+    if isinstance(mask, tuple):
+        m, x, y = mask
+        h, w = m.shape[:2]
+        return bool((_PASS[y:y + h, x:x + w] & (m[:_PASS.shape[0] - y, :_PASS.shape[1] - x] > 0)).any())
+    return bool((_PASS & (mask > 0)).any())
+
+
 def label_doors(img, walls, gap_mask, poly, rnd):
     """room labels in bold / serif capitals with periods ("MUD RM.") and dimensions, lying over door swings as on real
     plans (otherwise a letter over a door looks like a pillar to the model). Not annotated (text is never a wall); erased in the wall gaps; the door leaf and arc are drawn later, on
@@ -259,20 +304,38 @@ def label_doors(img, walls, gap_mask, poly, rnd):
                        cv2.FONT_HERSHEY_SIMPLEX, cv2.FONT_HERSHEY_COMPLEX_SMALL])
     ink = rnd.randint(0, 90)
     for kind, pp, _ in annotate(walls):
-        if kind not in ("door", "door2", "door-f") or rnd.random() >= 0.35:
+        if kind not in ("door", "door2", "door-f") or rnd.random() >= DOOR_TEXT_EACH:
             continue
-        txt = rnd.choice(DOOR_TEXT) if rnd.random() < 0.75 else \
-            f"{rnd.randint(4, 24)}'{rnd.randint(0, 11)} x {rnd.randint(4, 24)}'{rnd.randint(0, 11)}"
-        sc = rnd.uniform(0.35, 0.65) * PX
-        th_px = rnd.choice([1, 1, 2, 2, 3]) if PX > 1.3 else rnd.choice([1, 1, 2])
-        (tw, th), _ = text_size(txt, font, sc, th_px)
         x, y, w, h = cv2.boundingRect(ipoly(pp))
+        if rnd.random() < DOOR_TEXT_BLOCK:  # the room's whole label: name, area, dimensions (the doors' spec)
+            a_ = rnd.uniform(15, 300)
+            lines = [rnd.choice(DOOR_ROOMS),
+                     f"{a_:.2f} sq ft" if rnd.random() < 0.6 else f"{a_ / 10.76:.1f} m2",
+                     f"{rnd.randint(3, 14)}' {rnd.randint(0, 11)}\" x {rnd.randint(3, 14)}' {rnd.randint(0, 11)}\""
+                     if rnd.random() < 0.5 else f"{rnd.randint(3, 14)}' x {rnd.randint(3, 14)}'"]
+            lines = lines[:rnd.choice([2, 3, 3])]
+            sc = rnd.uniform(0.3, 0.5) * PX
+            th_px = 1
+        else:
+            lines = [rnd.choice(DOOR_TEXT) if rnd.random() < 0.75 else
+                     f"{rnd.randint(4, 24)}'{rnd.randint(0, 11)} x {rnd.randint(4, 24)}'{rnd.randint(0, 11)}"]
+            sc = rnd.uniform(0.35, 0.65) * PX
+            th_px = rnd.choice([1, 1, 2, 2, 3]) if PX > 1.3 else rnd.choice([1, 1, 2])
+        sizes = [text_size(s, font, sc, th_px)[0] for s in lines]
+        th = max(s[1] for s in sizes)
+        tw = max(s[0] for s in sizes)
+        step = th * rnd.uniform(1.4, 1.8)
         # anchor: some point of the door rectangle; the text starts left of it, so only part of it covers the door
         ax, ay = x + rnd.uniform(0.1, 0.9) * w, y + rnd.uniform(0.2, 1.0) * h
+        if len(lines) > 1:
+            ay = y + rnd.uniform(0.0, 0.6) * h + th  # the block in the swing, from the gap's side on
         tx = ax - rnd.uniform(0.3, 1.0) * tw
-        if poly is not None and not (inside(poly, (tx, ay - th), 0) and inside(poly, (tx + tw, ay), 0)):
+        bottom = ay + step * (len(lines) - 1)
+        if poly is not None and not (inside(poly, (tx, ay - th), 0) and inside(poly, (tx + tw, bottom), 0)):
             continue
-        put_text(lay, txt, (int(tx), int(ay)), font, sc, ink, th_px, cv2.LINE_AA)
+        for j, s in enumerate(lines):
+            cx = tx + (tw - sizes[j][0]) / 2  # the lines centred on one another
+            put_text(lay, s, (int(cx), int(ay + j * step)), font, sc, ink, th_px, cv2.LINE_AA)
     keep = cv2.dilate(gap_mask, np.ones((3, 3), np.uint8), iterations=max(1, round(2 * PX))) > 0
     lay[keep] = 255
     np.minimum(img, lay, out=img)
@@ -282,8 +345,9 @@ TITLES = ["GROUND FLOOR PLAN", "FIRST FLOOR PLAN", "FLOOR PLAN", "LEVEL 1", "PLA
           "Ground Floor", "Floor Plan", "BASEMENT", "Second Floor"]
 
 
-def decorate(img, rooms, poly, rnd, face=0.0):
-    """not annotated: room names, areas, furniture, dimension lines"""
+def decorate(img, rooms, poly, rnd, face=0.0, keep=None):
+    """not annotated: room names, areas, furniture, dimension lines; keep: where no room name or area is written (the
+    strips of the thin leaves slid open, spec_simulator_sliding_doors), a name tried NAME_TRIES places, else left out"""
     font = rnd.choice([cv2.FONT_HERSHEY_SIMPLEX, cv2.FONT_HERSHEY_DUPLEX, cv2.FONT_HERSHEY_PLAIN,
                        cv2.FONT_HERSHEY_COMPLEX_SMALL])
     g = rnd.randint(0, 120)
@@ -307,8 +371,17 @@ def decorate(img, rooms, poly, rnd, face=0.0):
                     cx = x0 + f + tw / 2
                 else:
                     cx = x1 - f - tw / 2
-            put_text(img, txt, (int(cx - tw / 2), int(cy)), font, sc, g, 1, cv2.LINE_AA)
-            if not at_wall and rnd.random() < 0.6:
+            def hits(cx_, cy_):  # the name and the area under it on a thin leaf's strip
+                bx0, by0 = max(0, int(cx_ - tw / 2) - 2), max(0, int(cy_ - th) - 2)
+                bx1, by1 = max(0, int(cx_ + tw / 2) + 2), max(0, int(cy_ + 2 * th + 8 * PX) + 2)
+                return keep is not None and bool(keep[by0:by1, bx0:bx1].any())
+
+            tries = 0
+            while hits(cx, cy) and tries < NAME_TRIES:
+                cx, cy, tries = rnd.uniform(x0, x1), rnd.uniform(y0 + th, y1), tries + 1
+            if not hits(cx, cy):
+                put_text(img, txt, (int(cx - tw / 2), int(cy)), font, sc, g, 1, cv2.LINE_AA)
+            if not hits(cx, cy) and not at_wall and rnd.random() < 0.6:
                 put_text(img, f"{rnd.uniform(2, 30):.1f}" + rnd.choice([" m2", "", " sq.m"]),
                             (int(cx - tw / 2), int(cy + th + 6 * PX)), font, sc * 0.8, g, 1, cv2.LINE_AA)
         for _ in range(rnd.randint(0, 3)):  # furniture: boxes and circles away from the walls
@@ -318,6 +391,8 @@ def decorate(img, rooms, poly, rnd, face=0.0):
             fx, fy = rnd.uniform(x0 + 15 * PX, x1 - 15 * PX - fw), rnd.uniform(y0 + 15 * PX, y1 - 15 * PX - fh)
             if not (inside(poly, (fx, fy), 15 * PX) and inside(poly, (fx + fw, fy + fh), 15 * PX)):
                 continue
+            if _PASS is not None and _PASS[max(0, int(fy) - 1):int(fy + fh) + 2, max(0, int(fx) - 1):int(fx + fw) + 2].any():
+                continue  # R54: no box in front of a passage
             col = rnd.randint(60, 170)
             if rnd.random() < 0.7:
                 cv2.rectangle(img, (int(fx), int(fy)), (int(fx + fw), int(fy + fh)), col, 1, cv2.LINE_AA)
@@ -343,6 +418,9 @@ def decorate(img, rooms, poly, rnd, face=0.0):
                 mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
                 put_text(img, f"{rnd.uniform(3, 15):.2f}", (int(mid[0] - 12 * PX), int(mid[1] - 3 * PX)),
                             cv2.FONT_HERSHEY_PLAIN, 0.8 * PX, g, 1, cv2.LINE_AA)
+
+
+NAME_TRIES = 8  # spec_simulator_sliding_doors, the thin leaf: places a room name is tried in off its strip
 
 
 NOTE_WORDS = ["brick", "wall", "partition", "mm", "plaster", "concrete", "block", "insulation", "load-bearing", "slab",
@@ -443,7 +521,7 @@ def inner_dims(img, walls, rooms, rnd):
                 continue
             np.minimum(layer[Y:Y + hh, X:X + ww], tl, out=layer[Y:Y + hh, X:X + ww])
         drawn = layer < 200
-        if (drawn & lab).any() or (img[drawn] < np.median(img[drawn]) - 40).mean() > 0.01:
+        if (drawn & lab).any() or in_passage(layer < 255) or (img[drawn] < np.median(img[drawn]) - 40).mean() > 0.01:
             continue
         np.minimum(img, layer, out=img)
         _look("wall")
@@ -496,6 +574,19 @@ def dimensions(img, poly, ink, rnd, face=0.0):
         # ... and the numbers stand between the plan and the first chain on two of the four sides: room for them
         off = face + text_size("0", font, fsc, 1)[0][1] + 4 + rnd.uniform(8, 30) * PX
         step = rnd.uniform(8, 18) * PX
+
+        def crosses(n0, n1, a0, a1):  # R54: a line from (a0, n0) to (a1, n1) through a passage's clearance
+            if _PASS is None:
+                return False
+            for s_ in np.linspace(0.0, 1.0, int(math.hypot(a1 - a0, n1 - n0)) + 2):  # every pixel of it
+                x_, y_ = (int(round(v)) for v in pt(a0 + s_ * (a1 - a0), n0 + s_ * (n1 - n0)))
+                if 0 <= x_ < SIZE and 0 <= y_ < SIZE and _PASS[y_, x_]:
+                    return True
+            return False
+
+        while off < SIZE and any(crosses(n_, n_, lo - 2 * q - 8 * PX, hi + 2 * q + 8 * PX)  # its run-on and ticks too
+                                 for n_ in (off - 2 * q, off + q)):
+            off += 2.0  # R54: the chains run beyond the clearances of the passages, off the sheet if need be
         far = off + step * (len(tiers) - 1)
         for ti, ts in enumerate(tiers):
             n = off + step * ti
@@ -518,6 +609,8 @@ def dimensions(img, poly, ink, rnd, face=0.0):
                                      cv2.LINE_AA)
                 if ext and (ti == len(tiers) - 1 or a in (ts[0], ts[-1])):
                     g0 = face + rnd.uniform(2, 8) * PX
+                    if crosses(g0, n + 3 * PX, a, a):  # R54: no extension line through a passage
+                        continue
                     cv2.line(img, ipoly([pt(a, g0)])[0], ipoly([pt(a, n + 3 * PX)])[0], ink, 1,
                              cv2.LINE_AA)
             for a0, a1 in zip(ts, ts[1:]):  # the numbers: above a horizontal chain, turned along a vertical one
@@ -538,6 +631,7 @@ def dimensions(img, poly, ink, rnd, face=0.0):
                 if x >= 0 and y >= 0 and x + t.shape[1] < SIZE and y + t.shape[0] < SIZE:
                     reg = img[y:y + t.shape[0], x:x + t.shape[1]]
                     np.minimum(reg, t, out=reg)
+                    mark_text(x, y, t < 255)
         if rnd.random() < 0.35:  # axis lines with bubbles beyond the chains
             r = rnd.uniform(7, 12) * PX
             labels = "ABCDEFGH" if rnd.random() < 0.5 else "12345678"
@@ -545,17 +639,18 @@ def dimensions(img, poly, ink, rnd, face=0.0):
             for i, a in enumerate(picked):
                 e = far + rnd.uniform(8, 20) * PX
                 p0, p1 = pt(a, face + rnd.uniform(2, 6) * PX), pt(a, e)
-                if rnd.random() < P_DASH_BG and rnd.random() < 0.5:  # dash-dot only with the dashed background
-                    _dashed(img, p0, p1, ink, 9 * PX, 3 * PX, rnd, dot=True)
-                    _look("opening")
-                else:
-                    cv2.line(img, ipoly([p0])[0], ipoly([p1])[0], ink, 1, cv2.LINE_AA)
-                    _look("wall")
+                if line_in_passage(p0, p1):  # R54: no axis line through a passage
+                    continue
+                cv2.line(img, ipoly([p0])[0], ipoly([p1])[0], ink, 1, cv2.LINE_AA)
+                _look("wall")
                 c = pt(a, e + r)
                 cv2.circle(img, ipoly([c])[0], int(r), ink, 1, cv2.LINE_AA)
                 (tw, th), _ = cv2.getTextSize(labels[i], font, fsc * 1.2, 1)
+                bx, by = max(0, int(c[0] - tw / 2) - 4), max(0, int(c[1] - th / 2) - 4)
+                before = img[by:by + th + 12, bx:bx + tw + 8].copy()
                 cv2.putText(img, labels[i], (int(c[0] - tw / 2), int(c[1] + th / 2)), font, fsc * 1.2, ink, 1,
                             cv2.LINE_AA)
+                mark_text(bx, by, img[by:by + th + 12, bx:bx + tw + 8] != before)
     for _ in range(rnd.randint(1, 4) if rnd.random() < 0.3 else 0):  # leader lines to blocks of notes
         k = rnd.randrange(4)
         a = rnd.uniform(*((bx0, bx1) if k in (0, 2) else (by0, by1)))
@@ -573,15 +668,19 @@ def dimensions(img, poly, ink, rnd, face=0.0):
             dx = -abs(dx)
         ln = rnd.uniform(40, 160) * PX
         p1 = (p0[0] + dx * ln, p0[1] + dy * ln)
-        cv2.line(img, ipoly([p0])[0], ipoly([p1])[0], ink, 1, cv2.LINE_AA)
-        _look("wall")
-        if rnd.random() < 0.5:
-            cv2.circle(img, ipoly([p0])[0], max(1, int(1.5 * PX)), ink, -1, cv2.LINE_AA)
+        dot = rnd.random() < 0.5
         notes = [" ".join(rnd.choice(NOTE_WORDS) for _ in range(rnd.randint(3, 7))) for _ in range(rnd.randint(1, 3))]
         sc = fsc * rnd.uniform(0.7, 1.0)
         tw = max(text_size(t, font, sc, 1)[0][0] for t in notes) + int(TEXT_SLANT * 12 * PX)
         th = text_size("Ag", font, sc, 1)[0][1] + 3 * PX
         x = int(p1[0] if dx > 0 else p1[0] - tw)
-        cv2.line(img, ipoly([p1])[0], (int(p1[0] + (tw if dx > 0 else -tw)), int(p1[1])), ink, 1, cv2.LINE_AA)
+        p2 = (p1[0] + (tw if dx > 0 else -tw), p1[1])  # the shelf under the notes
+        if line_in_passage(p0, p1) or line_in_passage(p1, p2):  # R54: no leader, nor its shelf, through a passage
+            continue
+        cv2.line(img, ipoly([p0])[0], ipoly([p1])[0], ink, 1, cv2.LINE_AA)
+        _look("wall")
+        if dot:
+            cv2.circle(img, ipoly([p0])[0], max(1, int(1.5 * PX)), ink, -1, cv2.LINE_AA)
+        cv2.line(img, ipoly([p1])[0], ipoly([p2])[0], ink, 1, cv2.LINE_AA)
         for i, t in enumerate(notes):
             put_text(img, t, (x, int(p1[1] - 3 * PX - (len(notes) - 1 - i) * th)), font, sc, ink, 1)

@@ -21,10 +21,6 @@ R21. The text of a plan may be in an Eastern script, and it is never a wall, a w
      "we imitate a sensible engineer who stresses the drawing, not his tanka") -- the script replaces the letters of
      the plan's usual names, notes and labels, it adds none.
 
-![rule 21 crops](images/rule_21.png)
-
-*R21, crops of the generator: text on the plans.*
-
 R74. Pale letters across a wall leave it a wall (the author, 2026-12-09, on the pool plan of R44 with `v84` e200: "a
      pseudo-window again, this time in the place of the watermark"; asked to look into it). Measured on the finding
      of R44 (the same plan, the same wall between the bedroom and the living room): the wall is about 40, the
@@ -46,9 +42,6 @@ R74. Pale letters across a wall leave it a wall (the author, 2026-12-09, on the 
      - Not changed: the watermark of the augmentation (0008 S3) and its share; the faint fills of R44.
 
 
-![rule 74 crops](images/rule_74.png)
-
-*R74, crops of the generator: pale letters across walls. Labels: walls green.*
 ## As drawn by the generator
 
 | rule | how the generator does it | state |

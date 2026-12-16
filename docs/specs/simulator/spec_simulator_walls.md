@@ -5,7 +5,8 @@ Rule numbers are those of ADR 0006, kept: the code and other ADRs cite them.
 
 ## What may cover it
 
-Furniture stands at a wall's face, 0-4 px off it, never over the wall. A plant may stand on a wall, its leaves over
+Furniture and fittings stand at a wall's face anywhere, 0-4 px off it (flush, or too close for a person to pass: the
+author, 2026-12-15), never over the wall. A plant may stand on a wall, its leaves over
 the wall's ink (R73, 0.4 of the plans); pale words may run across walls (R74, 0.3 of the plans), and a black wall may
 carry a faint pattern inside (R44); none of it makes the wall anything else. A room name never lies on a wall.
 
@@ -14,15 +15,7 @@ carry a faint pattern inside (R44); none of it makes the wall anything else. A r
 R6. What is joined with the walls in the walls' weight is a wall and is labelled; what is not labelled is never
     joined with the walls in their weight. (The closet strips of "Plan features" are T-joined and labelled already.)
 
-![rule 6 crops](images/rule_06.png)
-
-*R6, crops of the generator: closet strips joined with walls, labelled walls. Labels: walls green.*
-
 R7. The walls' look (style, tone, thickness) is chosen before the furniture, so that the rules can refer to it.
-
-![rule 7 crops](images/rule_07.png)
-
-*R7, crops of the generator: whole plans: one look of walls per plan.*
 
 R16. Filled squares standing on one line with nothing drawn between them are pillars, each a wall of its own size;
      they are never the two ends of one wall. A wall between two filled blocks exists only where its faces are
@@ -31,10 +24,6 @@ R16. Filled squares standing on one line with nothing drawn between them are pil
      From the loop (2026-12-04): `v40d2` put a wall (0.56) into the clean paper between two carport pillars of a
      photographed plan and moved it with the pillar; in data v40 32% of the hollow-piers walls were two filled blocks
      with under 20% of ink between them, and no two free pillars ever stood on one line.
-
-![rule 16 crops](images/rule_16.png)
-
-*R16, crops of the generator: pillars in a line, each a wall. Labels: walls green.*
 
 R17. (Withdrawn 2026-12-06 by R42: no wall is drawn as an empty outline.) ~~A wall drawn as an empty outline
      ("hollow") is thin.~~ The author, 2026-12-04: nobody who has thick long walls
@@ -52,10 +41,6 @@ R18. An empty outline glued along the face of a filled wall is never a wall (the
      From the loop: on example5 (shelves drawn as outlined strips with crosses) `v40d2` found a second, hollow wall
      beside a filled one; by R10 such a strip had never been shown as "not a wall".
 
-![rule 18 crops](images/rule_18.png)
-
-*R18, crops of the generator: outlines along filled walls. Labels: walls green.*
-
 R25. Two walls never run glued to each other, and two lines along a wall's face are no wall (the author, 2026-12-05,
      after `v43` e210 put a wall into the strip between a wall's face and a dimension chain inside the room).
      Measured on data v43: 182 pairs of labelled parallel walls 2-13 px apart face to face in 75 of 2000 plans, all of
@@ -72,10 +57,6 @@ R25. Two walls never run glued to each other, and two lines along a wall's face 
      - A dimension chain may run inside a room along a wall's face, 0.5-2 thicknesses off it: one thin line with its
        ticks (slashes, dots, bars or arrows) at the inner faces of the walls across, a number by it; unlabelled, never
        over a labelled object. The chains of `dimensions()` stay outside the plan as before.
-
-![rule 25 crops](images/rule_25.png)
-
-*R25, crops of the generator: walls kept apart. Labels: walls green.*
 
 R34. A small mark is no pillar (the author, 2026-12-06, on `v54` e060 over an office plan: a pillar box on each of
      the twelve small light-yellow squares of an electrical layout, two rows of six in a meeting room; "it must be
@@ -107,10 +88,6 @@ R34. A small mark is no pillar (the author, 2026-12-06, on `v54` e060 over an of
      the soft outline of the filled marks applies to them. The sizes vary already: 0.6-2.2 of the thickest wall a
      group, of the median wall a single mark.
 
-![rule 34 crops](images/rule_34.png)
-
-*R34, crops of the generator: small marks, unlabelled. Labels: walls green.*
-
 R37. As many irregular pillars as regular ones (the author, 2026-12-06, on `v58` e030-e070, the boxes on the office
      marks still there: "why do the ficuses vanish perfectly and the pillars do not? ... We are not getting rid of
      the square and the rectangular ones -- those, on the contrary, matter. Any irregularity of a pillar is the
@@ -135,10 +112,6 @@ R37. As many irregular pillars as regular ones (the author, 2026-12-06, on `v58`
      the audit checks that every plan has as many marks as pillars, and the training refuses a set whose audit has
      not passed.
 
-![rule 37 crops](images/rule_37.png)
-
-*R37, crops of the generator: labelled pillars, then marks. Labels: walls green.*
-
 R38. One look for every piece of wall of a drawing (the author, 2026-12-06: "on one drawing the style of the walls
      and of the pillars must be identical, just as of the short stubs of the L. We do not generate the 'special'
      cases of walls by an independent generator within one scene, we only take into account the possible shapes,
@@ -151,10 +124,6 @@ R38. One look for every piece of wall of a drawing (the author, 2026-12-06: "on 
        hollow or hollow-piers -- the choice of the style skips them, as R17 skips them for thick walls (since
        R42 no group is hollow at all, and since R43 none is hatched);
      - the outer and the inner walls keep their own styles in `MIX_STYLES` of the plans: two groups, each one look.
-
-![rule 38 crops](images/rule_38.png)
-
-*R38, crops of the generator: whole plans: one look of walls each.*
 
 R40. (Withdrawn 2026-12-06 by R43: no wall is hatched.) ~~The hatching of a wall stays hatching on the
      sheet~~ (the author, 2026-12-06, on the pillars of data v60: yes to a
@@ -180,16 +149,13 @@ R41. A pillar and a mark differ inside their own outline (the author, 2026-12-06
        grey-framed, takes its tone from 110-150 (`GREY_FREE_PILLAR_MAX`). The pillar keeps its walls' look (R38): it
        is the group that is not drawn lighter, as it is not drawn hollow. The other grey groups keep 110-190 (a
        pillar attached to its wall, a pier piece, touches a wall of its own tone and does not count). A light fill
-       (170 and lighter, R34) is then never a free pillar's;
+       (170 and lighter, R34) is then never a free pillar's; since 2026-12-16 a grey group with no frame is 110-150 and a
+       grey-framed one 110-210 (the author), a group with a free-standing pillar at most 150 either way;
      - `MARK_NO_OUTLINE` of the light-filled square groups are drawn with no outline at all: a flat light square;
      - in `MARK_PLAIN_FIRST` of the plans the first group of marks (the light squares of R34) has nothing inside.
        R39's textures stay in the other groups; the plain light square is what the office plan has.
      The cost, taken knowingly: a real free-standing pillar in a flat grey lighter than about 160 will not be found.
      The balance of R37 is unchanged.
-
-![rule 41 crops](images/rule_41.png)
-
-*R41, crops of the generator: marks against pillars. Labels: walls green.*
 
 R42. No hollow walls, no hatched pillars, no tilted hatched walls (the author, 2026-12-06, after `v61` failed the
      office test and the pale pieces were counted: "We do not even take them out of the augmentation: we stop
@@ -235,10 +201,6 @@ R42. No hollow walls, no hatched pillars, no tilted hatched walls (the author, 2
      Not separated: which of the three points of R42 did it; no earlier version was run on these plans (the
      checkpoints of `v61` are gone).
 
-![rule 42 crops](images/rule_42.png)
-
-*R42, crops of the generator: whole plans: no hollow walls, no hatched pillars.*
-
 R43. No hatched walls (the author, 2026-12-06, after `v62` to e050: "And what if we take the hollow walls' road
      for the hatching? Put it off till retirement? It is already what we have to prop up with crutches"; and, the
      cost named: "Yes, we remove it").
@@ -259,10 +221,6 @@ R43. No hatched walls (the author, 2026-12-06, after `v62` to e050: "And what if
      is background to the model rather than a wall half found. A project of its own some day, as the hollow walls.
      Not expected from it alone: the office plan's marks -- `v62` had the hatching
      on 2.8% of the labels already and its boxes came back.
-
-![rule 43 crops](images/rule_43.png)
-
-*R43, crops of the generator: whole plans: no hatched walls.*
 
 R44. A black wall with a faint pattern inside is a black wall (the author, 2026-12-06, on `v64` e090 over a pool plan
      whose dark wall is lost where the letters of a pale watermark cross it: "It is not taught that light rubbish is
@@ -290,10 +248,6 @@ R44. A black wall with a faint pattern inside is a black wall (the author, 2026-
      the augmentation's, and its share in the run's recipe is not changed by this rule. Not known: whether a pattern
      of 1 px comes through the resample of R28 as a pattern or as a wall a little lighter and uneven -- real
      drawings have both.
-
-![rule 44 crops](images/rule_44.png)
-
-*R44, crops of the generator: black walls with a faint pattern. Labels: walls green.*
 
 ![R44, the finding: the wall between the bedroom and the living room ends where the watermark crosses it (v64 e090).](img/0006-r44-wall-under-watermark.png)
 
@@ -328,10 +282,6 @@ R49. A framed outer wall is a wall to its whole thickness (the author, 2026-12-0
      mullions; the conflict R42 removed (the same picture under two answers) is what this rule risks, held off by the
      length and the solid ends.
 
-![rule 49 crops](images/rule_49.png)
-
-*R49, crops of the generator: framed outer walls, labelled to the whole thickness. Labels: walls green.*
-
 R55. A gap may be figured: narrower where the window or the door stands, wider on one side (the author, 2026-12-07,
      on a page of Moderne Bauformen (1906) of the commons pool: "an interesting example from the old days: a figured
      opening, where the sill is wider than the window. Shall we add it?"; the same minute: "and it applies to the
@@ -356,10 +306,6 @@ R55. A gap may be figured: narrower where the window or the door stands, wider o
      - The labels: the window, the door, the gap as before (the narrow part's length); the wall pieces at the gap
        lose the niche -- a wall piece is then a polygon of 5 to 8 corners (the step, the splay), not a rectangle.
        The niche is paper: nothing is put in it (it is part of the gap's mask).
-
-![rule 55 crops](images/rule_55.png)
-
-*R55, crops of the generator: figured gaps. Labels: windows red, doors orange, sliding doors blue, openings purple.*
 
 ![R55, as drawn (every gap of the walls 8 px thick or more figured, for the picture; seed 55): pairs of the drawing and its labels -- stepped and splayed niches at doors, openings and windows, the wall pieces less the niche](img/0006-r55-figured-gaps.png)
 
@@ -395,17 +341,17 @@ R55. A gap may be figured: narrower where the window or the door stands, wider o
 |---|---|---|
 | plans over the whole frame; thick outer walls | 0.6; 0.2, and every plan of window type 4 (spec_simulator_windows, 2026-12-10) | v19 / v26; v24 |
 | inner walls in their own style | 0.4 | |
-| wall styles | solid, grey, grey-framed in 0.68, 0.16, 0.16 of the plans (equally until 2026-12-10); no hatched wall (R43), no hollow and no hollow-piers wall (R42) | 0001, R42, R43; the 372 real plans of the labelled set: 68% solid walls, 32% grey |
+| wall styles | solid, grey, grey-framed in 0.68, 0.16, 0.16 of the plans (equally until 2026-12-10); the grey of a grey group 110-150 (the author, 2026-12-16: a wall with no frame is never pale; ~~up to 190~~), of a grey-framed group 110-210 (the author, 2026-12-16: its black frame holds it; a real plan, `trehetajnyj-mnogokvartirnyj-dom-plan-3`, fills its framed walls 204 on paper 251, and the run of that week finds them); no hatched wall (R43), no hollow and no hollow-piers wall (R42) | 0001, R42, R43; the 372 real plans of the labelled set: 68% solid walls, 32% grey |
 | figured gaps (R55) | 0.3 of the plans: 0.6 of the gaps of the walls 8 px thick or more (x PX); the narrow part 0.25-0.6 of the thickness, the niche 0.3-1.2 thicknesses wider a side, 0.5 of the thickness of solid wall kept around it; splayed in 0.5 of those plans, else stepped; a window's gap only in the plans whose windows are of type 4 (windows spec, 2026-12-10) | R55 |
 | framed outer walls (R49) | 0.1 of the plans (a quarter until 2026-12-09): 0.6 of their outer walls of 8 px or more, drawn solid; a paper strip 0.5-0.75 of the thickness along the outer face, pairs of ribs every 2.0-5.0 thicknesses; on runs of 4.0 thicknesses or more, 2 thicknesses off gaps, junctions and ends; labelled wall | here |
 | a faint pattern in solid walls | 0.4 of the wall groups drawn solid: a grain or a mottle equally (the hint of hatching withdrawn 2026-12-10), lighter than the ink by 10-40 levels at most | R44 |
-| pillars | drawn in their group's style (R38): solid, grey or grey-framed (no group is hatched, R43, or hollow, R42); a grey or grey-framed group with a free-standing pillar at most 150, the other grey groups up to 190 (R41) | 0007, R38, R41, R42, R43 |
+| pillars | drawn in their group's style (R38): solid, grey or grey-framed (no group is hatched, R43, or hollow, R42); a grey or grey-framed group with a free-standing pillar at most 150 (R41), framed or not; the other grey groups by the wall styles' row | 0007, R38, R41, R42, R43 |
 | pillar rows (R16) | 0.35 of the plans | here |
 | small marks (R34) | 1.0 of the plans with pillars, as many marks as labelled pillars (R37), the first group light-filled squares; light fill in 0.6 of the other square groups; a soft outline in 0.5 of the filled ones; a grey fill (60-245) in 0.6 of the circle and oval groups not filled with the ink; a texture inside (never a crosshatch since 2026-12-10) in 0.8 of the groups of every shape (R39); a square group after the first filled with the ink and textured in white in 0.25; no outline in 0.3 of the light-filled square groups; nothing inside the first group in 0.5 of the plans (R41) | here |
 | strips glued to filled walls (R18) | tried in 1.0 of the plans (R35); drawn where a filled wall has free room for one (26 of 120 plans measured) | here |
 | dense plans (8-30 small rooms, thin walls) | 0.4 of all the plans, all among those not of window type 4 (2026-12-10) | Plan features |
 | closet strips in the normal plans | 0.5; at least 2.5 wall thicknesses deep, face to face (R25) | Plan features, R25 |
-| empty gaps | as many unlabelled empty gaps as labelled ones, outer and inner walls apart; none added to the outer walls beyond that (0.94 of them measured, the rest has no room; in the thick walls of the plans of window type 4 0.82-0.90, 2026-12-10); never more: where windows become wall at the sheet's scale (R86), the added empty gaps become wall too | 0007 |
+| empty gaps | in the inner walls as many unlabelled empty gaps as labelled ones; in the outer walls a rarity, a tenth of their gaps at most (the author, 2026-12-16: "in the outer walls an empty gap is a great rarity"; ~~as many as labelled there too~~, 0.73 of the labelled measured on 300 plans); never more: where windows become wall at the sheet's scale (R86), the added empty gaps become wall too | 0007 |
 | dimension chains inside rooms along a wall (R25) | 1.0 of the plans (R35); 1-4 rooms each | here |
 
 ## The audit

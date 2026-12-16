@@ -10,32 +10,16 @@ R1. The weight. Furniture is the lightest line on the sheet: one pixel, at any s
     into one (ink 0.6 of the plan's median wall thick, 3 px at least, two median walls long: the measure of R15) is
     not placed -- a small plant or lamp, the tap of a sink, the narrow rim of R89 on a dense plan.
 
-![rule 1 crops](images/rule_01.png)
-
-*R1, crops of the generator: pieces of furniture as drawn.*
-
 R2. The fill is rare and light, as on the real plans: one piece in ten at most (sofas, beds, a basin, burners), a
     light grey (130-180 and lighter), lighter than every wall tone of the plan by 40 levels at least; the piece keeps
     its dark outline and its inner lines over the fill. Never a whole plan of filled furniture, never the walls'
     tone.
 
-![rule 2 crops](images/rule_02.png)
-
-*R2, crops of the generator: pieces with the most ink: the filled ones among them.*
-
 R3. A piece is a closed outline with its details inside (cushions, a pillow, a basin). Nothing of it is cut away: a
     piece that would reach into the zone of a door or a window is not placed at all.
 
-![rule 3 crops](images/rule_03.png)
-
-*R3, crops of the generator: pieces: closed outlines, details inside.*
-
 R4. A piece never makes one whole with a wall. Standing flush, it stands at the wall's FACE with its own back line;
     no wall is painted over any part of it.
-
-![rule 4 crops](images/rule_04.png)
-
-*R4, crops of the generator: pieces at walls (wall labels green). Labels: walls green.*
 
 R5. Open at the wall are only the fixtures built into it, as on the real drawings (closed in 6-56% of the cases
     in a corner or a niche): a bathtub and a shower are their inner shape between the walls of a corner or a niche,
@@ -49,36 +33,16 @@ R8. The place follows the kind, by these shares: armchairs and sofas stand free
     corner or a niche (80%, 87%), a stair between walls (69%). A real piece is pasted where its kind stands, not
     anywhere.
 
-![rule 8 crops](images/rule_08.png)
-
-*R8, crops of the generator: armchairs at empty gaps, then other pieces.*
-
 R9. A piece at a wall is 0-1 px off its face in half of the cases and up to 4 px in three quarters; one piece in five
     stands well off every wall.
-
-![rule 9 crops](images/rule_09.png)
-
-*R9, crops of the generator: pieces at walls (wall labels green). Labels: walls green.*
 
 R10. The size. The short side of a piece is at least two wall thicknesses of its plan (the 10th percentile of the
      real ones is 2.2, the median 4.4). Nothing unlabelled is as narrow as a wall.
 
-![rule 10 crops](images/rule_10.png)
-
-*R10, crops of the generator: piece sizes against the walls. Labels: walls green.*
-
 R11. The line tone. In 71% of the pieces the furniture is drawn lighter than the walls (by 40 levels or more),
      otherwise in the walls' ink; never darker.
 
-![rule 11 crops](images/rule_11.png)
-
-*R11, crops of the generator: line tones of pieces against the walls.*
-
 R12. A piece never stands in the zone of a door or a window (3% of the real boxes touch one).
-
-![rule 12 crops](images/rule_12.png)
-
-*R12, crops of the generator: pieces near gaps (gap labels drawn). Labels: windows red, doors orange, sliding doors blue, openings purple.*
 
 R22. An armchair may stand turned by an angle, and a tilted box at a wall is then no door (the author, 2026-12-05).
      Armchairs (the drawn ones and the real pieces of the armchair kind) are turned by 30..60 degrees either way in a
@@ -93,10 +57,6 @@ R22. An armchair may stand turned by an angle, and a tilted box at a wall is the
      degrees at a wall's end, and it went when the armchair was erased; up to v42 furniture turned by 90 degrees only,
      so a tilted box at a wall's end existed in the set only as a door leaf. `v42` e190 still found it: that armchair
      stands beside an empty gap, a place R3 kept every piece away from -- hence the empty-gap clause (v43).
-
-![rule 22 crops](images/rule_22.png)
-
-*R22, crops of the generator: armchairs, some turned. Labels: doors orange.*
 
 R53. Anything may stand right against a window, on either side (the author, 2026-12-07, on a pool plan with `v69`
      e070, where a kitchen counter runs over the windows of a living room and the model puts a sliding door and a
@@ -129,10 +89,6 @@ R53. Anything may stand right against a window, on either side (the author, 2026
        merged with the window's line on it, and the window lines evaluator read the window as merged
        (`tools/evaluate_windows.py` on data v86).
 
-![rule 53 crops](images/rule_53.png)
-
-*R53, crops of the generator: pieces right against windows (window labels red). Labels: windows red.*
-
 ![R53, as drawn by `pieces_at_windows()` (every plan, no balconies and no look-alikes of R50, for the picture): toilets under the small windows, pieces outside at the outer face](img/0006-r53-at-windows.png)
 
 R73. A plant may stand on a wall, its leaves over the wall's ink (the author, 2026-12-09, on `3.jpeg` of the viewer's
@@ -153,9 +109,6 @@ R73. A plant may stand on a wall, its leaves over the wall's ink (the author, 20
      - Not changed: the furniture of `furnish()` and its rules (R3, R4, R9, R12): these symbols come on top of it.
 
 
-![rule 73 crops](images/rule_73.png)
-
-*R73, crops of the generator: plants on walls. Labels: walls green.*
 R89. A double outline at a wall with no gap is no window (the author, 2026-12-09, on `avito4.jpg` with `v91` e050:
      windows found on a bathtub at the wall). A bathtub, a counter, a wardrobe stand flush at a wall, and their outline
      and its rim make two or three parallel lines a few pixels apart along the face -- the look of a window's band,
@@ -189,12 +142,12 @@ R90. A stair with a turn is no window (the author, 2026-12-09, on a pool plan wi
 
 | what | share / value | from |
 |---|---|---|
-| anything right against a window (R53) | 0.5 of the plans: the windows have no zone of R12 or of the lines inside and outside; 0.6 of the small windows (0.045 of the sheet or shorter) a toilet inside, right against it; 0.2 of the larger ones a toilet of its own size anywhere along the window; 0.3 of the other windows of the outer walls a piece outside at the outer face, 0.6-1.4 of the window long | R53 |
+| anything right against a window (R53) | 1.0 of the plans (every plan since 2026-12-15, the author: walls and windows stood against everywhere): the windows have no zone of R12 or of the lines inside and outside; 0.6 of the small windows (0.045 of the sheet or shorter) a toilet inside, right against it; 0.2 of the larger ones a toilet of its own size anywhere along the window; 0.3 of the other windows of the outer walls a piece outside at the outer face, 0.6-1.4 of the window long | R53 |
 | stairs with a turn (R90) | as often as the straight stairs (weight 0.5); the short flight 2-4 treads, the flights 0.45-0.6 of the box wide; unlabelled | R90 |
 | narrow rims at the wall (R89) | 0.5 of the bathtubs: the inner outline 2.0-4.0 px in; 0.5 of the counters: a back line 2.0-4.0 px off the back; unlabelled | R89 |
 | plants on walls (R73) | 0.4 of the plans; 1-3 symbols, at a wall's end, at a jamb, anywhere along in 0.4, 0.3, 0.3; a ficus in 0.8 of them, a floor lamp in the rest | here |
 | furniture | by R1-R13; a real piece (`stamps_furniture_internal`, at 1.2-1.9 of its scale) instead of a drawn one in 0.0 of the pieces (none since R29) | here, R29 |
-| armchairs turned by an angle (R22) | 0.4 of the armchairs; 30..60 degrees; 0.6 of them in a corner; at a wall's end beside an empty gap: 0.3 of the empty gaps try one | here |
+| armchairs turned by an angle (R22) | 0.4 of the armchairs; 30..60 degrees; 0.6 of them in a corner; at a wall's end beside an empty gap: 0.3 of the empty gaps try one, out of its clearance (R54, 2026-12-15) | here |
 
 ## The audit
 

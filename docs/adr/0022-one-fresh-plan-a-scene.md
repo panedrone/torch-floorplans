@@ -1,6 +1,6 @@
 # 0022. One fresh plan a scene: as many synthetic plans as the run takes scenes, each augmented once
 
-- Status: accepted, implemented (`tools/build_run.py` `PLANS`, `tools/augment_set.py --draw`: drawn and augmented in one pass; no orientations in the recipe, [0008](0008-augmentation-recipe.md) S2).
+- Status: accepted, implemented (`tools/build_run.py` `PLANS`, `tools/augment_set.py --draw`: drawn and augmented in one pass; no orientations in the recipe, [0008](0008-augmentation-recipe.md) S2). Amended 2026-12-15: 21 200 plans, three scenes a plan (the author: "run the build at 21K"); not closed: 21 200 against 63 600 on the real test set not compared (`v101.4` is the first build of it).
 - Date: 2026-12-10
 
 ## Context
@@ -29,6 +29,17 @@ every scene; the cost is the time of drawing, before the training.
 Drawing costs about 0.07 s a plan on 18 cores, so 63 600 plans take over an hour, before the training and never next
 to it.
 
+## Amendments
+
+- 2026-12-15. The set cut to 21 200 plans (`PLANS`), the run still 63 600 scenes (the author: "run the build at
+  21K", the size of the main line's sets since its decision of 2026-12-11): `tools/augment_set.py --draw 1 --plans N`,
+  a worker draws plan `j` once and makes at once every scene `s` of the run with `s mod N = j` (three a plan, about 67
+  epochs apart, never two in one epoch), each with its own dice. A pass stopped half way
+  and made again from the set's files reads plan `s mod N` for scene `s`. The drawing takes a third of the time.
+- 2026-12-15, later. `v101.5` takes twice the scenes and twice the plans of `v101.4` (the author: "in version
+  101.5 we give twice as many scenes"): 42 400 plans, 127 200 scenes (`STEPS` 636 an epoch, 200 epochs), still three
+  scenes a plan.
+
 ## Alternatives rejected
 
 - **A smaller set, each plan seen many times**: the variety of its layouts only, the rest is the augmentation's.
@@ -36,3 +47,9 @@ to it.
   training that waits on its data is worse than an hour before it.
 - **The set drawn first, then a pass that reads it**: each worker of the pass parses the set's labels (1.5 GB of JSON
   at 63 600 plans) and the machine runs out of memory; drawn and augmented in one worker, nothing is read back.
+
+**Amendment, 2026-12-15, the author's.** A failed audit of the training set no longer stops the build: the plans that
+broke it are taken out of the set and each of their scenes is replaced by the next good scene of the same epoch, so
+every epoch keeps its number of scenes; then the set is audited again, and a second failure stops the build
+(`tools/drop_failed.py`, run by `tools/build_run.py`; `v101.4` was done so by hand). The check set still stops the
+build when it fails.

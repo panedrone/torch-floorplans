@@ -30,7 +30,7 @@ rule the code has and no spec states is a defect of the code: it is written into
 ### The classes
 
 One drawing, one class; a class is defined by what is drawn, and the generator labels by these definitions only.
-Six classes, labels 1..6 in this order, every label a polygon:
+Seven classes (six drawn so far), every label a polygon:
 
 1. `wall` -- a piece of wall between gaps, pillars, stubs and piers too (the walls' spec); the label keeps the style
    the wall was drawn with (`"style"`), one class all the same.
@@ -40,6 +40,8 @@ Six classes, labels 1..6 in this order, every label a polygon:
 5. `door2` -- two swing leaves from both jambs, and every folding door (the double doors' spec); `door-f` is never
    written.
 6. `opening` -- a doorless passage in a wall gap, a single or double dashed line across it (the openings' spec).
+7. `fireplace` -- a breast at a wall with its splayed firebox, the hearth in front (the fireplaces' spec; since
+   2026-12-15, not drawn yet).
 
 Not labelled, drawn as noise: an empty gap (the wall just stops), dashed lines anywhere else, text, furniture and
 fixtures, stairs, dimension lines, titles, scale bars, look-alikes (the look-alikes' spec). An ambiguous drawing is not
@@ -138,12 +140,12 @@ the rules of the ADR, and the ADR itself has the right to mutate."
   ([spec_simulator_changelog.md](spec_simulator_changelog.md)). The specs are living documents, amended in place;
   a new rule takes the next free number (R85 is reserved for the jamb at a window and a door), a withdrawn one keeps
   its number, struck through.
-- Every rule has its crops right under it (the author, 2026-12-09: "to every rule of the spec we add examples of
-  crops, so that I can run my eyes over them"): `images/rule_NN.png`, crops of the generator as it is, each taken
-  where the drawing function of that rule drew (the functions are wrapped and their strokes found, not guessed),
-  the labels the rule speaks of outlined; a rule of the whole sheet shows whole plans. A withdrawn or not
-  implemented rule says so instead. Crops from the sessions that shaped a rule stay under it too.
-  Made by `tools/spec_crops.py` (all rules, or `--rules 66,70` for the ones a change touched; one light process).
+- What the generator draws is shown by the stand of its class: every look the spec keeps, drawn by the generator's
+  own function in a fixed place, approved by the author, and held to that picture by a test that every build runs
+  first (`tools/stand.py CLASS`, one module `tools/stand_<class>.py` a class, its sheet under "The stand" of its spec,
+  its references in `tests/stand/<class>/`; so far the sliding doors, the windows, the doors, the double doors and the fireplaces). The automatic crops under
+  every rule (`images/rule_NN.png`, from 2026-12-09) are withdrawn 2026-12-15: drawn by older generators and never
+  redrawn, 54 of 57 showed what is no longer drawn. Crops of real drawings (the originals) stay.
 - The generator's command line says only where to write, how many plans and with which seed
   (`python tools/synth_plans.py OUT --n N --seed S [--preview DIR --preview-n K]`). No switch turns a rule or a share
   on or off; every share is a constant in the part of its class (`tools/synth/<class>.py`), a mirror of the recipe
@@ -211,7 +213,8 @@ twice, the left one never repainted; a crop whose source is not at hand says so 
 | windows | done 2026-12-10 (59 originals) |
 | sliding doors | the subtypes and their originals 2026-12-10; all drawn but the long multi-panel front (a window with joints) |
 | openings | done 2026-12-13 (five originals, two subtypes: single and double) |
-| doors | not yet |
+| fireplaces | 2026-12-15: three originals, two subtypes; not drawn yet |
+| doors | the main line's four subtypes and 32 originals, 2026-12-15 |
 | double doors | not yet |
 | walls (thin walls first: the author's worry) | not yet |
 | text, floors, sheet, plan | not yet |
@@ -306,10 +309,6 @@ R59. No smear in a training picture (the author, 2026-12-08, on crops of the syn
      - Kept: the light blur of 3 x 3 px, sigma 0.3-0.8, in half of the plans (an edge softened, no line lost), and
        the resample of R28.
 
-![rule 59 crops](images/rule_59.png)
-
-*R59, crops of the generator: no smear: sharp lines.*
-
 R62. A labelled line is never lost in its paper (the editor, 2026-12-08, on the synthetic sliding doors of R61: on a
      grey floor the hair lines of a glazed door, in a light windows' ink, were barely to be seen, labelled all the
      same; the windows of R45 the same). The windows' ink is 110-190 in 0.3 of the plans, the floor tone (R14) only
@@ -328,9 +327,6 @@ R62. A labelled line is never lost in its paper (the editor, 2026-12-08, on the 
        darkened to that, a darker one is kept.
 
 
-![rule 62 crops](images/rule_62.png)
-
-*R62, crops of the generator: labelled lines visible against their paper.*
 ## The loop: the rules checked on predictions
 
 A diagnostic, not post-processing ([0014](../../adr/0014-small-sheets-as-they-are.md): the output of the net is not touched);

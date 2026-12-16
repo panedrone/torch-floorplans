@@ -35,6 +35,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths  # noqa: E402
 from plan_io import CLASSES  # noqa: E402
+from banner import banner, finished  # noqa: E402
 from progress import progress  # noqa: E402
 import full_speed  # noqa: E402,F401  (no power throttling of a hidden window)
 
@@ -80,7 +81,8 @@ def export_like(g, objs, side, rnd):
     return cv2.imdecode(buf, cv2.IMREAD_UNCHANGED), buf, tw / cw, th / ch, ox, oy
 
 
-def main():
+def run(argv=None):
+    """a set mixed (the command line's arguments, or argv): opens with its banner, closes with its time"""
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--synth", action="append", default=[], help="a synthetic set, all its plans (repeatable)")
@@ -93,9 +95,10 @@ def main():
     ap.add_argument("--only")
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--seed", type=int, default=0)
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     if not a.synth and not a.synth_tag:
         ap.error("--synth or --synth-tag is needed")
+    banner("mixed set", f"{a.out} from " + ", ".join(a.synth + [d for d, _ in a.synth_tag] + ([a.real[0]] if a.real else [])))
     rnd = random.Random(a.seed)
     img_out = os.path.join(a.out, "images")
     os.makedirs(img_out, exist_ok=True)
@@ -182,7 +185,8 @@ def main():
               open(os.path.join(a.out, "instances_synth.json"), "w"))
     print(f"synthetic {n_synth} ({n_small} downscaled to {a.small_side}); total {len(images)} images, "
           f"{len(anns)} objects; real share {(len(images) - n_synth) / max(1, len(images)):.2f}")
+    finished()
 
 
 if __name__ == "__main__":
-    main()
+    run()

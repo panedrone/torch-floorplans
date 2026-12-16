@@ -1,0 +1,35 @@
+{
+ "date": "2026-12-15",
+ "note": "the author, 2026-12-15: launch the build (a sill box on clean paper alone)",
+ "cases": [
+  "balcony",
+  "grey_wall",
+  "pale",
+  "posts_four",
+  "posts_short",
+  "t1_dash",
+  "t1_knots",
+  "t2_thin",
+  "t3_band_at_face",
+  "t3_band_blocks",
+  "t3_band_hollow_blocks",
+  "t3_band_joints",
+  "t3_band_sill",
+  "t3_band_sunk",
+  "t3_ends",
+  "t3_five",
+  "t3_four",
+  "t3_joints_box",
+  "t3_joints_lines",
+  "t3_three",
+  "t3_uneven2",
+  "t3_uneven3",
+  "t3_wide",
+  "t4_no_faces"
+ ],
+ "machine": {
+  "opencv": "5.1.0",
+  "numpy": "2.0.2",
+  "system": "Windows"
+ }
+}

@@ -11,10 +11,6 @@ R19. The sheet is not the frame (the author, 2026-12-04: "we also simulate the s
      From the loop: on five photographed or scanned sheets `v40d2` drew frame-long walls along the sheet's edges and a
      window on a clip; up to v40 the drawing always was the whole frame.
 
-![rule 19 crops](images/rule_19.png)
-
-*R19, crops of the generator: whole plans: sheets in the air.*
-
 R26. A plan may be large-scale: few rooms, everything big, drawn at a high resolution (the author, 2026-12-05, after
      `v43` e220 lost a long stretch of the 33 px outer wall of a four-room apartment over the frame). Measured on data
      v44: 105 of 2000 plans had at most 20 walls and an outer wall of 20 px or more. A share of the normal (not dense)
@@ -23,10 +19,6 @@ R26. A plan may be large-scale: few rooms, everything big, drawn at a high resol
      of a normal plan (2-4, closets aside). Such a plan is tagged `grand` in its image entry of the set, so that a mix
      can take the large-scale plans of a set alone.
 
-![rule 26 crops](images/rule_26.png)
-
-*R26, crops of the generator: whole plans: large-scale.*
-
 R27. The sheet is not always square (the author, 2026-12-05: "square in about a third of the cases, and then
      horizontal or vertical rectangles within reason"). The real requests are 4:3, 3:2, 16:9 sheets either way, and
      the model resizes keeping the aspect ([0014](../../adr/0014-small-sheets-as-they-are.md)). A third of the plans are square;
@@ -34,10 +26,6 @@ R27. The sheet is not always square (the author, 2026-12-05: "square in about a 
      plan is laid out in that frame (its margins and its share of the frame as before, now per side) and the image is
      cut to it; whatever is drawn around the plan outside the frame (dimension chains, titles, a patio) is cut with
      it, as on a cropped real sheet.
-
-![rule 27 crops](images/rule_27.png)
-
-*R27, crops of the generator: whole plans: shapes of the sheet.*
 
 R28. The sheet comes at any resolution (the author, 2026-12-05: "from a tiny one, say 320 -- we simulate stretching
      -- to 2K -- we simulate squeezing"). The model brings every request to a long side of 1024; a request of 320 px
@@ -94,10 +82,6 @@ R28. The sheet comes at any resolution (the author, 2026-12-05: "from a tiny one
      picture: the strength is chosen against what is labelled on it (the median wall, as R20 does), never blind. A
      degradation that erases a labelled object while its label stays teaches the net to invent it.
 
-![rule 28 crops](images/rule_28.png)
-
-*R28, crops of the generator: whole plans: small sheets.*
-
 R30. Half of the plans are drawn in colour (withdrawn: share 0). A colour plan keeps the
      brightness of its grey plan pixel by pixel and gives every pixel the hue of what it belongs to: the walls, the
      openings (doors, windows, their symbols), the furniture, the floors, the text and labels, the dimension chains,
@@ -116,10 +100,6 @@ R36. Half of the plans are clean white (the author, 2026-12-06: "clean white pla
      white paper: no floor tones (R14), no tiled and no parquet floors (R33), no sheet in the air (R19). Everything
      else is drawn in it as in any plan, the look-alikes of R35 included -- they are lines, not backgrounds. The
      floor tones of R35 and the shares of the tiles, the parquet and the sheet hold for the other half.
-
-![rule 36 crops](images/rule_36.png)
-
-*R36, crops of the generator: whole plans: clean white.*
 
 R63. A hair line survives the shrink of the sheet (the author, 2026-12-08: "fix the thin lines under the shrink in
      the ADR too"). R28 resamples the sheet, drawn with its long side 1024, to a short side of 320-2048: a factor
@@ -161,9 +141,6 @@ R63. A hair line survives the shrink of the sheet (the author, 2026-12-08: "fix 
        the resolution and averaged down (`hair_line()`): 1.0-1.3 px of ink at a hair of 1, 2.0-2.3 at 2.
 
 
-![rule 63 crops](images/rule_63.png)
-
-*R63, crops of the generator: hair lines on shrunk sheets. Labels: windows red, doors orange, sliding doors blue, openings purple.*
 R91. The sheet comes turned by any angle (the author, 2026-12-10: "we hold that any turn of a drawing is thrown at
      us, since nobody can make them do it our way"; "90/180/270 make no sense" -- the generator draws every
      orientation of its gaps, doors and pieces itself). Half of the plans stand as drawn; the other half are turned
@@ -180,7 +157,7 @@ R91. The sheet comes turned by any angle (the author, 2026-12-10: "we hold that 
 |---|---|---|
 | R28 (2026-12-09) | `SHEET_SHORT` (320, 1280), `LONG_MAX` 1280: `sheet_scale()` never over 1.25; a turned sheet (R91) turned at the drawing's resolution, then resampled; after `render()` `window_paper_scale()` -- for every window band of k >= 2 lines, `WIN_PAPER` / (band / (k - 1) - `_HAIR`) -- and the factor is raised to it (never over the cap) | done; no data built by it |
 | R19 | `sheet_in_air()`, the last step of `render()`: the sheet is the box of everything drawn plus 6-60 px a side, turned by up to 1.5 degrees; outside it a dark, a mid-grey or an almost white background with a slow gradient; a soft shadow in half of them and always on the almost white one; clips on the edge in a quarter; unlabelled | done; the sheet never cuts the drawing, no fold lines, no ruler |
-| R36 | `render()` draws first whether the plan is clean (`P_CLEAN`); a clean plan skips `floor_fills()`, `tile_floors()`, `parquet_floors()` and `sheet_in_air()` without drawing their random numbers | done |
+| R36 | `render()` draws first whether the plan is clean (`P_CLEAN`); a clean plan skips `floor_fills()` and `sheet_in_air()` without drawing their random numbers | done |
 | R63 | `_one_plan()`: `sheet_scale()` before `render()`; `_HAIR` = round(1 / f) when f < 1, else 1; `draw_window()`, `window_band()` (lines `_HAIR` wide, 2 `_HAIR` apart, `k` cut to fit), `glued_lookalikes()`, `draw_sliding()` (every line and outline, a hair leaf `_HAIR` thick, two hair lines 2-4 `_HAIR` apart), the stick and the garage line of `render()`; the dashes, gaps and lines of `draw_opening()` x `_GAP_HAIR` | done; no data built by it |
 
 ## The recipe
@@ -192,7 +169,7 @@ R91. The sheet comes turned by any angle (the author, 2026-12-10: "we hold that 
 | large-scale plans (R26) | 0.15 of the normal plans; outer walls 25-45 px, inner 0.3-0.6 of them | here |
 | clean white plans (R36) | 0.5 of the plans: no floor tones, tiles, parquet or sheet in the air | here |
 | a sheet that does not fill the frame (R19) | 0.3 of the plans not clean (R36) | here |
-| tiled floors | 0.0 of the plans not clean (switched off 2026-12-10, the author: a floor plan is no drawing of the tiling; was three in ten); a diagonal grid in 0.0 of the tiled rooms (withdrawn 2026-12-10, no hatching anywhere; was a fifth) | Plan features |
+| tiled floors | none: withdrawn (switched off 2026-12-10, the author: a floor plan is no drawing of the tiling; the diagonal grid too; its code removed 2026-12-15, the author: "we will come back to it") | Plan features |
 | the sheet's resolution (R28) | the short side 320 .. 1280 px, log-uniform, inside the object limits of R28 (median wall 3-40 px, median door 12-240 px) and keeping the paper between the lines of every window (`WIN_PAPER`); the long side at most 1280 | here |
 | colour (R30) | 0.0 of the plans (withdrawn, 0010; was a half); each role a hue in 2/3 of them (saturation 0.25-1), grey otherwise; rooms painted by zone in 0.4 of the colour plans | 0010, here |
 | the set | as many plans as the run takes scenes (318 an epoch, 200 epochs: 63600), seed 1, each augmented once (one fresh plan a scene, the author, 2026-12-10; 4000 before); validation 300, seed 2; then `tools/mix_sets.py` as drawn (no `--small`, no `--export-like`, R28, R29) | 0003 |

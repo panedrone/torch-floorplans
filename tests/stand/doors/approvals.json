@@ -1,0 +1,34 @@
+{
+ "date": "2026-12-15",
+ "note": "the author, 2026-12-15: run the build (the window lines thicker by docs/adr/0026, the bands between the faces type 3 labelled face to face with the sill)",
+ "cases": [
+  "arc_free",
+  "arc_swing",
+  "corner_swing",
+  "corner_thin",
+  "entry_at_door",
+  "entry_empty",
+  "glued_double",
+  "glued_single",
+  "jambs",
+  "open_left",
+  "open_right",
+  "partial_45",
+  "partial_70",
+  "partial_no_arc",
+  "sill",
+  "stair_landing",
+  "stair_ring",
+  "text_block",
+  "text_over",
+  "thick_wall",
+  "thin_wall",
+  "two_at_joint",
+  "two_by_pier"
+ ],
+ "machine": {
+  "opencv": "5.1.0",
+  "numpy": "2.0.2",
+  "system": "Windows"
+ }
+}
