@@ -256,8 +256,9 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
     (or symmetric, fixed panels at the jambs), "pocket" a leaf into a slot in the wall. No lone leaf (R60), no frame of
     the faces across the gap; white jamb squares in SLIDE_JAMB_BOX of the snakes, jamb lines in 0.6 of the rest.
     style 3: a wardrobe, its name beside. way (leaf px, tracks, texture) and at_ (the sunk band's place, 0..1): the
-    stand's, forced. -> (j0, j1, lo, hi): the label (R67), along between the jamb squares, across
-    the band of the leaves (past a face where they hang on it)"""
+    stand's, forced. -> (j0, j1, lo, hi): the label (R67), along from jamb to jamb, across the band
+    of the leaves (past a face where they hang on it) and the frame whole -- the jamb squares, the jamb lines across the
+    wall, the pocket's box (the author, 2026-12-17: the frame is a part of the door)"""
     t, L = wl.t, b - a
     u = 1.0 / max(_TSCALE, 1e-6)  # one px at the network's input, in the drawing's px
     sub = sub or slide_brush(wl, rnd, inner=style == 3 or None) or "face"
@@ -283,8 +284,10 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
         fill = rnd.randint(*tones)
     ov = rnd.uniform(*SLIDE_OVER)
 
-    def leaf(s0, s1, q):  # one leaf from s0 to s1 along, its axis q across, in the door's texture
-        r = seg_rect(wl.p0, wl.p1, lt, a=s0, b=s1, n0=q - lt / 2, n1=q + lt / 2)
+    def leaf(s0, s1, q):  # one leaf from s0 to s1 along, its axis q across, in the door's texture: lt as seen -- the
+        # outline's hair lies on the rectangle's edge, half of it outside, so the rectangle is a hair narrower
+        w_ = max(lt - _GAP_HAIR, _GAP_HAIR)
+        r = seg_rect(wl.p0, wl.p1, w_, a=s0, b=s1, n0=q - w_ / 2, n1=q + w_ / 2)
         if fill is not None:
             cv2.fillPoly(img, [ipoly(r)], fill, cv2.LINE_AA)
         cv2.polylines(img, [ipoly(r)], True, ink, _GAP_HAIR, cv2.LINE_AA)
@@ -306,7 +309,8 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
             q = qb if q == qa else qa
             pts.append(at(wl.p0, wl.p1, x, q))
         pts.append(at(wl.p0, wl.p1, j1, q))
-        th = max(1, int(round(lt)))  # a bar a leaf wide, in the ink: never a hair stroke, never grey (2026-12-15)
+        th = max(1, int(round(lt)) - 1)  # a bar a leaf wide as seen (the antialiased stroke a pixel wider), in the ink:
+        # never a hair stroke, never grey (2026-12-15)
         cv2.polylines(img, [ipoly(pts)], False, ink, th, cv2.LINE_AA)
         lo, hi = min(qa, qb) - th / 2 - 0.5, max(qa, qb) + th / 2 + 0.5
     elif sub == "face":  # two leaves off the wall along a face, past the jambs, on the side with paper
@@ -393,6 +397,12 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
         for s_ in (a, b):
             cv2.line(img, ipoly([at(wl.p0, wl.p1, s_, -t / 2)])[0], ipoly([at(wl.p0, wl.p1, s_, t / 2)])[0], ink,
                      _GAP_HAIR, cv2.LINE_AA)
+        lo, hi = -t / 2, t / 2  # the jamb lines run across the whole wall: the frame, in the label whole
+    # the frame is a part of the door (the author, 2026-12-17): the label takes it whole -- along from jamb to jamb,
+    # the jamb squares and the pocket's box included; across as far as the squares and the box reach
+    if jbox or sub == "pocket":
+        lo, hi = min(lo, -jb / 2), max(hi, jb / 2)
+    j0, j1 = a, b
     if not hasattr(wl, "ssub"):
         wl.ssub = {}
     wl.ssub[(a, b)] = sub  # the brush drawn, for the image entry

@@ -33,9 +33,13 @@ never stands in a frame of the faces drawn across the gap (that is a window's dr
 and overlap in the middle, or a pocket tells them. Lines at a face with no box and no break are no
 sliding door. Look-alikes glued to walls and snakes with no opening are drawn the same way and are not labelled.
 
-**How it is labelled.** The label is a rectangle: along the wall from jamb to jamb (between the jamb squares when
-they are drawn), across it the band the snake takes, from the outer edge of one outer track to that of the other,
-plus a margin a side, never past the faces. The jamb squares lie outside the label.
+**How it is labelled.** The label is a rectangle: along the wall from jamb to jamb, ~~between the jamb squares when
+they are drawn~~, across it the band the snake takes, from the outer edge of one outer track to that of the other,
+plus a margin a side, never past the faces but where the leaves hang on one. ~~The jamb squares lie outside the
+label.~~ **The frame is a part of the door, and the label takes it whole** (the author, 2026-12-17, on the stand's
+sunk snake by a face, whose label left its jamb squares half out): the jamb squares and the pocket's box lie inside
+the label along and across, the jamb lines across the wall make it take the wall's whole thickness. Along, the label
+also runs 3 px into the wall at each end ([ADR 0029](../../adr/0029-gap-labels-take-the-wall-ends.md)).
 
 **What may cover it.** No furniture: in front of a sliding door, the wardrobe sliders too, on both faces of its wall,
 a clearance as long as the gap and 0.6 of its length deep (1.6 thicknesses of the wall at least) is kept free of
@@ -174,7 +178,8 @@ one far thicker than the partitions; its leaves do not grow with it. The slider'
 one face. The multiplier that scales a wall brush ([ADR 0043](../../adr/0043-wall-brushes-and-window-brushes.md))
 thickens the wall round a sliding door, not its leaves.
 
-**The brushes in numbers** (the author, 2026-12-17, "yes" to each). Every px at the network's input. The wall
+**The brushes in numbers** (the author, 2026-12-17, "yes" to each; the frame, the jamb squares or lines and the
+pocket's box, inside the label whole -- "How it is labelled"). Every px at the network's input. The wall
 brushes for a sliding door: thin 4-9 px, middle 9-14 px, thick 14-28 px; their style as the walls' spec has it
 (black, grey, grey-framed). The leaves of every brush are thin and never follow the wall: 3-4 px, an outline with white
 inside at 4 px, filled grey at 3 px.
@@ -192,6 +197,11 @@ inside at 4 px, filled grey at 3 px.
 6. **The wide outer door** -- a thick wall: three or four leaves of 3-4 px on two or three tracks, or symmetric with
    fixed panels at the jambs; outer walls only.
 7. **The pocket** -- walls of 7 px and more: one leaf of 3-4 px running into a slot in the wall; inner walls.
+
+The choice: one slider brush a wall brush and place a plan, thrown among the brushes of its row with equal weights
+(the author, 2026-12-17: the plans are drawn on purpose with no regard to how often a look is met on real drawings,
+so every brush of a row is as likely as any other); each door of that brush its own leaf, tracks, texture and jamb
+marks.
 
 The tone: a leaf never darker than its wall -- by a black wall an outline in the ink with white inside, or a grey
 fill of 140-215; by a grey wall a fill 30 levels lighter than the wall at least, or a grey outline with white inside.
