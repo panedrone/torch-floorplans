@@ -29,12 +29,15 @@ class TestWindowBrushes(unittest.TestCase):
                 fixed, k, _ = self.looks[name]
                 ends = [fixed] if not rng else [dict(fixed, **{k: v}) for v in rng]
                 for look in ends:
-                    self.assertIsNotNone(wb.reads(sp, look, int(T), float(h), wb.GRIDS[g]), (key, name, look))
+                    got = wb.reads_exact(sp, look, int(T), int(h)) if g == "exact" else wb.reads(sp, look, int(T), float(h), wb.GRIDS[g])
+                    self.assertIsNotNone(got, (key, name, look))
 
     def test_every_wall_takes_a_window(self):
         """no wall brush is left with no window (ADR 0041: no plan without windows) -- but a wall of 4 px at a hair of
         2 px, where not even two lines stand apart: a wall with windows there starts at 5 px"""
         for key, row in self.table.items():
+            if key.endswith("|exact") and int(key.split("|")[1]) < sp.WIN_EDGES_T:
+                continue  # a wall thinner than the least a window takes (ADR 0041 thickens the outer ones to it)
             if key.startswith("4|2|"):
                 self.assertFalse(row, key)
                 continue

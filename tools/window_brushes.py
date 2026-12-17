@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 JSON = os.path.join(ROOT, "window_brushes.json")
 TS = range(4, 29)  # the wall's thickness at the network's input, whole px
 HAIRS = (1.0, 2.0)
-GRIDS = {"grid": 1.0, "free": 0.0}
+GRIDS = {"grid": 1.0, "free": 0.0}  # and "exact": a straight wall whose rows on the input's pixels are known
 STEP = 0.01  # the continuous keys are scanned at this step
 
 
@@ -56,6 +56,20 @@ def reads(sp, look, T, h, whole):
         sp._HAIR = keep
 
 
+def reads_exact(sp, look, T, n):
+    """the look across a straight wall whose fill takes T whole px of the input's own pixels, its own thickness there
+    n to n + 1 px, as draw_window() lays it -- one landing, the one the wall has (windows.exact_key()); two lines only
+    where three flush lines do not stand; held at both ends of the thickness"""
+    out = None
+    for Tn in (float(n), n + 0.999):
+        if look.get("type") == 2 and Tn >= sp.WIN_THIN_T and sp._reckon({"type": 3, "k": 3}, float(T), Tn, 1.0, 1.0) is not None:
+            return None
+        out = sp._reckon(look, float(T), Tn, 1.0, 1.0)
+        if out is None:
+            return None
+    return out
+
+
 def build(sp):
     """{"T|hair|grid": {brush: [lo, hi] of its continuous key, or [] where it has none}} -- only the brushes that read"""
     table = {}
@@ -74,6 +88,21 @@ def build(sp):
                     if ok:
                         row[name] = [ok[0], ok[-1]]
                 table[f"{T}|{h:g}|{g}"] = row
+        for tn in (T - 2, T - 1, T):
+            if tn < 1:
+                continue
+            row = {}
+            for name, (fixed, key, rng) in brushes(sp).items():
+                if key is None:
+                    if reads_exact(sp, fixed, T, tn) is not None:
+                        row[name] = []
+                    continue
+                n = int(round((rng[1] - rng[0]) / STEP))
+                ok = [round(rng[0] + i * STEP, 2) for i in range(n + 1)
+                      if reads_exact(sp, dict(fixed, **{key: rng[0] + i * STEP}), T, tn) is not None]
+                if ok:
+                    row[name] = [ok[0], ok[-1]]
+            table[f"{T}|{tn}|exact"] = row
     return table
 
 

@@ -493,7 +493,7 @@ def window_for(wl):
     if _WIN_STATE != state:  # the sheet as it is drawn now: the looks thrown again for it, before anything is drawn
         _WIN_PICK.clear()
         _WIN_STATE = state
-    key = wall_wkey(wl)
+    key = exact_key(wl) or wall_wkey(wl)  # a straight wall on the input's pixels: its exact landing
     wl.wkey = key
     if key not in _WIN_PICK:
         rnd = _WIN_RND or random.Random(0)
@@ -531,13 +531,18 @@ def window_in(wl, look):
     hold the look and gets no window: its lines at the sheet's scale, and, the wall's tones known (wl.tones, wl.body:
     dress_walls()), the whole opening lighter than the wall (Details) -- wherever the wall stands on the pixels and
     however long its window is made. Reckoned once a wall and a look (wl.fit)"""
-    key = (_TSCALE, _HAIR, _GX, _GY, _PALE_SHARE, wl.t, wl.len, wl.tones, None if wl.body is None else tuple(wl.body))
+    key = (_TSCALE, _HAIR, _GX, _GY, _PALE_SHARE, wl.t, wl.len, wl.tones, None if wl.body is None else tuple(wl.body),
+           tuple(wl.p0), tuple(wl.p1))
     if wl.fit[0] is look and wl.fit[1] == key:
         return wl.fit[2]
-    band = window_band(wl.t, look)
+    exact = _exact_lay(wl, look)
+    if exact is False:  # no exact landing known: wherever the wall may land (_lays())
+        band = window_band(wl.t, look)
+        lays = _lays(wl.t, look, _TSCALE or 1.0, _HAIR, _GX, _GY) if band is not None else None
+    else:  # ADR 0043: a straight wall on the input's pixels lands one way, the way draw_window() lays it
+        band, lays = (None, None) if exact is None else exact
     if band is not None and wl.body is not None:
         ink = _drawn_ink(look, window_ink(look, *wl.tones))
-        lays = _lays(wl.t, look, _TSCALE or 1.0, _HAIR, _GX, _GY)
         if not all(_lighter(look, v, wl.t, L, ink, wl.body) for L in _lengths(look, wl.t, wl.len) for v in lays):
             band = None
     wl.fit = (look, key, band)
@@ -612,6 +617,39 @@ def _sunk_room(wl, wins, look, band):
 
 
 # ... the drawing ................................................................................................
+
+def exact_key(wl):
+    """ADR 0043: the wall brush of a straight wall whose lines stand on the input's own pixels (the sheet's grid across
+    it no coarser than the input) -- "T|n|exact": T the whole px its rows take there, as draw_window() lays them, n
+    its own thickness there rounded down (the rules' limits read it: a thin wall, a box wider than the wall); None where
+    the landing is not one (a tilted wall, a turned sheet, a drawing coarser than the input)"""
+    if is_tilted(wl.p0, wl.p1):
+        return None
+    u = unit((wl.p1[0] - wl.p0[0], wl.p1[1] - wl.p0[1]))
+    grid = _GY if abs(u[0]) >= abs(u[1]) else _GX
+    if not grid or grid > 1.0:
+        return None
+    T = int(round(_across(wl, -wl.t / 2, wl.t / 2)[0]))
+    n = int(math.floor(wl.t * (_TSCALE or 1.0) + 1e-9))
+    return f"{T}|{n}|exact" if min(WB.TS) <= T <= max(WB.TS) and T - 2 <= n <= T else None
+
+
+def _exact_lay(wl, look):
+    """the look's lines in wl as draw_window() lays them, where exact_key() knows its landing -> (band, [lay]), None
+    (the look does not stand there), or False (no exact landing: ask _lays())"""
+    if exact_key(wl) is None:
+        return False
+    t, g = wl.t, _TSCALE or 1.0
+    T, h, whole, q = _across(wl, -t / 2, t / 2)
+    if look.get("type") == 2 and t * g >= WIN_THIN_T and _reckon({"type": 3, "k": 3}, T, t * g, h, whole) is not None:
+        return None  # two lines where three flush lines hold the wall: one answer a wall (ADR 0041)
+    lay = _reckon(look, T, t * g, h, whole)
+    if lay is None:
+        return None
+    x0, x1, k = lay["band"]
+    band = (-t / 2, t / 2, k) if x0 <= 1e-9 and x1 >= T - 1e-9 else tuple(sorted((q(x0), q(x1)))) + (k,)
+    return band, [dict(lay, T=T, h=h, whole=whole)]
+
 
 def window_holds(wl, look, qa=None, qb=None):
     """whether the look's lines stand in wl between qa and qb (the faces by default) as draw_window() will lay them --
