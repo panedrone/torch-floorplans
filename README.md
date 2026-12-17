@@ -1,6 +1,5 @@
 # torch-floorplans
 
-[![tests](https://github.com/panedrone/torch-floorplans/actions/workflows/tests.yml/badge.svg)](https://github.com/panedrone/torch-floorplans/actions/workflows/tests.yml)
 ![python](https://img.shields.io/badge/python-3.9%2B-3776AB?logo=python&logoColor=white)
 ![pytorch](https://img.shields.io/badge/PyTorch-2.4%2B-EE4C2C?logo=pytorch&logoColor=white)
 ![torchvision](https://img.shields.io/badge/torchvision-0.19%2B-EE4C2C?logo=pytorch&logoColor=white)
@@ -282,7 +281,7 @@ give the same detections.
 python -m unittest discover -s tests
 ```
 
-The badge at the top is this command on every push. The tests hold the generator to its own rules on a freshly drawn
+The tests hold the generator to its own rules on a freshly drawn
 set: the same seed gives the same set, the COCO file is valid, every label matches a gap that was really drawn, one
 drawing has one class, no wall is an empty outline, furniture is never narrower than the rule allows, floors are
 lighter than walls; and a prediction is written as a COCO file with the generator's categories. They need numpy and
