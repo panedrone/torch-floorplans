@@ -119,7 +119,16 @@ def render(walls, rooms, poly, rnd):
     _LOOK["wends"] = bool(win_look["ends"])
     wlook = _WALLS or wall_look(walls, rnd)  # thrown with the plan (_one_plan()); a scene drawn alone: here
     dress_walls(walls, wlook)  # every wall its tones: a window is reckoned against its wall
-    plan_windows(walls, win_look)  # "One look a plan", 3: every window its band, before anything is drawn
+    plan_windows(walls, None if _WINLOOK else win_look)  # ADR 0043: every wall its look, every window its band, before
+    # anything is drawn (a scene drawn alone: its one look on every wall)
+    first = next((wl.look for wl in walls if getattr(wl, "look", None) and wl.win), win_look)
+    _LOOK["win"] = first  # the image entry's look of the plan: its first window brush (each window its own type)
+    _LOOK["wtype"] = first["type"]
+    _LOOK["wuneven"] = bool(first.get("uneven"))
+    _LOOK["wmid"] = "dash" if first["dash"] else "knots" if first["knots"] else "bar" if first["thick"] else ""
+    _LOOK["wface"] = "sill" if first["sill"] else "faces" if first["rims"] else "bare"
+    _LOOK["wboss"] = bool(first["boss"])
+    _LOOK["wends"] = bool(first["ends"])
     for wl in walls:
         wl.ssub = {}  # the subtypes of the sliding doors as drawn
     sills = bool(P_DOOR_SILL) and rnd.random() < P_DOOR_SILL  # R46; no random number drawn when off
@@ -230,14 +239,15 @@ def render(walls, rooms, poly, rnd):
     mush = rnd.random() < (P_WIN_MUSH if grey else P_WIN_MUSH_SOLID)
     mush_deg = mush_degree(rnd) if mush else 0.0  # the draughtsman's madness, one a plan
     for wl in walls:
-        wd = window_ink(win_look, *wl.tones)  # R78: the look's offset over the darkest of this wall
+        wlk = getattr(wl, "look", None) or win_look  # ADR 0043: the look of its wall brush
+        wd = window_ink(wlk, *wl.tones)  # R78: the look's offset over the darkest of this wall
         wl.dark = wl.tones[2] is not None and wd < wl.tones[2]  # a window darker than its grey wall, for the audit
         g_ = 0 if len(parts) == 1 or wl.outer else 1
         wl.mush = None if not mush else tones[g_] if tones[g_] is not None else ink
         for a, b, kind, side, hinge in wl.cuts:
             if kind == "window":
                 before = img.copy()
-                look_w = mush_look(win_look) if wl.mush is not None else win_look
+                look_w = mush_look(wlk) if wl.mush is not None else wlk
                 draw_window(img, wl, a, b, wd, rnd, look_w, wl.win[(a, b)], solid=ink)  # R78; reckoned, never redrawn
                 if wl.mush is not None:  # made over once it is drawn
                     window_mush(img, before, wl, a, b, wl.mush, mush_deg)
@@ -274,7 +284,7 @@ def render(walls, rooms, poly, rnd):
                                  cv2.LINE_AA)
             else:
                 if (a, b) in wl.sill:  # R46: a sill drawn as the windows of the plan, under the leaf
-                    look_s = dict(win_look, sill=False, sunk=False, thick=False, wide=0.0)  # R46: the plan's lines alone under the leaf
+                    look_s = dict(wlk, sill=False, sunk=False, thick=False, wide=0.0)  # R46: its wall's lines alone under the leaf
                     band_s = window_band(wl.t, look_s)
                     if band_s:  # "One look a plan", 3: none where the wall cannot hold the look
                         draw_window(img, wl, a, b, wd, rnd, look_s, band_s)
@@ -580,10 +590,10 @@ def _one_plan(job):
     CW, CH = cell_frame(_CELL, SIZE)
     PX = rnd.uniform(1.0, SIZE / 640)
     global _WINLOOK
-    _WINLOOK = window_look(rnd)  # the windows' type first: type 4 has thick outer walls, never a dense plan
-    four = _WINLOOK["type"] == 4
-    # P_DENSE of all the plans, every one among those not of type 4; no random number drawn when off
-    dense = not four and bool(P_DENSE) and rnd.random() < P_DENSE / (1 - WIN_TYPES_W[3])
+    _WINLOOK = window_look(rnd)  # the plan's own dice of its windows (pale, ink, balconies, frames); their type by the
+    # brushes (ADR 0043, window_for()), after the walls: no look makes the walls thick any more
+    four = False
+    dense = bool(P_DENSE) and rnd.random() < P_DENSE  # no random number drawn when off
     _DK = rnd.uniform(0.45, 0.7) if dense else 1.0
     if dense:
         PX = _DK  # the absolute sizes (furniture, pillars, text) shrink with the rooms
@@ -593,6 +603,10 @@ def _one_plan(job):
     _CLUTTER = bool(P_CLUTTER) and rnd.random() < P_CLUTTER  # no random number drawn when off
     global _F
     _SLIDE_PICK.clear()  # ADR 0043: the plan's sliding doors, one slider brush a wall brush and place, thrown as met
+    _OPEN_PICK.clear()  # ... and its openings, one opening brush a wall brush
+    global _WIN_RND
+    _WIN_PICK.clear()  # ... and its windows, one window look a wall brush
+    _WIN_RND = random.Random(f"{seed}:{i}:windows")  # their own dice, the plan's stream untouched
     tr = random.Random(f"{seed}:{i}:turn")  # R91: its own dice, the plan's stream untouched
     turn = tr.uniform(*TURN_DEG) if tr.random() < P_TURN else 0.0
     co, si = abs(math.cos(math.radians(turn))), abs(math.sin(math.radians(turn)))
@@ -619,28 +633,15 @@ def _one_plan(job):
     _GX, _GY = (round(W_ * k_) if k_ < 1 else W_) / CW, (round(H_ * k_) if k_ < 1 else H_) / CH
     if turn:  # R91: a turned sheet's lines as drawn
         _GX = _GY = 0.0
-    if not any(wl.outer and not wl.pillar and wl.t * _TSCALE >= WIN_EDGES_T for wl in walls):
+    least = WIN_EDGES_T + (1.0 if _HAIR * _TSCALE >= 1.5 else 0.0)  # ADR 0043's table: at a hair of 2 px no window in 4 px
+    if not any(wl.outer and not wl.pillar and wl.t * _TSCALE >= least for wl in walls):
         for wl in walls:  # no plan without windows (the author, 2026-12-17, docs/adr/0041): outer walls under the
             if wl.outer and not wl.pillar:  # least a window takes at the input are drawn that thick
-                wl.t = WIN_EDGES_T / _TSCALE + 0.01
+                wl.t = least / _TSCALE + 0.01
     room = Room(walls)
     global _WALLS
     _WALLS = wall_look(walls, rnd)  # the walls' tones before the windows: a window is reckoned against its wall
     dress_walls(walls, _WALLS)
-    outer = [wl for wl in walls if wl.outer and not wl.pillar]
-    # "One look a plan", 4: the scale and the walls' tones known, a look that fewer than WIN_WALLS_MIN outer walls hold
-    # is thrown again whole, with new dice, of any type (the author, 2026-12-17, docs/adr/0041: "plans without windows
-    # are forbidden"; until then only a look no outer wall held, and only where three flush lines fitted some wall --
-    # a plan of thin walls drew none): WIN_WALLS_MIN, or as many outer walls as are WIN_EDGES_T thick at the input;
-    # 400 throws at most, then the best of them
-    need = min(WIN_WALLS_MIN, sum(1 for wl in outer if wl.t * _TSCALE >= WIN_EDGES_T))
-    best = (sum(1 for wl in outer if win_fit(wl)), _WINLOOK)
-    for _ in range(400 if need else 0):
-        if best[0] >= need:
-            break
-        _WINLOOK = window_look(rnd)
-        best = max(best, (sum(1 for wl in outer if win_fit(wl)), _WINLOOK), key=lambda v: v[0])
-    _WINLOOK = best[1]
     if rnd.random() < P_FIRE:  # step 3's last: the fireplaces take their wall and room before any gap
         add_fireplaces(walls, rooms, poly, rnd)
     loggia = bool(P_LOGGIA) and rnd.random() < P_LOGGIA  # R56; no random number drawn when off
@@ -708,7 +709,8 @@ def _one_plan(job):
                 if (a, b) in getattr(wl, "sillbox", {}):  # the face and the sill's line in the label too (2026-12-14)
                     w_["lines"] += wl.sillbox[(a, b)][3]
                     w_["sill"] = wl.sillbox[(a, b)][3]  # how many
-            w_["type"] = window_type(wl.t, _LOOK["win"], (n0, n1, k))  # as drawn, not as the plan's look asked
+            w_["type"] = window_type(wl.t, getattr(wl, "look", None) or _LOOK["win"], (n0, n1, k))  # as drawn
+            w_["wb"] = getattr(wl, "wkey", None) or wall_wkey(wl)  # ADR 0043: its wall brush, one look each
             if n1 - n0 < wl.t - 1e-6 and not getattr(wl, "wfull", False):
                 w_["band"] = True  # a band narrower than the wall, labelled face to face round it (2026-12-15)
             if getattr(wl, "wlw", {}).get((a, b), 0.0) > _HAIR:  # docs/adr/0026: lines thicker than a hair

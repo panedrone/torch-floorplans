@@ -204,7 +204,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "the subtypes of a sliding door": lambda: [*sp.SLIDE_FACE_OVER, *sp.SLIDE_POCKET, *sp.SLIDE_POCKET_OUT],
         "the snake of a sliding door": lambda: [*sp.SLIDE_OVER, sp.SLIDE_JAMB_BOX, *sp.SLIDE_JAMB_SIZE, sp.SLIDE_JAMB_ROOM],
         "openings in an inner wall": lambda: [sp.FILL_W["inner"]["opening"], sp.FILL_W["tilted"]["opening"], *sp.OPEN_LEN],
-        "the subtypes of an opening": lambda: [sp.OPEN_SINGLE, 1 - sp.OPEN_SINGLE, sp.OPEN_SINGLE_AXIS],
+        "the subtypes of an opening": lambda: [],
         "the gap of an opening": lambda: [*sp.WALL_OFF],
         "dense plans": lambda: [sp.P_DENSE],
         "closet strips": lambda: [sp.P_CLOSETS, sp.CLOSET_CLEAR],

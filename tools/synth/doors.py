@@ -39,12 +39,7 @@ SLIDE_JAMB_ROOM = 0.6  # ... drawn only where the leaves between them keep this 
 
 
 OPEN_LEN = (0.035, 0.4)  # spec_simulator_openings: an opening this share of the sheet long (R100's law)
-OPEN_SINGLE = 0.4  # spec_simulator_openings: a single dashed line in this share of the openings, else double ...
-OPEN_SINGLE_AXIS = 0.5  # ... a single one along the axis in this share, else along a face
-OPEN_DASHES = 5  # a line of this many dashes at least (never one or two) ...
-OPEN_DASH = (3, 7)  # ... each this many px long (x PX) ...
-OPEN_GAP = (2, 4)  # ... the gaps between them this many ...
-OPEN_DASH_MIN = 2  # ... shorter on a short gap, down to this many hair widths each; then the opening becomes wall
+import open_brushes as OB  # docs/adr/0043: the brushes of the openings, reckoned at design time (tools/open_brushes.py)
 
 
 WALL_OFF = (0.25, 1.0, 2.0)  # spec_simulator_openings: the wall beside a gap measured a thickness long, this many thicknesses off either jamb
@@ -435,45 +430,66 @@ def robe_label(img, wl, a, b, rnd, side=None):
         mark_text(x0, y0, patch < 255)
 
 
+_OPEN_PICK = {}  # the plan's openings: one opening brush a wall brush ("One look a wall brush", ADR 0043)
+
+
 def open_fits(L):
-    """spec_simulator_openings: a gap L long holds OPEN_DASHES dashes and their gaps of OPEN_DASH_MIN hair widths each"""
-    return L >= OPEN_DASHES * 2 * OPEN_DASH_MIN * _GAP_HAIR
+    """spec_simulator_openings: a gap L long (the drawing's px) holds OB.DASHES dashes and their gaps of OB.DASH_MIN
+    each at the network's input"""
+    return L * _TSCALE >= OB.DASHES * 2 * OB.DASH_MIN
 
 
-def draw_opening(img, wl, a, b, ink, rnd):
-    """spec_simulator_openings: a doorless passage, dashed lines across the gap from jamb to jamb -- single (one line,
-    along a face or the axis) or double (both faces); OPEN_DASHES dashes at least a line, shorter on a short gap; no
-    solid line (a window's), no hatching, no end ticks, no cross"""
+def open_brush(wl, rnd):
+    """ADR 0043, "One look a wall brush": the opening brush of wl's wall brush, thrown once a plan among the brushes of
+    its row with equal weights, kept where it fits wl -> its name, or None (the double line on a face then)"""
+    wb = wall_brush(wl)
+    if wb is None:
+        return None
+    key = (wb[0], wb[1])
+    if key not in _OPEN_PICK:
+        row = [n for n, b in OB.BRUSHES.items() if wb[0] in b["walls"]]
+        _OPEN_PICK[key] = rnd.choice(row) if row else None
+    name = _OPEN_PICK[key]
+    return name if name and OB.section(name, wb[3]) is not None else None
+
+
+def draw_opening(img, wl, a, b, ink, rnd, sub=None):
+    """spec_simulator_openings, "The brushes" (ADR 0043): a doorless passage, dashed lines across the gap from jamb to
+    jamb by its brush (open_brush(); sub the stand's, forced) -- "double" one line on each face, "face" one line on a
+    face, "axis" one line on the axis (thin walls); the dashes as tools/open_brushes has them at the network's input,
+    whatever the wall: a dash 3-7 px, a gap 3-5 px, the line 1 px wide (2 px from a wall of 9 px), shorter on a short
+    gap, five at least; in a grey wall in its grey, else the ink (R62: darker than the paper of the gap); no solid line
+    (a window's), no hatching, no end ticks, no cross"""
     t, L = wl.t, b - a
-    ink = seen_ink(img, wl, a, b, ink)  # R62: the dashes darker than the paper of the gap, as a window's lines
-    dash, gap = open_dashes(L, rnd)
-    if rnd.random() < OPEN_SINGLE:
-        qs = [0.0] if rnd.random() < OPEN_SINGLE_AXIS else [rnd.choice((-t / 2, t / 2))]
-    else:
-        qs = [-t / 2, t / 2]
+    T, u = t * _TSCALE, 1.0 / max(_TSCALE, 1e-6)
+    sub = sub or open_brush(wl, rnd) or "face"
+    bands = OB.section(sub, T) or OB.section("face", T)
+    side = rnd.choice([-1, 1])
+    qs = [side * ((q0 + q1) / 2 * u - t / 2) for q0, q1 in bands]
+    tones = getattr(wl, "tones", None)
+    grey = tones[2] if tones and tones[0] != "solid" and tones[2] is not None else None
+    ink = seen_ink(img, wl, a, b, ink if grey is None else min(grey, 200))
+    got = OB.dashes(L * _TSCALE, rnd.uniform(*OB.DASH), rnd.uniform(*OB.GAP))
+    dash, gap = (got[0] * u, got[1] * u) if got else (OB.DASH_MIN * u, OB.DASH_MIN * u)
+    lw = OB.line_w(T) * u
     if not hasattr(wl, "oband"):
         wl.oband = {}
-    h_ = _GAP_HAIR / 2  # the label: across, the outer edges of the dashed lines only
+    h_ = lw / 2  # the label: across, the outer edges of the dashed lines only
     wl.oband[(a, b)] = (max(-t / 2, min(qs) - h_), min(t / 2, max(qs) + h_))
     for q in qs:
-        dash_line(img, wl, a, b, q, dash, gap, ink)
+        dash_line(img, wl, a, b, q, dash, gap, ink, lw)
+    if not hasattr(wl, "osub"):
+        wl.osub = {}
+    wl.osub[(a, b)] = sub
 
 
-def open_dashes(L, rnd):
-    """spec_simulator_openings: (the dash, the gap) of a dashed line L long -- OPEN_DASHES dashes at least, shorter on
-    a short line down to OPEN_DASH_MIN hair widths; R63: drawn _GAP_HAIR times larger, a gap survives the shrink"""
-    dash, gap = rnd.uniform(*OPEN_DASH) * PX * _GAP_HAIR, rnd.uniform(*OPEN_GAP) * PX * _GAP_HAIR
-    k = min(1.0, L / (OPEN_DASHES * (dash + gap)))
-    return max(OPEN_DASH_MIN * _GAP_HAIR, dash * k), max(OPEN_DASH_MIN * _GAP_HAIR, gap * k)
-
-
-def dash_line(img, wl, a, b, q, dash, gap, ink):
-    """a dashed line along wl from a to b, q off its axis, the first dash at a"""
+def dash_line(img, wl, a, b, q, dash, gap, ink, lw=None):
+    """a dashed line along wl from a to b, q off its axis, lw wide (the gap's hair by default), the first dash at a"""
+    lw = _GAP_HAIR if lw is None else lw
     s = a
-    while s < b:
+    while s < b:  # each dash a rectangle lw wide: no round caps, the dash and the gap as seen are as given
         e = min(s + dash, b)
-        cv2.line(img, ipoly([at(wl.p0, wl.p1, s, q)])[0], ipoly([at(wl.p0, wl.p1, e, q)])[0], ink, _GAP_HAIR,
-                 cv2.LINE_AA)
+        cv2.fillPoly(img, [ipoly(seg_rect(wl.p0, wl.p1, lw, a=s, b=e, n0=q - lw / 2, n1=q + lw / 2))], ink, cv2.LINE_AA)
         s = e + gap
 
 

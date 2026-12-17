@@ -69,8 +69,11 @@ look-alikes.
 at the level of the wall there is no fall to speak of -- that is type 3"). Its band stands inside the gap, the wall's
 ends above and below it, and nothing runs across the gap at the level of the wall: no face line, no sill on the face.
 The faces stop at the jambs; between them and the band lies the gap's paper or a niche (R17, G57, G60, splayed
-reveals, R55); the frame may be sunk into the wall ends (R66: A12, R36, R39). Labelled over the whole gap, face to
-face, with the band's strip in each wall end where its frame is sunk (the author, 2026-12-15). ~~A band narrower than
+reveals, R55); the frame may be sunk into the wall ends (R66: A12, R36, R39). ~~Labelled over the whole gap, face to
+face~~ Labelled by its band alone, from the outer edge of one outer line to that of the other -- the empty paper
+between the band and the faces is left out (the author, 2026-12-17, on a band of two lines in a wall of 11 px labelled
+face to face: "do not grab the void with the label"; the band itself stays, it is common on real drawings) -- with the
+band's strip in each wall end where its frame is sunk (the author, 2026-12-15). ~~A band narrower than
 the wall is type 4, the faces and the sill across the gap or not~~ (2026-12-10 to 2026-12-15: A14, A16, A21 and every
 such band of the generator, drawn with its faces across the gap, are type 3; their label face to face with the sill
 box past the face, R45). The generator draws type 4 where a band's look leaves the faces off the gap (the faces across the gap in the recipe's row of window types); a band with its faces across is type 3.
@@ -138,6 +141,28 @@ after the fact, but reckon so that there is none"). ~~Code to follow: until then
 4. No redraw that cuts: the checks "is it seen" and the lines taken off one by one go. Where the reckoning does not
    cover something, the window is thrown again whole, with new dice of the plan's look, as many times as it takes.
 5. A window's type is its plan's look, never what was left after a cut.
+
+**One look a wall brush, from the table** ([ADR 0043](../../adr/0043-wall-brushes-and-window-brushes.md), the author,
+2026-12-17; replaces 1, 3 and 4 above where they say "a plan"). Which looks a wall takes is reckoned once, at design
+time, by the generator's own reckoning (`tools/window_brushes.py` writes `tools/window_brushes.json`; tested by
+`tests/test_window_brushes.py`): the key a wall at the network's input -- its thickness (whole px, 4-28), the hair of
+its lines (1 or 2 px), its lines on the input's pixels or on none; the value the looks that read there wherever the
+wall lands on the pixels, the band's share of the thickness (and the box of a thin wall, type 3's inner paper) kept
+per wall as the range at which it reads, not the recipe's 0.2-0.6 for every wall.
+
+- A plan's walls of one key take one look, thrown among the row with equal weights; two keys on one drawing, two
+  looks. The plan's own dice stay one a plan: pale, mush, the ink's offset, balconies, the lines across the ends, the
+  frame blocks, the sill, the sunk frame (where the look's type has them).
+- The look is thrown after the walls: no look makes the outer walls thick any more (type 4 did), so the band stands
+  where a wall holds it -- from 9-11 px at the network's input (14 px at a hair of 2 px) -- and the share of the types
+  is what the walls give, no more the recipe's.
+- The table is reckoned on the input's pixels; a sheet drawn at its own scale and shrunk lands a wall otherwise, so
+  the first wall of a key is asked once more as it is drawn, and a look it does not hold gives way to the next of the
+  row, then to the other looks (each in a throw of its own): no plan without windows (ADR 0041).
+- Two lines (type 2) where three flush lines do not hold the wall wherever it lands -- the same reckoning as the
+  drawing's (2026-12-17: one landing asked alone left walls of 7-9 px at a hair of 2 px with neither).
+- A wall of 4 px at a hair of 2 px holds no window: a plan's outer walls are drawn 5 px at least there.
+- Gone: the look thrown again whole up to 400 times, the sheet raised until the walls hold the plan's look.
 
 A window is mostly paper: its lines take less room than the background between them. Its gap is cleared to the paper
 from face to face (no floor tone, no grey under it). Its lines stand against their wall as on the real plans: one

@@ -1,0 +1,70 @@
+"""docs/adr/0043, spec_simulator_openings "The brushes": every pair of a wall brush and an opening brush in the table
+(tools/open_brushes.py), at every thickness of the wall it is given, keeps an opening an opening -- dashes, never a
+solid line (a window's), never two lines merged into one band -- before any plan is drawn."""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import open_brushes as ob  # noqa: E402
+
+STEP = 0.25
+
+
+class TestOpenBrushes(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.table = ob.table(STEP)
+
+    def pairs(self):
+        for wc, row in self.table.items():
+            for brush, (lo, hi) in row.items():
+                for k in range(int(round((hi - lo) / STEP)) + 1):
+                    yield wc, brush, lo + k * STEP
+
+    def test_every_wall_takes_an_opening(self):
+        """every wall class has an opening brush; the double line from a wall of 5 px (two 1 px lines, 3 px of paper)"""
+        for wc, row in self.table.items():
+            self.assertIn("double", row, wc)
+        self.assertEqual(self.table["thin"]["double"][0], 5.0)
+        self.assertIsNone(ob.section("double", 4.75))
+
+    def test_lines_inside_the_wall(self):
+        """every line stands between the faces (on a face at most)"""
+        for wc, brush, T in self.pairs():
+            for q0, q1 in ob.section(brush, T):
+                self.assertGreaterEqual(q0, -1e-9, (wc, brush, T))
+                self.assertLessEqual(q1, T + 1e-9, (wc, brush, T))
+
+    def test_two_lines_apart(self):
+        """two lines keep two px of paper between them: never one band"""
+        for wc, brush, T in self.pairs():
+            bands = sorted(ob.section(brush, T))
+            for (a0, a1), (b0, b1) in zip(bands, bands[1:]):
+                self.assertGreaterEqual(b0 - a1, ob.PAPER_MIN - 1e-9, (wc, brush, T))
+
+    def test_dashes_never_solid(self):
+        """a dashed line keeps paper between its dashes on every length that holds it, and never fewer than five"""
+        for L in range(10, 400):
+            for dash in ob.DASH:
+                for gap in ob.GAP:
+                    got = ob.dashes(float(L), dash, gap)
+                    if got is None:  # too short even for five shortened dashes: the opening becomes wall
+                        self.assertLess(L, ob.DASHES * (dash + gap))
+                        continue
+                    d, g = got
+                    self.assertGreaterEqual(g, ob.DASH_MIN - 1e-9)
+                    self.assertGreaterEqual(L / (d + g), ob.DASHES - 1e-6)
+
+    def test_the_line_thin_whatever_the_wall(self):
+        """a line 1 or 2 px wide: the dashes never grow with the wall"""
+        for wc, brush, T in self.pairs():
+            for q0, q1 in ob.section(brush, T):
+                self.assertIn(q1 - q0, ob.LINE_W)
+
+    def test_axis_thin_walls_only(self):
+        self.assertEqual(ob.BRUSHES["axis"]["walls"], ("thin",))
+
+
+if __name__ == "__main__":
+    unittest.main()

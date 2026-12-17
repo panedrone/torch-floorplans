@@ -129,6 +129,31 @@ deep (1.6 thicknesses of the wall at least) is kept free of the furniture and th
 | R54 (passages kept clear), the plan's spec | what may cover it |
 | R55 (figured gaps), the walls' spec; R39, R12, R65, R24, the sills, `_DK` | details |
 
+## The brushes: which dashed lines a wall takes ([ADR 0043](../../adr/0043-wall-brushes-and-window-brushes.md))
+
+Read from the labelled real plans (train, validation and test), 2026-12-17: of 206 openings 90 were kept, one by one
+with the author; the faint, the thread-like and the doubtful dropped. Every px at the network's input
+(tools/open_brushes.py). The dashes do not grow with the wall: a dash 3-7 px, a gap 3-5 px, the line 1 px wide in walls
+under 9 px and 2 px from 9 px. The wall sets only where the lines stand. One opening brush a wall brush a plan, thrown
+among its row with equal weights:
+
+- **A dashed line on each face** -- any wall from 5 px (two 1 px lines need 3 px of paper between them, else one band).
+- **One dashed line on a face** -- any wall.
+- **One dashed line on the axis** -- thin walls (under 9 px) only.
+
+![thin walls, a line on each face](images/openings/KB1_thin_double.png)
+
+![thin walls, a single line](images/openings/KB2_thin_single.png)
+
+![middle walls, a line on each face](images/openings/KB3_middle_double.png)
+
+![thick walls: the dashes as thin as in any wall](images/openings/KB4_thick_double.png)
+
+In a grey wall the dashes in its grey, else the ink (darker than the paper of the gap, R62). Never drawn: a faint dashed
+line barely told from the paper, a thread of dots.
+
+![never drawn: faint](images/openings/KB5_out_faint.png)
+
 ## The stand: what is drawn
 
 Every look kept, drawn by the generator's own `draw_opening()` in a fixed gap (`tools/stand.py openings`), labelled
@@ -142,8 +167,8 @@ sheet; `tests/test_stand_openings.py` then fails when a case no longer draws its
 | what | share / value | from |
 |---|---|---|
 | openings in an inner wall | an inner gap not left empty filled by an opening in 0.29 of them, a tilted wall's in 0.4 (step 5 of the order of a plan, spec_simulator_plan, `v101.5`; was: the first in three quarters of the inner walls, a second in three tenths of those); 0.035-0.4 of the sheet long (the upper bound the author's, 2026-12-13, on a plan with a double line along a kitchen's side; was thirteen hundredths) | the generator; the length the author |
-| the subtypes of an opening | single, double in 0.4, 0.6 of the openings; a single line along the axis in 0.5 of them, else along a face | single and double: the author, 2026-12-13; the shares: the generator's 0.4 kept, the axis a half, mine (one of three originals) |
-| the dashes of an opening | 5 at least a line; 3-7 px, gaps 2-4 px (x `PX`), shorter on a short gap down to 2 hair widths each, then wall | the author, 2026-12-13 (5: mine, taken with "yes") |
+| the subtypes of an opening | ~~single, double in 0.4, 0.6 of the openings; a single line along the axis in 0.5 of them, else along a face~~ by the brushes (ADR 0043, "The brushes"): one opening brush a wall brush a plan, equal weights -- a dashed line on each face, one on a face, one on the axis (thin walls) | the author, 2026-12-13 and 2026-12-17 |
+| the dashes of an opening | 5 at least a line; ~~3-7 px, gaps 2-4 px (x `PX`)~~ a dash 3-7 px, a gap 3-5 px, the line 1 px wide (2 px from a wall of 9 px), all at the network's input whatever the wall (tools/open_brushes.py), shorter on a short gap down to 2 px each, then wall | the author, 2026-12-13; the 90 real openings kept 2026-12-17 |
 | the gap of an opening | not held since `v101.5`: a drawn opening is not taken back (was: its light part forty levels over the wall's, else the opening became wall; open: the author's); the wall beside a gap measured a thickness long, 0.25, 1.0 and 2.0 thicknesses off either jamb (kept for the windows' rule) | the author, 2026-12-13; the margin of R14 (a floor over the walls' tones) |
 
 ## The audit

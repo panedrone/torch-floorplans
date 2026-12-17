@@ -1,6 +1,6 @@
 {
  "date": "2026-12-17",
- "note": "the author, 2026-12-17: approved (WIN_STEP_NET_FREE 3 off the grid; five cases in a 24 px wall; the band's reveal at the face by the same step); 2026-12-17, the author (ADR 0035): the joint cases t3_band_joints, t3_joints_box, t3_joints_lines withdrawn, the rest unchanged",
+ "note": "the author, 2026-12-17: type 4 labelled by its band alone, the void left out; the looks by the brushes (ADR 0043)",
  "cases": [
   "balcony",
   "grey_wall",
@@ -26,7 +26,7 @@
  ],
  "machine": {
   "opencv": "5.1.0",
-  "numpy": "2.0.2",
-  "system": "Windows"
+  "numpy": "2.4.6",
+  "system": "Linux"
  }
 }

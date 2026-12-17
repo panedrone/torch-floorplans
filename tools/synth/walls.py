@@ -201,7 +201,7 @@ def figure_gaps(walls, poly, look, rnd):
             if (kind == "empty" and hinge >= 2) or rnd.random() >= FIG_GAPS:
                 last = b
                 continue
-            if kind == "window" and look.get("type", 4) != 4:  # a figured window is a band narrower than the wall
+            if kind == "window" and (getattr(wl, "look", None) or look).get("type", 4) != 4:  # a figured window is a band narrower than the wall
                 last = b  # at its jambs: type 4 alone (R17, G57, G60; 2026-12-10)
                 continue
             if kind == "window":  # the niche inside the plan's outline

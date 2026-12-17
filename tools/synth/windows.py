@@ -286,9 +286,9 @@ def _reckon(look, T, Tn, h, whole):
         return None
     step = max(WIN_STEP_NET_FREE if not whole and not look.get("mush") else WIN_STEP_NET, WIN_STEP * h)  # _apart()'s
     if typ == 2:  # two lines at the faces: in a thin wall alone, or in one where three flush lines cannot stand apart
-        if Tn >= WIN_THIN_T and _reckon({"type": 3, "k": 3}, Tn, Tn, h, 0.0) is not None:  # one answer a wall (the author, 2026-12-17,
-            # docs/adr/0041: no wall left that no look holds)
-            return None
+        # (one answer a wall, the author, 2026-12-17, docs/adr/0041): judged by _lays() over every way the wall lands
+        # on the pixels, as the three lines are, so that no wall is left that neither holds (ADR 0043's table found
+        # walls of 7-9 px at a hair of 2 px with neither, while one landing alone was asked here)
         ls, s = _equal(0.0, T, 2, h, whole)
         lines, band = [(x, w, "line") for x, w in ls], (0.0, T, 2)
     elif typ == 1:  # the faces and a middle on the axis; the knotted line in a wall thick enough for it (R75)
@@ -364,7 +364,11 @@ def _lays(t, look, g, hair, gx, gy):
         else:  # the input's: every count of them the rows may take
             spans += [(float(n), h, cell) for n in range(math.floor(grid * rows[0]), math.ceil(grid * rows[-1]) + 1)]
     lays = [_reckon(look, T, t * g, h, whole) for T, h, whole in spans]
-    return None if any(v is None for v in lays) else [dict(v, T=T, h=h, whole=whole) for v, (T, h, whole) in zip(lays, spans)]
+    if any(v is None for v in lays):
+        return None
+    if look.get("type") == 2 and t * g >= WIN_THIN_T and _lays(t, {"type": 3, "k": 3}, g, hair, gx, gy) is not None:
+        return None  # two lines where three flush lines hold the wall wherever it lands: one answer a wall (ADR 0041)
+    return [dict(v, T=T, h=h, whole=whole) for v, (T, h, whole) in zip(lays, spans)]
 
 
 def window_band(t, look):
@@ -458,6 +462,64 @@ def _lengths(look, t, most):
     return sorted(v for v in set(out) if v <= max(most, least))
 
 
+import window_brushes as WB  # docs/adr/0043: the window brushes' table, reckoned at design time (tools/window_brushes.py)
+
+_WB_TABLE = WB.load()
+_WIN_PICK = {}  # the plan's windows: one window look a wall brush ("One look a wall brush", ADR 0043)
+_WIN_RND = None  # their dice, a stream of their own (_one_plan()); the plan's stream untouched
+_GEOM = {"type": 3, "k": 3, "inset": None, "face": 0, "rims": True, "uneven": False, "r": 0.0, "wide": 0.0,
+         "thick": False, "knots": False, "dash": False, "knot": 0.0}  # the keys a window brush sets
+
+
+def wall_wkey(wl):
+    """ADR 0043: the wall brush of wl for the windows' table -- "T|hair|grid": its thickness at the network's input
+    rounded up (4-28 px), the hair of its lines there (1 or 2 px), its lines on the input's pixels or on none"""
+    g = _TSCALE or 1.0
+    T = min(max(WB.TS), max(min(WB.TS), math.floor(wl.t * g + 1e-9)))
+    h = 2 if _HAIR * g >= 1.5 else 1
+    return f"{T}|{h}|{'grid' if (_GX or _GY) else 'free'}"
+
+
+def window_for(wl):
+    """ADR 0043, "One look a wall brush": the window look of wl's wall brush, thrown once a plan among the brushes of
+    its row of the table (tools/window_brushes.json) with equal weights, the brush's continuous key (the band's share,
+    the box of a thin wall, type 3's inner paper) uniform within the pair's range; the plan's own dice (_WINLOOK: pale,
+    the ink's offset, balconies, the lines across the ends, frame blocks, sill, sunk frame) kept where the type has
+    them. The table is reckoned on the input's pixels; the first wall of a wall brush is asked once more as it is
+    drawn (window_in()), and a look it does not hold gives way to the next brush of the row -> the look, or None"""
+    key = getattr(wl, "wkey", None) or wall_wkey(wl)  # kept from the first ask: a big sheet's rescale moves no wall
+    wl.wkey = key  # to another wall brush (R94)
+    if key not in _WIN_PICK:
+        rnd = _WIN_RND or random.Random(0)
+        row = sorted(_WB_TABLE.get(key, {}).items())
+        rnd.shuffle(row)
+        looks = WB.brushes(types.SimpleNamespace(WIN_THICK_KNOT_STEP=WIN_THICK_KNOT_STEP, WIN3_WIDE_T=WIN3_WIDE_T,
+                                                 WIN3_GAP=WIN3_GAP, WIN_INSET_W=WIN_INSET_W))
+        # the table is reckoned on the input's pixels; the sheet drawn at its own scale and shrunk lands a wall on them
+        # otherwise, and a look of the row may not hold there: then the other brushes, in a throw of their own (the
+        # rows of the table the spare ones' ranges), so that no plan is left without windows (docs/adr/0041)
+        spare = sorted((n, (looks[n][2] or [])) for n in looks if n not in dict(row))
+        rnd.shuffle(spare)
+        row = row + [(n, list(r) if r else []) for n, r in spare]
+        base = _WINLOOK or {}
+        _WIN_PICK[key] = None
+        for name, rng in row:
+            fixed, k, _ = looks[name]
+            look = {**base, **_GEOM, **fixed}
+            if rng:
+                look[k] = rnd.uniform(*rng)
+            typ = look["type"]
+            look["ends"] = bool(base.get("ends")) and typ in (3, 4)
+            look["boss"] = bool(base.get("boss")) and typ == 4
+            look["bhollow"] = look["boss"] and bool(base.get("bhollow"))
+            look["sill"] = bool(base.get("sill")) and typ == 4 and look["rims"]
+            look["sunk"] = bool(base.get("sunk")) and typ == 4
+            if window_in(wl, look) is not None:
+                _WIN_PICK[key] = look
+                break
+    return _WIN_PICK[key]
+
+
 def window_in(wl, look):
     """"One look a plan", 3: the band of the plan's look in the wall wl (window_band()), or None -- the wall cannot
     hold the look and gets no window: its lines at the sheet's scale, and, the wall's tones known (wl.tones, wl.body:
@@ -507,17 +569,20 @@ def band_lines(t, band):
     return k + (n0 > -t / 2 + 1e-6) + (n1 < t / 2 - 1e-6)
 
 
-def plan_windows(walls, look):
-    """"One look a plan", 3, before anything of a plan is drawn: every window gap its band (wl.win); the gaps of a wall
-    that cannot hold the look, and those with no room in the wall for the frame the look sinks into it (R66), are no
+def plan_windows(walls, look=None):
+    """"One look a wall brush" (ADR 0043), before anything of a plan is drawn: every wall its look (wl.look,
+    window_for(); look: one forced on every wall, a scene's), every window gap its band (wl.win); the gaps of a wall
+    that cannot hold its look, and those with no room in the wall for the frame the look sinks into it (R66), are no
     gaps -- their cuts dropped; what a drawing records of its windows cleared"""
     for wl in walls:
+        wl.look = look or window_for(wl)
+        look_w = wl.look
         wins = sorted(c[:2] for c in wl.cuts if c[2] == "window")
-        band = window_in(wl, look)
-        keep = set(_sunk_room(wl, wins, look, band)) if band else set()
+        band = window_in(wl, look_w) if look_w else None
+        keep = set(_sunk_room(wl, wins, look_w, band)) if band else set()
         wl.cuts = [c for c in wl.cuts if c[2] != "window" or c[:2] in keep]
         wl.win = {ab: band for ab in wins if ab in keep}
-        wl.wfull = bool(look.get("uneven"))  # the image entry: an inner group labelled face to face is no band
+        wl.wfull = bool(look_w and look_w.get("uneven"))  # the image entry: an inner group labelled face to face is no band
         wl.bare, wl.pale, wl.thick, wl.sunk, wl.sillbox, wl.wlw = set(), set(), {}, {}, {}, {}
 
 
@@ -767,6 +832,9 @@ def window_label(wl, a, b, grow=True):
     if n1 - n0 > wl.t + 1e-6:
         return seg_rect(wl.p0, wl.p1, wl.t, a=ga, b=gb, n0=n0, n1=n1)
     lo, hi = -wl.t / 2, wl.t / 2
+    look = getattr(wl, "look", None) or {}
+    if look.get("type") == 4 and not look.get("rims"):  # the window sunk into the gap: its band alone, never the empty
+        lo, hi = n0, n1  # paper between it and the faces (the author, 2026-12-17: "do not grab the void")
     f = getattr(wl, "fig", {}).get((a, b))
     if f:
         lo, hi = (lo, f[1]) if f[0] > 0 else (f[1], hi)
