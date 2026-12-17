@@ -606,6 +606,8 @@ def _one_plan(job):
     _OPEN_PICK.clear()  # ... and its openings, one opening brush a wall brush
     global _WIN_RND
     _WIN_PICK.clear()  # ... and its windows, one window look a wall brush
+    global _WIN_STATE
+    _WIN_STATE = None
     _WIN_RND = random.Random(f"{seed}:{i}:windows")  # their own dice, the plan's stream untouched
     tr = random.Random(f"{seed}:{i}:turn")  # R91: its own dice, the plan's stream untouched
     turn = tr.uniform(*TURN_DEG) if tr.random() < P_TURN else 0.0

@@ -467,6 +467,7 @@ import window_brushes as WB  # docs/adr/0043: the window brushes' table, reckone
 _WB_TABLE = WB.load()
 _WIN_PICK = {}  # the plan's windows: one window look a wall brush ("One look a wall brush", ADR 0043)
 _WIN_RND = None  # their dice, a stream of their own (_one_plan()); the plan's stream untouched
+_WIN_STATE = None  # the sheet's scale, hair and grid the looks were thrown at: a big sheet's rescale (R94) throws them again
 _GEOM = {"type": 3, "k": 3, "inset": None, "face": 0, "rims": True, "uneven": False, "r": 0.0, "wide": 0.0,
          "thick": False, "knots": False, "dash": False, "knot": 0.0}  # the keys a window brush sets
 
@@ -487,8 +488,13 @@ def window_for(wl):
     the ink's offset, balconies, the lines across the ends, frame blocks, sill, sunk frame) kept where the type has
     them. The table is reckoned on the input's pixels; the first wall of a wall brush is asked once more as it is
     drawn (window_in()), and a look it does not hold gives way to the next brush of the row -> the look, or None"""
-    key = getattr(wl, "wkey", None) or wall_wkey(wl)  # kept from the first ask: a big sheet's rescale moves no wall
-    wl.wkey = key  # to another wall brush (R94)
+    global _WIN_STATE
+    state = (_TSCALE, _HAIR, _GX, _GY)
+    if _WIN_STATE != state:  # the sheet as it is drawn now: the looks thrown again for it, before anything is drawn
+        _WIN_PICK.clear()
+        _WIN_STATE = state
+    key = wall_wkey(wl)
+    wl.wkey = key
     if key not in _WIN_PICK:
         rnd = _WIN_RND or random.Random(0)
         row = sorted(_WB_TABLE.get(key, {}).items())
@@ -514,7 +520,7 @@ def window_for(wl):
             look["bhollow"] = look["boss"] and bool(base.get("bhollow"))
             look["sill"] = bool(base.get("sill")) and typ == 4 and look["rims"]
             look["sunk"] = bool(base.get("sunk")) and typ == 4
-            if window_in(wl, look) is not None:
+            if window_in(wl, look) is not None and window_holds(wl, look):
                 _WIN_PICK[key] = look
                 break
     return _WIN_PICK[key]
@@ -579,6 +585,8 @@ def plan_windows(walls, look=None):
         look_w = wl.look
         wins = sorted(c[:2] for c in wl.cuts if c[2] == "window")
         band = window_in(wl, look_w) if look_w else None
+        if band is not None and not window_holds(wl, look_w):  # the wall as it is drawn now (R94's rescale)
+            band = None
         keep = set(_sunk_room(wl, wins, look_w, band)) if band else set()
         wl.cuts = [c for c in wl.cuts if c[2] != "window" or c[:2] in keep]
         wl.win = {ab: band for ab in wins if ab in keep}
@@ -604,6 +612,16 @@ def _sunk_room(wl, wins, look, band):
 
 
 # ... the drawing ................................................................................................
+
+def window_holds(wl, look, qa=None, qb=None):
+    """whether the look's lines stand in wl between qa and qb (the faces by default) as draw_window() will lay them --
+    the wall as it lands on the pixels of the network's input, its grid and hair as the sheet has them now (a big
+    sheet's rescale, R94, moves them after the gaps were placed): asked before anything is drawn, so that no window
+    is drawn in a wall that cannot hold it (ADR 0043)"""
+    qa, qb = (-wl.t / 2, wl.t / 2) if qa is None else (qa, qb)
+    T, h, whole, _ = _across(wl, qa, qb)
+    return _reckon(look, T, (qb - qa) * (_TSCALE or 1.0), h, whole) is not None
+
 
 def _across(wl, qa, qb):
     """the gap of wl between its faces qa < qb (px off the axis) as it comes to the network's input -> (T, hair,
