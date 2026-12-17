@@ -5,6 +5,11 @@ Part of the [specification of the simulator](spec_simulator_principles.md). Draw
 windows' spec was, the paragraphs confirmed by the author the same day; the rules as they stood:
 [archive/spec_simulator_sliding_doors_until_2026-12-09.md](archive/spec_simulator_sliding_doors_until_2026-12-09.md).
 
+**Switched off from `v101.18`** (`SLIDE_DRAWN = False`, the author, 2026-12-16, by elimination: three vertical
+windows of `2_png` went on missing from about e100): the sliding doors are placed and their gaps cut as before, but
+nothing is drawn in them and nothing labelled -- no leaves, no frames at the ends. The rules below stand for when they
+are drawn again (`tests/test_gaps_off.py`; the openings switched off with them).
+
 ## The rules
 
 **First of all: no sliding door the generator draws looks like a window or an opening, not even nearly** (the

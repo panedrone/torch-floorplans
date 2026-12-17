@@ -11,6 +11,11 @@ Status: the subtypes written from the author's originals (2026-12-13); the share
 place are mine, provisional (five originals); no audit: `tools/audit_synth.py` and the evaluators `tools/evaluate_*.py`
 have no check of the openings yet; the dashed line along a whole wall's face (N1) is not drawn by this generator.
 
+**Switched off from `v101.18`** (`OPEN_DRAWN = False`, the author, 2026-12-16, by elimination with the sliding doors:
+the window of type 1, faces and a dashed middle, reads as an opening): the openings are placed and their gaps cut as
+before, but nothing is drawn in them and nothing labelled. The rules below stand for when they are drawn again
+(`tests/test_gaps_off.py`).
+
 ## What it is
 
 A passage in an inner wall with no door in it, its gap crossed by dashed lines from jamb to jamb -- many short
@@ -122,6 +127,14 @@ deep (1.6 thicknesses of the wall at least) is kept free of the furniture and th
 | R64 (labelled as its gap) | what it is |
 | R54 (passages kept clear), the plan's spec | what may cover it |
 | R55 (figured gaps), the walls' spec; R39, R12, R65, R24, the sills, `_DK` | details |
+
+## The stand: what is drawn
+
+Every look kept, drawn by the generator's own `draw_opening()` in a fixed gap (`tools/stand.py openings`), labelled
+by `opening_label()`, the plan's own: bare on the left, its label as a pale fill on the right. The author approves the
+sheet; `tests/test_stand_openings.py` then fails when a case no longer draws its approved picture.
+
+![the stand of the openings](images/openings/stand.png)
 
 ## The recipe
 

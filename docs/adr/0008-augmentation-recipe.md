@@ -1,6 +1,6 @@
 # 0008. The augmentation: steps and recipe
 
-- Status: accepted, implemented (`tools/augment.py`, the recipe `tools/augment.json` checked by `tests/test_augment_recipe.py`; the runs take `runs/augment_v101.json`, `tools/build_run.py`).
+- Status: accepted, implemented (`tools/augment.py`, the recipe `tools/augment.json` checked by `tests/test_augment_recipe.py`; the darkening floors by `tests/test_augment_dark_floors.py`; the runs take `runs/augment_v101.json`, `tools/build_run.py`).
 - Date: 2026-12-05
 
 ## Context
@@ -59,9 +59,11 @@ In this order (`Augment.augment_polys`); every step but S0 and S1 is drawn indep
   taught ([0014](0014-small-sheets-as-they-are.md)).
 - **S5. Scan / photo noise**, in random order:
   - grey paper (`p_paper`): paper at `paper_tone`, ink at `paper_ink` x the paper tone, everything between in
-    proportion, a slow gradient of up to 8% across the sheet, the lines at least 30 grey levels apart from the
-    paper; no noise, no shadow (see "Grey paper" below);
-  - camera in bad light (`p_light`): exposure `light_ev` stops with a contrast floor `light_min_contrast`, phone
+    proportion, a slow gradient of up to 8% across the sheet, the ink at least `light_min_contrast` grey levels
+    below the paper; no noise, no shadow (see "Grey paper" below);
+  - camera in bad light (`p_light`): exposure `light_ev` stops, the scene kept only with its paper (p90) at
+    `light_min_paper` at least and its lines (p90 - p2) `light_min_contrast` off the paper, else the exposure
+    halved, three times, then no effect; phone
     auto-brightening (`p_light_auto`), a soft cast shadow (`p_light_shadow`), a light colour (`p_light_tint`);
   - blur sigma 0..0.8 (0.2 of the images), Gaussian noise sigma 0..8 (0.2), salt and pepper of single pixels
     0..1% (0.15), JPEG 50..90 (0.2) -- fixed in the code.
@@ -90,11 +92,12 @@ they are not keys of the recipe.
 | `p_rescale` | `0.0` | S4: off |
 | `rescale_side` | `[0.7, 0.95]` | S4 |
 | `p_paper` | `0.25` | S5, "Grey paper" |
-| `paper_tone` | `[90, 200]` | S5, "Grey paper" |
+| `paper_tone` | `[150, 230]` | S5, "Grey paper" |
 | `paper_ink` | `[0.0, 0.5]` | S5, "Grey paper" |
 | `p_light` | `0.4` | S5 |
 | `light_ev` | `[-5.0, 1.0]` | S5 |
-| `light_min_contrast` | `15` | S5 |
+| `light_min_contrast` | `90` | S5 |
+| `light_min_paper` | `140` | S5 |
 | `p_light_auto` | `0.5` | S5 |
 | `p_light_shadow` | `0.3` | S5 |
 | `p_light_tint` | `0.6` | S5 |
@@ -122,6 +125,24 @@ a clean plan with grey walls the longer it trains. One switch returns a known sh
 Scans of printed plans on grey paper lose their thick walls (only the faces marked): the same scan with only its
 paper made white gives more than twice the wall pixels. Bad light also darkens the paper, but with noise, light spots
 and tint and in only half of its draws; a flat grey scan needs a step of its own.
+
+## The darkest and the faintest scene (S5)
+
+No scene darker or fainter than the real drawings we have. Measured 2026-12-16 on the 119 real drawings of the
+viewers' galleries, shrunk to the network's input: the paper (p90) never below 143, the lines (p90 - p2) never less
+than 89 off the paper (one plan of light-grey walls on white paper, 69). The pass of v101.15 had 7% of its scenes
+fainter than that and 2% with the paper below 100: the floors then were a contrast of 15 and no paper at all, the
+camera's exposure going down to 3% of the light.
+
+So both darkening steps keep to the same two floors, measured on the scene they make: the paper at `light_min_paper`
+(140) at least, the lines `light_min_contrast` (90) off it. The camera in bad light retries with the exposure
+halved, three times, then leaves the scene as it was; the grey paper takes its tone from `paper_tone` (150..230) and
+its ink at least `light_min_contrast` below it, and a result still under the floors (a plan of grey walls has no
+black ink to keep the gap) is not taken: the scene stays as it was. Both steps change the whole scene at once; the
+two floors are only how the result is checked.
+
+- 2026-12-16, the author: the floors set as above (15 and none before, `paper_tone` 90..200 before); the shares
+  `p_light` and `p_paper` left as they were.
 
 ## Alternatives rejected
 

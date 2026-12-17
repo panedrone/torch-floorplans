@@ -81,7 +81,7 @@ def audit_plan(p, found, n):
             if b is not a:
                 for seg in b["segmentation"]:  # a wall cut by its gaps is several polygons
                     cv2.fillPoly(held, [np.round(np.float32(seg).reshape(-1, 2)).astype(np.int32)], 255)
-        if runs_on(img, held, a["segmentation"][0]):
+        if runs_on(img, held, evaluate_sliding.sp.label_gap(a)):  # R102: the window's gap, its lines in it
             found["window_runs_on"].append({"plan": p.name, "bbox": [int(v) for v in a["bbox"]]})
     return True
 

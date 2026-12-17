@@ -30,7 +30,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import synth_plans as sp  # noqa: E402
 
-CLASSES = ("sliding", "windows", "doors", "double_doors", "fireplaces")
+CLASSES = ("sliding", "windows", "doors", "double_doors", "folding_doors", "fireplaces", "openings", "walls")
+# one stand a class (the author, 2026-12-16: "each class has its own laws of labelling"): the class of the network ->
+# its stand; tests/test_stand_every_class.py fails on a class with none
+STAND_OF = {"wall": "walls", "window": "windows", "door": "doors", "door2": "double_doors", "opening": "openings",
+            "door-s": "sliding", "door-f": "folding_doors", "fireplace": "fireplaces"}
 
 
 def module(cls):
@@ -53,7 +57,7 @@ def machine():
 # the generator's per-plan state as a fresh process has it, at the scale of the network's input: a plan drawn before
 # would leave its own (its font and slant, its sheet's factors, its share of pale windows); every plan sets it anew
 PLAN_STATE = {"PX": 1.0, "_HAIR": 1, "_GAP_HAIR": 1, "TEXT_FONT": None, "TEXT_SLANT": 0.0, "TEXT_EAST": None,
-              "TEXT_EAST_SALT": 0, "TEXT_CYR": False, "_TSCALE": 1.0, "_GX": 0.0, "_GY": 0.0, "_WIN_CEIL": 0.0,
+              "TEXT_EAST_SALT": 0, "TEXT_CYR": False, "_TSCALE": 1.0, "_GX": 0.0, "_GY": 0.0,
               "_NET_CAP": 0.0, "_PALE_SHARE": 0.0}
 
 
@@ -61,6 +65,18 @@ def fresh():
     """the generator's per-plan state (PLAN_STATE) as a fresh process has it"""
     for k, v in PLAN_STATE.items():
         setattr(sp, k, v)
+
+
+def drawn(cls, name):
+    """-> the case drawn by its stand module; the sliding doors and openings drawn whatever SLIDE_DRAWN and
+    OPEN_DRAWN say (the stand shows
+    every look as it is drawn when drawn; the switch says only whether plans draw them), the switch then restored"""
+    keep = sp.SLIDE_DRAWN, sp.OPEN_DRAWN, sp.WIN_GROWN
+    sp.SLIDE_DRAWN = sp.OPEN_DRAWN = sp.WIN_GROWN = True  # WIN_GROWN: the windows' labels as approved under R102
+    try:
+        return module(cls).draw_case(name)
+    finally:
+        sp.SLIDE_DRAWN, sp.OPEN_DRAWN, sp.WIN_GROWN = keep
 
 
 def round_poly(poly):
@@ -93,7 +109,7 @@ def draw_all(cls):
     out = {}
     for n in mod.CASES:
         fresh()
-        img, labels = mod.draw_case(n)
+        img, labels = drawn(cls, n)
         out[n] = (img, [round_poly(p) for p in labels])
     return out
 
@@ -110,7 +126,7 @@ def foreign(cls):
 def check(cls, name):
     """-> None when the case draws its reference, else what differs"""
     fresh()
-    img, labels = module(cls).draw_case(name)
+    img, labels = drawn(cls, name)
     labels = [round_poly(p) for p in labels]
     ref = cv2.imread(os.path.join(ref_dir(cls), f"{name}.png"), cv2.IMREAD_GRAYSCALE)
     if ref is None:

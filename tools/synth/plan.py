@@ -65,11 +65,13 @@ P_HALL = 0.35
 P_GRAND = 0.15
 
 
-# docs/adr/0006 R27: the share of square sheets; the others have the long side SIZE and this aspect, either way
-P_SQUARE = 0.33
-
-
-ASPECT = (1.2, 1.8)
+# docs/adr/0006 R27, R28 (the author, 2026-12-16): the sheet is a cell of a fixed grid, both sides in steps of
+# SHEET_STEP from SHEET_STEP to NET_SIDE, an aspect of at most SHEET_ASPECT_MAX; one die names the cell, every cell
+# alike. The cell gives the sheet's aspect (R27) and its long side (R28); the steps after it are as they were
+SHEET_STEP = 256
+SHEET_ASPECT_MAX = 3
+SHEET_CELLS = tuple((w, h) for w in range(SHEET_STEP, NET_SIDE + 1, SHEET_STEP)
+                    for h in range(SHEET_STEP, NET_SIDE + 1, SHEET_STEP) if max(w, h) <= SHEET_ASPECT_MAX * min(w, h))
 
 
 GRAND_PX = (1.8, 2.6)
@@ -205,6 +207,9 @@ class Wall:
         self.fires = []  # (a, b, side, look): the fireplaces at this wall (spec_simulator_fireplaces)
         self.nmax = 0  # R101: the gaps it may hold (deal_counts(); a wall made later holds none past its own)
         self.small = False  # the front wall of small rooms: their gaps only
+        self.tones = None  # (style, ink, grey or None) of its group, and ...
+        self.body = None  # ... its profile across as drawn, [(px, level)]: dress_walls(), before its windows
+        self.fit = (None, None, None)  # window_in(): the look and the state it was reckoned for, its band
 
     def free(self, a, b, margin):
         if a < margin or b > self.len - margin:
@@ -802,62 +807,6 @@ def add_jogs(walls, poly, rnd):
         mid = (cut + L) / 2
         _JOGS.append(([c, W.p1, q1, c2], (W.p0[0] + u[0] * mid - nrm[0] * sgn * (t / 2 + 2),
                                           W.p0[1] + u[1] * mid - nrm[1] * sgn * (t / 2 + 2))))
-        done += 1
-    return done
-
-
-BAY_LEG_MIN = 3.0  # R72: a leg's window between its posts this many band widths long at least (2026-12-15)
-
-
-def bay_legs(wl, a, b, depth, hinge):
-    """R72: the points of a bay standing out of the gap [a, b] of wl -- the empty cut's side field is the depth (px),
-    the hinge field 20 + the legs, + 100 when the outside is the - side; the first and the last on the outer face"""
-    k, s = hinge % 100 - 20, (-1 if hinge >= 100 else 1)
-    L = b - a
-    if k == 2:
-        pts = [(a, 0.0), (a + L / 2, depth), (b, 0.0)]
-    elif k == 3:
-        pts = [(a, 0.0), (a + 0.25 * L, depth), (b - 0.25 * L, depth), (b, 0.0)]
-    else:
-        pts = [(a + L / 2 - L / 2 * math.cos(math.pi * i / k), depth * math.sin(math.pi * i / k)) for i in range(k + 1)]
-    return [at(wl.p0, wl.p1, u, s * (wl.t / 2 + v)) for u, v in pts]
-
-
-def add_bays(walls, poly, rnd):
-    """docs/adr/0006 R72: BAY_WINS of the windows of the straight outer walls, BAY_LEN of the frame long or longer, become
-    bays -- the gap empty, the legs (a V, a trapezoid or an arc) out from the outer face, each a window; only where
-    the bay's box meets no other wall and no other bay and stays on the sheet -> how many"""
-    S = SIZE * _DK
-    pg = np.array(poly, np.float32)
-    cand = [(wl, i) for wl in walls if wl.outer and not wl.pillar and not is_tilted(wl.p0, wl.p1)
-            for i, c in enumerate(wl.cuts) if c[2] == "window" and c[1] - c[0] >= BAY_LEN * S]
-    if not cand:
-        return 0
-    rnd.shuffle(cand)
-    need, done, boxes = max(1, round(BAY_WINS * len(cand))), 0, []
-    for wl, i in cand:
-        if done >= need:
-            break
-        a, b = wl.cuts[i][:2]
-        q = at(wl.p0, wl.p1, (a + b) / 2, wl.t / 2 + 3)
-        s = 1 if cv2.pointPolygonTest(pg, (float(q[0]), float(q[1])), False) < 0 else -1
-        depth = rnd.uniform(*BAY_DEPTH) * (b - a)
-        r = rnd.random()
-        k = 2 if r < BAY_SHAPE[0] else 3 if r < BAY_SHAPE[0] + BAY_SHAPE[1] else rnd.randint(5, 7)
-        hinge = 20 + k + (100 if s < 0 else 0)
-        P, tb = np.float32(bay_legs(wl, a, b, depth, hinge)), bay_band(wl)
-        if k > 3 and min(math.dist(p, q) for p, q in zip(P, P[1:])) - bay_post(wl) < BAY_LEG_MIN * tb:
-            k, hinge = 3, 23 + (100 if s < 0 else 0)  # an arc of legs too short for a window each: a trapezoid
-            P = np.float32(bay_legs(wl, a, b, depth, hinge))
-        if min(math.dist(p, q) for p, q in zip(P, P[1:])) - bay_post(wl) < BAY_LEG_MIN * tb:
-            continue  # no room for a window between two posts
-        box = (float(P[:, 0].min()) - tb, float(P[:, 1].min()) - tb, float(P[:, 0].max()) + tb,
-               float(P[:, 1].max()) + tb)
-        if not clip_ok([(box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3])]) or \
-                any(_boxes_meet(box, _rect_box(o)) for o in walls if o is not wl) or                 any(_boxes_meet(box, bx) for bx in boxes):
-            continue
-        wl.cuts[i] = (a, b, "empty", round(depth, 2), hinge)
-        boxes.append(box)
         done += 1
     return done
 

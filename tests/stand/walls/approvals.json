@@ -1,0 +1,25 @@
+{
+ "date": "2026-12-16",
+ "note": "the author, 2026-12-16: approved with the R95 stripes",
+ "cases": [
+  "faint_grain",
+  "faint_mottle",
+  "grey",
+  "grey_framed",
+  "pillar",
+  "solid",
+  "stripes_along",
+  "stripes_along_tilted",
+  "stripes_diagonal",
+  "stripes_diagonal_pillar",
+  "stripes_diagonal_tilted",
+  "thick",
+  "thin",
+  "tilted"
+ ],
+ "machine": {
+  "opencv": "5.1.0",
+  "numpy": "2.0.2",
+  "system": "Windows"
+ }
+}

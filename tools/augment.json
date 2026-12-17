@@ -18,8 +18,8 @@
   ],
   "p_paper": 0.25,
   "paper_tone": [
-    90,
-    200
+    150,
+    230
   ],
   "paper_ink": [
     0.0,
@@ -30,7 +30,8 @@
     -5.0,
     1.0
   ],
-  "light_min_contrast": 15,
+  "light_min_contrast": 90,
+  "light_min_paper": 140,
   "p_light_auto": 0.5,
   "p_light_shadow": 0.3,
   "p_light_tint": 0.6

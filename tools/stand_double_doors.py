@@ -1,7 +1,8 @@
 """The stand of the double doors (tools/stand.py double_doors): every look the double doors' spec keeps, drawn by the
 generator's own functions in a fixed gap of a fixed wall -- draw_door() and door_label() for "door2", the sill and
 the sidelights as the plan's windows, label_doors(), entry_marks() -- and what is no double door: two single doors at
-a joining wall and through a pier (doors_at_joint(), doors_by_pier(), as on the doors' stand).
+a joining wall and through a pier (doors_at_joint(), doors_by_pier(), as on the doors' stand). The bi-fold door has a
+stand of its own (tools/stand_folding_doors.py, 2026-12-16).
 The sheet: docs/specs/simulator/images/double_doors/stand.png, under "The stand" of the spec.
 
 Not here: where the double doors stand on a plan, the sweep that would cross another wall (the door not drawn)."""
@@ -29,7 +30,6 @@ CASES = {
     "partial_no_arc": (10, 10000 + 3500, 5, {}, "partly open, 35 degrees, no arcs"),
     "sweep_w": (10, 20000 + 4000, 6, {}, "partly open, the sweeps drawn back to the middle: a W touching the wall"),
     "sweep_chord": (10, 30000 + 5000, 7, {}, "partly open, a straight line from each tip back to the middle"),
-    "bifold": (10, 2, 8, {}, "bi-fold: a zigzag in front of the gap, no arcs; labelled with the W as its edge"),
     "french": (10, 0, 9, {"french": 100 * 40}, "French doors: a second double door through a pier, partly open: two"),
     "sidelights": (12, 0, 10, {"sidelights": True}, "sidelights: narrow windows at both jambs through a pier"),
     "sill": (12, 0, 11, {"sill": True}, "a sill in the gap, drawn as the plan's windows, under the leaves"),

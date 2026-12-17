@@ -178,7 +178,10 @@ def phantom(lay, walls, rooms, cls, ink, rnd, wm):
         if cls == "window":
             look = window_look(rnd)
             look["wide"] = 0.0  # R22, G63: never in the look-alikes
-            draw_window(lay, wl, 0, L, ink, rnd, look, window_band(t, look))
+            band = window_band(t, look)
+            if band is None:  # "One look a plan", 3: a wall that cannot hold the look
+                continue
+            draw_window(lay, wl, 0, L, ink, rnd, look, band)
         elif cls == "door-s":
             draw_sliding(lay, wl, 0, L, 0, ink, rnd)
         elif cls == "opening":

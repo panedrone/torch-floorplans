@@ -48,12 +48,13 @@ def _init(src, aug_json, out, size, seed, gpu, once=False):
               size=size, seed=seed, cats=cats, once=once)  # --once: each job brings its plan (read here only once)
 
 
-def _init_draw(synth, draw_seed, aug_json, out, size, seed, gpu):
-    """the workers of --draw: the generator instead of the set"""
+def _init_draw(synth, draw_seed, aug_json, out, size, seed, gpu, keep):
+    """the workers of --draw: the generator instead of the set; keep: the plans' images written into it"""
     cv2.setNumThreads(1)
     if gpu:
         augment.use_gpu()
     import synth_plans
+    synth_plans.KEEP_PLAN = keep
     _W.update(sp=synth_plans, synth=synth, draw_seed=draw_seed, aug=augment.Augment.from_json(aug_json), out=out,
               size=size, seed=seed, cats=dict(enumerate(synth_plans.CATS)), once=True)
 
@@ -70,7 +71,8 @@ def _draw(job):
         if name in scenes.CLASSES:
             labelled.append((scenes.CLASSES.index(name) + 1, a))
     path = os.path.join(_W["synth"], "images", entry["file_name"])
-    kept = sum(_scene(random.Random(f"{_W['seed']}:{e}:{k}"), e, k, s, entry, labelled, path) for e, k, s in todo)
+    img = sp.LAST_PLAN  # the plan as just drawn: its scenes from memory, its file left to the audit
+    kept = sum(_scene(random.Random(f"{_W['seed']}:{e}:{k}"), e, k, s, entry, labelled, path, img) for e, k, s in todo)
     return entry, anns, tilted, kept
 
 
@@ -87,9 +89,10 @@ def _one(job):
     return _scene(r, e, k, img_id, im, anns, path)
 
 
-def _scene(r, e, k, img_id, im, anns, path):
-    """scene k of epoch e (its dice r) from the plan im (its labels anns, its image at path) -> the objects kept"""
-    _, rgb, polys, _ = scenes.load_image_polys(path, im, anns, _W["size"])
+def _scene(r, e, k, img_id, im, anns, path, img=None):
+    """scene k of epoch e (its dice r) from the plan im (its labels anns, its image at path, or img when it is in
+    memory) -> the objects kept"""
+    _, rgb, polys, _ = scenes.load_image_polys(path, im, anns, _W["size"], img)
     aug = augment.Augment({**_W["aug"].cfg, "seed": r.randrange(2 ** 63)})
     img, kept, keep, boxes, area = aug.augment_polys(rgb, polys)
     h, w = img.shape[:2]
@@ -99,7 +102,8 @@ def _scene(r, e, k, img_id, im, anns, path):
     for j, rings, b, ar in zip(keep, kept, boxes, area):
         a = anns[int(j)][1]
         y0, x0, y1, x1 = (float(v) for v in b * np.float32([h, w, h, w]))
-        ann = {key: v for key, v in a.items() if key not in ("id", "image_id", "segmentation", "bbox", "area")}
+        ann = {key: v for key, v in a.items()  # "gap" (R102): in the plan's own place, moved by nothing here
+               if key not in ("id", "image_id", "segmentation", "bbox", "area", "gap")}
         ann.update(id=len(out), image_id=img_id, category=_W["cats"][a["category_id"]],
                    segmentation=[[round(float(v), 2) for v in ring.reshape(-1)] for ring in rings],
                    bbox=[round(x0, 2), round(y0, 2), round(x1 - x0, 2), round(y1 - y0, 2)], area=float(ar),
@@ -119,6 +123,9 @@ def run(argv=None):
                     "the set to draw into")
     ap.add_argument("--draw", type=int, default=None, metavar="SEED",
                     help="draw the plans here, seed SEED, each augmented at once (docs/adr/0022); implies --once")
+    ap.add_argument("--keep", action="store_true", help="with --draw: the clean plans and their labels kept in --data "
+                    "for the audit (default: not written, the scenes made from the plan in memory; the author, "
+                    "2026-12-16)")
     ap.add_argument("--augment", default=scenes.AUG_JSON, help="the recipe (docs/adr/0008), default tools/augment.json")
     ap.add_argument("--epochs", type=int, default=200)
     ap.add_argument("--steps", type=int, default=318, help="scenes per epoch, as train.py --steps")
@@ -196,24 +203,27 @@ def _split(src, split, n):
 
 
 def _draw_all(a, jobs, n, t0):
-    """--draw: the plans drawn and augmented by the workers; the set's labels (instances_synth.json) written here, as
-    synth_plans.generate() writes them -> the objects kept in the scenes"""
+    """--draw: the plans drawn and augmented by the workers; with --keep the set's labels (instances_synth.json)
+    written here, as synth_plans.generate() writes them, and its images by the workers -> the objects kept in the
+    scenes"""
     import synth_plans
-    os.makedirs(os.path.join(a.data, "images"), exist_ok=True)
+    os.makedirs(os.path.join(a.data, "images") if a.keep else a.data, exist_ok=True)
     coco = {"images": [], "annotations": [], "categories": [{"id": i, "name": c} for i, c in enumerate(synth_plans.CATS)]}
     n_obj = n_tilted = 0
-    init = (a.data, a.draw, a.augment, a.out, a.size, a.seed, not a.cpu)
+    init = (a.data, a.draw, a.augment, a.out, a.size, a.seed, not a.cpu, a.keep)
     with multiprocessing.get_context("spawn").Pool(n, _init_draw, init) as pool:
         for i, (entry, anns, tilted, k) in enumerate(pool.imap(_draw, jobs, chunksize=4)):
-            coco["images"].append(entry)
-            for ann in anns:
-                coco["annotations"].append({"id": len(coco["annotations"]), **ann})
+            if a.keep:
+                coco["images"].append(entry)
+                for ann in anns:
+                    coco["annotations"].append({"id": len(coco["annotations"]), **ann})
             n_tilted += tilted
             n_obj += k
             progress(i, len(jobs), t0, "plans drawn and made into their scenes")
-    with open(os.path.join(a.data, "instances_synth.json"), "w", encoding="utf-8") as fh:
-        json.dump(coco, fh)
-    print(f"{len(jobs)} plans, {len(coco['annotations'])} objects ({n_tilted} tilted walls/windows) -> {a.data}")
+    if a.keep:
+        with open(os.path.join(a.data, "instances_synth.json"), "w", encoding="utf-8") as fh:
+            json.dump(coco, fh)
+        print(f"{len(jobs)} plans, {len(coco['annotations'])} objects ({n_tilted} tilted walls/windows) -> {a.data}")
     return n_obj
 
 

@@ -1221,3 +1221,85 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   left out), cut to 640-2048; replaces the half-normal law of the same day.
 - 2026-12-16, sheet, R28 (the author: "we aim at the miniatures that show our quality on small details"): the
   log-normal law cut to 320-2048 (640-2048 before); a sheet under 640 only where the object limits allow it.
+- 2026-12-16, plan, R102 (the author: "all that lives in the gaps; full uniformity through reuse"): the label of a
+  window, a door, a double or folding door, a sliding door and an opening runs into the wall at each end by its own
+  thickness, stopping at the wall's end and at the middle of a pier; the wall's label stays under it (docs/adr/0029).
+- 2026-12-16, plan, R102 amended (the author, on an opening of one dashed line: "the capture by the least wall
+  thickness there is"): each end of a gap's label runs into the wall by its own thickness, never less than the plan's
+  thinnest wall (pillars aside); the label across unchanged.
+- 2026-12-16, plan, R102 amended (the author, on the stand: "such captures of the wall are very deep"; then "three
+  pixels"): each end of a gap's label runs into the wall by 3 px at the network's input for every class
+  (`GAP_GRIP`), no longer by its own thickness nor the plan's thinnest wall.
+- 2026-12-16, the stand of the openings (the author: "and the openings?" -- the only class in a gap with no stand):
+  `tools/stand_openings.py`, seven cases (a single line along the axis and along a face, a double one in walls of 4,
+  10 and 20 px, a short gap, a long one), drawn by `draw_opening()` and labelled by `opening_label()`.
+- 2026-12-16, one stand a class (the author: "stands must go for every class; each class has its own laws of
+  labelling"): the stand of the walls (`tools/stand_walls.py`, nine cases) and of the folding doors
+  (`tools/stand_folding_doors.py`, seven cases; the case `bifold` moved out of the double doors' stand); the map of the
+  classes to their stands in `tools/stand.py` (`STAND_OF`), held by `tests/test_stand_every_class.py`.
+- 2026-12-16, walls R95, ported from the base repository (the author: "go there and bring over the generator of the
+  striped walls, adapting it: it still confuses windows and walls in the border cases"): stripes in the grey and
+  grey-framed walls, a third of the plans none, a third along the wall, a third at 45 degrees (not on pillars and
+  tilted walls); the pitch 3-7 px at the network's input, the depth 6-40 levels one a plan; drawn by `stripe_walls()`
+  right after the fills, by dice of their own. The build v101.15 (21 200 plans, R102) stopped to take it in.
+- 2026-12-16, sheet, R27 and R28 (the author: "the games with probability laws are pulled by the ears"; "two fixed
+  grids, vertical and horizontal, and a die that names the number of the cell"; "the grid changes no step"): the
+  sheet is a cell of a grid, both sides 256-1024 in steps of 256, the two cells of 4:1 out -- 14 cells, one die
+  (`SHEET_CELLS`); the cell gives the aspect (`P_SQUARE`, `ASPECT` removed) and the long side (`SHEET_MEDIAN`,
+  `SHEET_LOG_SD` removed, `SHEET_LONG` 256-1024); no sheet over 1024, R94 unused. ADR 0033.
+- 2026-12-16, fireplaces, "How it is labelled" (the author: "fireplaces, as windows, labelled by the silhouette"): the
+  label is the silhouette of what is drawn -- the breast or the outlined box with its lines' width, and the hearth --
+  one polygon, no longer the rectangle round them that took in the paper beside the breast and past the box's sides
+  (`fire_label()`); the clearance before a fireplace keeps the old rectangle. `tests/test_fireplace_silhouette.py`.
+- 2026-12-16, sliding doors switched off (`SLIDE_DRAWN`, `v101.18`; the author, by elimination, after three vertical
+  windows of `2_png` went on missing from about e100: "the generation of sliding doors is not removed, but the render
+  itself is replaced by doing nothing; no picture, no label"): their gaps are placed and cut as before, nothing drawn
+  in them, no label, no frames at their ends. The openings the same way (`OPEN_DRAWN`; the author: "it is like an
+  opening, so we replace the opening with a dummy as the sliding"): the dashed window of type 1 reads as an opening.
+  `tests/test_gaps_off.py`.
+- 2026-12-16, windows, "One look a plan, reckoned before it is drawn" (the author, after the audit of the windows'
+  code found two-line windows in thick walls made by the redraw loops): the look one a plan (pale and mush whole
+  plans), the lines' step and width reckoned from the wall at the network's input before drawing (ADR 0026 for every
+  line, the knotted one too), a wall that cannot hold the look gets no window, no redraw that cuts, a window thrown
+  again whole where the reckoning does not cover; struck: "Paper between the lines, seen", the redraw of Details,
+  the bar's exemption, the third line dealt by the wall, the pale share of windows. The code is not changed yet.
+- 2026-12-16. Windows: the code follows "One look a plan". `tools/synth/windows.py` rewritten by the spec, its
+  interface kept (`window_look()`, `window_band()`, `plan_windows()`, `draw_window()`, `draw_bay()`,
+  `window_label()`, `window_type()`): the look thrown once a plan, its lines reckoned at the network's input before
+  anything is drawn (`_reckon()`: 2 px from line to line, 0.9 px wide, paper within three lines, the knotted line
+  too), a wall that cannot hold the look gets no window (`window_in()`), nothing redrawn or measured after. The
+  walls' tones are thrown before the windows (`wall_look()`, `dress_walls()`), so that a window is reckoned lighter
+  than its wall; the tone of the lines against the wall (R78) is part of the look. Out: the redraw loops, the bar's
+  numbers, the allowance for antialiasing, the dice by a wall's thickness. `tools/evaluate_windows.py` rewritten by
+  the spec with it (the windows' spec, "The audit"). What the rewrite decided where the spec is silent, and what is
+  not closed, stand in red in the windows' spec ("Code past the spec"). The stand redrawn, not approved.
+- 2026-12-16, later: "the whole opening lighter than the wall" reckoned over the whole gap. One list of a window's
+  parts (`_parts()` in `tools/synth/windows.py`) serves the drawing and the reckoning, so the joints, the lines across
+  the ends, the frame blocks and the knots are counted; a wall is asked at the shortest window and at every length
+  where a part is added (`_lengths()`). The door frames over the wall ends are written to the plan's record
+  (`frames`): the audit took a white frame for the wall's body. On the 300-plan probe: not lighter 6 -> 1 of 373,
+  light part 8 -> 5 of 273; what is left is the softening of the sheet after the drawing (the windows' spec, "Not
+  closed"). The windows' stand sheet did not change by a pixel.
+- 2026-12-16, later: the author approved the stand as redrawn -- the windows (24 cases), the doors, the double doors;
+  the light blur of the sheet stays as it is and the windows' reckoning does not count it.
+- 2026-12-17, windows: bay windows (R72) withdrawn by the author -- the word and the record of 2026-12-15 are not
+  his; the spec was rebuilt from the code of v101 and the rule came with it. Out of the generator: `P_BAY`,
+  `BAY_WINS`, `BAY_LEN`, `BAY_DEPTH`, `BAY_SHAPE`, `BAY_LEG_MIN`, `add_bays()`, `bay_legs()`, `bay_posts()`,
+  `draw_bay()`, their labels and tests. The build of v101.19 had stopped on a bay whose leg could not hold the
+  plan's windows.
+- 2026-12-17, windows, the audit: `window_merged`, `window_extra`, `window_not_lighter` and `window_light_part` measured
+  with no limit (the author: the audit fitted to the generator written by the spec; v101.19 broke the four and at
+  e140 found every window of the `2_png` plan). The build's switch of the audit reaches the trainer's own audit of
+  the validation set (`--val-unaudited`).
+- 2026-12-17, R102: the windows left out as a trial (the author) -- a window's label is its gap alone (`WIN_GROWN`
+  off), doors, sliding doors and openings keep their piece of the wall; the stand and the R102 tests draw the windows
+  as approved under the rule; micro-scene `test_windows_alone_keep_to_their_gap`. For v101.20, 10K plans.
+- 2026-12-17, R53, furniture at the windows (the author): besides what there was, on each side of a window of an
+  outer wall, inside and outside apart, 0.3 of them a piece of any furniture right against the face, no paper between,
+  0.9-1.4 of the window long, thrown again up to 8 times where no room (`AT_WIN_FLUSH`, `AT_WIN_FLUSH_ALONG`,
+  `AT_WIN_FLUSH_TRIES`, `flush_kinds()`). The real case: the master
+  bedroom of `2_png`, its bedside tables and bed head along the whole window. Micro-scenes
+  `tests/test_r53_flush_at_window.py`.
+- 2026-12-17, windows, the label of a window with a sill box (the author): strictly a rectangle, jamb to jamb, from
+  the window's far line to the sill's outer line; was a polygon with the box's ends past the jambs and the sunk frame's
+  strips. `window_label()`; micro-scenes `tests/test_window_sill_label.py`.

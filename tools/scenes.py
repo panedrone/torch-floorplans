@@ -116,12 +116,16 @@ def ann_polys(a, f=1.0):
     return [np.array(p, np.float64).reshape(-1, 2) * f for p in polys]
 
 
-def load_image_polys(path, im, anns, size):
+def load_image_polys(path, im, anns, size, img=None):
     """load_image() for the pass of docs/adr/0012: a sheet bigger than size shrunk to it (INTER_AREA, as
     plan_io.prepare()), a smaller one left as it is (docs/adr/0014: the model puts it in a black square), the objects
     as polygons, no mask drawn
+    img: the plan's image already in memory (the pass draws it and makes its scenes at once), else read from path
     -> (im, rgb, polys, labels)"""
-    rgb = cv2.cvtColor(cv2.imread(path, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+    if img is None:
+        rgb = cv2.cvtColor(cv2.imread(path, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+    else:
+        rgb = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB) if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     h, w = rgb.shape[:2]
     f = min(1.0, size / max(h, w))
     if f != 1.0:

@@ -96,17 +96,9 @@ def cap_ok(wl, k=1):
 
 
 def win_fit(wl):
-    """what a window in wl holds at the sheet's scale (the step before): -> its band (n0, n1, k) with the lines the
-    paper takes (R86), or None -- a wall too thin (R82), or two lines with no paper between"""
-    if wl.t < WIN_EDGES_T * LW:
-        return None
-    n0, n1, k = window_band(wl.t, _WINLOOK)
-    if _WINLOOK.get("thick") and wl.t >= WIN_THICK_T * LW:
-        return n0, n1, k  # R75: the bar and its knots keep their own paper
-    net, hair = win_net(_F), hair_of(_F)
-    while k > 2 and window_need(wl, n0, n1, k, hair) > net:
-        k -= 1
-    return (n0, n1, k) if k < 2 or window_need(wl, n0, n1, k, hair) <= net else None
+    """what a window in wl holds at the sheet's scale (the step before): -> the band of the plan's look (n0, n1, k),
+    or None -- the wall cannot hold it and gets no window ("One look a plan", 3)"""
+    return window_in(wl, _WINLOOK)  # "One look a plan", 3: the plan's look reckoned at the sheet's scale, in this wall
 
 
 def door_look(rnd, double):
@@ -371,31 +363,18 @@ def french_pair(wl, cut, rnd, room):
         wl.cuts.sort()
 
 
-def plan_scale(walls, rnd, bays):
+def plan_scale(walls, rnd):
     """step 1's scale, R28: drawn as sheet_scale() draws it, the doors' median taken from their law (no door is cut
-    yet); raised for the windows' paper of the look in the outer walls (R86) -- the bands, type 1's bar at its widest
-    and farthest off the axis (R75), the legs of a bay when the plan has bays (R72) --, never past the objects' limits
-    (R81)"""
+    yet); raised until every outer wall holds the look of the plan's windows (window_scale()), never past the objects'
+    limits (R81)"""
     S = SIZE * _DK
     f = sheet_scale(walls, rnd, door=0.055 * S)
     ceil = max(f, reach_scale(walls))
-    global _HAIR, _TSCALE, _WIN_CEIL
-    _WIN_CEIL = ceil  # R81: what a window's lines may ask (two where three do not fit)
+    global _HAIR, _TSCALE
     _HAIR, _TSCALE = hair_of(f), f * min(1.0, NET_SIDE / (_LT * f))
-    need = 0.0
-    for wl in walls:
-        if wl.outer and not wl.pillar and wl.t >= WIN_EDGES_T:
-            n0, n1, k = window_band(wl.t, _WINLOOK)
-            if _WINLOOK.get("thick") and wl.t >= WIN_THICK_T:  # R75: the bar to the face lines
-                gap = wl.t * (0.5 - WIN_THICK_OFF - WIN_THICK_W[1] / 2) - _HAIR / 2
-                need = max(need, (WIN_PAPER + 2 * WIN_AA) / gap if gap > 0 else float("inf"))
-            elif k >= 2:
-                u = window_need(wl, n0, n1, k, _HAIR)
-                need = max(need, u if not _NET_CAP or u <= _NET_CAP else 0.0)
-            if bays:  # R72: the legs, at their most lines
-                tb = bay_band(wl)
-                need = max(need, (WIN_PAPER + 2 * WIN_AA) / ((tb - 1) / (bay_lines(tb) - 1) - _HAIR))
-    return min(max(f, min(need, _NET_CAP)), ceil)  # past the network's input the paper gains nothing (R94)
+    # the least scale at which each outer wall holds the look; past the network's input the paper gains nothing (R94)
+    need = max([window_scale(wl.t, _WINLOOK, _NET_CAP) or 0.0 for wl in walls if wl.outer and not wl.pillar] + [0.0])
+    return min(max(f, need), ceil)
 
 
 def fire_clear(wl, f):

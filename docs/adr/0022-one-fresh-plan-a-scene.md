@@ -53,3 +53,27 @@ broke it are taken out of the set and each of their scenes is replaced by the ne
 every epoch keeps its number of scenes; then the set is audited again, and a second failure stops the build
 (`tools/drop_failed.py`, run by `tools/build_run.py`; `v101.4` was done so by hand). The check set still stops the
 build when it fails.
+- 2026-12-16. `v101.16` takes 10 000 plans (`PLANS`), the run still 127 200 scenes (200 epochs of 636): about 13
+  scenes a plan, each with its own dice (21 200 in `v101.15`). The author: more training scenes are no road to
+  quality -- a set fed more of a signal spoiled by the drawing, the labels or the augmentation is not forgiven, the
+  late epochs degrade.
+- 2026-12-16, later. Half the scenes too (the author: 10 000 plans with 636 scenes an epoch was not what he meant):
+  `STEPS` 318, 200 epochs -- 63 600 scenes, about six a plan, as in `v101.15`. `v101.16` itself was trained 10
+  epochs of 636 and resumed from `e010` at 318: its pass was made for 636 an epoch, and the trainer takes the first
+  318 of each epoch's scenes (`RunSlices`).
+- 2026-12-16, `v101.18`. 5 000 plans (the author: "5K will be enough for us instead of 10K"), `STEPS` 159 with them
+  (the scenes follow the plans, as for `v101.16`): 31 800 scenes, about six a plan.
+- 2026-12-16, after `v101.18`. A plan's scenes are made from its image in memory, as the generator just drew it,
+  never read back from its file (the author: "I consider it needless that the augmentation takes it from a file";
+  the same pixels, `tests/test_pass_plan_in_memory.py`; measured: a read 3 ms of a scene's 51 ms, a plan drawn in
+  370 ms). The clean training plans kept for the audit and the audits themselves are switched by `AUDIT` in
+  `tools/build_run.py`, off by default (the author: "saving for the audit and the audit itself switchable, off by
+  default"): off, the pass writes no plan and no `instances_synth.json` (`augment_set.py --keep` writes them), the
+  validation set is drawn and mixed as before but not audited, nothing is dropped; a pass stopped half way is then
+  drawn again from its beginning.
+
+**Amended 2026-12-17 (the author), v101.20:** 10 000 plans again, 318 scenes an epoch, 200 epochs (5K and 159 in
+v101.18-v101.19).
+
+**Amended 2026-12-17 (the author), v101.21:** 20 000 plans, 636 scenes an epoch, 200 epochs (10K and 318 in
+v101.20).

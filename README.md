@@ -171,6 +171,14 @@ unlabelled, so the model learns the difference:
 
 On Windows activate the venv with `venv\Scripts\activate`; the rest is the same.
 
+**The whole build in one command** -- the data of the version named in `tools/version.py`, its audit, the training:
+
+```bash
+python build.py
+```
+
+No arguments; started again after a stop, it goes on from where it stopped. The steps below are a smaller build by hand.
+
 **Step 1 — draw the data** (a few minutes, ~480 MB):
 
 ```bash

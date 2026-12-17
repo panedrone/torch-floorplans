@@ -13,6 +13,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import synth_plans as sp  # noqa: E402  (label_gap())
 
 LIMITS = {
     "slide_straight": ("sliding doors", 0.0),  # a dark line from jamb to jamb: a window's line
@@ -103,7 +104,7 @@ def audit_plan(p, found, n):
         return True
     img, ids = p.image(), p.ids()
     for a in doors:
-        poly = a["segmentation"][0]
+        poly = sp.label_gap(a)  # R102: the gap, not the wall its label takes
         for k in faults(img, poly, p.f, wall_along(ids, poly)):
             if k in found:
                 found[k].append({"plan": p.name, "bbox": [int(v) for v in a["bbox"]]})

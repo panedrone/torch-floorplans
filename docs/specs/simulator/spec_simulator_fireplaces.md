@@ -27,8 +27,11 @@ sides of a fireplace are solid and the inside is the firebox, not floor. From a 
 filled block; a fireplace has the trapezoid notch on one side. From a stove, a sink or a cabinet: those stand free of
 the wall's masonry and have no firebox.
 
-**How it is labelled.** One rectangle along the wall it stands at: the breast with its firebox, and the hearth in
-front when it is drawn. The wall is labelled where it is drawn: behind a breast against the face or through a breast
+**How it is labelled.** By its silhouette, as a window is: one polygon round what is drawn -- the breast with its
+firebox (the box: its outline with the lines' width, the corners cut as the lines meet) and the hearth in front when
+it is drawn; the paper beside a narrower breast and outside the box's splayed sides stays out of it. ~~One rectangle
+along the wall it stands at~~ (2026-12-16: the rectangle laid the label on bare paper by the breast and past the
+box's sides; the author: "fireplaces, as windows, labelled by the silhouette"). The wall is labelled where it is drawn: behind a breast against the face or through a breast
 astride it, the wall goes on and keeps its label (the two labels overlap); where the breast stands in the wall's
 place, the wall ends at it. The text "F.P." and the flame are inside the label when they lie in it, nothing of their
 own.
@@ -70,12 +73,13 @@ proposal of this spec, not a hand label of a set: no labelled set has a fireplac
 gaps, its junctions and its other fireplaces by a thickness and 3 px; the block against the face of either room of
 an inner wall or the inner face of an outer one, the block astride an outer wall only (its chimney out of the plan),
 the box in an inner wall's place only (it stands out into the next room). Never over another wall, and 3 px off a door's sweep
-(either side, its label wherever its wall is) and off another fireplace, the room's side inside the plan, inside the frame; nothing is drawn on it later (its rectangle kept as
+(either side, its label wherever its wall is) and off another fireplace, the room's side inside the plan, inside the frame; nothing is drawn on it later (its silhouette kept as
 a gap is). 20 tries a fireplace.
 
 ## The stand: what is drawn
 
-`tools/stand.py fireplaces`, approved by the author 2026-12-15 (all 13): every look of the paragraphs above drawn by
+`tools/stand.py fireplaces`, approved by the author 2026-12-15 (all 13), drawn again with the silhouette labels
+2026-12-16 and approved again (all 13): every look of the paragraphs above drawn by
 `fire_look()`, `draw_fireplace()` and `fire_label()` at a fixed place of a fixed wall, bare on the left, the label as
 a pale fill on the right; `tests/test_stand_fireplaces.py` holds them to it, and a build does not start when one is
 not drawn as approved.

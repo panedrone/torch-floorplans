@@ -17,14 +17,14 @@ W, H = 320, 64  # a case: a wall across the middle, the gap in its middle
 A, B = 100.0, 220.0
 
 BASE = {"type": 3, "k": 3, "inset": None, "face": 0, "rims": True, "ends": False, "boss": False, "bhollow": False,
-        "sill": False, "sunk": False, "thick": False, "knots": False, "dash": False, "mull": 0, "mbox": False,
-        "wide": 0.0, "balcony": False}
+        "sill": False, "sill_d": 0.0, "sill_over": 0.0, "sunk": False, "sunk_d": 0.0, "thick": False, "knots": False,
+        "dash": False, "knot": 0.0, "mull": 0, "mbox": False, "wide": 0.0, "pale": 60.0, "ink": 1, "balcony": False}
 
 # name: (wall thickness, the look (over BASE), the type it is drawn as, seed, extra, what it is); extra:
 # "wall": the walls' tone (else 0), "pale": the plan draws its windows pale, "balcony": an outline off its face,
 # "posts": (windows, post in thicknesses): a row of windows through posts in the gap
 CASES = {
-    "t1_knots": (14, {"type": 1, "thick": True, "knots": True}, 1, 1, {},
+    "t1_knots": (14, {"type": 1, "thick": True, "knots": True, "knot": 2.0}, 1, 1, {},
                  "type 1: the faces and a hair line with knots between"),
     "t1_dash": (10, {"type": 1, "dash": True}, 1, 2, {}, "type 1: the faces and a dashed middle"),
     "t2_thin": (5, {"type": 2, "k": 2}, 2, 3, {}, "type 2: two lines at the faces, a thin wall only"),
@@ -32,7 +32,7 @@ CASES = {
     "t3_four": (12, {"k": 4}, 3, 5, {}, "type 3: four equal lines"),
     "t3_five": (14, {"k": 5}, 3, 6, {}, "type 3: five equal lines"),
     "t3_ends": (10, {"k": 3, "ends": True}, 3, 7, {}, "type 3: lines across the band at its ends"),
-    "t3_uneven2": (16, {"k": 2, "inset": 0.0, "uneven": True, "r": 2.5}, 3, 8, {},
+    "t3_uneven2": (20, {"k": 2, "inset": 0.0, "uneven": True, "r": 2.5}, 3, 8, {},
                    "type 3: wide paper at the faces, two inner lines"),
     "t3_uneven3": (20, {"k": 3, "inset": 0.0, "uneven": True, "r": 2.0}, 3, 9, {},
                    "type 3: wide paper at the faces, three inner lines"),
@@ -51,9 +51,9 @@ CASES = {
                          "type 3, a band between the faces across the gap: frame blocks as outlined boxes"),
     "t4_no_faces": (20, {"type": 4, "k": 2, "inset": 0.4, "face": 0.0, "rims": False}, 4, 17, {},
                     "type 4: the window sunk into the gap, nothing across it at the wall's level"),
-    "t3_band_sill": (20, {"type": 4, "k": 2, "inset": 0.3, "face": 1, "sill": True}, 3, 18, {},
+    "t3_band_sill": (20, {"type": 4, "k": 2, "inset": 0.3, "face": 1, "sill": True, "sill_d": 0.4, "sill_over": 0.15}, 3, 18, {},
                 "type 3, a band between the faces across the gap: a sill box off one face, past the jambs"),
-    "t3_band_sunk": (20, {"type": 4, "k": 2, "inset": 0.3, "face": -1, "sunk": True}, 3, 19, {},
+    "t3_band_sunk": (20, {"type": 4, "k": 2, "inset": 0.3, "face": -1, "sunk": True, "sunk_d": 0.75}, 3, 19, {},
                 "type 3, a band between the faces across the gap: the frame sunk into the wall ends"),
     "t3_band_joints": (20, {"type": 4, "k": 3, "inset": 0.3, "face": 0.0, "boss": True, "mull": 3.0, "mbox": True}, 3, 20, {},
                   "type 3, a band between the faces across the gap: joints across the band"),

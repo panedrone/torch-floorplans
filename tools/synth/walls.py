@@ -20,6 +20,12 @@ FAINT_KINDS = ["grain", "mottle"]  # "hatch" withdrawn 2026-12-10: no hatching a
 
 
 FAINT_DEPTH = (10, 40)
+STRIPE_KINDS = ("none", "along", "diagonal")  # R95: one a plan: smooth, along the wall, at 45 degrees to it
+STRIPE_KIND_W = (1, 1, 1)  # a third each
+STRIPE_PITCH = (3.0, 7.0)  # px at the network's input, the pitch of the old hatching (R40), dark and light stripes equal
+STRIPE_DARK = (6.0, 40.0)  # levels under the fill, one depth a plan
+STRIPE_TILT = 3.0  # degrees off the drawing's axes: a tilted wall, no 45-degree stripes (R42)
+_STRIPES = "0:0:stripes"  # the seed of the stripes' own dice, set by _one_plan(): the plan's stream untouched
 
 
 P_FRAMED_WALL = 0.1  # docs/adr/0006 R49: plans with framed outer walls ...
@@ -115,27 +121,61 @@ GREY_FRAMED_MAX = 210  # ... a grey-framed group: its black frame holds it (the 
 GREY_PILLAR_MAX = 150  # R41: a group with a free-standing pillar, framed or not
 
 
-def _pick_wall_look(wall_mask, walls, rnd):
-    """the walls' look of a plan: (style of the outer walls, ink, style of the inner walls, [(mask, style)])"""
+def wall_look(walls, rnd):
+    """the walls' look of a plan, thrown before anything of it is drawn and before its windows are reckoned against
+    their walls: {"ink", "styles": the outer walls' style (and the inner walls' own, in MIX_STYLES of the plans),
+    "tones": the grey of each group (None: no grey), "faint": its faint pattern (kind, depth) or None (R44)}. Wall
+    styles by their shares; piers, stubs and pillars are walls too and get the style of their wall group"""
     ink = rnd.randint(0, 60)
     mix = rnd.random() < MIX_STYLES
     style = rnd.choices(WALL_STYLES, WALL_STYLE_W)[0]
-    in_style = style
-    if mix:
-        in_style = rnd.choice([s for s in WALL_STYLES if s != style])
-        outer_mask = np.zeros_like(wall_mask)
-        for wl in walls:
-            if wl.outer:
-                cv2.fillPoly(outer_mask, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 255, cv2.LINE_8)
-                for a, b, kind, side, hinge in wl.cuts:  # R72: a bay's posts are its outer wall
-                    if kind == "empty" and hinge >= 20:
-                        for pp in bay_posts(wl, bay_legs(wl, a, b, side, hinge)):
-                            cv2.fillPoly(outer_mask, [ipoly(pp)], 255, cv2.LINE_8)
-        outer_mask[wall_mask == 0] = 0
-        inner_mask = wall_mask.copy()
-        inner_mask[outer_mask > 0] = 0
-        return style, ink, in_style, [(outer_mask, style), (inner_mask, in_style)]
-    return style, ink, in_style, [(wall_mask, style)]
+    styles = [style, rnd.choice([s for s in WALL_STYLES if s != style])] if mix else [style]
+
+    def grey_max(k, st):  # the palest of a grey group: by its frame, and R41's free-standing pillar
+        outer = None if len(styles) == 1 else k == 0
+        free = any(w.pillar and w.blocked != [(-1e9, 1e9)] and (outer is None or w.outer == outer) for w in walls)
+        return GREY_PILLAR_MAX if free else GREY_FRAMED_MAX if st == "grey-framed" else GREY_MAX
+
+    tones = [rnd.randint(GREY_MIN, grey_max(k, st)) if st in ("grey", "grey-framed") else None
+             for k, st in enumerate(styles)]
+    faint = [(rnd.choice(FAINT_KINDS), rnd.randint(*FAINT_DEPTH)) if st == "solid" and rnd.random() < P_FAINT_FILL
+             else None for st in styles]
+    return {"ink": ink, "styles": styles, "tones": tones, "faint": faint}
+
+
+def wall_body(t, style, ink, tone, faint):
+    """a wall's profile across as draw_wall_style() draws it: [(px, level)] from face to face of a wall t px thick --
+    the ink (under a faint pattern: its lightest); the grey; the grey between two outer rows of the ink"""
+    if style == "solid":
+        return [(t + 1.0, ink + (faint[1] if faint else 0))]
+    if style == "grey":
+        return [(t + 1.0, tone)]
+    return [(1.0, ink), (t - 1.0, tone), (1.0, ink)]
+
+
+def dress_walls(walls, look):
+    """every wall its group's look: wl.style, wl.faint (R44, written into the labels too), wl.tones (style, ink, grey)
+    and wl.body (wall_body())"""
+    for wl in walls:
+        g = 0 if len(look["styles"]) == 1 or wl.outer else 1
+        f = look["faint"][g]
+        wl.style, wl.faint = look["styles"][g], f[0] if f else None
+        wl.tones = (wl.style, look["ink"], look["tones"][g])
+        wl.body = wall_body(wl.t, *wl.tones, f)
+
+
+def wall_parts(wall_mask, walls, styles):
+    """the wall groups of a plan as drawn: [(mask, style)] -- all the walls, or the outer and the inner ones apart"""
+    if len(styles) == 1:
+        return [(wall_mask, styles[0])]
+    outer_mask = np.zeros_like(wall_mask)
+    for wl in walls:
+        if wl.outer:
+            cv2.fillPoly(outer_mask, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 255, cv2.LINE_8)
+    outer_mask[wall_mask == 0] = 0
+    inner_mask = wall_mask.copy()
+    inner_mask[outer_mask > 0] = 0
+    return [(outer_mask, styles[0]), (inner_mask, styles[1])]
 
 
 def figure_gaps(walls, poly, look, rnd):
@@ -173,8 +213,9 @@ def figure_gaps(walls, poly, look, rnd):
             else:
                 sg = rnd.choice([-1, 1])
             narrow = rnd.uniform(*FIG_NARROW) * wl.t
-            if kind == "window" and (narrow < WIN_EDGES_T * LW or narrow * _TSCALE < WIN_THIN_T):  # R82; R55: no figured
-                # window with a narrow part too thin for its lines
+            if kind == "window" and (narrow < WIN_EDGES_T * LW or narrow * _TSCALE < WIN_THIN_T
+                                     or window_band(narrow, dict(look, wide=0.0)) is None):  # R82; R55: no figured
+                # window with a narrow part too thin for its lines ("One look a plan", 3: the look reckoned there)
                 last = b
                 continue
             edge = sg * (h - (wl.t - narrow))  # the narrow part spans -sg*h .. edge
@@ -250,6 +291,10 @@ def wall_piece(wl, s, e, n_s=None, n_e=None):
     return [at(wl.p0, wl.p1, u, v) for u, v in pts]
 
 
+_FRAMES = []  # the door frames drawn over the wall ends (hollow_jambs()): their rectangles, for the audits -- a
+# frame lies under its wall's label and is no part of the wall's body
+
+
 def hollow_jambs(img, walls, ink, rnd):
     """v38 (docs/adr/0006): door frames -- at both ends of every door / door2 / door-s gap a block 0.8..1.5 wall
     thicknesses along the wall and 1.0..2.6 across it (centred on the axis, so it may stick out of the wall on both
@@ -260,6 +305,8 @@ def hollow_jambs(img, walls, ink, rnd):
         for a, b, kind, side, hinge in wl.cuts:
             if kind not in ("door", "door2", "door-s") or (a, b) in getattr(wl, "fig", {}):  # R55: no frame there
                 continue
+            if kind == "door-s" and not SLIDE_DRAWN:  # nothing drawn in its gap, no frame either
+                continue
             L, W = max(3.0, wl.t * k_along), max(wl.t, 3.0) * k_across
             for s0, s1 in ((a - L, a), (b, b + L)):
                 s0, s1 = max(-wl.e0, s0), min(wl.len + wl.e1, s1)
@@ -268,6 +315,7 @@ def hollow_jambs(img, walls, ink, rnd):
                 pp = ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=s0, b=s1, n0=-W / 2, n1=W / 2))
                 cv2.fillPoly(img, [pp], 255, cv2.LINE_8)
                 cv2.polylines(img, [pp], True, ink, lw_(1), cv2.LINE_8)
+                _FRAMES.append(np.array(seg_rect(wl.p0, wl.p1, wl.t, a=s0, b=s1, n0=-W / 2, n1=W / 2), np.float32))
 
 
 def framed_runs(wl, margin):
@@ -348,6 +396,41 @@ def faint_fill(img, mask, ink, kind, depth, rnd):
         f = rng.random((max(2, h // cell), max(2, w // cell)), dtype=np.float32)
         f = np.clip(cv2.resize(f, (w, h), interpolation=cv2.INTER_CUBIC), 0, 1)
     img[inner] = np.round(ink + depth * f[inner]).astype(np.uint8)
+
+
+def stripe_walls(img, walls, parts, tones):
+    """R95: the stripes of the plan's kind in the walls of the grey and grey-framed groups (parts, tones: render()'s),
+    on the pixels of the group's tone only, by the stripes' own dice"""
+    sr = random.Random(_STRIPES)
+    kind = sr.choices(STRIPE_KINDS, STRIPE_KIND_W)[0]
+    if kind == "none":
+        return
+    pitch, depth = sr.uniform(*STRIPE_PITCH) / max(_TSCALE, 1e-6), sr.uniform(*STRIPE_DARK)
+    taken = np.zeros(img.shape[:2], bool)  # a pixel of two walls (a joint) striped once
+    for wl in walls:
+        g = 0 if len(parts) == 1 or wl.outer else 1
+        tone = tones[g]
+        if tone is None:
+            continue  # a solid group
+        ang = math.atan2(wl.p1[1] - wl.p0[1], wl.p1[0] - wl.p0[0])
+        tilt = abs((math.degrees(ang) + 45.0) % 90.0 - 45.0)
+        if kind == "diagonal" and (wl.pillar or tilt > STRIPE_TILT):
+            continue  # R42's limits of the old hatching
+        pp = ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))  # on the wall's own box
+        x0, y0 = max(0, int(pp[:, 0].min())), max(0, int(pp[:, 1].min()))
+        x1, y1 = min(img.shape[1], int(pp[:, 0].max()) + 1), min(img.shape[0], int(pp[:, 1].max()) + 1)
+        if x1 <= x0 or y1 <= y0:
+            continue  # off the sheet
+        m = np.zeros((y1 - y0, x1 - x0), np.uint8)
+        cv2.fillPoly(m, [pp - np.int32([x0, y0])], 255, cv2.LINE_8)
+        ys, xs = np.nonzero((m > 0) & (parts[g][0][y0:y1, x0:x1] > 0) & (img[y0:y1, x0:x1] == tone)
+                            & ~taken[y0:y1, x0:x1])
+        ys, xs = ys + y0, xs + x0
+        taken[ys, xs] = True
+        a = ang + (math.pi / 4 if kind == "diagonal" else 0.0)  # the stripes' way
+        d = (xs - wl.p0[0]) * -math.sin(a) + (ys - wl.p0[1]) * math.cos(a)  # across the stripes
+        k = np.clip(0.5 + 2.0 * np.cos(2.0 * math.pi * d / pitch), 0.0, 1.0)  # a square wave, its edges soft
+        img[ys, xs] = np.round(np.maximum(tone - depth * k, 0.0)).astype(np.uint8)
 
 
 def wall_plants(img, walls, rnd):

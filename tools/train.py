@@ -86,7 +86,7 @@ def stage_of(schedule, epoch):
     return schedule[-1][1], schedule[-1][2]
 
 
-# colours on a terminal, and in a log when FP_COLOR=1 (build_run.py --detach: the log is watched in a terminal tab,
+# colours on a terminal, and through a pipe when FP_COLOR=1 (build.py prints the build's output in its console,
 # which shows the colours); else a log written to a file stays plain text (and keeps the EPOCH {json} line)
 TTY = sys.stdout.isatty() or os.environ.get("FP_COLOR") == "1"
 if TTY and os.name == "nt":

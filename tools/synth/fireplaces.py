@@ -55,10 +55,51 @@ def _fire_extent(wl, f):
     return a - e, b + e, side * far, side * room
 
 
+def _bevel(chain, d, out):
+    """the chain of points (s, q) moved d off itself away from out (a point inside its bend), each corner cut
+    straight across as the drawn lines meet (bevelled, no sharp tip past the ink)"""
+    pts = []
+    for (s0, q0), (s1, q1) in zip(chain, chain[1:]):
+        ln = math.hypot(s1 - s0, q1 - q0)
+        ns, nq = -(q1 - q0) / ln, (s1 - s0) / ln
+        if ns * ((s0 + s1) / 2 - out[0]) + nq * ((q0 + q1) / 2 - out[1]) < 0:
+            ns, nq = -ns, -nq
+        pts += [(s0 + d * ns, q0 + d * nq), (s1 + d * ns, q1 + d * nq)]
+    return pts
+
+
+def _fire_outline(wl, f):
+    """-> the silhouette of what is drawn, as points (s along the wall, q off its axis towards the room): the breast
+    (or the outlined box, its lines' width taken in) and the hearth in front of it, one polygon; f = (a, b, side, look)"""
+    a, b, side, k = f
+    h = wl.t / 2
+    if k["sub"] in (0, 1):
+        q0 = h if k["sub"] == 0 else -(h + k["out"])
+        r0 = h + k["D"]
+        body = [(a, r0), (a, q0), (b, q0), (b, r0)]
+    else:
+        q = -(h + k["box"])
+        chain = [(a, h), (a, -h), (a + k["inset"], q), (b - k["inset"], q), (b, -h), (b, h)]
+        body = _bevel(chain, k["lw"] / 2, ((a + b) / 2, (q + h) / 2))
+        r0 = h
+    pts = list(body)
+    if k["hearth"] != "none":
+        e, r1 = k["he"], r0 + k["hd"]
+        pts += [(b + e, r0), (b + e, r1), (a - e, r1), (a - e, r0)]
+    out = []
+    for p in pts:
+        if not out or math.hypot(p[0] - out[-1][0], p[1] - out[-1][1]) > 0.05:
+            out.append(p)
+    if len(out) > 1 and math.hypot(out[0][0] - out[-1][0], out[0][1] - out[-1][1]) <= 0.05:
+        out.pop()
+    return out
+
+
 def fire_label(wl, f):
-    """the label of a fireplace: one rectangle along its wall, the breast (or the box) and the hearth"""
-    a, b, n_far, n_room = _fire_extent(wl, f)
-    return seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=min(n_far, n_room), n1=max(n_far, n_room))
+    """the label of a fireplace: its silhouette, the breast (or the box) and the hearth, nothing of the paper round
+    them (the author, 2026-12-16: "fireplaces, as windows, labelled by the silhouette")"""
+    side = f[2]
+    return [at(wl.p0, wl.p1, s, side * q) for s, q in _fire_outline(wl, f)]
 
 
 def draw_fireplace(img, wl, f, ink):

@@ -27,7 +27,7 @@ LEAST = {"fire_plans": ("plans with a fireplace", "plans", 0.3)}  # 35-39% on se
 
 def _mask(a, h, w, grow=0):
     m = np.zeros((h, w), np.uint8)
-    cv2.fillPoly(m, [np.round(np.float32(a["segmentation"][0]).reshape(-1, 2)).astype(np.int32)], 1)
+    cv2.fillPoly(m, [np.round(np.float32(sp.label_gap(a)).reshape(-1, 2)).astype(np.int32)], 1)  # R102: a gap's own
     return cv2.dilate(m, np.ones((3, 3), np.uint8), iterations=grow) if grow else m
 
 

@@ -1,6 +1,6 @@
 {
- "date": "2026-12-15",
- "note": "the author, 2026-12-15: run the build (the window lines thicker by docs/adr/0026, the bands between the faces type 3 labelled face to face with the sill)",
+ "date": "2026-12-16",
+ "note": "the author, 2026-12-16: approves all, after the windows' rewrite by the spec",
  "cases": [
   "arc_free",
   "arc_swing",

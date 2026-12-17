@@ -67,12 +67,19 @@ mirrored by the tests.
 `tools/stand.py double_doors`, approved by the author 2026-12-15 (all 15): every look of the paragraphs above drawn
 by `draw_door()` and `door_label()` for `door2` at a fixed gap of a fixed wall -- fully open in a thin, a middle and a
 thick wall, partly open with short arcs, with none, with the sweeps back to the middle (the W) and as chords, the
-bi-fold, the French doors, the sidelights, the sill, a room label over the swings, the mark of an entrance -- and
+French doors, the sidelights, the sill, a room label over the swings, the mark of an entrance -- and
 what is no double door: the two single doors at a joining wall and through a pier, labelled as two doors. Bare on the
 left, the label as a pale fill on the right; `tests/test_stand_double_doors.py` holds them to it, and a build does
 not start when one is not drawn as approved.
 
 ![the stand of the double doors](images/double_doors/stand.png)
+
+The bi-fold door, `door-f`, has a stand of its own since 2026-12-16 (the author: "each class has its own laws of
+labelling"; it was the case `bifold` here): `tools/stand.py folding_doors`, seven cases -- the W with knobs and with
+none, in a thin and a thick wall, a narrow and a wide gap, folded to the other side -- by `draw_door()` and
+`door_label()` for `door2` with the hinge field 2.
+
+![the stand of the folding doors](images/folding_doors/stand.png)
 
 ## The recipe
 

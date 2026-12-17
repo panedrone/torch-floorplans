@@ -1,7 +1,11 @@
-# 0029. The labels of windows, sliding doors and openings take a piece of the wall at each end
+# 0029. The labels of everything in a gap take a piece of the wall at each end
 
-- Status: proposed (the author, 2026-12-16). Not closed: not implemented; the real sets not relabelled to match; waits for v101.14 to be pushed (the order: push, these labels, then the
-  striped walls of the base repo, spec_simulator_walls R95 there).
+- Status: **on trial without the windows since 2026-12-17** (v101.20, the author: the windows' labels off the
+  walls, the windows alone; `WIN_GROWN` off, the other classes as decided; not closed: v101.20 not compared yet).
+  Before that: accepted, implemented (spec_simulator_plan R102, `gap_run()`; micro-scene tests
+  `tests/test_r102_gap_labels.py`; the stands of windows, doors, double doors and sliding doors approved again by the
+  author on 2026-12-16). Not closed: no build trained on it; the real sets not relabelled to match; openings have no
+  stand. Next: the striped walls of the base repo (spec_simulator_walls R95 there).
 - Date: 2026-12-16
 
 ## Context
@@ -29,8 +33,12 @@ Proposed, the author's:
 
 - The label of a window, a sliding door and an opening runs past the gap into the wall at each end, so the network
   judges it by what it holds -- the wall ending, something else starting -- and not by its surroundings alone.
-- Each end runs into the wall by the label's own thickness, the short side of its rectangle (the author,
-  2026-12-16: "by the thickness of the zip's own rectangle, so as not to depend on the walls' thickness").
+- ~~Each end runs into the wall by the label's own thickness, the short side of its rectangle (the author,
+  2026-12-16: "by the thickness of the zip's own rectangle, so as not to depend on the walls' thickness").~~ Each end
+  runs 3 px into the wall at the network's input, for every class (the author, the same day, on the stand: "such
+  captures of the wall are very deep, questions will surely come" -- then "three pixels"; 1-2 px rejected: under one
+  cell of a mask's 28 along a window of 100 px). All the classes in a gap, the doors, double and folding doors
+  included (the author: "all that lives in the gaps; full uniformity through reuse").
 - The wall's label under that piece stays: the labels overlap, as the walls and the gaps of the public set do.
 - At inference the prediction comes out with those pieces of wall; the author expects the network to bring it back
   to the window (to be seen on the gallery, the real sets labelled to the gap until they are relabelled).

@@ -1,0 +1,18 @@
+{
+ "date": "2026-12-16",
+ "note": "the author, 2026-12-16: approved, one stand a class",
+ "cases": [
+  "double",
+  "double_long",
+  "double_thick_wall",
+  "double_thin_wall",
+  "single_axis",
+  "single_face",
+  "single_short"
+ ],
+ "machine": {
+  "opencv": "5.1.0",
+  "numpy": "2.0.2",
+  "system": "Windows"
+ }
+}

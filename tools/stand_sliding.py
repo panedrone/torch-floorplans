@@ -39,10 +39,10 @@ def draw_case(name):
         wl.cuts = [(a, b, "door-s", 0, style)]
         for s0, s1 in ((0.0, a), (b, float(W))):
             cv2.fillPoly(img, [sp.ipoly(sp.seg_rect(wl.p0, wl.p1, wl.t, a=s0, b=s1))], 0, cv2.LINE_AA)
-        j0, j1, lo, hi = sp.draw_sliding(img, wl, a, b, style, 0, random.Random(f"sliding:{seed}"), sub=sub)
+        wl.slide = {(a, b): sp.draw_sliding(img, wl, a, b, style, 0, random.Random(f"sliding:{seed}"), sub=sub)}
         if wl.ssub[(a, b)] != sub:  # the face and the pocket fall back to the snake where they find no room
             raise RuntimeError(f"{name}: drawn as {wl.ssub[(a, b)]}, not {sub}")
-        label = sp.seg_rect(wl.p0, wl.p1, wl.t, a=j0, b=j1, n0=lo, n1=hi)
+        label = sp.slide_label(wl, a, b)  # the plan's own label (R67, R102)
     finally:
         sp.SLIDE_TEX_W = keep
     return img, [label]

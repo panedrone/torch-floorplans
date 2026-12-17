@@ -315,6 +315,21 @@ R55. A gap may be figured: narrower where the window or the door stands, wider o
 ![The generator of v87 (300 plans, seed 2): figured gaps (rows 1-2), windows inset in the gap, labelled without the sill and the outer face (rows 3-4), sunk into the wall ends with their boxes (row 3, crops 1, 2, 8)](images/windows_v87s_fig_inset.png)
 
 *The generator of v87 (300 plans, seed 2): figured gaps (rows 1-2), windows inset in the gap, labelled without the sill and the outer face (rows 3-4), sunk into the wall ends with their boxes (row 3, crops 1, 2, 8).*
+R95. Stripes in the grey walls, a subtype of the wall, not a class (the author, 2026-12-13, on a real plan whose
+     grey-framed walls carry lengthwise stripes and were taken for windows: since R43 took the hatched walls away the
+     network sees striping as a property of windows; 2026-12-14: striping comes back not as a class but as a subtype,
+     to tell the network that a wall is not always solid; 2026-12-16, ported from the base repository: "it still
+     confuses windows and walls in the border cases"). Of the plans, a third keep their grey walls smooth, a third get
+     stripes strictly along the wall, a third stripes at 45 degrees to it, as the hatched walls were. Both kinds are
+     drawn alike, only the stripes' way differs: the pitch of the old hatching, 3-7 px at the network's input; dark and
+     light stripes of equal width, their edges soft; the dark ones 6-40 levels under the fill, one depth a plan, so
+     that one plan has them barely seen and another as dark as a window's lines. On the fill only, never on the frame
+     of a grey-framed wall, never on a solid wall; a pixel where two walls meet striped once, by one of them. The
+     45-degree stripes keep the old limits of the hatched walls (R42): never on a pillar, never on a wall more than 3
+     degrees off the drawing's axes; the lengthwise ones go on both. The labels do not change: a striped wall is a
+     wall. Drawn right after the walls are filled, so the windows' measure of their gap sees the stripes; the kind, the
+     pitch and the depth by dice of their own, the plan's other dice untouched.
+
 ## As drawn by the generator
 
 | rule | how the generator does it | state |
@@ -327,6 +342,7 @@ R55. A gap may be figured: narrower where the window or the door stands, wider o
 | R34 | `small_marks()`, in `render()` after the furniture, before the walls: `P_MARKS` of the plans, 1-3 groups, the first always a square, rectangle or diamond group with a light fill; a group is a grid of 1-3 rows and 2-8 columns at a pitch of 3-8 sizes, a row of 2-8, or 3-12 scattered in a room; the size that of a free pillar (max(5 px x PX, 0.6 of the thickest wall) .. max(8 px x PX, 2.2 of it)); one shape a group: circle, oval (1:1.2-2), triangle or hexagon (filled with the ink in half of them, else outlined; a circle or oval then with a grey fill of 60-245 in `MARK_GREY_CIRCLE` of them), or square, rectangle (sides 1:1.2-2) or diamond, outlined, with a light fill (from the larger of 170 and every wall tone + 40, up to 245) in `MARK_LIGHT` of them, with a cross, a dot, a line, a ring or ticks on the corners inside in 0.4; one-pixel outline in the walls' ink or up to 120 lighter; a texture inside (R39) in `MARK_TEXTURE` of the groups of every shape: a thin x (`cross`, `diag` corner to corner, weighted 3), a plus (2), a dot, three dots, a line, a ring, a circle, corner ticks, a mesh, hatching both ways, a zigzag, random strokes, one half filled (1 each); a square group after the first filled with the ink in `MARK_INK_SQUARE` of them, always textured, the texture in white; or (`MARK_SOFT` of the filled groups) 10-60 levels darker than the fill, the details then as dark as the walls' ink up to 150; a mark closer to a wall than half the median wall thickness (3 px at least), on a gap, a door swing, another mark or a floor that is not flat (25 levels) is not drawn; unlabelled; 1000 plans: the audit passed | done |
 | R37 | `small_marks(..., n)` with n the plan's pillars, three groups, then single marks (by the median wall) until n are drawn, the last group cut to fit, the busy mask everything drawn after the floors, its count in `_LOOK["pillar"]` and the image's `"marks"`; `annotate()` flags the pillar labels; the audit's `pillar_balance`; `tools/train.py` audits every synthetic set behind its training and validation data before it starts | done |
 | R55 | `figure_gaps()` in `render()` after the windows' bands, before the masks: `wl.fig[(a, b)]` = (side, the narrow part's inner edge, widening before, widening after, splayed); the niche into the gap mask (`fig_poly()`); the window band moved into the narrow part, its label clamped to it; `annotate()` cuts the niches out of the wall pieces (`wall_piece()`); `hollow_jambs()`, R46 sills and `framed_runs()` keep off a figured gap | done; no data built by it |
+| R95 | `stripe_walls()` in `render()` right after `draw_wall_style()` and `faint_fill()`, by its own dice (`_STRIPES`, from the plan's seed and number, set by `_one_plan()`): the kind one a plan (`STRIPE_KINDS`, `STRIPE_KIND_W`), the pitch (`STRIPE_PITCH` at the network's input, over `_TSCALE` in the drawing) and the depth (`STRIPE_DARK`) one a plan; every wall of a grey or grey-framed group on its own rectangle, only on the pixels of the group's tone (the frame left alone), a pixel of two walls striped once; the 45-degree kind skips pillars and walls more than `STRIPE_TILT` degrees off the axes; ported from the base repository 2026-12-16 | done; micro-scene tests `tests/test_r95_striped_walls.py`, stand cases `walls/stripes_*` |
 | R49 | `render()`, after the walls' look is drawn and before the windows: `framed_walls()` in `P_FRAMED_WALL` of the plans (no random number drawn when off) -- every outer wall of `FRAMED_T_MIN` px or more in `FRAMED_WALLS`, its outer face the one whose point 3 px off it is outside the outline; `framed_runs()` the runs between the gaps, the junctions and the ends, 2 thicknesses off them, `FRAMED_RUN_MIN` thicknesses long or more; the paper strip and the ribs drawn in the wall's ink; the labels unchanged | done; no data built by it |
 | R44 | `render()`: `faint` -- for a solid group, in `P_FAINT_FILL` of them, a kind of `FAINT_KINDS` and a depth from `FAINT_DEPTH`, chosen with the walls' look (the tones of `_WLOOK` hold the ink plus the depth); `faint_fill()` after `draw_wall_style()`; the wall labels carry `"faint"`; 300 plans: the audit passed | done |
 | R43 | `WALL_STYLES` solid, grey, grey-framed; `_pick_wall_look()`: one of the three, the inner walls of a mixed plan another one (`styles()` of R42 removed); the hatched branch of `draw_wall_style()`, `HATCH_MIN_PX`, `_HATCH_STEP` and the hatch floor of `sheet_scale()` removed; 300 plans: the audit passed, no hatched wall | done |
@@ -334,6 +350,19 @@ R55. A gap may be figured: narrower where the window or the door stands, wider o
 | R41 | `render()`: `grey_max()` -- the tone of a grey / grey-framed group from 110 to `GREY_FREE_PILLAR_MAX` when the group holds a pillar that is no pier piece, else to 190; `small_marks()`: `plain_first` (the first group without a texture), `no_outline` (a light-filled square group without its outline); 300 plans: the audit passed, the grey groups with a free pillar at most 150 | done |
 | R40 | withdrawn by R43, its code removed; was: `draw_wall_style()`: hatch pitch max(`HATCH_MIN_PX`, 4..7 x PX), the finest of a plan kept in `_HATCH_STEP`; `sheet_scale()`: the factor at least `HATCH_MIN_PX` / `_HATCH_STEP` | withdrawn |
 | R38 | since R43 nothing to refuse (no hollow and no hatched style left); R42: `styles()` (no hatched group with a pillar); was: `_pick_wall_look()`: `hollow_ok()` refuses hollow and hollow-piers for a group that holds a pillar (as for a wall over `HOLLOW_T_MAX`); the filling of hollow pillars after the wall styles (`PILLARS_FILLED`) removed | done |
+
+## The stand: what is drawn
+
+Every look of the walls kept (the author, 2026-12-16: one class, one stand), drawn by the generator's own
+`draw_wall_style()` and `faint_fill()` on a small piece of a plan -- a wall across, one joining it at a corner and one
+at a T -- and labelled by `annotate()` (`tools/stand.py walls`): solid, grey, grey with a dark frame, a faint grain and
+faint blotches in a solid fill, the thinnest wall (3 px), a thick one (30 px), a free square pillar, a tilted wall;
+the stripes of R95 by `stripe_walls()`: along the walls, at 45 degrees with the frame left alone, none on a pillar, along
+a tilted wall, none at 45 degrees on it.
+Bare on the left, the labels as a pale fill on the right; `tests/test_stand_walls.py` holds each case to the approved
+picture.
+
+![the stand of the walls](images/walls/stand.png)
 
 ## The recipe
 
@@ -346,6 +375,7 @@ R55. A gap may be figured: narrower where the window or the door stands, wider o
 | framed outer walls (R49) | 0.1 of the plans (a quarter until 2026-12-09): 0.6 of their outer walls of 8 px or more, drawn solid; a paper strip 0.5-0.75 of the thickness along the outer face, pairs of ribs every 2.0-5.0 thicknesses; on runs of 4.0 thicknesses or more, 2 thicknesses off gaps, junctions and ends; labelled wall | here |
 | a faint pattern in solid walls | 0.4 of the wall groups drawn solid: a grain or a mottle equally (the hint of hatching withdrawn 2026-12-10), lighter than the ink by 10-40 levels at most | R44 |
 | pillars | drawn in their group's style (R38): solid, grey or grey-framed (no group is hatched, R43, or hollow, R42); a grey or grey-framed group with a free-standing pillar at most 150 (R41), framed or not; the other grey groups by the wall styles' row | 0007, R38, R41, R42, R43 |
+| stripes in the grey walls (R95) | a third of the plans none, a third along the wall, a third at 45 degrees (not on pillars and tilted walls); the pitch 3-7 px at the network's input, the dark stripes 6-40 levels under the fill, one depth a plan | R95 |
 | pillar rows (R16) | 0.35 of the plans | here |
 | small marks (R34) | 1.0 of the plans with pillars, as many marks as labelled pillars (R37), the first group light-filled squares; light fill in 0.6 of the other square groups; a soft outline in 0.5 of the filled ones; a grey fill (60-245) in 0.6 of the circle and oval groups not filled with the ink; a texture inside (never a crosshatch since 2026-12-10) in 0.8 of the groups of every shape (R39); a square group after the first filled with the ink and textured in white in 0.25; no outline in 0.3 of the light-filled square groups; nothing inside the first group in 0.5 of the plans (R41) | here |
 | strips glued to filled walls (R18) | tried in 1.0 of the plans (R35); drawn where a filled wall has free room for one (26 of 120 plans measured) | here |

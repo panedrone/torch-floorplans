@@ -36,7 +36,7 @@ def through_doors(ids, doors):
     h, w = m.shape
     out = []
     for a in doors:
-        p = np.float32(a["segmentation"][0]).reshape(-1, 2)
+        p = np.float32(sp.label_gap(a)).reshape(-1, 2)  # R102: the gap, not the wall its label takes
         lo, hi = p.min(0), p.max(0)
         k = np.maximum(2.0, 0.1 * (hi - lo))  # in from the edges: a wall face may run along the box's side
         x0, y0 = np.clip(np.ceil(lo + k).astype(int), 0, [w - 1, h - 1])
@@ -82,7 +82,7 @@ def audit_plan(p, found, n):
         gaps = np.zeros((p.H, p.W), np.uint8)
         for a in p.anns:
             if p.cls(a) in GAPS:
-                gaps |= _fill(a["segmentation"][0], p.H, p.W)
+                gaps |= _fill(sp.label_gap(a), p.H, p.W)  # R102
         for g in glued + corner:
             if (_fill(g["poly"], p.H, p.W) & gaps).any():
                 found["nogap_on_label"].append({"plan": p.name, "cls": g["cls"], "poly": g["poly"][:4]})

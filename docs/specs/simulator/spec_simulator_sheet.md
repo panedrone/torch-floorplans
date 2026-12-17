@@ -27,6 +27,10 @@ R27. The sheet is not always square (the author, 2026-12-05: "square in about a 
      cut to it; whatever is drawn around the plan outside the frame (dimension chains, titles, a patio) is cut with
      it, as on a cropped real sheet.
 
+     ~~A third square, the rest 1.2-1.8.~~ Amended 2026-12-16 (the author: a fixed grid, one die names the cell;
+     [0033](../../adr/0033-sheet-size-by-a-grid.md)): the shape is the aspect of the plan's cell of the sheet grid
+     (R28), its long side 1024 -- square in 4 of the 14 cells, up to 3:1.
+
 R28. The sheet comes at any resolution (the author, 2026-12-05: "from a tiny one, say 320 -- we simulate stretching
      -- to 2K -- we simulate squeezing"). The model brings every request to a long side of 1024; a request of 320 px
      is blown up 2-3 times (soft, thick lines), one of 2K is shrunk (thin lines faded, hatching aliased). Every sheet,
@@ -95,6 +99,14 @@ R28. The sheet comes at any resolution (the author, 2026-12-05: "from a tiny one
      limits there. A small sheet goes in as it is ([0014](../../adr/0014-small-sheets-as-they-are.md)), never stretched.
      The path to this law and what it replaced: [0028](../../adr/0028-sheet-size-log-normal-drawn-big.md). Was: the short side 320-1280 log-uniform, the long side at
      most 1280, a 1024 drawing blown up 1.25 times at most.
+
+     ~~The log-normal law.~~ Amended 2026-12-16 (the author: "the games with probability laws are pulled by the
+     ears"; "two fixed grids, vertical and horizontal, and a die that names the number of the cell"; the step 256,
+     the least 256; the cells of 4:1 out; no sheet over 1024 for now): the sheet is a cell of a grid -- both sides
+     256, 512, 768 or 1024, at most 3:1 (`SHEET_CELLS`, 14 cells, `SHEET_STEP`, `SHEET_ASPECT_MAX`) --, one die
+     names the cell, every cell alike. The cell gives the sheet's aspect (R27) and its long side (`SHEET_LONG`
+     256-1024); the object limits and the windows' paper move the factor as before. No sheet is drawn big now (R94
+     unused). The grid and its numbers: [0033](../../adr/0033-sheet-size-by-a-grid.md).
 
      The principle, for every rule here and in [0008](0008-augmentation-recipe.md) that shrinks, blurs or degrades a
      picture: the strength is chosen against what is labelled on it (the median wall, as R20 does), never blind. A
@@ -185,7 +197,7 @@ R94. A big sheet (the author, 2026-12-12: real plans come larger than the networ
 
 | rule | how the generator does it | state |
 |---|---|---|
-| R28 (2026-12-16) | `SHEET_LONG` (320, 2048), `SHEET_MEDIAN`, `SHEET_LOG_SD`: `sheet_scale()` log-normal in the long side, the object limits at the network's input (`NET_SIDE`); over 1 the plan drawn big (R94); a turned sheet (R91) turned at the drawing's resolution, then resampled; after `render()` `window_paper_scale()` -- for every window band of k >= 2 lines, `WIN_PAPER` / (band / (k - 1) - `_HAIR`) -- and the factor is raised to it (never over the cap) | done; no data built by it |
+| R28 (2026-12-16) | `SHEET_CELLS` (14 cells of `SHEET_STEP` 256, at most `SHEET_ASPECT_MAX` 3:1), the die in `_one_plan()` (`_CELL`), `SHEET_LONG` (256, 1024): `sheet_scale()` the long side of the cell, the object limits at the network's input (`NET_SIDE`); over 1 the plan drawn big (R94); a turned sheet (R91) turned at the drawing's resolution, then resampled; after `render()` `window_paper_scale()` -- for every window band of k >= 2 lines, `WIN_PAPER` / (band / (k - 1) - `_HAIR`) -- and the factor is raised to it (never over the cap) | done; no data built by it |
 | R19 | `sheet_in_air()`, the last step of `render()`: the sheet is the box of everything drawn plus 6-60 px a side, turned by up to 1.5 degrees; outside it a dark, a mid-grey or an almost white background with a slow gradient; a soft shadow in half of them and always on the almost white one; clips on the edge in a quarter; unlabelled | done; the sheet never cuts the drawing, no fold lines, no ruler |
 | R36 | `render()` draws first whether the plan is clean (`P_CLEAN`); a clean plan skips `floor_fills()` and `sheet_in_air()` without drawing their random numbers | done |
 | R94 (2026-12-16) | `_one_plan()`: after the gaps and the bays, f > 1: `scale_plan()` multiplies the walls, cuts, junctions, fireplaces, bays' depths, rooms, outline, jogs and small rooms by k = f, the frame `CW`, `CH`, the canvas `SIZE` and `PX` by k, `LW` = k, f = 1; every line width written in pixels is `lw_(n)`, `_HAIR` and `_GAP_HAIR` drawn again for the big sheet; `_GX`, `_GY` 0; `SIZE`, `LW` back before every plan, the network's input is `NET_SIDE` | done; no data built by it |
@@ -196,12 +208,12 @@ R94. A big sheet (the author, 2026-12-12: real plans come larger than the networ
 | what | share / value | from |
 |---|---|---|
 | a turned sheet (R91) | 0.5 of the plans, by an angle uniform over 0.0-360.0 degrees; never mirrored | the author, 2026-12-10 |
-| canvas | the long side 1024 px; square in 0.33 of the plans, else an aspect of 1.2 .. 1.8, either way (R27); the plan's pixel scale 1 .. 1.6 (0.45 .. 0.7 on a dense plan, 1.8 .. 2.6 on a large-scale one) | |
+| canvas | the long side 1024 px; the aspect of the plan's cell of the sheet grid, square in 4 of the 14 cells (R27, R28); the plan's pixel scale 1 .. 1.6 (0.45 .. 0.7 on a dense plan, 1.8 .. 2.6 on a large-scale one) | |
 | large-scale plans (R26) | 0.15 of the normal plans; outer walls 25-45 px, inner 0.3-0.6 of them | here |
 | clean white plans (R36) | 0.5 of the plans: no floor tones, tiles, parquet or sheet in the air | here |
 | a sheet that does not fill the frame (R19) | 0.3 of the plans not clean (R36) | here |
 | tiled floors | none: withdrawn (switched off 2026-12-10, the author: a floor plan is no drawing of the tiling; the diagonal grid too; its code removed 2026-12-15, the author: "we will come back to it") | Plan features |
-| the sheet's resolution (R28) | the long side 320 .. 2048 px, log-normal by the galleries (median 1141 px, sigma 0.47 of the logarithm), inside the object limits of R28 at the network's input (median wall 3-40 px, median door 12-240 px) and keeping the paper between the lines of every window (`WIN_PAPER`); over the network's input drawn big, never stretched (the big sheet) | the author, 2026-12-16 |
+| the sheet's resolution (R28) | a cell of the grid: both sides 256 .. 1024 px in steps of 256, at most 3 : 1, 14 cells, one die, every cell alike (ADR 33 of docs/adr), inside the object limits of R28 at the network's input (median wall 3-40 px, median door 12-240 px) and keeping the paper between the lines of every window (`WIN_PAPER`); never stretched, never over the network's input | the author, 2026-12-16 |
 | colour (R30) | 0.0 of the plans (withdrawn, 0010; was a half); each role a hue in 2/3 of them (saturation 0.25-1), grey otherwise; rooms painted by zone in 0.4 of the colour plans | 0010, here |
 | the set | as many plans as the run takes scenes (318 an epoch, 200 epochs: 63600), seed 1, each augmented once (one fresh plan a scene, the author, 2026-12-10; 4000 before); validation 300, seed 2; then `tools/mix_sets.py` as drawn (no `--small`, no `--export-like`, R28, R29) | 0003 |
 
@@ -211,4 +223,4 @@ R94. A big sheet (the author, 2026-12-12: real plans come larger than the networ
 |---|---|---|
 | the median wall or door of a plan outside `OBJ_PX` at the network's input (a wall under it on a sheet over the input is let be) | R28 | 0.5% of the plans |
 | a polygon outside the sheet or of under 4 px | R19, R27 | none |
-| a window of lines with no paper inside: its middle third darker than 100 in more than 0.8 of the pixels (`tools/evaluate_windows.py --ink`) | R28, R63 | 4% of the windows of lines |
+| a window of lines with no paper inside: its middle third darker than 100 in more than 0.8 of the pixels (~~`tools/evaluate_windows.py --ink`~~ 2026-12-16: the check `window_black` of `tools/evaluate_windows.py`) | R28, R63 | 4% of the windows of lines |

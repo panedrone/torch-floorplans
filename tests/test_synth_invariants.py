@@ -151,7 +151,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
 
     # the row of the recipe table (its first cell starts so) -> the constants, in the order the numbers stand there
     ROWS = {
-        "canvas": lambda: [sp.P_SQUARE, *sp.ASPECT, sp.SIZE / 640],
+        "canvas": lambda: [sp.SIZE / 640],
         "a turned sheet (R91)": lambda: [sp.P_TURN, *sp.TURN_DEG],
         "stairs with a turn": lambda: [sp.FURN_W[sp.FURN.index("stairs-turn")], *sp.STAIR_TURN_W],
         "narrow rims at the wall": lambda: [sp.P_RIM, *sp.RIM_IN, sp.P_RIM, *sp.RIM_IN],  # square share, aspect, "pixel scale 1 .. 1.6"
@@ -163,7 +163,8 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "balconies": lambda: [sp.P_WIN_BALCONY, sp.BALCONY_GAPS, sp.P_BALCONY_CROSS, sp.P_BALCONY_DOUBLE],
         "sills in door gaps": lambda: [sp.P_DOOR_SILL, sp.DOOR_SILL_GAPS],
         "passages kept clear": lambda: [sp.CLEAR_DEPTH, sp.CLEAR_MIN, sp.CLEAR_MAX],
-        "anything right against a window": lambda: [sp.P_AT_WIN, sp.AT_WIN_TOILET, sp.AT_WIN_SMALL, sp.AT_WIN_TOILET_BIG, sp.AT_WIN_OUT, *sp.AT_WIN_OUT_ALONG],
+        "anything right against a window": lambda: [sp.P_AT_WIN, sp.AT_WIN_TOILET, sp.AT_WIN_SMALL, sp.AT_WIN_TOILET_BIG, sp.AT_WIN_OUT, *sp.AT_WIN_OUT_ALONG,
+                                                           sp.AT_WIN_FLUSH, *sp.AT_WIN_FLUSH_ALONG],  # 8 throws: a whole number
         "figured gaps": lambda: [sp.P_FIG, sp.FIG_GAPS, *sp.FIG_NARROW, *sp.FIG_WIDEN, sp.FIG_KEEP, sp.FIG_SPLAY],
         "windows sunk into the wall": lambda: [sp.P_WIN_SUNK, *sp.WIN_SUNK_DEPTH],
         "a line along the outer face; piers between windows": lambda: [sp.P_FACE_LINE, sp.PIER_WIN, *sp.PIER_WIN_LEN],
@@ -171,12 +172,11 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "windows through posts": lambda: [sp.P_WIN_POSTS, *sp.WIN_POST_LEN, sp.WIN_POST_MIN],
         "rows of small windows": lambda: [sp.P_WIN_ROW],
         "window lines against their wall and paper": lambda: [sp.WIN_EDGES_T, sp.WIN_BG_OVER, sp.WIN_MIN_T, sp.WIN_MULL_SEC, sp.MULLION_BOX_SEC,
-                                                              sp.WIN_AA, sp.HAIR_SEEN],
-        "type 1's middle bar and knots": lambda: [*sp.WIN_THICK_W, sp.WIN_THICK_OFF, *sp.WIN_THICK_KNOT_STEP],
+                                                              sp.HAIR_SEEN],
+        "type 1's middle bar and knots": lambda: [*sp.WIN_THICK_KNOT_STEP],
         "pale letters across walls": lambda: [sp.P_WALL_LETTERS, *sp.WALL_LETTERS_H, *sp.WALL_LETTERS_K,
                                               sp.WALL_LETTERS_HOLLOW],
         "plants on walls": lambda: [sp.P_WALL_PLANT, *sp.WALL_PLANT_AT, sp.WALL_PLANT_FICUS],
-        "bay windows": lambda: [sp.P_BAY, sp.BAY_WINS, sp.BAY_LEN, *sp.BAY_DEPTH, *sp.BAY_SHAPE],
         "a sill off a face": lambda: [sp.P_WIN_SILL, *sp.WIN_SILL_DEPTH, sp.WIN_SILL_OVER],
         "walls with a jog": lambda: [sp.P_JOG, *sp.JOG_OFF],
         "the length of a window, a sliding door, an opening, an empty passage": lambda: [*sp.GAP_LAW_W, *sp.GAP_SLIDE_LEN,
@@ -191,10 +191,9 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "thin lines at the edge of a gap": lambda: [sp.P_LOGGIA, *sp.LOGGIA_LEN, sp.EDGE_GAPS, sp.EDGE_SOLID,
                                                     *sp.EDGE_SOLID_W],
         "the windows' lines against their wall (R78)": lambda: [abs(v) for v in (*sp.WIN_INK_SOLID, *sp.WIN_INK_GREY)],  # the row's minus signs are words
-        "pale windows": lambda: [sp.P_WIN_PALE, *sp.WIN_PALE_SHARES, *sp.WIN_PALE_UNDER],
+        "pale windows": lambda: [sp.P_WIN_PALE, *sp.WIN_PALE_UNDER],
         "the background of a window": lambda: [sp.WIN_PAPER_TONE],
-        "windows by the thickness of their wall": lambda: [sp.WIN_THIN_T, sp.P_WIN_THIN, sp.WIN_STEP_NET, sp.WIN_PAPER,
-                                                           sp.WIN_AA],
+        "windows by the thickness of their wall": lambda: [sp.WIN_THIN_T, sp.P_WIN_THIN, sp.WIN_STEP_NET],
         "window types (R45)": lambda: [*sp.WIN_TYPES_W, *sp.WIN1_MID_W, *sp.WIN_DASH, *sp.WIN3_LINES_W, *sp.WIN4_LINES_W,
                                        *sp.WIN_INSET_W, sp.P_WIN_TO_FACE, sp.WIN_FACE_MIN[1], sp.P_WIN_RIMS, sp.P_WIN_ENDS,
                                        sp.P_WIN_BOSS, sp.WIN_BOSS_HOLLOW, sp.P_WIN3_UNEVEN, *sp.WIN3_INNER_W, *sp.WIN3_GAP, sp.WIN4_EQUAL],
@@ -203,7 +202,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "strips glued": lambda: [sp.P_WALL_STRIP],
         "a sheet that does not fill the frame": lambda: [sp.P_SHEET],
         "a small picture blown up": lambda: [sp.P_SOFT],
-        "the lines a wall's windows take": lambda: [*sp.WIN_LINES_T, *[v for p in sp.WIN_LINES_P for v in p]],
+        "the lines a wall's windows take": lambda: [sp.WIN_THIN_T, sp.WIN_STEP_NET],
         "the subtypes of a sliding door": lambda: [*sp.SLIDE_SUB_W, *sp.SLIDE_FACE_OVER, *sp.SLIDE_POCKET, *sp.SLIDE_POCKET_OUT,
                                                    *sp.SLIDE_SLID_OVER, *sp.SLIDE_SLID_RUN, *sp.SLIDE_SLID_W, sp.SLIDE_SLID_LEN],
         "the snake of a sliding door": lambda: [*sp.SLIDE_N_W, *sp.SLIDE_OVER, sp.SLIDE_TRACK3, *sp.SLIDE_TEX_W,
@@ -269,17 +268,21 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         for key, consts in self.ROWS.items():
             with self.subTest(row=key):
                 cell = re.sub(r"`[^`]*`", "", self._cell(key))  # paths in backticks carry digits of their own
+                cell = re.sub(r"~~.*?~~", "", cell)  # a rule struck through is history, not the recipe
                 adr = [float(x) for x in re.findall(r"\d+\.\d+", cell)]
                 if key == "canvas":
-                    adr = adr[:4]
+                    adr = adr[:1]
                 self.assertEqual(adr, [float(c) for c in consts()], f"docs/specs/simulator: {self._cell(key)!r}")
 
     def test_resolution(self):
-        """R28: the sheet's sides and the limits of the objects in pixels"""
+        """R28: the sheet grid (0033) and the limits of the objects in pixels"""
         cell = self._cell("the sheet's resolution").replace("R28", "")
         nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", cell)]
         o = sp.OBJ_PX
-        self.assertEqual(nums, [*sp.SHEET_LONG, sp.SHEET_MEDIAN, sp.SHEET_LOG_SD, *o["wall"], *o["door"]])
+        self.assertEqual(nums, [*sp.SHEET_LONG, sp.SHEET_STEP, sp.SHEET_ASPECT_MAX, 1, len(sp.SHEET_CELLS), 33,
+                                *o["wall"], *o["door"]])
+        self.assertEqual(sp.SHEET_LONG, (sp.SHEET_STEP, sp.NET_SIDE))
+        self.assertEqual(len(sp.SHEET_CELLS), 14)
 
     def test_canvas_and_wall_styles(self):
         self.assertIn(f"{sp.SIZE} px", self._cell("canvas"))
@@ -297,7 +300,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
 
 
 class TestSheetResolution(unittest.TestCase):
-    """R28, R94: the sheet's long side in SHEET_LONG (over the network's input drawn big), the labels with it"""
+    """R28 (0033): the sheet's long side in SHEET_LONG, its aspect at most SHEET_ASPECT_MAX, the labels with it"""
 
     def test_sizes_and_labels(self):
         with tempfile.TemporaryDirectory() as d:
@@ -311,6 +314,7 @@ class TestSheetResolution(unittest.TestCase):
                 g = cv2.imread(os.path.join(out, "images", im["file_name"]), cv2.IMREAD_UNCHANGED)
                 self.assertEqual(g.shape[:2], (h, w))
                 self.assertTrue(sp.SHEET_LONG[0] - 1 <= max(w, h) <= sp.SHEET_LONG[1] + 1, (w, h))
+                self.assertNotIn("big", im)  # 0033: no sheet over the network's input
                 walls = []
                 for a in coco["annotations"]:
                     if a["image_id"] == im["id"]:
@@ -379,9 +383,9 @@ class TestCoco(unittest.TestCase):
             g = cv2.imread(os.path.join(OUT, "images", im["file_name"]), cv2.IMREAD_UNCHANGED)
             self.assertIsNotNone(g, im["file_name"])
             self.assertEqual((g.shape[:2], g.dtype), ((im["height"], im["width"]), np.uint8))  # R30: grey or BGR
-            w, h = im["width"], im["height"]  # R27: the long side SIZE, square or an aspect within ASPECT
+            w, h = im["width"], im["height"]  # R27: the long side SIZE, the aspect of a cell of the grid (0033)
             self.assertEqual(max(w, h), sp.SIZE)
-            self.assertTrue(w == h or sp.ASPECT[0] - 0.01 <= max(w, h) / min(w, h) <= sp.ASPECT[1] + 0.01, (w, h))
+            self.assertTrue(any(abs(max(w, h) / min(w, h) - max(c) / min(c)) < 0.01 for c in sp.SHEET_CELLS), (w, h))
             self.assertTrue(ANNS[im["id"]], f"{im['file_name']} has no labels")
 
     def test_polygons(self):
@@ -649,65 +653,75 @@ class TestFramedWall(unittest.TestCase):
 
 
 class TestWindowBand(unittest.TestCase):
-    """docs/adr/0006 R45: a window is labelled as the band of its lines; nothing of it but the sill is drawn outside"""
+    """spec_simulator_windows: a window is labelled over its whole gap with its sill box and its sunk frame, and
+    nothing of it is drawn outside its label"""
 
-    def setUp(self):  # in the drawing's pixels: the hair of the last plan drawn by another test (R63) is not ours
-        self._hair, sp._HAIR = sp._HAIR, 1
-        self.addCleanup(setattr, sp, "_HAIR", self._hair)
+    def setUp(self):  # the stand's state: the drawing at the network's input, no grid
+        saved = {k: getattr(sp, k) for k in ("_HAIR", "_TSCALE", "_GX", "_GY", "_PALE_SHARE")}
+        self.addCleanup(lambda: [setattr(sp, k, v) for k, v in saved.items()])
+        sp._HAIR, sp._TSCALE, sp._GX, sp._GY, sp._PALE_SHARE = 1, 1.0, 0.0, 0.0, 0.0
 
     def test_drawn_inside_the_label(self):
-        rnd = random.Random(5)
+        rnd, kept = random.Random(5), 0
         for i in range(400):
-            look = dict(sp.window_look(rnd), sill=False)  # the sill line outside the label by design
-            t, L = rnd.uniform(sp.WIN_EDGES_T, 30), rnd.uniform(20, 150)  # R82: no window in a thinner wall
+            look = sp.window_look(rnd)
+            t, L = rnd.uniform(sp.WIN_EDGES_T, 30), rnd.uniform(20, 150)
             ang = math.radians(rnd.choice([0, 90, rnd.uniform(0, 180)]))
             wl = sp.Wall((256.0, 256.0), (256 + L * math.cos(ang), 256 + L * math.sin(ang)), t)
             band = sp.window_band(t, look)
+            if band is None:  # "One look a plan", 3: no window in a wall that cannot hold the look
+                continue
+            kept += 1
             wl.win = {(0, wl.len): band}
             img = np.full((512, 512), 255, np.uint8)
             sp.draw_window(img, wl, 0, wl.len, 0, rnd, look, band)
             lab = np.zeros_like(img)
-            cv2.fillPoly(lab, [np.round(np.float32(sp.window_label(wl, 0, wl.len))).astype(np.int32)], 1)
-            h = t / 2  # R81 (amended): the edges on the faces
-            for q0, q1 in ((-t / 2, -h + 0.5), (h - 0.5, t / 2)):  # R82: the edges, outside the label of a band
-                cv2.fillPoly(lab, [sp.ipoly(sp.seg_rect(wl.p0, wl.p1, t, a=0, b=wl.len, n0=q0, n1=q1))], 1)
-            # an antialiased line spills a pixel, a tilted one rounded to whole pixels half a pixel more
-            lab = cv2.dilate(lab, np.ones((5, 5), np.uint8))
-            n0, n1, k = band
+            cv2.fillPoly(lab, [sp.ipoly(sp.window_label(wl, 0, wl.len, grow=False))], 1)
+            # a line on the label's edge spills half a pixel; on a tilted wall the label's corners are rounded to whole
+            # pixels besides (half a pixel more) and the line's edge is soft: two pixels
+            lab = cv2.dilate(lab, np.ones((5, 5) if sp.is_tilted(wl.p0, wl.p1) else (3, 3), np.uint8))
+            n0, n1, k = wl.win[(0, wl.len)]  # as drawn
             with self.subTest(i=i, look=look, t=round(t, 1)):
-                self.assertFalse(((img < 200) & (lab == 0)).any(), "ink outside the label")
-                self.assertTrue(k == 1 or (n1 - n0) / (k - 1) >= 2 - 1e-9, "lines closer than 2 px")
+                if (0, wl.len) not in wl.sillbox:  # with a sill box the label is the gap's rectangle (2026-12-17):
+                    # the box's ends past the jambs and a sunk frame stay outside it
+                    self.assertFalse(((img < 200) & (lab == 0)).any(), "ink outside the label")
+                self.assertTrue((img < 200).any(), "nothing drawn")
                 if sp.wide_wall(t, look):  # R22, G63: a box wider than the thin wall, out past both faces alike
-                    self.assertAlmostEqual(n1 - n0, look["wide"] * t)
-                    self.assertAlmostEqual(n0, -n1)
-                    continue
-                self.assertTrue(-t / 2 <= n0 <= n1 <= t / 2)
-                if look["inset"] is None and look["k"] <= 3:  # R82: the edges alone or with the middle
-                    self.assertEqual((n0, n1), (-t / 2, t / 2), "a flush window of 2-3 lines is the whole gap")
-                if n1 - n0 < t:  # R82: lines between the edges stay off them
-                    self.assertGreaterEqual(min(n0 + t / 2, t / 2 - n1), sp.WIN_STEP * sp._HAIR - 1e-9)
-                if k > 1:  # never one thin line at the edge of the gap: the garage door
-                    self.assertGreaterEqual(n1 - n0, min(t, sp.WIN_BAND_MIN) - 1e-9, "a band thinner than 3 px")
+                    self.assertGreater(n1 - n0, t)
+                    self.assertAlmostEqual(n0, -n1, delta=1.0)
+                elif look["type"] != 4 and not look.get("uneven"):
+                    self.assertEqual((n0, n1), (-t / 2, t / 2), "a flush window is the whole gap")
+                elif (n0, n1) != (-t / 2, t / 2):  # a band between the faces: a reveal to each
+                    self.assertGreaterEqual(min(n0 + t / 2, t / 2 - n1), sp.WIN_STEP_NET - 1.0 - 1e-9)
+                    self.assertGreaterEqual(n1 - n0 + 1.0, sp.WIN_BAND_MIN - 1e-9, "a band thinner than 3 px")
+        self.assertGreater(kept, 150)
 
     def test_face_lines_outside_the_band_only(self):
-        """the faces drawn over the gap (a narrow sill and reveal) lie on the faces, never inside the band's label"""
+        """the faces drawn across the gap beside a narrower band lie on the faces"""
         rnd = random.Random(8)
         for i in range(200):
-            look = dict(sp.window_look(rnd), sill=False, ends=False, boss=False, mull=0, rims=True,
-                        inset=rnd.uniform(*sp.WIN_INSET_W))
-            t, L = rnd.uniform(8, 30), 100.0
+            look = dict(sp.window_look(rnd), type=4, k=2, sill=False, sunk=False, ends=False, boss=False, mull=0,
+                        rims=True, face=0.0, inset=rnd.uniform(*sp.WIN_INSET_W), wide=0.0)
+            look.pop("uneven", None)
+            t, L = float(rnd.randint(14, 30)), 100.0
             wl = sp.Wall((100.0, 256.0), (100.0 + L, 256.0), t)
             band = sp.window_band(t, look)
-            wl.win = {(0, L): band}
+            if band is None:  # "One look a plan", 3
+                continue
             img = np.full((512, 512), 255, np.uint8)
             sp.draw_window(img, wl, 0, L, 0, rnd, look, band)
-            lab = np.zeros_like(img)
-            cv2.fillPoly(lab, [np.round(np.float32(sp.window_label(wl, 0, L))).astype(np.int32)], 1)
-            lab = cv2.dilate(lab, np.ones((3, 3), np.uint8))
-            rows = np.nonzero(((img < 200) & (lab == 0))[:, 110:190].any(axis=1))[0]
-            with self.subTest(i=i, t=round(t, 1), band=band):
-                for r in rows:  # ink outside the band: only on a face row
-                    self.assertTrue(min(abs(r - (256 - t / 2)), abs(r - (256 + t / 2))) <= 2.0, f"row {r}")  # antialiasing
+            n0, n1, k = wl.win[(0, L)]
+            rows = np.nonzero((img[:, 110:190] < 128).all(axis=1))[0] - 256.0
+            with self.subTest(i=i, t=t, band=(n0, n1, k)):
+                if (n0, n1) == (-t / 2, t / 2):  # the band and the faces at one step: equal lines flush
+                    continue
+                out = [r for r in rows if not n0 - 1.0 <= r <= n1 + 1.0]  # past the band and its lines' fringe
+                self.assertTrue(any(r < n0 for r in out) and any(r > n1 for r in out), "a face not drawn")
+                lo, hi = np.round(256.0 - t / 2) - 256.0, np.round(256.0 + t / 2) - 256.0  # the wall's outer rows
+                self.assertEqual((min(out), max(out)), (lo, hi), "the faces on the wall's outer rows")
+                for r in out:  # a face thickens inward, in one piece (docs/adr/0026)
+                    self.assertTrue(all(q in out for q in np.arange(lo, r)) or all(q in out for q in np.arange(r, hi)),
+                                    f"row {r}: a line between a face and the band")
 
     def test_sills_on_swing_doors_only(self):
         """R46: a sill is flagged on swing doors only, and the set of the tests has some"""
@@ -717,14 +731,22 @@ class TestWindowBand(unittest.TestCase):
 
     def test_sill_outside_the_label(self):
         rnd = random.Random(6)
-        look = {"k": 3, "inset": None, "face": 0, "ends": False, "boss": False, "sill": True}
+        look = {"k": 3, "inset": None, "face": 0, "ends": False, "boss": False, "sill": True, "sill_d": 0.4,
+                "sill_over": 0.2}
         wl = sp.Wall((100.0, 200.0), (300.0, 200.0), 10.0)
         band = sp.window_band(10.0, look)
-        wl.win = {(0, wl.len): band}
         img = np.full((400, 400), 255, np.uint8)
-        sp.draw_window(img, wl, 0, wl.len, 0, rnd, look, band)
+        sp.draw_window(img, wl, 20.0, 180.0, 0, rnd, look, band)
         ys = np.nonzero((img < 200).any(1))[0]
         self.assertTrue(ys.min() < 195 or ys.max() > 205, "the sill stands off a face")
+        lab = np.zeros_like(img)
+        cv2.fillPoly(lab, [sp.ipoly(sp.window_label(wl, 20.0, 180.0, grow=False))], 1)
+        self.assertEqual(len(sp.window_label(wl, 20.0, 180.0, grow=False)), 4, "a rectangle (2026-12-17)")
+        lab = cv2.dilate(lab, np.ones((3, 3), np.uint8))  # a line on the label's edge spills half a pixel
+        out = (img < 200) & (lab == 0)
+        xs = np.nonzero(out.any(0))[0]
+        self.assertTrue(xs.size == 0 or ((xs < 120) | (xs > 280)).all(),
+                        "outside the label only the sill box's ends past the jambs")
 
 
 # ... labels against what is drawn ......................................................................................
@@ -743,16 +765,16 @@ class TestLabels(unittest.TestCase):
                         self.assertGreaterEqual(a2, b1 - 1e-6, "two gaps overlap in one wall")
 
     def test_every_gap_but_empty_is_labelled_once(self):
-        """ADR 0001: an empty passage is not labelled; every other gap is, once, by its class; a bay (R72) as its legs;
-        every fireplace once"""
+        """ADR 0001: an empty passage is not labelled; every other gap is, once, by its class; every fireplace
+        once"""
         for i, plan in enumerate(PLANS):
             cuts = collections.Counter(sp.cut_class(c[2], c[4] if len(c) > 4 else 0)
-                                       for wl in plan["walls"] for c in wl.cuts if c[2] != "empty")
-            cuts["window"] += sum(c[4] % 100 - 20 for wl in plan["walls"] for c in wl.cuts  # R72: a bay, a window a leg
-                                  if c[2] == "empty" and c[4] >= 20)
+                                       for wl in plan["walls"] for c in wl.cuts
+                                       if c[2] != "empty" and (c[2] != "door-s" or sp.SLIDE_DRAWN)
+                                       and (c[2] != "opening" or sp.OPEN_DRAWN))  # off: no label
             cuts["fireplace"] += sum(len(wl.fires) for wl in plan["walls"])  # the fireplaces' spec: one label each
             labels = collections.Counter(sp.CATS[a["category_id"]] for a in ANNS[i] if a["category_id"])
-            self.assertEqual(+labels, +cuts, f"plan {i}")  # +: a count of 0 (a bay with no window) is no count
+            self.assertEqual(+labels, +cuts, f"plan {i}")  # +: a count of 0 is no count
 
     def test_one_drawing_one_class(self):
         """ADR 0001: a drawing is never labelled two ways -- no two gap / door labels cover the same place"""

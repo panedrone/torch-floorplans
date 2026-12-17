@@ -65,6 +65,34 @@ def seg_rect(p0, p1, t, e0=0.0, e1=0.0, a=None, b=None, n0=None, n1=None):
     return pts
 
 
+GAP_GRIP = 3.0  # R102: px at the network's input a gap's label takes of the wall at each end (the author: "three pixels")
+
+
+def grip():
+    """R102: GAP_GRIP in the drawing's px (more on a big sheet, which the loader shrinks)"""
+    return GAP_GRIP / max(_TSCALE, 1e-6)
+
+
+def grow_run(a, b, th, lo, hi):
+    """spec_simulator_plan R102: the run [a, b] grown by th at each end, never past lo and hi"""
+    return max(lo, a - th), min(hi, b + th)
+
+
+def gap_run(wl, a, b):
+    """spec_simulator_plan R102: the run along the wall of the label of the gap [a, b] -- the gap grown by grip() at
+    each end, never past the wall's labelled ends, never past the middle of the pier to the next gap (a fireplace's box
+    in the wall's place included) -> (a', b')"""
+    lo, hi = -wl.e0, wl.len + wl.e1
+    for c in list(wl.cuts) + [g for g in (fire_gap(wl, f) for f in wl.fires) if g]:
+        if (c[0], c[1]) == (a, b):
+            continue
+        if c[1] <= a + 1e-6:
+            lo = max(lo, (c[1] + a) / 2)
+        elif c[0] >= b - 1e-6:
+            hi = min(hi, (b + c[0]) / 2)
+    return grow_run(a, b, grip(), lo, hi)
+
+
 def at(p0, p1, s, q=0.0):
     u = unit((p1[0] - p0[0], p1[1] - p0[1]))
     return p0[0] + u[0] * s - u[1] * q, p0[1] + u[1] * s + u[0] * q

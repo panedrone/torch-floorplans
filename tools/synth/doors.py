@@ -7,6 +7,10 @@ sees. What is drawn and how often is decided by docs/adr/0006; the constants her
 """
 # flake8: noqa: F821
 
+OPEN_DRAWN = False  # the author, 2026-12-16 (v101.18, with the sliding doors): the openings are placed as before, their
+# gaps cut, but nothing is drawn in them and nothing labelled (an opening read as the window of type 1); True draws them
+SLIDE_DRAWN = False  # the author, 2026-12-16 (v101.18, by elimination): the sliding doors are placed as before, their gaps
+# cut, but nothing is drawn in them and nothing labelled -- no leaves, no frames; True draws them again
 SLIDE_N_W = (0.5, 0.2, 0.3)  # R61: 2, 3 or 4 leaves of a sliding door that is no wardrobe
 
 
@@ -596,19 +600,55 @@ def fold_points(wl, a, b, side):
     return [at(wl.p0, wl.p1, a + L * k / 4, side * (t / 2 + depth_k[k])) for k in range(5)]
 
 
-def door_label(wl, a, b, kind, side, hinge):
+def slide_label(wl, a, b, grow=True):
+    """R67: the label of the sliding door cut [a, b] -- the band of its leaves (draw_sliding()'s, wl.slide) plus
+    WIN_MARGIN a side, never past a face but where the leaves hang on it; the whole gap while nothing is drawn yet.
+    grow: R102, its ends into the wall (gap_run()), leaves reaching past it keep their run; False -- the gap alone"""
+    sl = getattr(wl, "slide", {}).get((a, b))
+    if sl is None:
+        ga, gb = gap_run(wl, a, b) if grow else (a, b)
+        return seg_rect(wl.p0, wl.p1, wl.t, a=ga, b=gb)
+    j0, j1, lo, hi = sl
+    h_ = wl.t / 2
+    n0 = lo - WIN_MARGIN * LW if lo < -h_ - 1e-6 else max(-h_, lo - WIN_MARGIN * LW)
+    n1 = hi + WIN_MARGIN * LW if hi > h_ + 1e-6 else min(h_, hi + WIN_MARGIN * LW)
+    ga, gb = gap_run(wl, a, b) if grow else (j0, j1)
+    return seg_rect(wl.p0, wl.p1, wl.t, a=min(j0, ga), b=max(j1, gb), n0=n0, n1=n1)
+
+
+def opening_label(wl, a, b, grow=True):
+    """R64: the label of the opening cut [a, b] -- the gap along, the outer edges of its dashed lines across
+    (draw_opening()'s, wl.oband); the whole gap while nothing is drawn. grow: R102 (gap_run()); False -- the gap
+    alone"""
+    n0, n1 = getattr(wl, "oband", {}).get((a, b), (-wl.t / 2, wl.t / 2))
+    ga, gb = gap_run(wl, a, b) if grow else (a, b)
+    return seg_rect(wl.p0, wl.p1, wl.t, a=ga, b=gb, n0=n0, n1=n1)
+
+
+def door_label(wl, a, b, kind, side, hinge, grow=True):
     """docs/adr/0006 R57: the label of a swing or a folding door as it is drawn -- the gap across the wall and in
     front of it the swing of every leaf (from the leaf closed along the wall round the arc to its tip, back along the
     leaf to the hinge; the chord where the arc is drawn as a straight line, arc mode 3), or the zigzag of a folding
     door; not the box of them (door_geom()'s polygon, kept for every other use)"""
     t = wl.t
+    ga, gb = gap_run(wl, a, b) if grow else (a, b)  # R102; grow False -- the gap alone, what the audits measure
 
     def far(u):
         return at(wl.p0, wl.p1, u, -side * t / 2)
 
+    def near(u):
+        return at(wl.p0, wl.p1, u, side * t / 2)
+
+    def clean(pts):  # no point twice in a row (a grown end that met the gap's own)
+        out = []
+        for p in pts:
+            if not out or math.dist(out[-1], p) > 1e-6:
+                out.append(p)
+        return out[:-1] if len(out) > 1 and math.dist(out[0], out[-1]) <= 1e-6 else out
+
     code, _, mode = door_code(hinge)
     if kind == "door2" and code == 2:
-        return [far(a), far(b), *reversed(fold_points(wl, a, b, side))]
+        return clean([far(ga), far(gb), near(gb), *reversed(fold_points(wl, a, b, side)), near(ga)])
     leaves = door_geom(wl, a, b, kind, side, hinge)[2]
 
     def swing(lf):  # the closed position, round to the tip, the hinge
@@ -616,9 +656,9 @@ def door_label(wl, a, b, kind, side, hinge):
         return [arc[-1], tip, h] if mode == 3 else [*reversed(arc), h]
 
     if kind == "door":
-        hs, es = (a, b) if code == 0 else (b, a)
-        return [far(hs), far(es), *swing(leaves[0])]
-    return [far(a), far(b), *reversed(swing(leaves[1])), *swing(leaves[0])]
+        hs, es = (ga, gb) if code == 0 else (gb, ga)
+        return clean([far(hs), far(es), near(es), *swing(leaves[0]), near(hs)])
+    return clean([far(ga), far(gb), near(gb), *reversed(swing(leaves[1])), *swing(leaves[0]), near(ga)])
 
 
 def draw_door(img, wl, a, b, kind, side, hinge, ink, lw):
