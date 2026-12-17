@@ -101,8 +101,7 @@ def cap_ok(wl, k=1):
 def win_fit(wl):
     """what a window in wl holds at the sheet's scale (the step before): -> the band of the plan's look (n0, n1, k),
     or None -- the wall cannot hold it and gets no window ("One look a plan", 3)"""
-    look = window_for(wl)  # ADR 0043: the look of its wall brush, from the table
-    return window_in(wl, look) if look else None
+    return window_in(wl, _WINLOOK)  # "One look a plan", 3: the plan's look reckoned at the sheet's scale, in this wall
 
 
 def door_look(rnd, double):
@@ -278,7 +277,7 @@ def make_gaps(walls, rnd, room):
                 break
     def kept(w):  # a window of w that "One look a plan", 3 keeps (plan_windows(): R66's frame has its wall)
         band = win_fit(w)
-        return bool(band) and bool(_sunk_room(w, sorted(c[:2] for c in w.cuts if c[2] == "window"), window_for(w), band))
+        return bool(band) and bool(_sunk_room(w, sorted(c[:2] for c in w.cuts if c[2] == "window"), _WINLOOK, band))
 
     have = {id(w) for w in walls if w.outer and kept(w)}
     cand = [w for w in walls if w.outer and not w.small and not w.pillar and id(w) not in have and win_fit(w)]
@@ -409,20 +408,15 @@ def french_pair(wl, cut, rnd, room):
 
 def plan_scale(walls, rnd):
     """step 1's scale, R28: drawn as sheet_scale() draws it, the doors' median taken from their law (no door is cut
-    yet); raised until every outer wall is WIN_EDGES_T px thick at the network's input, the least a window takes
-    (docs/adr/0041: no plan without windows) and every inner wall the walls' least of R28, never past the objects'
-    limits (R81) -- no more until it holds the plan's
-    look (ADR 0043: each wall brush takes the windows of its row of the table)"""
+    yet); raised until every outer wall holds the look of the plan's windows (window_scale()), never past the objects'
+    limits (R81)"""
     S = SIZE * _DK
     f = sheet_scale(walls, rnd, door=0.055 * S)
     ceil = max(f, reach_scale(walls))
     global _HAIR, _TSCALE
     _HAIR, _TSCALE = hair_of(f), f * min(1.0, NET_SIDE / (_LT * f))
-    k = min(1.0, NET_SIDE / (_LT * f))
-    need = max([WIN_EDGES_T / (wl.t * k) for wl in walls if wl.outer and not wl.pillar]
-               + [OBJ_PX["wall"][0] / (wl.t * k) for wl in walls if not wl.outer and not wl.pillar] + [0.0])
-    # R28 too: no inner wall under the walls' least at the input (cut into pieces by its gaps, the inner walls carry
-    # the median of the labels: it fell under the least once the windows' look stopped raising the sheet)
+    # the least scale at which each outer wall holds the look; past the network's input the paper gains nothing (R94)
+    need = max([window_scale(wl.t, _WINLOOK, _NET_CAP) or 0.0 for wl in walls if wl.outer and not wl.pillar] + [0.0])
     return min(max(f, need), ceil)
 
 

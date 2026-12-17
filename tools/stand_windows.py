@@ -75,7 +75,6 @@ def draw_case(name):
         sp._PALE_SHARE = 1.0
     img = np.full((h, W), 255, np.uint8)
     wl = sp.Wall((0.0, y), (float(W), y), float(t))
-    wl.look = look  # its wall brush's look (ADR 0043): the label reads it
     n, post = extra.get("posts", (1, 0.0))
     post = max(sp.WIN_POST_MIN, post * t) if n > 1 else 0.0
     L = (b - a - (n - 1) * post) / n

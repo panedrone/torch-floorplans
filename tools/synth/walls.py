@@ -201,7 +201,7 @@ def figure_gaps(walls, poly, look, rnd):
             if (kind == "empty" and hinge >= 2) or rnd.random() >= FIG_GAPS:
                 last = b
                 continue
-            if kind == "window" and (getattr(wl, "look", None) or look).get("type", 4) != 4:  # a figured window is a band narrower than the wall
+            if kind == "window" and look.get("type", 4) != 4:  # a figured window is a band narrower than the wall
                 last = b  # at its jambs: type 4 alone (R17, G57, G60; 2026-12-10)
                 continue
             if kind == "window":  # the niche inside the plan's outline
@@ -214,9 +214,7 @@ def figure_gaps(walls, poly, look, rnd):
                 sg = rnd.choice([-1, 1])
             narrow = rnd.uniform(*FIG_NARROW) * wl.t
             if kind == "window" and (narrow < WIN_EDGES_T * LW or narrow * _TSCALE < WIN_THIN_T
-                                     or window_band(narrow, dict(look, wide=0.0)) is None  # R82; R55: no figured
-                                     or not window_holds(wl, dict(getattr(wl, "look", None) or look, wide=0.0, sunk=False,
-                                                                  sill=False), *sorted((-(sg * h), sg * (h - (wl.t - narrow)))))):
+                                     or window_band(narrow, dict(look, wide=0.0)) is None):  # R82; R55: no figured
                 # window with a narrow part too thin for its lines ("One look a plan", 3: the look reckoned there)
                 last = b
                 continue
