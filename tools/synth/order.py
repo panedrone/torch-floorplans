@@ -347,9 +347,8 @@ def fill_gaps(walls, gaps, rnd, room):
             if small:
                 w = {"door": 0.6, "door-s": 0.25, "door2": 0.15}
             S = SIZE * _DK
-            if "door-s" in w and not (GAP_SLIDE_LEN[0] * S <= L <= GAP_SLIDE_LEN[1] * S and (
-                    slide_fits(wl.t) or _SLIDE_SUB == "slid" and slid_fits(room, wl, a, b))):
-                del w["door-s"]  # its own length (R100), a snake in the wall or the thin leaf where it fits
+            if "door-s" in w and not (GAP_SLIDE_LEN[0] * S <= L <= GAP_SLIDE_LEN[1] * S and slide_ok(wl, a, b, rnd)):
+                del w["door-s"]  # its own length (R100), a slider brush of its wall brush that fits it (ADR 0043)
             if "opening" in w and not open_fits(L):
                 del w["opening"]
             if "door" in w and not (DOOR_LEN[0] * S <= L <= DOOR_LEN[1] * S or small):

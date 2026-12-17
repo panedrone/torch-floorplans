@@ -1,6 +1,6 @@
-"""The stand of the sliding doors (tools/stand.py): every look their spec keeps, drawn by the generator's own
-draw_sliding() in a fixed gap of a fixed wall, its subtype and texture chosen by the recipe's own constants (a one-hot
-weight). The sheet: docs/specs/simulator/images/sliding_doors/stand.png, under "The stand" of the spec."""
+"""The stand of the sliding doors (tools/stand.py): every slider brush of the spec ("The brushes in numbers", docs/adr/0043)
+drawn by the generator's own draw_sliding() in a fixed gap of a fixed wall, its brush, leaves and texture forced. The
+sheet: docs/specs/simulator/images/sliding_doors/stand.png, under "The stand" of the spec."""
 import random
 
 import cv2
@@ -9,29 +9,29 @@ import numpy as np
 import synth_plans as sp
 
 IMAGES = "sliding_doors"
-W, H = 300, 64  # a case: a wall across the middle, the gap in its middle (room beside it for a pocket)
+W, H = 300, 80  # a case: a wall across the middle, the gap in its middle (room beside it for a pocket)
 
-# name: (subtype, texture index of SLIDE_TEX_W, wall thickness, style, seed, what it is)
+# name: (brush, (leaf px, tracks, texture), wall thickness, style, seed, the sunk band's place, what it is)
 CASES = {
-    "snake_outline": ("snake", 0, 12, 0, 1, "snake, leaves outlined"),
-    "snake_grey": ("snake", 1, 12, 0, 2, "snake, leaves filled grey"),
-    "snake_ink": ("snake", 2, 12, 0, 3, "snake, leaves filled with the ink"),
-    "snake_thin_wall": ("snake", 0, 11, 0, 6, "snake in the thinnest wall that holds it (11 px)"),
-    "step": ("step", 0, 12, 0, 7, "stepped line"),
-    "mirror": ("mirror", 0, 12, 0, 8, "symmetric, four leaves"),
-    "face": ("face", 0, 10, 0, 9, "on the face of the wall"),
-    "pocket": ("pocket", 0, 12, 0, 10, "pocket: the leaf into a slot, pulled out over a part of the gap"),
-    "slid": ("slid", 0, 10, 0, 12, "a thin leaf slid open, off one face"),
-    "slid_thin_wall": ("slid", 0, 4, 0, 13, "a thin leaf slid open in a wall of 4 px"),
-    "wardrobe": ("snake", 0, 10, 3, 11, "wardrobe slider with its name"),
+    "face": ("face", (3.0, 2, "grey"), 8, 0, 1, None, "a thin wall: two grey leaves on a face"),
+    "snake_outline": ("snake", (4.0, 2, "outline"), 14, 0, 2, None, "the snake on two tracks, outlined (14 px: 4 px leaves)"),
+    "snake_grey": ("snake", (3.0, 2, "grey"), 12, 0, 3, None, "the snake on two tracks, filled grey"),
+    "step": ("step", (3.0, 2, "ink"), 12, 0, 4, None, "the stepped line"),
+    "slid": ("slid", (4.0, 1, "outline"), 12, 0, 5, None, "a leaf slid past the jamb along a face"),
+    "sunk_middle": ("sunk", (4.0, 2, "outline"), 22, 0, 6, 0.5, "a thick wall: the thin snake sunk in the middle"),
+    "sunk_face": ("sunk", (3.0, 2, "grey"), 22, 0, 7, 0.0, "a thick wall: the thin snake by a face"),
+    "wide": ("wide", (3.0, 3, "grey"), 22, 0, 8, None, "a thick outer wall: three or four leaves on three tracks"),
+    "wide_two": ("wide", (4.0, 2, "outline"), 22, 0, 9, None, "a thick outer wall: wide door on two tracks"),
+    "pocket": ("pocket", (4.0, 1, "outline"), 12, 0, 10, None, "the pocket: a leaf into a slot in the wall"),
+    "wardrobe": ("snake", (3.0, 2, "grey"), 12, 3, 11, None, "a wardrobe slider with its name"),
 }
 
 
 def draw_case(name):
     """-> (the image of the case, [its label polygon])"""
-    sub, tex, t, style, seed = CASES[name][:5]
-    keep = sp.SLIDE_TEX_W
-    sp.SLIDE_TEX_W = tuple(1.0 if i == tex else 0.0 for i in range(len(keep)))
+    brush, way, t, style, seed, at_ = CASES[name][:6]
+    keep = sp._TSCALE
+    sp._TSCALE = 1.0  # the stand's px are the network's input's
     try:
         img = np.full((H, W), 255, np.uint8)
         wl = sp.Wall((0.0, H / 2), (float(W), H / 2), float(t))
@@ -39,10 +39,9 @@ def draw_case(name):
         wl.cuts = [(a, b, "door-s", 0, style)]
         for s0, s1 in ((0.0, a), (b, float(W))):
             cv2.fillPoly(img, [sp.ipoly(sp.seg_rect(wl.p0, wl.p1, wl.t, a=s0, b=s1))], 0, cv2.LINE_AA)
-        wl.slide = {(a, b): sp.draw_sliding(img, wl, a, b, style, 0, random.Random(f"sliding:{seed}"), sub=sub)}
-        if wl.ssub[(a, b)] != sub:  # the face and the pocket fall back to the snake where they find no room
-            raise RuntimeError(f"{name}: drawn as {wl.ssub[(a, b)]}, not {sub}")
+        wl.slide = {(a, b): sp.draw_sliding(img, wl, a, b, style, 0, random.Random(f"sliding:{seed}"), sub=brush,
+                                            way=way, at_=at_)}
         label = sp.slide_label(wl, a, b)  # the plan's own label (R67, R102)
     finally:
-        sp.SLIDE_TEX_W = keep
+        sp._TSCALE = keep
     return img, [label]

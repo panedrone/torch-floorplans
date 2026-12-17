@@ -85,7 +85,7 @@ def passages_blocked(walls, roles):
 
 
 def render(walls, rooms, poly, rnd):
-    global TEXT_FONT, _SLID_KEEP, _PASS, _TEXT, _GAPINK
+    global TEXT_FONT, _PASS, _TEXT, _GAPINK
     _PASS = passage_clearance(walls) > 0
     _OWN.clear()
     _GAPINK = np.zeros((SIZE, SIZE), bool)  # R94: the canvas of this plan
@@ -117,7 +117,6 @@ def render(walls, rooms, poly, rnd):
     _LOOK["wface"] = "sill" if win_look["sill"] else "faces" if win_look["rims"] else "bare"  # ... type 4's faces and sill ...
     _LOOK["wboss"] = bool(win_look["boss"])  # ... and its frame blocks; types 3 and 4: lines across the ends
     _LOOK["wends"] = bool(win_look["ends"])
-    _LOOK["slide"] = _SLIDE_SUB  # the subtype of the plan's sliding doors (_one_plan(), step 1)
     wlook = _WALLS or wall_look(walls, rnd)  # thrown with the plan (_one_plan()); a scene drawn alone: here
     dress_walls(walls, wlook)  # every wall its tones: a window is reckoned against its wall
     plan_windows(walls, win_look)  # "One look a plan", 3: every window its band, before anything is drawn
@@ -180,17 +179,7 @@ def render(walls, rooms, poly, rnd):
             cv2.fillPoly(img, [ipoly(pts)], int(img[y, x]), cv2.LINE_8)
     mark("floor")
     floor = img.copy()  # R37: the marks keep off what is drawn on the floor, not off the floor's own pattern
-    keep = None  # spec_simulator_sliding_doors: the strips of the thin leaves slid open, no room name over them
-    if _SLIDE_SUB == "slid":
-        keep = np.zeros((SIZE, SIZE), np.uint8)
-        u = 1.0 / max(_TSCALE, 1e-6)
-        for wl in walls:
-            for c in wl.cuts:
-                if c[2] == "door-s":
-                    o = SLIDE_SLID_OVER[1] * (c[1] - c[0])
-                    cv2.fillPoly(keep, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=c[0] - o, b=c[1] + o,
-                                                       n0=-wl.t / 2 - 4 * u, n1=wl.t / 2 + 4 * u))], 1, cv2.LINE_8)
-    decorate(img, rooms, poly, rnd, max(w.t for w in walls if w.outer) / 2, keep)
+    decorate(img, rooms, poly, rnd, max(w.t for w in walls if w.outer) / 2, None)
     mark("decor")
     at_win = bool(P_AT_WIN) and rnd.random() < P_AT_WIN  # R53; no random number drawn when off
     win_gaps = np.zeros_like(gap_mask)  # R53: the window gaps, kept free when nothing else is kept from them
@@ -234,14 +223,6 @@ def render(walls, rooms, poly, rnd):
     win_ink = ink  # R62 (2026-12-09): the walls' ink; the light windows' ink is withdrawn
 
     lw = lw_(1)  # R94
-    _SLID_KEEP = np.zeros((SIZE, SIZE), np.uint8)  # what a thin leaf keeps off: walls, door swings, fireplaces
-    for wl in walls:
-        cv2.fillPoly(_SLID_KEEP, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 1, cv2.LINE_8)
-        for a, b, kind, side, hinge in wl.cuts:
-            if kind in ("door", "door2"):
-                cv2.fillPoly(_SLID_KEEP, [ipoly(door_geom(wl, a, b, kind, side, hinge)[0])], 1, cv2.LINE_8)
-        for f_ in wl.fires:
-            cv2.fillPoly(_SLID_KEEP, [ipoly(fire_label(wl, f_))], 1, cv2.LINE_8)
     # spec_simulator_windows, mush windows (the author, 2026-12-16): one draw a plan, P_WIN_MUSH with grey walls among
     # its walls, P_WIN_MUSH_SOLID with black walls alone; mush or not, every window of the plan alike, each reckoned
     # from its own wall (the grey's fill, the black's ink)
@@ -272,7 +253,7 @@ def render(walls, rooms, poly, rnd):
             elif kind == "door-s" and SLIDE_DRAWN:
                 wl.slide = getattr(wl, "slide", {})
                 before = img.copy()
-                wl.slide[(a, b)] = draw_sliding(img, wl, a, b, hinge, ink, rnd, sub=_LOOK["slide"])  # R67: its label
+                wl.slide[(a, b)] = draw_sliding(img, wl, a, b, hinge, ink, rnd)  # R67: its label; its brush (ADR 0043)
                 _OWN[(id(wl), a, b)] = img != before
                 _GAPINK[_OWN[(id(wl), a, b)]] = True
                 if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47: a door out to it
@@ -610,8 +591,8 @@ def _one_plan(job):
     if _GRAND:
         PX = rnd.uniform(*GRAND_PX)
     _CLUTTER = bool(P_CLUTTER) and rnd.random() < P_CLUTTER  # no random number drawn when off
-    global _SLIDE_SUB, _F
-    _SLIDE_SUB = slide_subtype(rnd)  # the subtype of the plan's sliding doors: what a thin wall may take (step 5)
+    global _F
+    _SLIDE_PICK.clear()  # ADR 0043: the plan's sliding doors, one slider brush a wall brush and place, thrown as met
     tr = random.Random(f"{seed}:{i}:turn")  # R91: its own dice, the plan's stream untouched
     turn = tr.uniform(*TURN_DEG) if tr.random() < P_TURN else 0.0
     co, si = abs(math.cos(math.radians(turn))), abs(math.sin(math.radians(turn)))

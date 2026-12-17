@@ -149,7 +149,7 @@ PHANTOM_LEN = {"window": (0.035, 0.17), "door": (0.025, 0.08), "door2": (0.055, 
 def phantom(lay, walls, rooms, cls, ink, rnd, wm):
     """a symbol of class cls drawn by its own function on an invisible wall inside a room: a swing, a window frame,
     sliding leaves, a dashed line -- with no wall gap it is not the object (a door or a window is a gap in a wall)"""
-    ts = [w.t for w in walls if not w.pillar and (cls != "door-s" or slide_fits(w.t))]  # a snake only where it fits
+    ts = [w.t for w in walls if not w.pillar and (cls != "door-s" or any(slide_ways(w, n) for n in SB.BRUSHES))]  # a slider brush fits (ADR 0043)
     if not ts:
         return False
     t = rnd.choice(ts)

@@ -44,8 +44,8 @@ import full_speed  # noqa: E402,F401  (no power throttling of a hidden window)
 from banner import banner, finished  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EPOCHS, STEPS = 200, 636  # v101.21 (the author, 2026-12-17): 20K plans, about six scenes a plan (318 v101.20, 159 v101.18-19, 318 v101.16-17, 636 v101.5-v101.15)
-PLANS, VAL_PLANS = 20000, 300  # docs/adr/0022: the author, 2026-12-17, v101.21-v101.23: 20K plans (10K v101.20, 5K v101.18-19, 10K v101.16-17, 21 200 v101.15, 42 400 v101.5-v101.14)
+EPOCHS, STEPS = 200, 318  # the author, 2026-12-17, for a while: 10K plans, about six scenes a plan, as v101.20 (636 v101.21-v101.23, 159 v101.18-19, 318 v101.16-17, 636 v101.5-v101.15)
+PLANS, VAL_PLANS = 10000, 300  # docs/adr/0022: the author, 2026-12-17, after v101.23: 10K plans for a while (20K v101.21-v101.23, 10K v101.20, 5K v101.18-19, 10K v101.16-17, 21 200 v101.15, 42 400 v101.5-v101.14)
 AUDIT = False  # the author, 2026-12-16: the audits of the sets, and the clean training plans kept for it, only when on
 AUGMENT = "runs/augment_v101.json"  # docs/adr/0008, 0022: v68 with no orientations (v68-v100: augment_v68)
 TRAIN_FLAGS = ["--amp", "--ema", "0.999", "--batch", "4", "--gpu-mem", "11", "--val-every", "10", "--say", "10",

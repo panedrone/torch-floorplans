@@ -1,22 +1,22 @@
 {
- "date": "2026-12-16",
- "note": "the author, 2026-12-16: approved after R102 (gap labels take 3 px of the wall at each end)",
+ "date": "2026-12-17",
+ "note": "the author, 2026-12-17: the slider brushes (ADR 0043)",
  "cases": [
   "face",
-  "mirror",
   "pocket",
   "slid",
-  "slid_thin_wall",
   "snake_grey",
-  "snake_ink",
   "snake_outline",
-  "snake_thin_wall",
   "step",
-  "wardrobe"
+  "sunk_face",
+  "sunk_middle",
+  "wardrobe",
+  "wide",
+  "wide_two"
  ],
  "machine": {
   "opencv": "5.1.0",
-  "numpy": "2.0.2",
-  "system": "Windows"
+  "numpy": "2.4.6",
+  "system": "Linux"
  }
 }
