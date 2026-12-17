@@ -97,7 +97,7 @@ class TestOneLook(unittest.TestCase):
         """2, docs/adr/0026: the knotted middle of type 1 is let off nothing -- on the axis, as wide as the faces, the
         paper to each face within WIN_GAP_MAX of the line; its knots where its sections meet"""
         look = {"type": 1, "k": 3, "thick": True, "knots": True, "knot": 2.0, "dash": False, "inset": None,
-                "rims": True, "ends": False, "boss": False, "sill": False, "mull": 0, "wide": 0.0}
+                "rims": True, "ends": False, "boss": False, "sill": False, "wide": 0.0}
         for seed in range(20):
             t = 12.0 + seed
             wl = micro.wall(t, [(40.0, 100.0, "window", 0, 0)])

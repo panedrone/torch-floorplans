@@ -45,7 +45,7 @@ from banner import banner, finished  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EPOCHS, STEPS = 200, 636  # v101.21 (the author, 2026-12-17): 20K plans, about six scenes a plan (318 v101.20, 159 v101.18-19, 318 v101.16-17, 636 v101.5-v101.15)
-PLANS, VAL_PLANS = 20000, 300  # docs/adr/0022: the author, 2026-12-17, v101.21: 20K plans (10K v101.20, 5K v101.18-19, 10K v101.16-17, 21 200 v101.15, 42 400 v101.5-v101.14)
+PLANS, VAL_PLANS = 20000, 300  # docs/adr/0022: the author, 2026-12-17, v101.21-v101.23: 20K plans (10K v101.20, 5K v101.18-19, 10K v101.16-17, 21 200 v101.15, 42 400 v101.5-v101.14)
 AUDIT = False  # the author, 2026-12-16: the audits of the sets, and the clean training plans kept for it, only when on
 AUGMENT = "runs/augment_v101.json"  # docs/adr/0008, 0022: v68 with no orientations (v68-v100: augment_v68)
 TRAIN_FLAGS = ["--amp", "--ema", "0.999", "--batch", "4", "--gpu-mem", "11", "--val-every", "10", "--say", "10",
@@ -94,12 +94,16 @@ def main():
         step("augment_set", f"data/aug_{v}", "--data", f"data/synth_{v}", "--augment", AUGMENT,
              "--epochs", str(EPOCHS), "--steps", str(STEPS), "--seed", "0", "--once", "--plans", str(PLANS))
     if not done(f"data/aug_{v}/pass.json"):
-        for d in (f"synth_{v}", f"aug_{v}"):  # drawn half way: again from its beginning
+        # drawn half way (the author, 2026-12-17, v101.23 stopped at 86%): it goes on where it stopped, the plans whose
+        # scenes are all on disk kept -- each plan is drawn from its own seed, so a plan drawn again is the same plan;
+        # with AUDIT the kept set needs every plan: again from its beginning
+        resume = not AUDIT and done(f"data/aug_{v}/labels")
+        for d in [f"synth_{v}"] + ([] if resume else [f"aug_{v}"]):
             shutil.rmtree(os.path.join(ROOT, "data", d), ignore_errors=True)
         step("keep_generator", f"data/synth_{v}")  # the generator as it draws the set, next to it
         step("augment_set", f"data/aug_{v}", "--data", f"data/synth_{v}", "--augment", AUGMENT,
              "--epochs", str(EPOCHS), "--steps", str(STEPS), "--seed", "0", "--draw", "1", "--plans", str(PLANS),
-             "--cpu", *(["--keep"] if AUDIT else []))
+             "--cpu", *(["--keep"] if AUDIT else []), *(["--resume"] if resume else []))
     if AUDIT and not audited(f"data/synth_{v}"):  # audited until it passes: a build started again audits again
         try:
             step("audit_synth", f"data/synth_{v}")

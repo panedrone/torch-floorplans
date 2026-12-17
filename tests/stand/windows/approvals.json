@@ -1,6 +1,6 @@
 {
- "date": "2026-12-16",
- "note": "the author, 2026-12-16: approves all, after the windows' rewrite by the spec",
+ "date": "2026-12-17",
+ "note": "the author, 2026-12-17: approved (WIN_STEP_NET_FREE 3 off the grid; five cases in a 24 px wall; the band's reveal at the face by the same step); 2026-12-17, the author (ADR 0035): the joint cases t3_band_joints, t3_joints_box, t3_joints_lines withdrawn, the rest unchanged",
  "cases": [
   "balcony",
   "grey_wall",
@@ -13,14 +13,11 @@
   "t3_band_at_face",
   "t3_band_blocks",
   "t3_band_hollow_blocks",
-  "t3_band_joints",
   "t3_band_sill",
   "t3_band_sunk",
   "t3_ends",
   "t3_five",
   "t3_four",
-  "t3_joints_box",
-  "t3_joints_lines",
   "t3_three",
   "t3_uneven2",
   "t3_uneven3",

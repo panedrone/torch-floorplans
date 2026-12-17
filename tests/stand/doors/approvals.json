@@ -1,6 +1,6 @@
 {
- "date": "2026-12-16",
- "note": "the author, 2026-12-16: approves all, after the windows' rewrite by the spec",
+ "date": "2026-12-17",
+ "note": "the author, 2026-12-17: approved (entry_empty: the arrow ends at the face, nothing drawn in an empty gap, docs/adr/0040)",
  "cases": [
   "arc_free",
   "arc_swing",

@@ -159,7 +159,6 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "chamfered corners": lambda: [sp.P_CHAMFER],
         "inner walls in their own style": lambda: [sp.MIX_STYLES],
         "a faint pattern in solid walls": lambda: [sp.P_FAINT_FILL],
-        "windows with mullions": lambda: [sp.P_WIN_MULLION, *sp.WIN_MULL_STEP, sp.P_MULLION_BOX],
         "balconies": lambda: [sp.P_WIN_BALCONY, sp.BALCONY_GAPS, sp.P_BALCONY_CROSS, sp.P_BALCONY_DOUBLE],
         "sills in door gaps": lambda: [sp.P_DOOR_SILL, sp.DOOR_SILL_GAPS],
         "passages kept clear": lambda: [sp.CLEAR_DEPTH, sp.CLEAR_MIN, sp.CLEAR_MAX],
@@ -171,8 +170,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "window lengths": lambda: list(sp.WIN_LEN_T),
         "windows through posts": lambda: [sp.P_WIN_POSTS, *sp.WIN_POST_LEN, sp.WIN_POST_MIN],
         "rows of small windows": lambda: [sp.P_WIN_ROW],
-        "window lines against their wall and paper": lambda: [sp.WIN_EDGES_T, sp.WIN_BG_OVER, sp.WIN_MIN_T, sp.WIN_MULL_SEC, sp.MULLION_BOX_SEC,
-                                                              sp.HAIR_SEEN],
+        "window lines against their wall and paper": lambda: [sp.WIN_EDGES_T, sp.WIN_BG_OVER, sp.WIN_MIN_T, sp.HAIR_SEEN],
         "type 1's middle bar and knots": lambda: [*sp.WIN_THICK_KNOT_STEP],
         "pale letters across walls": lambda: [sp.P_WALL_LETTERS, *sp.WALL_LETTERS_H, *sp.WALL_LETTERS_K,
                                               sp.WALL_LETTERS_HOLLOW],
@@ -193,7 +191,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "the windows' lines against their wall (R78)": lambda: [abs(v) for v in (*sp.WIN_INK_SOLID, *sp.WIN_INK_GREY)],  # the row's minus signs are words
         "pale windows": lambda: [sp.P_WIN_PALE, *sp.WIN_PALE_UNDER],
         "the background of a window": lambda: [sp.WIN_PAPER_TONE],
-        "windows by the thickness of their wall": lambda: [sp.WIN_THIN_T, sp.P_WIN_THIN, sp.WIN_STEP_NET],
+        "windows by the thickness of their wall": lambda: [sp.WIN_THIN_T, sp.P_WIN_THIN, sp.WIN_STEP_NET, sp.WIN_STEP_NET_FREE],
         "window types (R45)": lambda: [*sp.WIN_TYPES_W, *sp.WIN1_MID_W, *sp.WIN_DASH, *sp.WIN3_LINES_W, *sp.WIN4_LINES_W,
                                        *sp.WIN_INSET_W, sp.P_WIN_TO_FACE, sp.WIN_FACE_MIN[1], sp.P_WIN_RIMS, sp.P_WIN_ENDS,
                                        sp.P_WIN_BOSS, sp.WIN_BOSS_HOLLOW, sp.P_WIN3_UNEVEN, *sp.WIN3_INNER_W, *sp.WIN3_GAP, sp.WIN4_EQUAL],
@@ -202,7 +200,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "strips glued": lambda: [sp.P_WALL_STRIP],
         "a sheet that does not fill the frame": lambda: [sp.P_SHEET],
         "a small picture blown up": lambda: [sp.P_SOFT],
-        "the lines a wall's windows take": lambda: [sp.WIN_THIN_T, sp.WIN_STEP_NET],
+        "the lines a wall's windows take": lambda: [sp.WIN_THIN_T, sp.WIN_STEP_NET, sp.WIN_STEP_NET_FREE],
         "the subtypes of a sliding door": lambda: [*sp.SLIDE_SUB_W, *sp.SLIDE_FACE_OVER, *sp.SLIDE_POCKET, *sp.SLIDE_POCKET_OUT,
                                                    *sp.SLIDE_SLID_OVER, *sp.SLIDE_SLID_RUN, *sp.SLIDE_SLID_W, sp.SLIDE_SLID_LEN],
         "the snake of a sliding door": lambda: [*sp.SLIDE_N_W, *sp.SLIDE_OVER, sp.SLIDE_TRACK3, *sp.SLIDE_TEX_W,
@@ -816,17 +814,19 @@ class TestLabels(unittest.TestCase):
             for wl in plan["walls"]:
                 self.assertIn(wl.style, sp.WALL_STYLES, f"plan {i}")
 
-    def test_as_many_empty_gaps_as_labelled(self):
-        """the walls' recipe: in the inner walls as many unlabelled empty gaps as labelled ones"""
-        for outer in (False,):
-            empty = labelled = 0
-            for plan in PLANS:
-                for wl in plan["walls"]:
-                    if wl.outer == outer and not wl.pillar:
-                        empty += sum(c[2] == "empty" for c in wl.cuts)
-                        labelled += sum(c[2] != "empty" for c in wl.cuts)
-            with self.subTest(outer=outer):
-                self.assertGreaterEqual(empty, 0.9 * labelled, f"{empty} empty against {labelled} labelled")
+    def test_one_empty_passage_a_wall(self):
+        """the walls' recipe (the author, 2026-12-17, docs/adr/0040): one empty passage a wall at most, no wall chopped
+        into dashes; the inner walls' balance of as many empty passages as labelled gaps withdrawn"""
+        self.assertEqual(sp.EMPTY_A_WALL, 1)
+        empty = labelled = 0
+        for i, plan in enumerate(PLANS):
+            for wl in plan["walls"]:
+                if not wl.outer and not wl.pillar:
+                    n = sum(c[2] == "empty" for c in wl.cuts)
+                    self.assertLessEqual(n, 1, f"plan {i}: an inner wall of {n} empty passages")
+                    empty += n
+                    labelled += sum(c[2] not in ("empty", "gap") for c in wl.cuts)
+        self.assertLess(empty, 0.5 * labelled, f"{empty} empty against {labelled} labelled: the balance is back")
 
 
 # ... the drawing rules of ADR 0006 ......................................................................................

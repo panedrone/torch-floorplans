@@ -1303,3 +1303,52 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
 - 2026-12-17, windows, the label of a window with a sill box (the author): strictly a rectangle, jamb to jamb, from
   the window's far line to the sill's outer line; was a polygon with the box's ends past the jambs and the sunk frame's
   strips. `window_label()`; micro-scenes `tests/test_window_sill_label.py`.
+- 2026-12-17, walls and plan, empty passages (the author, docs/adr/0040: "forbid drawing such nonsense; it must not be
+  on the drawings at all"): one empty passage a wall at most (`EMPTY_A_WALL` 1, `fill_gaps()` and the junction piers
+  of R32); the inner walls' balance of as many empty passages as labelled gaps withdrawn (the plan spec had withdrawn
+  it, the walls' recipe kept it). Measured on 200 plans: no inner wall with two empty passages (was up to three); the
+  outer walls with two or three are the garage fronts and the loggias, left as they are.
+- 2026-12-17, plan, gaps (the author, docs/adr/0040: "forbid putting into the gaps what contradicts the specs of
+  the classified instances, or drawing there anything but text and watermarks where no classified instance goes in"):
+  `GAP_BARE` -- an empty gap draws nothing (the garage bay's door line, R56's stick
+  and stroke at a loggia's edge, the entrance arrow's tip in the gap all off); a garage front is one bay; a loggia
+  only on a wall with no empty gap. The openings and the sliding doors placed with nothing drawn are left as they
+  are (the author: his planned search for the vanishing windows, "do not touch anything there"). Measured on 200
+  plans: no line in an empty gap; no wall with two empty gaps. The doors' stand `entry_empty` redrawn (the arrow ends at the face),
+  approved by the author the same day.
+- 2026-12-17, windows, the paper between the lines (the author: "not one picture of the spec has such black windows;
+  the rules of drawing must follow the spec's pictures"): `WIN_STEP_NET_FREE` 3.0 px from line to line at the
+  network's input where the lines stand on no grid of pixels (`WIN_STEP_NET` 2.0 kept on the pixels, as the stand
+  draws them with a white pixel between, and in mush windows by their own rule, M02). At 2.0 off the grid a hair
+  line, a px of paper, a hair line: the lines smeared over the paper and greyed it to 145, the window a dark bar (e003_0115 of v101.21, type 3 over a box wider than its thin wall, four lines: 64, 145,
+  56, 145, 56, 145, 49 across it); G63 of the spec goes back to 252-255 between its lines. A look whose lines do not
+  stand 3 px apart in a wall is not drawn there ("One look a plan", 2: none given up or added).
+- 2026-12-17, windows, the stand (the author: "a thicker wall on the stand"): the band's reveal from the face reckoned
+  by the same step as its lines (`WIN_STEP_NET_FREE` off the grid; it kept 2.0 and no band at a face fitted under a
+  50 px wall); t3_uneven2, t3_uneven3, t3_band_blocks, t3_band_hollow_blocks, t3_band_joints drawn in a 24 px wall
+  (was 20: their lines no longer stand 3 px apart there). Eight window cases and the doors' entry_empty redrawn,
+  approved by the author the same day.
+- 2026-12-17, plan and windows (the author, docs/adr/0041: "plans without windows are forbidden ... gaps on two
+  outer walls of a scene at least ... nor closed rooms"): `WIN_WALLS_MIN` 2 -- the look thrown again until two outer
+  walls hold it, a window given to walls the dice left without one (last resort: in an empty gap of the wall), R66
+  counted; type 2 wherever three flush lines cannot stand apart; outer walls under `WIN_EDGES_T` at the input drawn
+  that thick; `open_closed_rooms()` cuts a door into a part of the inside no passage reaches. 300 plans of 300 with
+  windows on two outer walls; v101.22.
+- 2026-12-17. Windows R48, R80 withdrawn (the author, ADR 0035: "no joint across a window"): no window draws joints
+  -- neither two close lines nor an outlined box across; `P_WIN_MULLION`, `WIN_MULL_STEP`, `P_MULLION_BOX`,
+  `WIN_MULL_SEC`, `WIN_MULL_SEC_PX`, `MULLION_BOX_SEC` and `_joints()` gone; the stand cases `t3_joints_lines`,
+  `t3_joints_box`, `t3_band_joints` gone. Type 1's knots, frame blocks and lines across the ends stay. For v101.23.
+- 2026-12-17. Openings and sliding doors drawn and labelled again (`OPEN_DRAWN`, `SLIDE_DRAWN` on; the author: the
+  cause was not in them, "we risk it in this pass"); `tests/test_gaps_off.py` now checks that they are drawn and
+  labelled. For v101.23, 20K plans, with the joints of ADR 0035 gone.
+- 2026-12-17. Mush windows: a window made mush keeps the lines the walls were fitted with when the mush's own step
+  does not fit its wall (the mush is thrown after the windows are given to the walls); v101.23 stopped at 86% on such
+  a type 4 and went on from there (`tools/build_run.py` resumes a pass drawn half way, the plans whose scenes are on
+  disk kept).
+- 2026-12-17. Fireplaces switched off (the author, ADR 0049: stairs and tables found as fireplaces): `P_FIRE` 0
+  (the dice still thrown), the furniture's fireplace symbol out of `FURN`/`FURN_W`; `TRAIN_CLASSES` without
+  `fireplace`; `plan_io.OFF_CLASSES` keeps the server and the predictors from giving one out; the web viewer's legend
+  leaves it out. The spec kept for their return.
+- 2026-12-17. Walls R95: the lengthwise stripes withdrawn (the author, ADR 0051): `STRIPE_KIND_W` (1, 0, 1) -- half
+  the plans' grey walls smooth, half striped at 45 degrees; the stand cases `stripes_along`, `stripes_along_tilted`
+  out. The code of the kind kept.

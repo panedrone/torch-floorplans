@@ -53,8 +53,9 @@ def hm(s):
     return f"{h}:{m:02d}:{s:02d}"
 
 
-def progress(i, n, t0, what):
-    """after item i (0-based) of n, started at time t0 (time.time()); what names the items ("plans", "images")"""
+def progress(i, n, t0, what, skipped=0):
+    """after item i (0-based) of n, started at time t0 (time.time()); what names the items ("plans", "images");
+    skipped: of the k done, those found done already (a resumed pass) -- left out of the rate and the ETA"""
     k = i + 1
     tty = sys.stderr.isatty()
     now = time.time()
@@ -62,10 +63,11 @@ def progress(i, n, t0, what):
         return
     _LAST[0] = now
     dt = now - t0
-    per = dt / k
+    made = k - skipped
+    per = dt / max(made, 1)
     left = per * (n - k)
     tail = f"elapsed {hm(dt)}" + ("" if k == n or dt < 2 else f"  ETA {hm(left)}")  # ETA: the time left
-    line = f"{what} {k}/{n} {100 * k / n:3.0f}%  {k / max(dt, 1e-9):.1f}/s  {tail}{cpu_load()}"
+    line = f"{what} {k}/{n} {100 * k / n:3.0f}%  {made / max(dt, 1e-9):.1f}/s  {tail}{cpu_load()}"
     if tty:
         sys.stderr.write("\r" + line + ("\n" if k == n else ""))
     else:

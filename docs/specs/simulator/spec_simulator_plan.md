@@ -31,6 +31,14 @@ order, each placing only into what the steps before left free, nothing taken bac
    door, an opening or nothing. Only a kind that fits is chosen: a door where its leaf swings free, a window whose
    lines keep their paper at the scale of step 1, a sliding door its snake or leaves, an opening its dashes. The
    looks of every kind are those of their specs and stands, unchanged.
+   **A gap holds a labelled instance drawn by its spec, or nothing** (the author, 2026-12-17, docs/adr/0040: "forbid
+   putting into the gaps what contradicts the specs of the classified instances, or drawing there anything but text
+   and watermarks where no classified instance goes in"): an empty gap carries no line, stick, stroke or arrow tip --
+   only text and watermarks may lie over it; one empty gap a wall at most, the next gap is not made and the wall stays
+   whole. Apart from this rule: the openings and the sliding doors placed with nothing drawn (since 2026-12-16) stay
+   -- the author's planned search for the vanishing windows (2026-12-17: "do not touch anything there").
+   ~~The garage front of 1-3 bays through piers with a door line on a face; the loggia's edge (R56) at an empty
+   gap~~ (withdrawn 2026-12-17: walls chopped into dark dashes; a garage front is one bare bay now).
 6. **The free space**: furniture, the look-alikes and the pieces at windows, text -- off the walls, off the gaps and
    off the clearances of the passages (R54). The instances known, one map of the free space is built once from them,
    each with its own offset by its rule (the author, 2026-12-15: "the area for the furniture is set by the rules --

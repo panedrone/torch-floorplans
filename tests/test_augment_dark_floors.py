@@ -47,9 +47,11 @@ class TestDarkFloors(unittest.TestCase):
         return spoiled
 
     def test_floors_are_the_real_drawings(self):
-        self.assertEqual(CFG["light_min_paper"], 140)
-        self.assertEqual(CFG["light_min_contrast"], 90)
-        self.assertEqual(CFG["paper_tone"], [150, 230])
+        # docs/adr/0042 (the author, 2026-12-17): weakened hard, off the darkest real drawings (140, 90, 150-230)
+        self.assertEqual(CFG["light_min_paper"], 200)
+        self.assertEqual(CFG["light_min_contrast"], 120)
+        self.assertEqual(CFG["paper_tone"], [200, 240])
+        self.assertEqual((CFG["light_ev"], CFG["light_field"], CFG["light_shadow"]), ([-1.5, 0.5], 0.3, [0.1, 0.3]))
 
     def test_camera_in_bad_light(self):
         self.assertGreater(self.check(augment.camera_light, scene()), 0, "the step must still darken some scenes")

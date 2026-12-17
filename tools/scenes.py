@@ -21,7 +21,7 @@ CLASSES = ["wall", "window", "door", "door-s", "door2", "opening", "door-f", "fi
 # docs/adr/0001 (2026-12-03): the folding door is no class of its own any more -- a zigzag "W" and two leaves ajar
 # are one drawing to the eye and to the network. "door-f" labels are read as "door2" (any set, old or new); CLASSES
 # keeps its seven names only to name the outputs of the checkpoints trained with them
-TRAIN_CLASSES = CLASSES[:6] + ["fireplace"]  # docs/adr/0001 (amended 2026-12-15): the seventh class
+TRAIN_CLASSES = CLASSES[:6]  # docs/adr/0001; the seventh class "fireplace" (2026-12-15) out 2026-12-17, docs/adr/0049
 # docs/adr/0001 (2026-12-03): two wall classes -- "wall" (solid and hollow) and
 # "h-wall" (hatched); the three subclasses of 0001 (wall-solid / wall-hollow / wall-hatched) are gone from the
 # training, their names live on in the checkpoints trained with them. A synthetic wall is "h-wall" by its "style",

@@ -84,6 +84,12 @@ GRAND_T_IN = (0.3, 0.6)
 
 
 # R100: the length laws of a gap, one drawn at random whatever goes in (a window, a sliding door, an opening, nothing)
+# A gap holds a labelled instance drawn by its spec, or nothing: no line, stick, stroke or arrow tip, only text and
+# watermarks may lie over it (the author, 2026-12-17, docs/adr/0040: "forbid putting into the gaps what contradicts the specs of the classified
+# instances, or drawing there anything but text and watermarks where no classified instance goes in"). The openings
+# and the sliding doors placed but not drawn (OPEN_DRAWN, SLIDE_DRAWN off) stay as they are: the author's planned
+# search for the vanishing windows, not touched (2026-12-17)
+GAP_BARE = True
 GAP_LAWS = ("window", "door-s", "opening", "empty")
 
 
@@ -625,6 +631,9 @@ def junction_piers(walls, rnd, S):
                 cut = (a, b, "opening" if rnd.random() < JPIER_DASHED else "empty", 0, 0)
                 if cut[2] == "opening" and not open_fits(L):
                     cut = (a, b, "empty", 0, 0)  # a gap too short for the dashes: an empty passage
+                if cut[2] == "empty" and sum(c[2] == "empty" for c in W.cuts + [x[1] for x in added if x[0] is W]) \
+                        >= EMPTY_A_WALL:  # one empty passage a wall (the author, 2026-12-17, docs/adr/0040)
+                    continue
                 added.append((W, cut, s0, dr))
                 break
         if len(added) < (k if thick or bare else 2):  # one passage alone leaves no lone pier: none is cut
@@ -896,7 +905,7 @@ def add_garage_front(walls, rnd):
     done = False
     for wl in cand:
         for tries in range(8):
-            n = rnd.choice([1, 2, 2, 3])
+            n = 1 if GAP_BARE else rnd.choice([1, 2, 2, 3])  # bare bays through piers: a wall of dashes (ADR 0040)
             L = rnd.uniform(0.08, 0.3) * SIZE
             pier = rnd.uniform(0.6, 2.5) * wl.t
             total = n * L + (n - 1) * pier
@@ -906,7 +915,7 @@ def add_garage_front(walls, rnd):
             if not wl.free(a, a + total, wl.t + 3) or not cap_ok(wl, n) or not all(
                     clear_ok(_ROOM, wl, a + k * (L + pier), a + k * (L + pier) + L) for k in range(n)):
                 continue
-            line = rnd.choice([2, 2, 3, 3, 2, 3, 0])  # one look for the whole front
+            line = 0 if GAP_BARE else rnd.choice([2, 2, 3, 3, 2, 3, 0])  # one look for the whole front
             for k in range(n):
                 a0 = a + k * (L + pier)
                 wl.cuts.append((a0, a0 + L, "empty", 0, line))
@@ -948,6 +957,8 @@ def add_loggias(walls, rnd):
     for wl in cand:
         if done >= need:
             break
+        if sum(c[2] == "empty" for c in wl.cuts) >= EMPTY_A_WALL:  # one empty gap a wall (ADR 0040)
+            continue
         m = wl.t + 3
         stops = sorted([(c[0], c[1]) for c in wl.cuts] + list(wl.blocked))
         runs, s = [], m
@@ -963,7 +974,7 @@ def add_loggias(walls, rnd):
         if not cap_ok(wl) or not clear_ok(_ROOM, wl, a, a + L):
             continue
         _ROOM.clears[(id(wl), round(a, 3))] = clear_box(wl, a, a + L)
-        side, hinge = edge_spec(wl, rnd)
+        side, hinge = (0, 0) if GAP_BARE else edge_spec(wl, rnd)
         wl.cuts.append((a, a + L, "empty", side, hinge))
         wl.cuts.sort(key=lambda c: c[0])
         done += 1

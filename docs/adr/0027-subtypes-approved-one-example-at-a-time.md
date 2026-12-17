@@ -1,6 +1,7 @@
 # 0027. A subtype is developed with the author: its description first, then its examples one at a time
 
-- Status: proposed (the author, 2026-12-15: "we record my proposal as an ADR for now"). Not closed: not yet applied to
+- Status: proposed (the author, 2026-12-15: "we record my proposal as an ADR for now"). Amended 2026-12-17 (the author): the examples are
+  shown worst first, the vicious borderline cases before the plain ones (step 2). Not closed: not yet applied to
   any subtype; the subtypes and rules written before it (below) not yet gone through this way.
 - Date: 2026-12-15
 
@@ -28,6 +29,10 @@ the author before the next:
 2. **Its examples**: the originals for its table are found by me (real drawings first) and shown to the author one
    at a time, a crop bare and labelled, for a yes or a no. The author: "better I click through 100 examples with my
    eyes and point out the mistakes at once".
+   The examples are shown worst first (the author, 2026-12-17): the especially vicious borderline cases -- the ones
+   nearest another class or another subtype, the thinnest wall, the palest lines, the look that is half one thing
+   and half another -- come before the plain ones. The border is where the subtype is decided; the plain examples
+   add little once it is settled.
 3. **The spec's rows** from the approved description and examples, then **the code**.
 
 Each approved change goes through at once, while it is fresh (the author, 2026-12-15): the spec edited, the generator

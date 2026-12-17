@@ -1,8 +1,9 @@
 # 0035. No joint across a window: a window is one run of lines from jamb to jamb
 
-- Status: proposed by the author, 2026-12-17. Nothing in the generator, the spec or the stands changed yet. Not
-  closed: the joints of R48 (`P_WIN_MULLION`, `WIN_MULL_STEP`, `P_MULLION_BOX`) to be taken out of the windows; the
-  stands of the windows to be approved again without them; a build to compare.
+- Status: decided by the author, 2026-12-17, in the code the same day: the joints of R48, R80 and their constants
+  gone, the stand cases `t3_joints_lines`, `t3_joints_box`, `t3_band_joints` gone (spec_simulator_windows struck).
+  Not closed: the build v101.23 (20K, with the openings and the sliding doors drawn again) to compare; how many real
+  windows carry a joint across, not counted.
 - Date: 2026-12-17
 
 ## Context

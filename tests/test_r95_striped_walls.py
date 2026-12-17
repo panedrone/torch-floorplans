@@ -39,9 +39,10 @@ def across(t=40):
 
 
 class TestR95StripedWalls(unittest.TestCase):
-    def test_r95_a_third_each_kind(self):
+    def test_r95_half_none_half_diagonal(self):
+        """2026-12-17 (docs/adr/0051): no lengthwise stripes; half the plans smooth, half at 45 degrees"""
         self.assertEqual(sp.STRIPE_KINDS, ("none", "along", "diagonal"))
-        self.assertEqual(len(set(sp.STRIPE_KIND_W)), 1)
+        self.assertEqual(dict(zip(sp.STRIPE_KINDS, sp.STRIPE_KIND_W)), {"none": 1, "along": 0, "diagonal": 1})
 
     def test_r95_none_leaves_the_wall_smooth(self):
         before, after, _ = scene([across()], kind="none")

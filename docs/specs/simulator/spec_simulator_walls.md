@@ -319,8 +319,10 @@ R95. Stripes in the grey walls, a subtype of the wall, not a class (the author, 
      grey-framed walls carry lengthwise stripes and were taken for windows: since R43 took the hatched walls away the
      network sees striping as a property of windows; 2026-12-14: striping comes back not as a class but as a subtype,
      to tell the network that a wall is not always solid; 2026-12-16, ported from the base repository: "it still
-     confuses windows and walls in the border cases"). Of the plans, a third keep their grey walls smooth, a third get
-     stripes strictly along the wall, a third stripes at 45 degrees to it, as the hatched walls were. Both kinds are
+     confuses windows and walls in the border cases"). Of the plans, ~~a third keep their grey walls smooth, a third get
+     stripes strictly along the wall, a third stripes at 45 degrees to it~~ half keep their grey walls smooth, half get
+     stripes at 45 degrees to it, as the hatched walls were (2026-12-17, the author, ADR 0051: the lengthwise stripes
+     withdrawn -- a wall striped along reads as a window's lines). Both kinds are
      drawn alike, only the stripes' way differs: the pitch of the old hatching, 3-7 px at the network's input; dark and
      light stripes of equal width, their edges soft; the dark ones 6-40 levels under the fill, one depth a plan, so
      that one plan has them barely seen and another as dark as a window's lines. On the fill only, never on the frame
@@ -375,13 +377,13 @@ picture.
 | framed outer walls (R49) | 0.1 of the plans (a quarter until 2026-12-09): 0.6 of their outer walls of 8 px or more, drawn solid; a paper strip 0.5-0.75 of the thickness along the outer face, pairs of ribs every 2.0-5.0 thicknesses; on runs of 4.0 thicknesses or more, 2 thicknesses off gaps, junctions and ends; labelled wall | here |
 | a faint pattern in solid walls | 0.4 of the wall groups drawn solid: a grain or a mottle equally (the hint of hatching withdrawn 2026-12-10), lighter than the ink by 10-40 levels at most | R44 |
 | pillars | drawn in their group's style (R38): solid, grey or grey-framed (no group is hatched, R43, or hollow, R42); a grey or grey-framed group with a free-standing pillar at most 150 (R41), framed or not; the other grey groups by the wall styles' row | 0007, R38, R41, R42, R43 |
-| stripes in the grey walls (R95) | a third of the plans none, a third along the wall, a third at 45 degrees (not on pillars and tilted walls); the pitch 3-7 px at the network's input, the dark stripes 6-40 levels under the fill, one depth a plan | R95 |
+| stripes in the grey walls (R95) | ~~a third of the plans none, a third along the wall, a third at 45 degrees~~ 0.5 of the plans none, 0.5 at 45 degrees (none along the wall since 2026-12-17, ADR 0051) (not on pillars and tilted walls); the pitch 3-7 px at the network's input, the dark stripes 6-40 levels under the fill, one depth a plan | R95 |
 | pillar rows (R16) | 0.35 of the plans | here |
 | small marks (R34) | 1.0 of the plans with pillars, as many marks as labelled pillars (R37), the first group light-filled squares; light fill in 0.6 of the other square groups; a soft outline in 0.5 of the filled ones; a grey fill (60-245) in 0.6 of the circle and oval groups not filled with the ink; a texture inside (never a crosshatch since 2026-12-10) in 0.8 of the groups of every shape (R39); a square group after the first filled with the ink and textured in white in 0.25; no outline in 0.3 of the light-filled square groups; nothing inside the first group in 0.5 of the plans (R41) | here |
 | strips glued to filled walls (R18) | tried in 1.0 of the plans (R35); drawn where a filled wall has free room for one (26 of 120 plans measured) | here |
 | dense plans (8-30 small rooms, thin walls) | 0.4 of all the plans, all among those not of window type 4 (2026-12-10) | Plan features |
 | closet strips in the normal plans | 0.5; at least 2.5 wall thicknesses deep, face to face (R25) | Plan features, R25 |
-| empty gaps | in the inner walls as many unlabelled empty gaps as labelled ones; in the outer walls a rarity, a tenth of their gaps at most (the author, 2026-12-16: "in the outer walls an empty gap is a great rarity"; ~~as many as labelled there too~~, 0.73 of the labelled measured on 300 plans); never more: where windows become wall at the sheet's scale (R86), the added empty gaps become wall too | 0007 |
+| empty gaps | one empty passage a wall at most, never a wall chopped into dashes (the author, 2026-12-17, docs/adr/0040: "such nonsense must not be on the drawings at all"; a gap of a wall that has its empty passage already is not made, the wall stays whole); the inner walls left empty only where nothing fits; ~~in the inner walls as many unlabelled empty gaps as labelled ones~~ (withdrawn 2026-12-17: about half of their gaps empty, walls of dashes); in the outer walls a rarity, a tenth of their gaps at most (the author, 2026-12-16: "in the outer walls an empty gap is a great rarity"; ~~as many as labelled there too~~, 0.73 of the labelled measured on 300 plans); never more: where windows become wall at the sheet's scale (R86), the added empty gaps become wall too | 0007 |
 | dimension chains inside rooms along a wall (R25) | 1.0 of the plans (R35); 1-4 rooms each | here |
 
 ## The audit

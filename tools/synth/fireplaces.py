@@ -2,7 +2,8 @@
 # with its firebox splayed towards the room and the hearth in front, labelled `fireplace`
 # (docs/specs/simulator/spec_simulator_fireplaces.md).
 
-P_FIRE = 0.5  # the plans with fireplaces ...
+P_FIRE = 0.0  # the plans with fireplaces (0.5 until 2026-12-17; off, the author, docs/adr/0049: neither placed, drawn
+# nor labelled for now; the dice still thrown, the plan's stream kept) ...
 FIRE_N = (1, 2)  # ... this many tried a plan ...
 FIRE_SUB = (0.4, 0.3, 0.3)  # ... the block against the face, the block astride the wall, the outlined box in its place
 FIRE_LEN = (0.045, 0.08)  # the breast this share of the plan's side along its wall (the openings' S)

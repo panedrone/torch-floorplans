@@ -48,15 +48,29 @@ def _init(src, aug_json, out, size, seed, gpu, once=False):
               size=size, seed=seed, cats=cats, once=once)  # --once: each job brings its plan (read here only once)
 
 
-def _init_draw(synth, draw_seed, aug_json, out, size, seed, gpu, keep):
-    """the workers of --draw: the generator instead of the set; keep: the plans' images written into it"""
+def _init_draw(synth, draw_seed, aug_json, out, size, seed, gpu, keep, resume=False):
+    """the workers of --draw: the generator instead of the set; keep: the plans' images written into it; resume: a
+    plan whose every scene is on disk is not drawn again"""
     cv2.setNumThreads(1)
     if gpu:
         augment.use_gpu()
     import synth_plans
     synth_plans.KEEP_PLAN = keep
     _W.update(sp=synth_plans, synth=synth, draw_seed=draw_seed, aug=augment.Augment.from_json(aug_json), out=out,
-              size=size, seed=seed, cats=dict(enumerate(synth_plans.CATS)), once=True)
+              size=size, seed=seed, cats=dict(enumerate(synth_plans.CATS)), once=True, resume=resume)
+
+
+def _done(todo):
+    """--resume: the objects of a plan's scenes when every one of them was written whole (its label, written after its
+    image, parses), else None"""
+    kept = 0
+    for e, k, s in todo:
+        try:
+            with open(os.path.join(_W["out"], "labels", f"e{e:03d}_{k:04d}.json"), encoding="utf-8") as fh:
+                kept += len(json.load(fh)["annotations"])
+        except (OSError, ValueError, KeyError):
+            return None
+    return kept
 
 
 def _draw(job):
@@ -64,6 +78,10 @@ def _draw(job):
     clean image for the audit) and made into its scenes at once, each with its own dice (docs/adr/0022)"""
     j, todo = job
     sp = _W["sp"]
+    if _W.get("resume"):
+        kept = _done(todo)
+        if kept is not None:
+            return None, [], 0, kept
     entry, anns, tilted = sp._one_plan((_W["synth"], _W["draw_seed"], j))
     labelled = []
     for a in anns:
@@ -72,7 +90,10 @@ def _draw(job):
             labelled.append((scenes.CLASSES.index(name) + 1, a))
     path = os.path.join(_W["synth"], "images", entry["file_name"])
     img = sp.LAST_PLAN  # the plan as just drawn: its scenes from memory, its file left to the audit
-    kept = sum(_scene(random.Random(f"{_W['seed']}:{e}:{k}"), e, k, s, entry, labelled, path, img) for e, k, s in todo)
+    kept, clean = 0, False
+    for e, k, s in todo:  # one clean scene a plan (docs/adr/0040, the author 2026-12-17): two were the same bytes
+        n, c = _scene(random.Random(f"{_W['seed']}:{e}:{k}"), e, k, s, entry, labelled, path, img, clean_ok=not clean)
+        kept, clean = kept + n, clean or c
     return entry, anns, tilted, kept
 
 
@@ -86,14 +107,15 @@ def _one(job):
         im, anns, path = d["image"], [(c, a) for c, a in d["anns"]], d["path"]
     else:
         im, anns, path = _W["items"][r.randrange(len(_W["items"]))]
-    return _scene(r, e, k, img_id, im, anns, path)
+    return _scene(r, e, k, img_id, im, anns, path)[0]
 
 
-def _scene(r, e, k, img_id, im, anns, path, img=None):
+def _scene(r, e, k, img_id, im, anns, path, img=None, clean_ok=True):
     """scene k of epoch e (its dice r) from the plan im (its labels anns, its image at path, or img when it is in
-    memory) -> the objects kept"""
+    memory) -> (the objects kept, whether it came out clean); clean_ok False: never clean (its plan has a clean scene
+    already, docs/adr/0040)"""
     _, rgb, polys, _ = scenes.load_image_polys(path, im, anns, _W["size"], img)
-    aug = augment.Augment({**_W["aug"].cfg, "seed": r.randrange(2 ** 63)})
+    aug = augment.Augment({**_W["aug"].cfg, "seed": r.randrange(2 ** 63), **({} if clean_ok else {"p_clean": 0.0})})
     img, kept, keep, boxes, area = aug.augment_polys(rgb, polys)
     h, w = img.shape[:2]
     name = f"e{e:03d}_{k:04d}.png"
@@ -112,7 +134,7 @@ def _scene(r, e, k, img_id, im, anns, path, img=None):
     entry = {"id": img_id, "file_name": name, "width": w, "height": h, "source_plan": im["file_name"]}
     with open(os.path.join(_W["out"], "labels", name[:-4] + ".json"), "w", encoding="utf-8") as fh:
         json.dump({"image": entry, "annotations": out}, fh, separators=(",", ":"))
-    return len(out)
+    return len(out), bool(getattr(aug, "clean", False))
 
 
 def run(argv=None):
@@ -133,6 +155,8 @@ def run(argv=None):
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=None, help="default: every core but two")
     ap.add_argument("--cpu", action="store_true", help="the card is not touched (default: the pixel-wise steps on it)")
+    ap.add_argument("--resume", action="store_true", help="with --draw: a pass stopped half way goes on, the plans "
+                    "whose scenes are all on disk not drawn again")
     ap.add_argument("--once", action="store_true", help="scene s is plan s mod PLANS (docs/adr/0022)")
     ap.add_argument("--plans", type=int, default=None, help="with --once or --draw: the set's plans, scene s made "
                     "from plan s mod PLANS (docs/adr/0022, amended 2026-12-15); default one plan a scene")
@@ -140,6 +164,8 @@ def run(argv=None):
     a.once = a.once or a.draw is not None
     if os.path.exists(os.path.join(a.out, "pass.json")):
         sys.exit(f"{a.out} already holds a pass")
+    if a.resume and a.keep:
+        sys.exit("--resume with --keep: the plans not drawn again would be missing from the kept set")
     banner("one pass: plans " + ("drawn" if a.draw is not None else "read") + " and augmented",
            f"{a.out} from {a.data}: {a.epochs} epochs of {a.steps} scenes, recipe {a.augment}")
     for d in ("images", "labels"):
@@ -209,17 +235,19 @@ def _draw_all(a, jobs, n, t0):
     import synth_plans
     os.makedirs(os.path.join(a.data, "images") if a.keep else a.data, exist_ok=True)
     coco = {"images": [], "annotations": [], "categories": [{"id": i, "name": c} for i, c in enumerate(synth_plans.CATS)]}
-    n_obj = n_tilted = 0
-    init = (a.data, a.draw, a.augment, a.out, a.size, a.seed, not a.cpu, a.keep)
+    n_obj = n_tilted = skipped = 0
+    what = f"gen 1 aug {sum(len(js) for _, js in jobs) / max(len(jobs), 1):.1f}"  # a plan drawn once, its scenes
+    init = (a.data, a.draw, a.augment, a.out, a.size, a.seed, not a.cpu, a.keep, a.resume)
     with multiprocessing.get_context("spawn").Pool(n, _init_draw, init) as pool:
         for i, (entry, anns, tilted, k) in enumerate(pool.imap(_draw, jobs, chunksize=4)):
-            if a.keep:
+            if a.keep and entry is not None:
                 coco["images"].append(entry)
                 for ann in anns:
                     coco["annotations"].append({"id": len(coco["annotations"]), **ann})
             n_tilted += tilted
             n_obj += k
-            progress(i, len(jobs), t0, "plans drawn and made into their scenes")
+            skipped += entry is None  # --resume: a plan found on disk, not drawn
+            progress(i, len(jobs), t0, what, skipped)
     if a.keep:
         with open(os.path.join(a.data, "instances_synth.json"), "w", encoding="utf-8") as fh:
             json.dump(coco, fh)

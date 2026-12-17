@@ -78,7 +78,7 @@ they are not keys of the recipe.
 
 | key | value | step |
 |---|---|---|
-| `p_clean` | `0.4` | S0, "Clean images" |
+| `p_clean` | `0.4` | S0, "Clean images"; one clean scene a plan at most since 2026-12-17 (ADR 0040) |
 | `gray` | `true` | S1, S6: every scene is grey |
 | `orient` | `false` | S2: no orientations, one fresh plan a scene (0022) |
 | `p_affine` | `0.0` | S2: no turn by an angle, no shift |
@@ -92,12 +92,14 @@ they are not keys of the recipe.
 | `p_rescale` | `0.0` | S4: off |
 | `rescale_side` | `[0.7, 0.95]` | S4 |
 | `p_paper` | `0.25` | S5, "Grey paper" |
-| `paper_tone` | `[150, 230]` | S5, "Grey paper" |
+| `paper_tone` | `[200, 240]` | S5, "Grey paper" (ADR 0042, 2026-12-17: weakened hard by the author; was `[150, 230]`) |
 | `paper_ink` | `[0.0, 0.5]` | S5, "Grey paper" |
 | `p_light` | `0.4` | S5 |
-| `light_ev` | `[-5.0, 1.0]` | S5 |
-| `light_min_contrast` | `90` | S5 |
-| `light_min_paper` | `140` | S5 |
+| `light_ev` | `[-1.5, 0.5]` | S5 (ADR 0042, 2026-12-17: weakened hard by the author; was `[-5.0, 1.0]`) |
+| `light_field` | `0.3` | S5: the light across the sheet, up to 2 x this many stops edge to edge (ADR 0042, 2026-12-17: weakened hard by the author; was 1.2, in the code) |
+| `light_shadow` | `[0.1, 0.3]` | S5: the share of the light a cast shadow takes (ADR 0042, 2026-12-17: weakened hard by the author; was 0.3-0.75, in the code) |
+| `light_min_contrast` | `120` | S5 (ADR 0042, 2026-12-17: weakened hard by the author; was `90`) |
+| `light_min_paper` | `200` | S5 (ADR 0042, 2026-12-17: weakened hard by the author; was `140`) |
 | `p_light_auto` | `0.5` | S5 |
 | `p_light_shadow` | `0.3` | S5 |
 | `p_light_tint` | `0.6` | S5 |

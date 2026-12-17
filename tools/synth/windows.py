@@ -42,9 +42,6 @@ WIN_SUNK_DEPTH = (0.5, 1.0)  # ... this share of the thickness into each
 P_WIN_SILL = 0.2  # "a sill off a face" (R45): band plans with the faces drawn, a box of hair lines off the face ...
 WIN_SILL_DEPTH = (0.2, 0.6)  # ... this share of the thickness deep ...
 WIN_SILL_OVER = 0.3  # ... past each jamb by up to this share of the thickness
-P_WIN_MULLION = 0.5  # "windows with mullions" (R48): plans of types 3 and 4 that draw joints ...
-WIN_MULL_STEP = (4.0, 10.0)  # ... a section this many wall thicknesses long, one a plan ...
-P_MULLION_BOX = 0.5  # ... a small outlined box across the band, else two close lines
 WIN_THICK_T = 10  # "type 1's middle bar and knots" (R75): the knotted line in walls this many px thick at the network's input ...
 WIN_THICK_KNOT_STEP = (1.5, 2.5)  # ... its knots: equal sections this many wall thicknesses long
 
@@ -53,15 +50,16 @@ WIN_EDGES_T = 4.0  # "window lines against their wall and paper": a window only 
 WIN_BG_OVER = 120  # ... its lines this many levels under the paper of the gap at least, as drawn ...
 WIN_LIGHT_OVER = 40  # Details, "the whole opening lighter than the wall": its light part this many levels over the wall's
 WIN_MIN_T = 2.0  # ... its gap this many wall thicknesses long at least ...
-WIN_MULL_SEC = 1.5  # ... joints leave sections this many thicknesses long at least ...
-WIN_MULL_SEC_PX = 6.0  # ... and this many px at the network's input ...
-MULLION_BOX_SEC = 0.25  # ... a joint's box at most this share of its section long ...
 WIN_STEP = 2  # ... the lines this many hair widths apart (one of paper between) ...
 HAIR_SEEN = 0.9  # ... a hair this many px at the network's input at least
 WIN_GAP_MAX = 3.0  # "the paper between a window's lines" (docs/adr/0026): at most this many times its thickest line
 WIN_THIN_T = 6.0  # "windows by the thickness of their wall": a wall under this many px at the network's input is thin ...
 P_WIN_THIN = 0.08  # ... of the windows placed there this share is kept ...
-WIN_STEP_NET = 2.0  # ... the lines this many px from line to line at the network's input at least
+WIN_STEP_NET = 2.0  # ... the lines this many px from line to line at the network's input at least, on its pixels ...
+WIN_STEP_NET_FREE = 3.0  # ... and this many where they stand on no grid of pixels: two px of paper that stay white
+# between hair lines smeared over two pixels each, as in every picture of the spec (the author, 2026-12-17,
+# docs/adr/0040: at 2.0 the one px of paper was greyed to 145 by the lines, a window drawn as a dark bar; a mush window
+# keeps WIN_STEP_NET, grey through by its own rule, M02)
 WIN_BAND_MIN = 3.0  # Details: a narrow band is this many px wide at least (two lines pressed together read as one)
 WIN_PAPER_TONE = 255.0  # "the background of a window": the sheet's paper from face to face
 WIN_INK_SOLID = (-20, 0, 25, 40, 55, 65, 75, 95, 115, 145)  # "the windows' lines against their wall (R78)": one of ten
@@ -155,13 +153,12 @@ def window_look(rnd):
     in inner steps); wide (the box of a thin wall, thicknesses); inset, face, rims (the band: its share of the
     thickness, where between the faces -1..1, the faces across the gap); ends; boss, bhollow (frame blocks, outlined);
     sunk, sunk_d (the frame into the wall ends, share of the thickness); sill, sill_d, sill_over (the sill box off
-    the face its band stands at: its depth and how far past the jambs, shares of the thickness); mull, mbox (the
-    joints' section in thicknesses, a box); pale (levels under the paper, where the plan is pale); ink (R78: which of
+    the face its band stands at: its depth and how far past the jambs, shares of the thickness); pale (levels under the paper, where the plan is pale); ink (R78: which of
     the offsets of its lines over the darkest of their wall); balcony"""
     typ = rnd.choices(WIN_TYPES, WIN_TYPES_W)[0]
     look = {"type": typ, "k": 3, "inset": None, "face": 0, "rims": True, "ends": False, "boss": False,
             "bhollow": False, "sill": False, "sill_d": 0.0, "sill_over": 0.0, "sunk": False, "sunk_d": 0.0,
-            "thick": False, "knots": False, "dash": False, "knot": 0.0, "mull": 0, "mbox": False, "wide": 0.0,
+            "thick": False, "knots": False, "dash": False, "knot": 0.0, "wide": 0.0,
             "pale": rnd.uniform(*WIN_PALE_UNDER), "balcony": rnd.random() < P_WIN_BALCONY,  # R47
             "ink": rnd.randrange(len(WIN_INK_SOLID))}  # R78: which of the ten offsets over the darkest of the wall
     if typ == 1:  # the faces and a middle of another make; the bar's share is WIN1_MID_W[0], none: not drawn
@@ -191,17 +188,14 @@ def window_look(rnd):
         if rnd.random() < P_WIN_SUNK:  # R66
             look.update(sunk=True, sunk_d=rnd.uniform(*WIN_SUNK_DEPTH))
     if typ in (3, 4):
-        look["ends"] = rnd.random() < P_WIN_ENDS
-        if rnd.random() < P_WIN_MULLION:  # R48
-            look["mull"] = rnd.uniform(*WIN_MULL_STEP)
-            look["mbox"] = rnd.random() < P_MULLION_BOX
+        look["ends"] = rnd.random() < P_WIN_ENDS  # no joints across a window (ADR 0035: R48 withdrawn)
     return look
 
 
 def mush_look(look):
     """mush windows: never a dark frame -- the plan's look with no sill box and no frame sunk into the wall ends; a
-    joint across the whole gap is a pier and never drawn (_joints()); the frame blocks and the joints inside a band
-    narrower than the wall stay, made mush with it"""
+    joint across a window is never drawn (ADR 0035); the frame blocks of a band narrower than the wall stay, made
+    mush with it"""
     return dict(look, sill=False, sunk=False, mush=True)
 
 
@@ -270,10 +264,11 @@ def _uneven(T, k, r, h, whole):
     return (T - 2 * wf - wb) / n, wf, wb
 
 
-def _apart(lines, h):
+def _apart(lines, h, whole=1.0, mush=False):
     """"One look a plan", 2: every two neighbours of the lines [(x, w, role)] stand WIN_STEP_NET px and WIN_STEP hairs
-    from line to line at least, a hair of paper between them"""
-    step = max(WIN_STEP_NET, WIN_STEP * h)
+    from line to line at least, a hair of paper between them; WIN_STEP_NET_FREE px on no grid of pixels (whole 0), but
+    in a mush window"""
+    step = max(WIN_STEP_NET_FREE if not whole and not mush else WIN_STEP_NET, WIN_STEP * h)
     return all(y - (x + w) >= (WIN_STEP - 1) * h - 1e-9 and (y + v / 2) - (x + w / 2) >= step - 1e-9
                for (x, w, _), (y, v, _) in zip(lines, lines[1:]))
 
@@ -289,9 +284,10 @@ def _reckon(look, T, Tn, h, whole):
     typ, k = look.get("type", 3), look["k"]
     if Tn < WIN_EDGES_T:
         return None
-    step = max(WIN_STEP_NET, WIN_STEP * h)
-    if typ == 2:  # two lines at the faces: in a thin wall alone
-        if Tn >= WIN_THIN_T:
+    step = max(WIN_STEP_NET_FREE if not whole and not look.get("mush") else WIN_STEP_NET, WIN_STEP * h)  # _apart()'s
+    if typ == 2:  # two lines at the faces: in a thin wall alone, or in one where three flush lines cannot stand apart
+        if Tn >= WIN_THIN_T and _reckon({"type": 3, "k": 3}, Tn, Tn, h, 0.0) is not None:  # one answer a wall (the author, 2026-12-17,
+            # docs/adr/0041: no wall left that no look holds)
             return None
         ls, s = _equal(0.0, T, 2, h, whole)
         lines, band = [(x, w, "line") for x, w in ls], (0.0, T, 2)
@@ -330,7 +326,7 @@ def _reckon(look, T, Tn, h, whole):
             if max(gaps) <= WIN4_EQUAL * min(gaps):  # all within WIN4_EQUAL of each other: read as equal lines flush
                 ls, s = _equal(0.0, T, k + 2, h, whole)
                 lines, band = [(x, w, "line") for x, w in ls], (0.0, T, k + 2)
-    if not _apart(lines, h):
+    if not _apart(lines, h, whole, look.get("mush", False)):
         return None
     sill = None
     if look.get("sill"):  # R45: a box of hair lines off the face the band stands at (a band in the middle: the far one)
@@ -455,9 +451,6 @@ def _lengths(look, t, most):
             out.append(first + n * step + 1e-6)
             n += 1
 
-    if look.get("mull"):  # _joints(): by the sections of the look, and by the least section
-        every(0.5 * look["mull"] * t, look["mull"] * t)
-        every(0.0, max(WIN_MULL_SEC * t, WIN_MULL_SEC_PX / (_TSCALE or 1.0)))
     if _mid(look) == "knots":
         every(0.5 * look["knot"] * t, look["knot"] * t)
     if _mid(look) == "dash":
@@ -612,16 +605,6 @@ def window_paper(img, wl, a, b, ink, n0=None, n1=None):
     return int(min(ink, paper - WIN_BG_OVER)), paper
 
 
-def _joints(L, look, flush, t):
-    """the joints of a window L long: by its length, sections of the look's thicknesses ("as many joints as the window
-    holds sections less one, none under one and a half sections"), each WIN_MULL_SEC thicknesses and WIN_MULL_SEC_PX px
-    at the network's input long at least; a mush window: none across the whole gap (a pier of the wall)"""
-    if not look.get("mull") or (look.get("mush") and flush):
-        return 0
-    least = max(WIN_MULL_SEC * t, WIN_MULL_SEC_PX / (_TSCALE or 1.0))
-    return max(0, min(int(round(L / (look["mull"] * t))), int(L // least)) - 1)
-
-
 def _sill_clean(img, wl, s0, s1, qo):
     """Details, the sill box: "its strip and 2 px round it off every line, letter and wall" -- the strip s0..s1 along
     wl out to the box's outer edge qo (px off the axis), 2 px more at its three open sides, the wall's own place left
@@ -686,15 +669,6 @@ def _parts(look, lay, T, t, L, q, whole, h):
                 outline(s0, s0 + b1 - b0, b0, b1)
             else:
                 rects.append((s0, s0 + b1 - b0, b0, b1))
-    n = _joints(L, look, flush, t)
-    step = wide(max(WIN_STEP_NET, WIN_STEP * h))  # two close lines: as close as two lines of a window stand
-    for j in range(1, n + 1):
-        c = j * L / (n + 1)
-        if look.get("mbox"):  # a small outlined box: its lines across as far apart as the band's own lines
-            bl = min(wide(lay["step"]) + lw, MULLION_BOX_SEC * L / (n + 1))
-            outline(c - bl / 2, c + bl / 2, c0, c1)
-        else:
-            rects.extend((u - lw / 2, u + lw / 2, c0, c1) for u in (c - step / 2, c + step / 2))
     return {"rows": rows, "band": (b0, b1), "flush": flush, "box": box, "narrow": narrow, "lw": lw, "sunk": (e, fl),
             "rects": rects, "knots": knots}
 
@@ -721,6 +695,10 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None):
         look = dict(look, wide=0.0, sunk=False, sill=False)
     T, h, whole, q = _across(wl, qa, qb)
     lay = _reckon(look, T, (qb - qa) * (_TSCALE or 1.0), h, whole)
+    if lay is None and look.get("mush"):  # the mush is thrown after the walls got their windows (window_band(), not
+        # mush): its own step may not fit where the plain look did -- drawn by the plain look's lines, made mush after
+        # (v101.23 stopped at 86% on such a type 4)
+        lay = _reckon(dict(look, mush=False), T, (qb - qa) * (_TSCALE or 1.0), h, whole)
     if lay is None:
         raise ValueError(f"a window in a wall that cannot hold the plan's look: t {t:.2f}, look {look}")
 

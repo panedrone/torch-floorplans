@@ -7,9 +7,9 @@ sees. What is drawn and how often is decided by docs/adr/0006; the constants her
 """
 # flake8: noqa: F821
 
-OPEN_DRAWN = False  # the author, 2026-12-16 (v101.18, with the sliding doors): the openings are placed as before, their
+OPEN_DRAWN = True  # back on 2026-12-17 (v101.23, the author: the cause was not in them); was off: the author, 2026-12-16 (v101.18, with the sliding doors): the openings are placed as before, their
 # gaps cut, but nothing is drawn in them and nothing labelled (an opening read as the window of type 1); True draws them
-SLIDE_DRAWN = False  # the author, 2026-12-16 (v101.18, by elimination): the sliding doors are placed as before, their gaps
+SLIDE_DRAWN = True  # back on 2026-12-17 (v101.23, as OPEN_DRAWN); was off: the author, 2026-12-16 (v101.18, by elimination): the sliding doors are placed as before, their gaps
 # cut, but nothing is drawn in them and nothing labelled -- no leaves, no frames; True draws them again
 SLIDE_N_W = (0.5, 0.2, 0.3)  # R61: 2, 3 or 4 leaves of a sliding door that is no wardrobe
 
@@ -180,7 +180,7 @@ def entry_marks(img, walls, gap_mask, poly, rnd):
                 tail = off + depth * rnd.uniform(0.7, 0.95)
             else:
                 tail = max(2 * wl.t, 8.0, L * rnd.uniform(0.4, 0.9))
-            tip = h if kind != "empty" or rnd.random() < 0.5 else h * rnd.uniform(0.2, 1.0)  # at the face or in the gap
+            tip = h if kind != "empty" or GAP_BARE or rnd.random() < 0.5 else h * rnd.uniform(0.2, 1.0)  # at the face or in the gap
             head = max(3.0 * _GAP_HAIR + 2, 0.3 * (tail + h - tip))
             hw = head * np.tan(np.radians(rnd.uniform(20, 35)))
             lo = min(s0, am - hw) if what != "arrow" else am - hw

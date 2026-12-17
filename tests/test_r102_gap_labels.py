@@ -15,7 +15,7 @@ from micro import sp  # noqa: E402
 
 A, B = 160.0, 240.0  # a gap in the middle of the wall, far from its ends
 NO_SILL = {"type": 3, "k": 3, "inset": None, "face": 0, "rims": True, "ends": False, "boss": False, "bhollow": False,
-           "sill": False, "sunk": False, "thick": False, "knots": False, "dash": False, "mull": 0, "mbox": False,
+           "sill": False, "sunk": False, "thick": False, "knots": False, "dash": False,
            "wide": 0.0, "balcony": False}
 TOL = 1e-3
 
@@ -36,7 +36,7 @@ class TestR102(unittest.TestCase):
         wl = micro.wall(10.0, [(A, B, "window", 0, 0), (300.0, 360.0, "door", 1, 0)])
         micro.draw(wl, 1, window_look={"type": 3, "k": 3, "inset": None, "face": 0, "rims": True, "ends": False,
                                        "boss": False, "bhollow": False, "sill": False, "sunk": False, "thick": False,
-                                       "knots": False, "dash": False, "mull": 0, "mbox": False, "wide": 0.0,
+                                       "knots": False, "dash": False, "wide": 0.0,
                                        "balcony": False})
         (_, pts), = micro.labels(wl, "window")
         s0, s1 = micro.run_along(wl, pts)

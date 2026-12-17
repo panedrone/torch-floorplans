@@ -40,7 +40,7 @@ CASES = {
 }
 
 LOOK = {"type": 3, "k": 3, "inset": None, "face": 0, "rims": True, "ends": False, "boss": False, "bhollow": False,
-        "sill": False, "sunk": False, "thick": False, "knots": False, "dash": False, "mull": 0, "mbox": False,
+        "sill": False, "sunk": False, "thick": False, "knots": False, "dash": False,
         "wide": 0.0, "balcony": False}  # the windows of the sill and the sidelights: type 3, the doors' stand's
 
 

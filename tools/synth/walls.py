@@ -21,7 +21,7 @@ FAINT_KINDS = ["grain", "mottle"]  # "hatch" withdrawn 2026-12-10: no hatching a
 
 FAINT_DEPTH = (10, 40)
 STRIPE_KINDS = ("none", "along", "diagonal")  # R95: one a plan: smooth, along the wall, at 45 degrees to it
-STRIPE_KIND_W = (1, 1, 1)  # a third each
+STRIPE_KIND_W = (1, 0, 1)  # half none, half at 45 degrees; the lengthwise stripes out (2026-12-17, docs/adr/0051; a third each before)
 STRIPE_PITCH = (3.0, 7.0)  # px at the network's input, the pitch of the old hatching (R40), dark and light stripes equal
 STRIPE_DARK = (6.0, 40.0)  # levels under the fill, one depth a plan
 STRIPE_TILT = 3.0  # degrees off the drawing's axes: a tilted wall, no 45-degree stripes (R42)

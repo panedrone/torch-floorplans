@@ -64,7 +64,7 @@ def main():
         boxes, labels, scores, masks = run(x)
         objects = []
         for b, c, sc, m in zip(boxes, labels, scores, masks):
-            if sc < a.conf:
+            if sc < a.conf or plan_io.out_class(plan_io.CLASSES[int(c) - 1]) in plan_io.OFF_CLASSES:  # 0049
                 continue
             poly = paste_poly(m[0], [float(v) for v in b], plan_io.out_class(plan_io.CLASSES[int(c) - 1]))
             if poly is not None:

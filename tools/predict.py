@@ -29,6 +29,8 @@ def detect(net, bgr, size, device):
     names = getattr(net, "class_names", plan_io.CLASSES)
     for lab, sc, m in zip(r["labels"].cpu(), r["scores"].cpu(), r["masks"].cpu()):
         cls = plan_io.out_class(names[int(lab) - 1])
+        if cls in plan_io.OFF_CLASSES:  # docs/adr/0049
+            continue
         poly = plan_io.mask_poly(m[0].numpy() >= 0.5, cls)  # docs/adr/0021: a door's polygon, else the rectangle
         if poly is not None:
             objects.append(plan_io.obj(lab, sc, poly, s, names))

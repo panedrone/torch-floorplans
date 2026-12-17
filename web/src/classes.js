@@ -7,10 +7,13 @@ export const CLASS_COLORS = {
     "door2": "#ff6a00",
     "opening": "#a0522d",
     "door-f": "#a000a0",
-    "fireplace": "#8a2be2",
+    "fireplace": "#8a2be2", // kept to draw the predictions saved before 2026-12-17
 };
 
-export const CLASSES = Object.keys(CLASS_COLORS);
+// Not given out by the server (tools/plan_io.py OFF_CLASSES, docs/adr/0049): left out of the legend.
+export const OFF_CLASSES = ["fireplace"];
+
+export const CLASSES = Object.keys(CLASS_COLORS).filter((c) => !OFF_CLASSES.includes(c));
 
 export function countByClass(objects) {
     const counts = Object.fromEntries(CLASSES.map((c) => [c, 0]));

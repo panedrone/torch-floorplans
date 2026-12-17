@@ -1,5 +1,9 @@
 # Fireplaces
 
+**Switched off 2026-12-17** (the author, [0049](../../adr/0049-stairs-and-tables-read-as-fireplaces.md)): no
+fireplace placed, drawn or labelled, none as a piece of furniture either; the class left out of training and not
+given out by the server (`OFF_CLASSES`). The rules below stand for when they come back.
+
 Part of the [specification of the simulator](spec_simulator_principles.md). A class of its own since 2026-12-15
 ([0001](../../adr/0001-classes.md), amended): labelled `fireplace`. Drawn by `tools/synth/fireplaces.py`
 (`add_fireplaces()` places them, `draw_fireplace()` draws, `fire_label()` labels), shown by the stand
@@ -90,7 +94,7 @@ not drawn as approved.
 
 | what | share / value | from |
 |---|---|---|
-| fireplaces | 0.5 of the plans; 1-2 tried a plan; the block against the face, astride, the box in the wall's place 0.4 / 0.3 / 0.3 | here, 2026-12-15 |
+| fireplaces | ~~0.5~~ 0.0 of the plans (off 2026-12-17, ADR 0049); 1-2 tried a plan; the block against the face, astride, the box in the wall's place 0.4 / 0.3 / 0.3 | here, 2026-12-15 |
 | fireplace sizes | the breast 0.045-0.08 of the side along its wall; the block 0.35-0.7 of it deep, astride 0.3-0.8 of that out of the far face; the box 0.35-0.6 of its length deep, its back 0.15-0.3 of the length shorter at each end, its outline 0.35-0.6 thicknesses wide | F01-F03 |
 | fireplace firebox | the mouth 0.45-0.65 of the breast, the back 0.45-0.75 of the block's depth in, the sides splayed 20-45 degrees | F01, F02 |
 | fireplace hearth | none, outlined, tiles 0.3 / 0.4 / 0.3; 0.2-0.4 of the length deep, 0.0-0.15 past each end; tiles in one or two rows | F01-F03 |

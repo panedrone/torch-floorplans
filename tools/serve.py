@@ -75,7 +75,7 @@ GALLERY = [os.path.join(ROOT, "preds_web_demo", "commons")]  # the first folder 
 DEV_GALLERY = os.path.join(os.path.dirname(ROOT), "torch-floorplans-gallery-dev")  # /dev/: plans kept out of git
 # predictions of gallery images, kept across restarts (git-ignored); one JSON per (checkpoint, image) pair
 PRED_CACHE = os.path.join(ROOT, "preds_web_demo", "cache")
-SHAPES = ",".join(plan_io.POLY_CLASSES)  # in the cache keys: another list of polygon classes (docs/adr/0021), another file
+SHAPES = ",".join(plan_io.POLY_CLASSES) + "-" + ",".join(plan_io.OFF_CLASSES)  # in the cache keys (with the classes not given out, 0049): another list of polygon classes (docs/adr/0021), another file
 # "localhost" listens on 127.0.0.1 and ::1 alike: the .NET client may try ::1 first, and on Windows a refused
 # connection is retried for seconds before it falls back; 0.0.0.0 in the container (docker/serve.Dockerfile)
 HOST = os.environ.get("FP_HOST", "localhost")

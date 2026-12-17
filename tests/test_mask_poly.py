@@ -80,3 +80,11 @@ class TestPolygonForDoorsOnly(unittest.TestCase):
             with self.subTest(cls=cls):
                 self.assertGreater(len(plan_io.mask_poly(m > 0, cls)) // 2, 4, "a door keeps its polygon")
         self.assertGreater(len(plan_io.mask_poly(m > 0)) // 2, 4, "no class (labels, measures): the polygon")
+
+    def test_fireplace_by_its_silhouette(self):
+        """docs/adr/0021 amended 2026-12-17: a fireplace is given out by its contour -- the breast against the wall,
+        the narrower hearth in front -- not by the rectangle round both"""
+        m = filled([(100, 100), (220, 100), (220, 130), (200, 130), (200, 160), (120, 160), (120, 130), (100, 130)])
+        p = plan_io.mask_poly(m > 0, "fireplace")
+        self.assertGreater(len(p) // 2, 4, "the step between the breast and the hearth kept")
+        self.assertGreater(iou(m, p), 0.95)

@@ -11,6 +11,9 @@ GAPS_N_W = {"outer": (0.0, 0.14, 0.26, 0.24, 0.18, 0.18),
             "thin": (0.33, 0.37, 0.2, 0.08, 0.02, 0.0),
             "inner": (0.0, 0.09, 0.23, 0.23, 0.18, 0.27)}
 OUTER_EMPTY_MAX = 0.1  # the outer walls: empty gaps a tenth of their gaps at most (the author, 2026-12-16)
+WIN_WALLS_MIN = 2  # windows on this many outer walls of a plan at least (the author, 2026-12-17, docs/adr/0041: "plans
+# without windows are forbidden; gaps may not fall to some walls, but never to all at once")
+EMPTY_A_WALL = 1  # empty passages a wall at most: no wall chopped into dashes (the author, 2026-12-17, docs/adr/0040)
 GAP_TRIES = 12  # tries a gap gets for a place where it fits; none fits: the gap is not made
 GAP_WIN = 0.55  # the gaps of an outer wall that holds a window: windows in this share, cut with their shapes (step 4)
 FILL_W = {"outer": {"door": 0.28, "door2": 0.15, "door-s": 0.57},  # a gap not left empty filled by these (step 5)
@@ -272,16 +275,53 @@ def make_gaps(walls, rnd, room):
                 break
             if not made and not win:
                 break
+    def kept(w):  # a window of w that "One look a plan", 3 keeps (plan_windows(): R66's frame has its wall)
+        band = win_fit(w)
+        return bool(band) and bool(_sunk_room(w, sorted(c[:2] for c in w.cuts if c[2] == "window"), _WINLOOK, band))
+
+    have = {id(w) for w in walls if w.outer and kept(w)}
+    cand = [w for w in walls if w.outer and not w.small and not w.pillar and id(w) not in have and win_fit(w)]
+    rnd.shuffle(cand)
+    for wl in cand:  # WIN_WALLS_MIN: a wall the dice left without a window takes one, thin and solid ones too
+        if len(have) >= WIN_WALLS_MIN:
+            break
+        for j in range(2 * GAP_TRIES):  # the second half of the tries ever shorter, down to R79's least
+            L = win_len(gap_length(wl, rnd, S) * (0.8 ** max(0, j - GAP_TRIES)), wl)  # R79
+            a = place(wl, L, rnd, room, False)
+            if a is not None:
+                cut = (a, a + L, "window", 0, 0)
+                wl.cuts = sorted(wl.cuts + [cut])
+                if kept(wl):
+                    have.add(id(wl))
+                    break
+                wl.cuts.remove(cut)
+    for wl in cand:  # no room left: a window in an empty gap of the wall (a loggia's, a garage bay's), the rest wall
+        if len(have) >= WIN_WALLS_MIN:
+            break
+        if id(wl) in have:
+            continue
+        for c in [c for c in wl.cuts if c[2] == "empty" and c[1] - c[0] >= 2 * wl.t]:
+            L = min(c[1] - c[0], win_len(gap_length(wl, rnd, S), wl))
+            a = c[0] + (c[1] - c[0] - L) / 2
+            was = wl.cuts
+            wl.cuts = sorted([x for x in wl.cuts if x is not c] + [(a, a + L, "window", 0, 0)])
+            if kept(wl):
+                have.add(id(wl))
+                break
+            wl.cuts = was
     return gaps
 
 
 def fill_gaps(walls, gaps, rnd, room):
     """step 5: what fills every gap, or nothing -- only a kind that fits: a door where its box is free, a window whose
     lines keep their paper, a sliding door where its leaves fit, an opening its dashes; a small room's gap a door, a
-    double door or a sliding door (the author: strictly one). A gap nothing fits stays an empty passage. The inner
-    walls: as many empty passages as labelled gaps -- a gap is left empty while they have fewer, at even by a coin;
-    the outer walls: an empty gap a rarity, left so by a coin only while the empty ones stay within OUTER_EMPTY_MAX
-    of their gaps (the author, 2026-12-16); the shapes of step 4 counted as they are, and the windows a fill brings"""
+    double door or a sliding door (the author: strictly one). A gap nothing fits stays an empty passage -- one a wall
+    at most (EMPTY_A_WALL): a gap of a wall that has its empty passage already is not made, the wall stays whole (the
+    author, 2026-12-17, docs/adr/0040: no wall chopped into dashes). The inner walls: never left empty by choice (the
+    balance of as many empty passages as labelled gaps withdrawn by the spec, back in v101.13 by mistake, out again
+    2026-12-17); the outer walls: an empty gap a rarity, left so by a coin only while the empty ones stay within
+    OUTER_EMPTY_MAX of their gaps (the author, 2026-12-16); the shapes of step 4 counted as they are, and the windows
+    a fill brings"""
     rnd.shuffle(gaps)
     tally = {}  # outer -> [empty, labelled]
     for outer in (True, False):
@@ -297,10 +337,11 @@ def fill_gaps(walls, gaps, rnd, room):
         small = group == "small"
         group = "inner" if small else group
         e, n = tally[wl.outer]
+        has_empty = sum(c[2] == "empty" for c in wl.cuts) >= EMPTY_A_WALL
         if wl.outer:
-            leave = e + 1 <= OUTER_EMPTY_MAX * (e + n + 1) and rnd.random() < 0.5
+            leave = not has_empty and e + 1 <= OUTER_EMPTY_MAX * (e + n + 1) and rnd.random() < 0.5
         else:
-            leave = e < n or e == n and rnd.random() < 0.5
+            leave = False  # the balance withdrawn (spec_simulator_plan; docs/adr/0040)
         if small or not leave:
             w = dict(FILL_W[group])
             if small:
@@ -330,6 +371,9 @@ def fill_gaps(walls, gaps, rnd, room):
                 else:
                     cut = (a, b, kind, 0, 0)
         rest = [c for c in wl.cuts if not (c[2] == "gap" and abs(c[0] - a) < 1e-6)]
+        if cut is None and has_empty:  # its empty passage made already: the gap is not made, the wall stays whole
+            wl.cuts = sorted(rest)
+            continue
         wl.cuts = sorted(rest + [cut or (a, b, "empty", 0, 0)])
         tally[wl.outer][0] += cut is None
         tally[wl.outer][1] += labelled(wl) - before  # the gap's own, and the sidelights or the pair it brought
@@ -449,13 +493,58 @@ def make_plan_gaps(walls, poly, rnd, room, loggia):
         doors_by_pier(walls, rnd, S)
     gaps += make_gaps(walls, rnd, room)
     fill_gaps(walls, gaps, rnd, room)
+    open_closed_rooms(walls, rnd, room)
     edge_gaps(walls, rnd, loggia)
+
+
+
+def open_closed_rooms(walls, rnd, room):
+    """no closed room (the author, 2026-12-17, docs/adr/0041): the walls drawn whole but for their passages (every cut
+    but a window), a part of the inside no passage reaches gets a swing door in an inner wall between it and the part
+    next to it -- one at a time, as long as one is cut"""
+    for _ in range(12):
+        m = np.zeros((SIZE + 64, SIZE + 64), np.uint8)
+        for wl in walls:
+            edges = [-wl.e0] + [v for c in sorted(wl.cuts) if c[2] != "window" for v in c[:2]] + [wl.len + wl.e1]
+            for s0, s1 in zip(edges[::2], edges[1::2]):
+                cv2.fillPoly(m, [ipoly(seg_rect(wl.p0, wl.p1, wl.t + 2, a=s0, b=s1))], 1)
+        n, lab = cv2.connectedComponents((m == 0).astype(np.uint8), connectivity=4)
+        out_ = lab[0, 0]
+        sizes = np.bincount(lab.ravel(), minlength=n)
+        inner = [j for j in range(n) if j != out_ and sizes[j] > 400]
+        if len(inner) < 2:
+            return
+        done = False
+        for wl in sorted((w for w in walls if not w.outer and not w.pillar), key=lambda w: rnd.random()):
+            def side(x, sg):
+                px, py = at(wl.p0, wl.p1, x, sg * (wl.t / 2 + 3))
+                xi, yi = int(round(px)), int(round(py))
+                return lab[yi, xi] if 0 <= yi < lab.shape[0] and 0 <= xi < lab.shape[1] else out_
+            for _t in range(GAP_TRIES):
+                L = rnd.uniform(*DOOR_LEN) * SIZE * _DK
+                a0 = place(wl, L, rnd, room, False)
+                if a0 is None:
+                    continue
+                l, r = side(a0 + L / 2, -1), side(a0 + L / 2, 1)
+                if l == r or l not in inner or r not in inner:  # a wall between two parts of the inside
+                    continue
+                cut = try_door(room, wl, a0, a0 + L, "door", rnd, None)
+                if cut:
+                    wl.cuts = sorted(wl.cuts + [cut])
+                    done = True
+                    break
+            if done:
+                break
+        if not done:
+            return
 
 
 def edge_gaps(walls, rnd, loggia):
     """step 5 for the empty gaps of thick outer walls: R56's edge in EDGE_GAPS of them in the plans with a loggia; v34
     (docs/adr/0006): with garage fronts on, 3 in 10 carry the door line on a face -- the bays of a front alone were a
     handful against thousands of windows"""
+    if GAP_BARE:  # nothing drawn in an empty gap (plan.py)
+        return
     for wl in walls:
         if not wl.outer:
             continue

@@ -46,11 +46,13 @@ DEFAULTS = {
     "min_area_px": 16,  # drop leftovers after geometry
     "min_side_px": 2,
     "p_light": 0.4,  # camera in bad light
-    "light_ev": [-5.0, 1.0],  # stops: 2^-5 == 3% of the light (near darkness) .. +1 (light-grey walls fade)
-    "light_min_contrast": 90,  # grey levels p90-p2 after the effect (the lines off the paper); below -> retry with half
+    "light_ev": [-1.5, 0.5],  # stops (docs/adr/0042, the author 2026-12-17: weakened hard; -5.0 .. 1.0 before)
+    "light_field": 0.3,  # the light across the sheet: up to 2 x this many stops edge to edge (ADR 0042; 1.2 before)
+    "light_shadow": [0.1, 0.3],  # a cast shadow takes this share of the light (ADR 0042; 0.3 .. 0.75 before)
+    "light_min_contrast": 120,  # (ADR 0042, 2026-12-17; 90 before) grey levels p90-p2 after the effect (the lines off the paper); below -> retry with half
     # the exposure change; also the grey paper's least gap between its paper and its ink (docs/adr/0008, 2026-12-16:
     # the faintest real drawing of the galleries, 89; 15 before)
-    "light_min_paper": 140,  # the paper (p90) after a darkening at least this light, else the same retry (the darkest
+    "light_min_paper": 200,  # (ADR 0042, 2026-12-17; 140 before) the paper (p90) after a darkening at least this light, else the same retry (the darkest
     # real paper of the galleries, 143; none before)
     "p_light_auto": 0.5,  # phone auto-brightening after a dark shot: amplifies the sensor noise
     "p_light_shadow": 0.3,  # soft cast shadow (hand / phone / lamp shade)
@@ -58,7 +60,7 @@ DEFAULTS = {
     # grey paper (docs/adr/0008): a flat scan / photocopy whose paper is mid-grey and whose ink is only somewhat
     # darker -- no noise, no shadows, unlike the camera in bad light (tools/augment.json turns it on)
     "p_paper": 0.0,
-    "paper_tone": [150, 230],  # grey level of the paper (2026-12-16: the real papers of the galleries; 90..200 before)
+    "paper_tone": [200, 240],  # (ADR 0042, 2026-12-17; 150 .. 230 before) grey level of the paper (2026-12-16: the real papers of the galleries; 90..200 before)
     "paper_ink": [0.0, 0.5],  # grey level of black ink, x the paper tone (the scan that started it: 0.45)
     "p_rescale": 0.0,  # docs/adr/0014: smudge is not taught (0.5 before)
     "rescale_side": [0.7, 0.95],  # x the image's own longest side
@@ -636,7 +638,7 @@ def camera_light(img, rng, cfg=None, ev=None, auto=None, field=None, shadow=None
     if field:  # every term is separable in x and y: two 1-D vectors and their outer product, no pixel grid
         xs, ys = np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)
         a = rng.uniform(0, 2 * np.pi)
-        g = rng.uniform(0.0, 1.2) * 2
+        g = rng.uniform(0.0, cfg["light_field"]) * 2
         fy, fx = 2.0 ** (g * (ys / h - 0.5) * np.sin(a)), 2.0 ** (g * (xs / w - 0.5) * np.cos(a))
         f = _dev(fy.astype(np.float32))[:, None] * _dev(fx.astype(np.float32))[None, :]
         for _ in range(int(rng.integers(0, 3))):  # lamp hot spots
@@ -654,7 +656,7 @@ def camera_light(img, rng, cfg=None, ev=None, auto=None, field=None, shadow=None
                for t in np.sort(rng.uniform(0, 2 * np.pi, int(rng.integers(3, 7))))]
         cv2.fillPoly(m, [np.array(pts, np.int32)], 255)
         m = _blur_mask(m, rng.uniform(8, 40))
-        sh = 1.0 - np.float32(rng.uniform(0.3, 0.75)) * m
+        sh = 1.0 - np.float32(rng.uniform(*cfg["light_shadow"])) * m
         f = sh if f is None else f * sh
     y = x * np.float32(2.0 ** ev)
     if f is not None:
@@ -779,7 +781,8 @@ class Augment:
         polys = [[np.asarray(r, np.float64).reshape(-1, 2) for r in rings] for rings in polys]
         n_in = len(polys)
         h, w = img.shape[:2]
-        if cfg["p_clean"] and rng.random() < cfg["p_clean"]:
+        self.clean = bool(cfg["p_clean"]) and rng.random() < cfg["p_clean"]  # read by tools/augment_set.py (ADR 0040)
+        if self.clean:
             keep, boxes, area = boxes_from_polys(polys, h, w, 0, 0)
             return np.ascontiguousarray(img, np.uint8), [polys[i] for i in keep], keep, boxes, area
         for attempt in range(4):

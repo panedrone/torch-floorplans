@@ -184,13 +184,13 @@ STAIR_TURN_W = (0.45, 0.6)  # R90: a stair with a turn -- its flights this share
 STAIR_TURN_SHORT = (2, 4)  # ... its short flight this many treads
 
 FURN = ["bath", "toilet", "sink", "shower", "stove", "counter", "bed", "wardrobe", "sofa", "table", "stairs",
-        "fireplace", "washer", "desk",
+        "washer", "desk",  # "fireplace" out 2026-12-17 (docs/adr/0049: no fireplace drawn, not even as furniture)
         # things people keep at home for no particular reason
         "plant", "tv", "lamp", "fridge", "appliance", "armchair", "nightstand", "coffee", "rug", "piano", "bin",
         "stairs-turn"]  # R90
 
 
-FURN_W = [1.0, 1.2, 1.2, 0.8, 0.8, 1.0, 1.0, 1.0, 0.9, 1.0, 0.5, 0.3, 0.5, 0.6,
+FURN_W = [1.0, 1.2, 1.2, 0.8, 0.8, 1.0, 1.0, 1.0, 0.9, 1.0, 0.5, 0.5, 0.6,  # the fireplace's 0.3 out (0049)
           1.3, 0.9, 1.0, 0.8, 1.0, 0.9, 0.8, 0.6, 0.4, 0.2, 0.5,
           0.5]  # R90: a stair with a turn as often as a straight one
 

@@ -115,8 +115,8 @@ def render(walls, rooms, poly, rnd):
     _LOOK["wuneven"] = bool(win_look.get("uneven"))  # ... and type 3 with the wide paper at the faces ...
     _LOOK["wmid"] = "dash" if win_look["dash"] else "knots" if win_look["knots"] else "bar" if win_look["thick"] else ""  # ... type 1's middle ...
     _LOOK["wface"] = "sill" if win_look["sill"] else "faces" if win_look["rims"] else "bare"  # ... type 4's faces and sill ...
-    _LOOK["wboss"] = bool(win_look["boss"])  # ... and its frame blocks; types 3 and 4: joints, lines across the ends
-    _LOOK["wjoint"], _LOOK["wends"] = bool(win_look["mull"]), bool(win_look["ends"])
+    _LOOK["wboss"] = bool(win_look["boss"])  # ... and its frame blocks; types 3 and 4: lines across the ends
+    _LOOK["wends"] = bool(win_look["ends"])
     _LOOK["slide"] = _SLIDE_SUB  # the subtype of the plan's sliding doors (_one_plan(), step 1)
     wlook = _WALLS or wall_look(walls, rnd)  # thrown with the plan (_one_plan()); a scene drawn alone: here
     dress_walls(walls, wlook)  # every wall its tones: a window is reckoned against its wall
@@ -638,18 +638,28 @@ def _one_plan(job):
     _GX, _GY = (round(W_ * k_) if k_ < 1 else W_) / CW, (round(H_ * k_) if k_ < 1 else H_) / CH
     if turn:  # R91: a turned sheet's lines as drawn
         _GX = _GY = 0.0
+    if not any(wl.outer and not wl.pillar and wl.t * _TSCALE >= WIN_EDGES_T for wl in walls):
+        for wl in walls:  # no plan without windows (the author, 2026-12-17, docs/adr/0041): outer walls under the
+            if wl.outer and not wl.pillar:  # least a window takes at the input are drawn that thick
+                wl.t = WIN_EDGES_T / _TSCALE + 0.01
     room = Room(walls)
     global _WALLS
     _WALLS = wall_look(walls, rnd)  # the walls' tones before the windows: a window is reckoned against its wall
     dress_walls(walls, _WALLS)
     outer = [wl for wl in walls if wl.outer and not wl.pillar]
-    if any(window_band(wl.t, {"type": 3, "k": 3}) for wl in outer):  # "One look a plan", 4: the scale and the walls'
-        # tones known, a look no outer wall holds is thrown again whole, with new dice, as many times as it takes --
-        # of any type: a plan built for the band look whose walls came out too thin for it at the sheet's scale has
-        # no band look to wait for. It ends: three flush lines fit some wall here, and in the lightest of the look's
-        # inks they are lighter than any wall
-        while not any(win_fit(wl) for wl in outer):
-            _WINLOOK = window_look(rnd)
+    # "One look a plan", 4: the scale and the walls' tones known, a look that fewer than WIN_WALLS_MIN outer walls hold
+    # is thrown again whole, with new dice, of any type (the author, 2026-12-17, docs/adr/0041: "plans without windows
+    # are forbidden"; until then only a look no outer wall held, and only where three flush lines fitted some wall --
+    # a plan of thin walls drew none): WIN_WALLS_MIN, or as many outer walls as are WIN_EDGES_T thick at the input;
+    # 400 throws at most, then the best of them
+    need = min(WIN_WALLS_MIN, sum(1 for wl in outer if wl.t * _TSCALE >= WIN_EDGES_T))
+    best = (sum(1 for wl in outer if win_fit(wl)), _WINLOOK)
+    for _ in range(400 if need else 0):
+        if best[0] >= need:
+            break
+        _WINLOOK = window_look(rnd)
+        best = max(best, (sum(1 for wl in outer if win_fit(wl)), _WINLOOK), key=lambda v: v[0])
+    _WINLOOK = best[1]
     if rnd.random() < P_FIRE:  # step 3's last: the fireplaces take their wall and room before any gap
         add_fireplaces(walls, rooms, poly, rnd)
     loggia = bool(P_LOGGIA) and rnd.random() < P_LOGGIA  # R56; no random number drawn when off
@@ -696,7 +706,7 @@ def _one_plan(job):
              "marks": _LOOK.get("pillar", 0), "wtype": _LOOK.get("wtype", 0),
              "wuneven": _LOOK.get("wuneven", False), "wmid": _LOOK.get("wmid", ""),
              "wface": _LOOK.get("wface", ""), "wboss": _LOOK.get("wboss", False),
-             "wjoint": _LOOK.get("wjoint", False), "wends": _LOOK.get("wends", False)}  # R37: the unlabelled irregular pillars drawn (small_marks())
+             "wends": _LOOK.get("wends", False)}  # R37: the unlabelled irregular pillars drawn (small_marks())
     # R45: the gaps drawn with the garage door's one line at a face (unlabelled), for tools/eval_garage.py
     garage = [[round(float(v), 2) for v in T(seg_rect(wl.p0, wl.p1, wl.t, a=c[0], b=c[1])).reshape(-1)]
               for wl in walls for c in wl.cuts if c[2] == "empty" and c[4] in (2, 3)]

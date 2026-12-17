@@ -23,7 +23,8 @@ How a mask becomes a polygon (`mask_poly()`):
 
 What the backend gives out (`mask_poly(mask, cls)`):
 
-- for a class in `POLY_CLASSES` -- the swing door `door` and the folding door `door-f` -- the polygon above;
+- for a class in `POLY_CLASSES` -- the swing door `door`, the folding door `door-f` and, since 2026-12-17, the
+  fireplace `fireplace` -- the polygon above;
 - for every other class (the wall, the window, the sliding door `door-s`, the double door `door2`, the opening)
   the rotated rectangle, whatever the mask.
 - `predict.detect()` (the server of both viewers) and `tools/predict_onnx.py` pass the class; the web viewer and the
@@ -48,3 +49,8 @@ What the backend gives out (`mask_poly(mask, cls)`):
   should get the same objects.
 - **Labels of a door as its box, a sliding door as the whole gap**: the labels follow the drawing; only what is
   given out changes.
+
+**Amended 2026-12-17 (the author):** the fireplace is given out by its contour too. Its label has followed its
+silhouette since 2026-12-16 (spec_simulator_fireplaces: the breast, or the box, and the hearth), so the model's mask
+holds the shape; the rectangle threw it away. `POLY_CLASSES` = `door`, `door-f`, `fireplace`; the server's cache key
+changes with the list, so the old rectangles of fireplaces are not given out again.

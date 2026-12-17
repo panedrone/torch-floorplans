@@ -29,14 +29,12 @@ CASES = {
     "thick": ("solid", 30, None, None, "corner_tee", 7, "a thick wall, 30 px"),
     "pillar": ("solid", 10, None, None, "pillar", 8, "a free square pillar"),
     "tilted": ("solid", 10, None, None, "tilted", 9, "a wall 30 degrees off the drawing's axes"),
-    "stripes_along": ("grey", 16, 140, None, "corner_tee", 10, "R95: grey, stripes along the walls"),
     "stripes_diagonal": ("grey-framed", 16, 190, None, "corner_tee", 11, "R95: grey-framed, stripes at 45 degrees, the frame left"),
     "stripes_diagonal_pillar": ("grey", 16, 140, None, "pillar", 12, "R95: 45-degree stripes, never on a pillar"),
-    "stripes_along_tilted": ("grey", 16, 140, None, "tilted", 13, "R95: stripes along a tilted wall"),
     "stripes_diagonal_tilted": ("grey", 16, 140, None, "tilted", 14, "R95: no 45-degree stripes on a tilted wall"),
 }
-STRIPED = {"stripes_along": "along", "stripes_diagonal": "diagonal", "stripes_diagonal_pillar": "diagonal",
-           "stripes_along_tilted": "along", "stripes_diagonal_tilted": "diagonal"}  # R95: the kind, made one-hot
+STRIPED = {"stripes_diagonal": "diagonal", "stripes_diagonal_pillar": "diagonal",
+           "stripes_diagonal_tilted": "diagonal"}  # R95: the kind, made one-hot
 
 
 def _walls(t, shape):

@@ -11,10 +11,11 @@ Status: the subtypes written from the author's originals (2026-12-13); the share
 place are mine, provisional (five originals); no audit: `tools/audit_synth.py` and the evaluators `tools/evaluate_*.py`
 have no check of the openings yet; the dashed line along a whole wall's face (N1) is not drawn by this generator.
 
-**Switched off from `v101.18`** (`OPEN_DRAWN = False`, the author, 2026-12-16, by elimination with the sliding doors:
+~~**Switched off from `v101.18`** (`OPEN_DRAWN = False`, the author, 2026-12-16, by elimination with the sliding doors:
 the window of type 1, faces and a dashed middle, reads as an opening): the openings are placed and their gaps cut as
 before, but nothing is drawn in them and nothing labelled. The rules below stand for when they are drawn again
-(`tests/test_gaps_off.py`).
+(`tests/test_gaps_off.py`).~~ Drawn and labelled again from `v101.23` (the author, 2026-12-17: the cause was
+not in them).
 
 ## What it is
 

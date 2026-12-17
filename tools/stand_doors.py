@@ -140,7 +140,7 @@ def draw_case(name):
     if extra.get("sill"):
         look = {"type": 3, "k": 3, "inset": None, "face": 0, "rims": True, "ends": False, "boss": False,
                 "bhollow": False, "sill": False, "sunk": False, "thick": False, "knots": False, "dash": False,
-                "mull": 0, "mbox": False, "wide": 0.0, "balcony": False}
+                "wide": 0.0, "balcony": False}
         band = sp.window_band(wl.t, look)
         wl.win = {(A, B): band}
         sp.draw_window(img, wl, A, B, 0, rnd, look, band)

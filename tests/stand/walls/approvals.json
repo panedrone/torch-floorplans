@@ -1,6 +1,6 @@
 {
  "date": "2026-12-16",
- "note": "the author, 2026-12-16: approved with the R95 stripes",
+ "note": "the author, 2026-12-16: approved with the R95 stripes; 2026-12-17, the author (ADR 0051): the lengthwise stripes withdrawn, stripes_along and stripes_along_tilted out, the rest unchanged",
  "cases": [
   "faint_grain",
   "faint_mottle",
@@ -8,8 +8,6 @@
   "grey_framed",
   "pillar",
   "solid",
-  "stripes_along",
-  "stripes_along_tilted",
   "stripes_diagonal",
   "stripes_diagonal_pillar",
   "stripes_diagonal_tilted",

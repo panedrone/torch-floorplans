@@ -57,7 +57,8 @@ def chw(g):
 
 
 POLY_TOL, POLY_TOL_MIN, POLY_TOL_MAX = 0.15, 2.0, 3.0  # docs/adr/0020: of the short side, px at least, px at most
-POLY_CLASSES = ("door", "door-f")  # docs/adr/0021: given out as the polygon, the rest as the rectangle (door2 since 2026-12-10)
+OFF_CLASSES = ("fireplace",)  # docs/adr/0049 (2026-12-17): not given out, whatever the checkpoint finds
+POLY_CLASSES = ("door", "door-f", "fireplace")  # docs/adr/0021: given out as the polygon, the rest as the rectangle (door2 since 2026-12-10; fireplace in since 2026-12-17)
 
 
 def mask_poly(mask, cls=None):
