@@ -33,7 +33,7 @@ of the latest finished training, and the viewers have to see the current run wit
   every other run, so that the next start cleans the run shipped before. A run stopped before its last epoch (by hand,
   by an outage, by `--max-steps`) ships nothing; `--no-ship` keeps a finished run (an ablation, a test) from shipping.
   There is no `last.pt`: `--resume` goes on from the newest `eNNN.pt`. A commit and a push of the file stay the
-  author's call.
+  author's call; the push is `tools/push.py`, the weights in the newest commit only ([0052](0052-weights-in-the-newest-commit-only.md)).
 - The viewer's server starts on the shipped weights, what a clone shows; ~~`tools/serve.py --newest` starts it on the
   newest checkpoint of the working folder instead, for looking at a run.~~ (2026-12-16, the author: the key removed;
   `/dev/` of the viewer starts on the newest checkpoint of the working folder and its re-infer button moves it to the
