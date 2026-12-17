@@ -1,0 +1,12 @@
+{
+  "comment": "run v101 (docs/adr/0008, 0022): runs/augment_v68.json with orient off and p_affine 0 -- no turn by 90, 180, 270, no mirror, no tilt, no shift; the rest as v68; 2026-12-12: the keys of the withdrawn steps removed (orient, p_affine, rot_any_share, gray, p_rescale), the same augmentation",
+  "p_clean": 0.4,
+  "p_light": 0.15,
+  "p_paper": 0.1,
+  "min_area_px": 16,
+  "min_side_px": 2,
+  "p_watermark": 0.35,
+  "p_badge": 0.1,
+  "p_dust": 0.35,
+  "wm_over": 0.8
+}
