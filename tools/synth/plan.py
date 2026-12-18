@@ -161,10 +161,9 @@ JPIER_SHIFT = 0.5
 P_CLOSETS = 0.5
 
 
-# the garage gate (the author, 2026-12-18): a fill of an outer gap among the others (fill_gaps()), by its weight there
-# -- one thin line along a face, unlabelled: the negative case of "one line in a gap is a window". The garage front
-# of v32 (add_garage_front(): 1..3 bays through piers in 0.35 of the plans, a step of its own) removed with it
-GARAGE_W = 0.15  # its weight among the outer fills (door 0.28, door2 0.15, door-s 0.57) ...
+# the garage gate (the author, 2026-12-18): a passage of an outer wall among the others (make_passages(), its base
+# weight PASS_W) -- one thin line along a face, unlabelled: the negative case of "one line in a gap is a window". The
+# garage front of v32 (add_garage_front(): 1..3 bays through piers in 0.35 of the plans, a step of its own) removed
 GARAGE_LEN = (0.08, 0.15)  # ... in a gap of this share of the sheet (the real bays 0.09-0.12, 2.jpeg, 3.jpeg): never a whole wall ...
 
 

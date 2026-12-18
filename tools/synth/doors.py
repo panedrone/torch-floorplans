@@ -188,9 +188,19 @@ def wall_brush(wl):
     return None if cls is None else (cls, style, tone, T)
 
 
+def slide_wall(wl):
+    """the wall brush of wl for a slider: wall_brush(), a wall from SB.THIN_MIN up to the thin class a thin one"""
+    wb = wall_brush(wl)
+    if wb is None and wl.t * _TSCALE >= SB.THIN_MIN:
+        tones = getattr(wl, "tones", None) or ("solid", 0, None)
+        style = tones[0] if tones[0] in SB.STYLES else "solid"
+        wb = ("thin", style, tones[1] if style == "solid" or tones[2] is None else tones[2], wl.t * _TSCALE)
+    return wb
+
+
 def slide_ways(wl, brush):
     """the ways the slider brush fits wl as it is: [(leaf px, tracks, texture)] (tools/slide_brushes.fits)"""
-    wb = wall_brush(wl)
+    wb = slide_wall(wl)
     return SB.fits(brush, wb[3], wb[1], wb[2]) if wb else []
 
 
@@ -198,14 +208,18 @@ def slide_brush(wl, rnd, inner=None):
     """ADR 0043, "One look a wall brush": the slider brush of wl's wall brush and place (outer or inner), thrown once
     a plan among the brushes of its row (spec_simulator_sliding_doors, "The brushes in numbers") that fit wl -> the
     brush's name, or None: no sliding door in this wall"""
-    wb = wall_brush(wl)
+    wb = slide_wall(wl)
     if wb is None:
         return None
     place = ("inner" if not wl.outer else "outer") if inner is None else ("inner" if inner else "outer")
     key = (wb[0], wb[1], place)
-    if key not in _SLIDE_PICK:
-        row = [n for n, b in SB.BRUSHES.items() if wb[0] in b["walls"] and b["place"] in ("any", place)]
-        _SLIDE_PICK[key] = rnd.choice(row) if row else None
+    if key not in _SLIDE_PICK:  # among those that fit the wall asking (2026-12-18: the throw was among the whole row,
+        # and a pocket thrown for the thin inner walls, which never holds there, left a plan without inner sliders)
+        row = [n for n, b in SB.BRUSHES.items() if wb[0] in b["walls"] and b["place"] in ("any", place)
+               and slide_ways(wl, n)]
+        if not row:
+            return None
+        _SLIDE_PICK[key] = rnd.choice(row)
     name = _SLIDE_PICK[key]
     return name if name and slide_ways(wl, name) else None
 
@@ -253,7 +267,8 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
     lt = lw * u
     T = t * _TSCALE
     at_ = (rnd.choice([0.0, 0.5, 1.0]) if at_ is None else at_) if sub == "sunk" else 0.5
-    bands = SB.section(sub if sub == "sunk" else "snake", T, lw, m, at_) if sub != "pocket" else None
+    bands = SB.section(sub if sub in ("sunk", "halves") else "snake", T, lw, m, at_) \
+        if sub != "pocket" else None
     if bands is None and sub not in ("pocket", "slid"):
         raise ValueError(f"slider brush {sub} with {lw} px leaves on {m} tracks does not fit a wall of {T:.1f} px")
     side = rnd.choice([-1, 1])  # which face is face 0 of section()
@@ -262,7 +277,7 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
         robe_label(img, wl, a, b, rnd)
     fill = None
     if tex == "grey":
-        tones = SB.textures(wall_brush(wl)[1], wall_brush(wl)[2], lw)["grey"] if wall_brush(wl) else SB.GREY_FILL
+        tones = SB.textures(slide_wall(wl)[1], slide_wall(wl)[2], lw)["grey"] if slide_wall(wl) else SB.GREY_FILL
         fill = rnd.randint(*tones)
     ov = rnd.uniform(*SLIDE_OVER)
 
@@ -295,6 +310,14 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
         # never a hair stroke, never grey (2026-12-15)
         cv2.polylines(img, [ipoly(pts)], False, ink, th, cv2.LINE_AA)
         lo, hi = min(qa, qb) - th / 2 - 0.5, max(qa, qb) + th / 2 + 0.5
+    elif sub == "halves":  # 2026-12-18: two leaves about the axis, a leaf of paper between, overlapping in the middle, in the plan's hair ink (one
+        hi_ink = thin_ink(ink)  # manner a drawing, thin_ink()); never one line alone (the garage gate's)
+        th = max(1, int(round(lt)))
+        w_ = (j1 - j0) / (2 - ov)
+        for s0, s1, q in [(j0, j0 + w_, qs[0]), (j1 - w_, j1, qs[1])]:
+            cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, q)])[0], ipoly([at(wl.p0, wl.p1, s1, q)])[0], hi_ink, th,
+                     cv2.LINE_AA)
+        lo, hi = -t / 2, t / 2  # face to face, as every slider's label
     elif sub == "slid":  # one leaf in the wall from a jamb, the other along a face run out past the other jamb
         h = rnd.choice([0, 1])
         out = rnd.uniform(*SB.SLID_OUT) * L
@@ -356,7 +379,7 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
             r = seg_rect(wl.p0, wl.p1, jb, a=s_, b=s_ + jb, n0=-jb / 2, n1=jb / 2)
             cv2.fillPoly(img, [ipoly(r)], 255, cv2.LINE_AA)
             cv2.polylines(img, [ipoly(r)], True, ink, _GAP_HAIR, cv2.LINE_AA)
-    elif sub not in ("pocket", "slid") and rnd.random() < 0.6:
+    elif sub not in ("pocket", "slid", "halves") and rnd.random() < 0.6:
         for s_ in (a, b):
             cv2.line(img, ipoly([at(wl.p0, wl.p1, s_, -t / 2)])[0], ipoly([at(wl.p0, wl.p1, s_, t / 2)])[0], ink,
                      _GAP_HAIR, cv2.LINE_AA)

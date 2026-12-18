@@ -29,19 +29,21 @@ class TestSlideBrushes(unittest.TestCase):
                             yield wc, style, tone, brush, T, lw, m, tex
 
     def test_every_wall_takes_a_slider(self):
-        """every wall brush has a slider brush; a thin wall the pocket alone, from POCKET_MIN: under it no sliding door
-        (the leaves on a face withdrawn, the author, 2026-12-18, docs/adr/0046)"""
+        """every wall brush has a slider brush; a thin wall the halves, and the pocket from POCKET_MIN
+        (the leaves on a face withdrawn, the author, 2026-12-18, docs/adr/0046; the halves in, the
+        author, the same day: half the real sliders stand in thin walls)"""
         for key, row in self.table.items():
             self.assertTrue(row, f"{key}: no slider brush")
         for style in sb.STYLES:
             for T in thicknesses(*sb.WALLS["thin"]):
                 held = [n for n in sb.BRUSHES if "thin" in sb.BRUSHES[n]["walls"] and sb.fits(n, T, style, sb.STYLES[style][0])]
-                self.assertEqual(held, ["pocket"] if T >= sb.POCKET_MIN else [], (style, T))
+                self.assertEqual(held, (["pocket"] if T >= sb.POCKET_MIN else []) + (["halves"] if T >= 5 else []), (style, T))
 
     def test_leaves_thin_whatever_the_wall(self):
-        """a leaf 3-4 px at the network's input in every wall (the patio door in a main wall)"""
+        """a leaf 3-4 px at the network's input in every wall (the patio door in a main wall); the halves 1-2 px, the hair lines of the real thin-wall sliders"""
         for wc, style, tone, brush, T, lw, m, tex in self.pairs():
-            self.assertTrue(sb.LEAF[0] <= lw <= sb.LEAF[1], (wc, brush, T, lw))
+            lo, hi = (1.0, 2.0) if brush == "halves" else sb.LEAF
+            self.assertTrue(lo <= lw <= hi, (wc, brush, T, lw))
 
     def test_the_step_seen(self):
         """two tracks keep paper a leaf wide between them: two leaves with less read as a window's two lines"""
@@ -51,7 +53,8 @@ class TestSlideBrushes(unittest.TestCase):
                 self.assertGreaterEqual(b0 - a1, lw - 1e-9, (wc, brush, T, lw, m))
 
     def test_never_the_whole_wall(self):
-        """leaves inside the wall keep 1 px off each face; none stands from face to face (a bar across the gap)"""
+        """leaves inside the wall keep 1 px off each face; none stands from face to face (a bar across the gap); the
+        halves too: together never as thick as the thin wall (the author, 2026-12-18)"""
         for wc, style, tone, brush, T, lw, m, tex in self.pairs():
             for q0, q1 in sb.section(brush, T, lw, m):
                 self.assertGreaterEqual(q0, sb.FACE_GAP - 1e-9, (wc, brush, T, lw, m))

@@ -1416,3 +1416,24 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   (0.35 of the plans) removed; the other empty gaps stay bare (`GAP_BARE`, ADR 0040).
 - 2026-12-18. Principles: "A negative example from life frees the neighbouring class" (the author) -- the garage gate
   (one line in a gap, unlabelled) and the sliding doors found at e010 of v101.32 on a real plan; with its picture.
+- 2026-12-18. The passages from the rooms (the author: "the support is the room, not the wall"; "every in-wall kind
+  alike over the set"): spec_simulator_plan steps 4-5 rewritten -- every room reached by construction, the kinds by
+  a coin that evens them out within a plan, the kind first and its gap after; a window in 0.1 of the inner walls;
+  `open_closed_rooms` (ADR 0041's doors for closed rooms) and the fill weights (`FILL_W`, `OUTER_EMPTY_MAX`,
+  `GAP_DOOR_W`, `GAP_FLUSH`, `GARAGE_W`) withdrawn. A slider's brush thrown among those that fit the wall asking (the
+  pocket thrown for thin inner walls never held there).
+- 2026-12-18. Sliding doors in thin walls (the author: "you see yourself that they exist"; the bans were "out of
+  despair"): brushes 8, the halves (two 1-2 px leaves on the faces, overlapping), and 9, the thread (a hair line on the
+  axis, a block where the leaves meet); the bans on threads and on two tracks in a thin wall struck; a wall from 3 px
+  thin for the sliders. Measured on 40 plans with the passages from the rooms: sliders 103 -> 1053, alongside the
+  other kinds (doors 2287, empty 1268, double doors 1160, openings 1110, garage gates 223).
+- 2026-12-18, later. Brush 9, the thread, withdrawn the same day (the author: "I hope you do not draw sliders with one
+  line"): one line in a gap is the garage gate's, unlabelled; the ban on threads stands again, the halves stay.
+- 2026-12-18, later. The halves off the faces (the author: "the leaves at the overlap never as thick as the thin
+  wall, else the garage gate does not help either"): about the axis, a leaf of paper between, 1 px off each face;
+  walls of 5-9 px (2 px leaves from 8 px); v101.34 stopped while drawing its scenes.
+- 2026-12-18, later. The windows in the count (the author: windows are out of "one entrance at least", not out of the
+  count): cut after the passages until the plan holds as many as a passage kind on average; `GAP_WIN` withdrawn;
+  R101 kept (the author). The halves in middle walls too (9-11 px held no slider brush), their leaves still 1-2 px.
+  On 40 plans: doors 2519, empty 1476, openings 1311, double doors 1272, windows 989, sliders 509 (walls under 5 px
+  take none since the halves left the faces), garage gates 333.

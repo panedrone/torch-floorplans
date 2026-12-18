@@ -3,8 +3,8 @@
 brushes in numbers"): which sliding doors a wall takes, reckoned here once, at design time, not while a plan is drawn.
 
 A wall brush is a wall at the network's input: its class of thickness (thin, middle, thick) and its style (solid,
-grey, grey-framed). A slider brush is one of the seven looks of the spec; its leaves are thin and never follow the
-wall (3-4 px whatever the wall: the patio door in a main wall). table() gives every wall brush the slider brushes
+grey, grey-framed). A slider brush is one of the looks of the spec; its leaves are thin and never follow the wall (3-4 px
+whatever the wall: the patio door in a main wall; the thin wall's halves 1-2 px, 2026-12-18). table() gives every wall brush the slider brushes
 that fit it, each with the thicknesses of the wall it fits (the bounds of the wall's multiplier: the multiplier
 thickens the wall alone) and the textures its tone allows. section() lays a slider brush across a wall; the test
 (tests/test_slide_brushes.py) checks every pair at every thickness against the spec's first rule -- no sliding door
@@ -12,6 +12,8 @@ looks like a window -- before any plan is drawn. Nothing here draws.
 """
 
 WALLS = {"thin": (4.0, 9.0), "middle": (9.0, 14.0), "thick": (14.0, 28.0)}  # px at the network's input
+THIN_MIN = 3.0  # the sliders alone: a wall under the thin class from this many px still a thin one (the real thin-wall
+# sliders down to 3 px, 2026-12-18); the other brushes keep WALLS
 STYLES = {"solid": (0, 60), "grey": (110, 150), "grey-framed": (110, 210)}  # the fill's tone (solid: its ink)
 LEAF = (3.0, 4.0)  # a leaf across, px at the network's input, whatever the wall
 OUTLINE_MIN = 4.0  # an empty outline this wide at least; a thinner leaf is filled grey (an empty one reads as two hairs)
@@ -36,6 +38,10 @@ BRUSHES = {
     "sunk": dict(walls=("thick",), leaves=(2,), tracks=(2,), where="sunk", place="any"),
     "wide": dict(walls=("thick",), leaves=(3, 4), tracks=(2, 3), where="middle", place="outer"),
     "pocket": dict(walls=("thin", "middle", "thick"), leaves=(1,), tracks=(1,), where="middle", place="inner"),
+    # the author, 2026-12-18 ("you see yourself that they exist"; two tracks in a thin wall had been
+    # forbidden "out of despair"): half the real sliders stand in thin walls (167 of 344), drawn so
+    "halves": dict(walls=("thin", "middle"), leaves=(2,), tracks=(2,), where="middle", place="any", leaf=(1.0, 2.0),
+                   tex=("ink",)),  # two thin leaves in the ink about the axis, overlapping in the middle
 }
 
 
@@ -43,8 +49,14 @@ def section(brush, T, lw, m, at=0.5):
     """the leaves of `brush` across a wall T px thick, lw px each on m tracks, from face 0 to face T: [(q0, q1)] the
     tracks' bands in px (off the wall: below 0 or past T), or None where the brush does not fit. at: where a band
     narrower than the wall stands between its two extreme places (0: by face 0, 1: by face T; the sunk snake)"""
-    if not LEAF[0] <= lw <= LEAF[1]:
+    leaf = BRUSHES.get(brush, {}).get("leaf", LEAF)
+    if not min(leaf) <= lw <= max(leaf):
         return None
+    if brush == "halves":  # inside the wall about its axis, a leaf of paper between them, FACE_GAP off each face (the
+        # author, 2026-12-18: the two leaves together never as thick as the thin wall -- on the faces they read as the
+        # wall itself, or a window's two lines)
+        x0 = (T - 3 * lw) / 2
+        return [(x0, x0 + lw), (x0 + 2 * lw, x0 + 3 * lw)] if x0 >= FACE_GAP - 1e-9 else None
     if brush == "pocket" and T < POCKET_MIN:
         return None
     band = (2 * m - 1) * lw  # m tracks, a leaf of paper between every two: the step seen
@@ -78,7 +90,7 @@ def fits(brush, T, style, tone):
         for lw in b.get("leaf", LEAF):
             if section(brush, T, lw, m) is None:
                 continue
-            if brush == "step":  # a bar in the ink, a leaf wide
+            if brush in ("step", "halves"):  # a bar, a line in the ink
                 ways.append((lw, m, "ink"))
                 continue
             for tex in textures(style, tone, lw):

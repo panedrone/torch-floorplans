@@ -1,7 +1,9 @@
 {
- "date": "2026-12-17",
- "note": "the author, 2026-12-17: the frame is a part of the door -- the label takes the jamb squares, the jamb lines and the pocket's box whole; checked by image analysis on the author's word",
+ "date": "2026-12-18",
+ "note": "the author, 2026-12-18: the halves about the axis, never as thick as the thin wall",
  "cases": [
+  "halves",
+  "halves_2px",
   "pocket",
   "slid",
   "snake_grey",
@@ -15,7 +17,7 @@
  ],
  "machine": {
   "opencv": "5.1.0",
-  "numpy": "2.4.6",
-  "system": "Linux"
+  "numpy": "2.0.2",
+  "system": "Windows"
  }
 }

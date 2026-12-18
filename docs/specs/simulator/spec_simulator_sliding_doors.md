@@ -198,8 +198,8 @@ inside at 4 px, filled grey at 3 px.
    inner walls only (closets, a washer and dryer).~~ (the author, 2026-12-18, [ADR 0046](../../adr/0046-empty-gap-with-a-letter-read-as-a-sliding-door.md):
    its gap is empty, the leaves beside the wall -- to the network an empty gap of a thin wall with something thin
    by it, as a plan's empty gap with its door mark; a thin wall under 7 px takes no sliding door, from 7 px the
-   pocket.) Two tracks inside a thin wall are never drawn: the paper a leaf wide between them does not fit, and two
-   leaves with less read as a window's two lines.
+   pocket.) ~~Two tracks inside a thin wall are never drawn: the paper a leaf wide between them does not fit, and two
+   leaves with less read as a window's two lines.~~ (the author, 2026-12-18: forbidden "out of despair"; brush 8.)
 2. **The snake on two tracks** -- a middle or a thick wall: two leaves 3-4 px, a leaf of paper between the tracks,
    overlapping by 0.06-0.15 of a leaf; white boxes at the jambs in half of them; outer walls to a patio, and closets.
 3. **The stepped line** -- a middle wall: a dark bar 3-4 px with one or two steps; inner rooms, a door to a terrace.
@@ -209,8 +209,21 @@ inside at 4 px, filled grey at 3 px.
    face; the patio door in a main wall.
 6. **The wide outer door** -- a thick wall: three or four leaves of 3-4 px on two or three tracks, or symmetric with
    fixed panels at the jambs; outer walls only.
-7. **The pocket** -- walls of 7 px and more: one leaf of 3-4 px running into a slot in the wall; inner walls. Since
-   2026-12-18 the only sliding door of a thin wall.
+7. **The pocket** -- walls of 7 px and more: one leaf of 3-4 px running into a slot in the wall; inner walls. ~~Since
+   2026-12-18 the only sliding door of a thin wall.~~
+8. **The halves** (the author, 2026-12-18: "you see yourself that they exist" -- 167 of the 344 real sliders stand in
+   walls thinner than 9 px, drawn so) -- a thin wall, ~~3-9 px~~ 5-9 px, and a middle one (9-11 px held no brush, 2026-12-18): two leaves of 1-2 px in the ink, ~~one on each
+   face~~ about the wall's axis, a leaf of paper between them and 1 px off each face (the author, the same day: the
+   two leaves together never as thick as the thin wall -- on the faces they read as the wall itself, and the garage
+   gate does not help there), each about half the gap, overlapping in the middle; no frame, no jamb lines; outer and
+   inner walls. A wall under 5 px takes no sliding door.
+~~9. **The thread** (the author's example, the same day) -- any wall from 3 px: one hair line on the wall's axis from
+   jamb to jamb, a small block where the two leaves meet in the middle. Never the garage gate's line
+   (spec_simulator_plan): that one lies on a face, whole and bare.~~ (the author, the same day: "I hope you do not draw sliders with one line" --
+   one line in a gap is the garage gate's, unlabelled)
+
+The leaves of brush 8 are 1-2 px whatever the wall, in the plan's hair ink (one manner a drawing). A wall from
+3 px up to the thin class counts as thin for the sliders alone.
 
 The choice: one slider brush a wall brush and place a plan, thrown among the brushes of its row with equal weights
 (the author, 2026-12-17: the plans are drawn on purpose with no regard to how often a look is met on real drawings,
@@ -233,10 +246,11 @@ brush draws the mush, lines from jamb to jamb or threads.
 
   ![lines from jamb to jamb](images/sliding_doors/KB9_out_line.png)
 
-- Threads: a leaf one hair line, the closets' robes and linen mostly ("we teach the network thread-like objects; let
+- ~~Threads: a leaf one hair line, the closets' robes and linen mostly ("we teach the network thread-like objects; let
   it reach for something drawn properly").
 
-  ![threads](images/sliding_doors/KB10_out_thread.png)
+  ![threads](images/sliding_doors/KB10_out_thread.png)~~ (the author, 2026-12-18: forbidden "out of despair"; ~~the thread
+  is brush 9 now~~ -- the same day: a slider is never one line; the threads stay out)
 
 - Anything doubtful (the author: "we take no risk"; what may be read either way is left out).
 

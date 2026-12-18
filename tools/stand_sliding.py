@@ -23,6 +23,8 @@ CASES = {
     "wide_two": ("wide", (4.0, 2, "outline"), 22, 0, 9, None, "a thick outer wall: wide door on two tracks"),
     "pocket": ("pocket", (4.0, 1, "outline"), 12, 0, 10, None, "the pocket: a leaf into a slot in the wall"),
     "wardrobe": ("snake", (3.0, 2, "grey"), 12, 3, 11, None, "a wardrobe slider with its name"),
+    "halves": ("halves", (1.0, 2, "ink"), 6, 0, 12, None, "a thin wall: two hair leaves about the axis, overlapping"),
+    "halves_2px": ("halves", (2.0, 2, "ink"), 8, 0, 13, None, "a thin wall: two leaves of 2 px about the axis"),
 }
 
 

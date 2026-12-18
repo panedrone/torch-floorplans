@@ -23,14 +23,37 @@ order, each placing only into what the steps before left free, nothing taken bac
    dwellings come first"): the inner wall across the house is always drawn (it was left out in 0.1 of the plans), and
    where it finds no place, the house is split once as a dense plan is (`subdivide()`). Measured on 600 plans before:
    of the plans that are not dense 12% had one room.
-4. **The gaps**: a small room gets exactly one, into a bigger room or a corridor; every other wall none to five
-   (R101), the long ones solid in 0.3 of the cases. A gap's length by R100, never on a joint, never nearer than a
+4. **The gaps**: ~~a small room gets exactly one, into a bigger room or a corridor; every other wall none to five
+   (R101), the long ones solid in 0.3 of the cases~~ (2026-12-18, the author: "the support is the room, not the
+   wall" -- the passages are cut from the rooms, step 5): a small room gets exactly one, into a bigger room or a
+   corridor; ~~the windows of an outer wall by R101's count, and a window in 0.1 of the inner walls (courtyards,
+   galleries, verandas, porches, annexes, rooms watched through glass)~~ (the windows after the passages, step 5);
+   R101's count a wall, five at most, and its solid long walls stay as a bound (the author, 2026-12-18: "keep R101"). A gap's length by R100, never on a joint, never nearer than a
    wall's thickness to another gap or a wall's end. A gap with no room is not made: nothing is shortened to fit.
-5. **What fills each gap**, or nothing (an empty passage): a small room's gap a door, a double door or a sliding
+5. **The passages, from the rooms** (the author, 2026-12-18): the rooms are the inside split by the walls drawn
+   whole; every stretch of wall between two rooms, or a room and the outside, may take a passage. In a random order
+   of the stretches a passage is cut where the two sides are not yet reached one from the other -- so every room is
+   reached from every other and from outside, by construction (no closed room is opened afterwards); then one more
+   passage between a pair in 0.5 of the pairs, 0.3 out of the house. What goes into a passage: a coin that falls the
+   more often on a kind the fewer of it the plan holds (its weight 1 / (1 + its count)^2), so that over the set every
+   kind in a wall comes out alike -- the windows apart: a door, a double door, a sliding door, an opening, an empty
+   passage, the garage gate (one line); an outer wall no opening and no empty passage, the garage gate only there; a
+   small room a door, a double door or a sliding door. The kind first, then a gap of its own length (a door's, a
+   double door's, the garage gate's laws; the rest R100's one law) in the stretch, against a cross wall as often as
+   on the real plans; the next kind where it does not fit.
+   **The windows, after the passages** (the author, 2026-12-18: "we show the network everything and alike; no laws
+   of how often windows come against doors" -- the windows out of "one entrance at least", in the count): cut one at
+   a time in a wall drawn among those that hold the plan's look -- the outer walls, and 0.1 of the inner ones, one
+   window (a row) each (courtyards, galleries, verandas, porches, annexes, rooms watched through glass) -- until the
+   plan holds as many windows as it holds of a passage kind on average; a thin wall's window kept in `P_WIN_THIN` as
+   before; the rows and the balcony doors by a window as before; WIN_WALLS_MIN outer walls with a window at least.
+   Within R101's count a wall the windows fall short of the others where the passages took the wall's count (on 40
+   plans: windows 989, the passage kinds 1272-1476, the doors 2519 with the shapes of step 4).
+   ~~**What fills each gap**, or nothing (an empty passage): a small room's gap a door, a double door or a sliding
    door; an outer wall a window, a door, a sliding door or nothing; an inner wall a door, a double door, a sliding
    door, an opening or nothing. Only a kind that fits is chosen: a door where its leaf swings free, a window whose
    lines keep their paper at the scale of step 1, a sliding door its snake or leaves, an opening its dashes. The
-   looks of every kind are those of their specs and stands, unchanged.
+   looks of every kind are those of their specs and stands, unchanged.~~
    **A gap holds a labelled instance drawn by its spec, or nothing** (the author, 2026-12-17, docs/adr/0040: "forbid
    putting into the gaps what contradicts the specs of the classified instances, or drawing there anything but text
    and watermarks where no classified instance goes in"): an empty gap carries no line, stick, stroke or arrow tip --
