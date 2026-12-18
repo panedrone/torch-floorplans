@@ -44,8 +44,8 @@ import full_speed  # noqa: E402,F401  (no power throttling of a hidden window)
 from banner import banner, finished  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EPOCHS, STEPS = 200, 318  # the author, 2026-12-17, for a while: 10K plans, about six scenes a plan, as v101.20 (636 v101.21-v101.23, 159 v101.18-19, 318 v101.16-17, 636 v101.5-v101.15)
-PLANS, VAL_PLANS = 10000, 300  # docs/adr/0022: the author, 2026-12-17, after v101.23: 10K plans for a while (20K v101.21-v101.23, 10K v101.20, 5K v101.18-19, 10K v101.16-17, 21 200 v101.15, 42 400 v101.5-v101.14)
+EPOCHS, STEPS = 200, 318  # the author, 2026-12-18, v101.29-v101.32: 10K plans (v101.31 stopped half-drawn: the garage gate; v101.30 stopped: scenes before one manner a drawing; v101.29 stopped at e157: R49 left on; 636 v101.28, stopped at e033; 159 v101.27, 5K; 318 v101.24-v101.26, 10K, v101.20; 636 v101.21-v101.23, 159 v101.18-19, 318 v101.16-17, 636 v101.5-v101.15)
+PLANS, VAL_PLANS = 10000, 300  # docs/adr/0022: the author, 2026-12-18, v101.29-v101.32: 10K plans (20K v101.28, stopped at e033; 5K v101.27: undertrained, its loss still falling at e200; 10K v101.24-v101.26, 20K v101.21-v101.23, 10K v101.20, 5K v101.18-19, 10K v101.16-17, 21 200 v101.15, 42 400 v101.5-v101.14)
 AUDIT = False  # the author, 2026-12-16: the audits of the sets, and the clean training plans kept for it, only when on
 AUGMENT = "runs/augment_v101.json"  # docs/adr/0008, 0022: v68 with no orientations (v68-v100: augment_v68)
 TRAIN_FLAGS = ["--amp", "--ema", "0.999", "--batch", "4", "--gpu-mem", "11", "--val-every", "10", "--say", "10",
@@ -88,7 +88,10 @@ def main():
             except SystemExit:  # the author, 2026-12-16: the plans that broke it dropped, the set audited again
                 step("drop_failed", f"data/synth_val_{v}")
                 step("audit_synth", f"data/synth_val_{v}")
-        step("mix_sets", f"data/val_{v}", "--synth", f"data/synth_val_{v}")
+        step("mix_sets", f"data/val_{v}", "--synth", f"data/synth_val_{v}", "--real",
+             "${FP_REAL}/annotations/instances_train.json", "${FP_REAL}/train", "--only", "tools/val_real.txt")
+        # the real plans of tools/val_real.txt validated every epoch besides the synthetic ones (the author,
+        # 2026-12-18: the 2_png plan, the showcase); never trained on
     if not done(f"data/aug_{v}/pass.json") and done(f"data/synth_{v}/instances_synth.json"):
         # the set drawn whole before the pass stopped: augmented from its files, plan j as scene j
         step("augment_set", f"data/aug_{v}", "--data", f"data/synth_{v}", "--augment", AUGMENT,

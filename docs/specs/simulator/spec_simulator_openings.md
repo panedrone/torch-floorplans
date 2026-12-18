@@ -25,10 +25,19 @@ either"): a line holds 5 dashes at least; on a short gap the dashes and the gaps
 down to 2 hair widths each, and a gap too short for 5 such dashes is no opening, it becomes wall. The dashes 3-7 px
 with gaps of 2-4 px (x `PX`), drawn `round(1 / f)` times longer and wider on a shrunk sheet so a gap stays a pixel
 (R63, the sheet's spec); the first dash starts at the jamb. No solid line in the gap (a solid line is a window's), no
-hatching, no ticks at the ends. Labelled as a rectangle: along the wall from jamb to jamb (R64), across it only
-from the outer edge of one dashed line to that of the other -- a single line's own width, a double's from face to
-face (the author, 2026-12-13: "the label takes only the outer edges of the bands that make the dashes"). Two
+hatching, no ticks at the ends. Labelled as a rectangle: along the wall from jamb to jamb (R64), across it
+from face to face, whatever its lines (the author, 2026-12-18: an opening takes the gap's whole thickness, a thick
+wall's too; the real labels: 283 openings, their length 3.0 times their width at p5, 6.75 at the median -- the
+generator's had 16 and 37, a strip of the dashed line alone); ~~across it only from the outer edge of one dashed line
+to that of the other -- a single line's own width, a double's from face to face (the author, 2026-12-13: "the label
+takes only the outer edges of the bands that make the dashes")~~ (withdrawn 2026-12-18). Two
 subtypes (the author, 2026-12-13: "I propose only two classes, single and double").
+
+**At a cross wall** (the author, 2026-12-18: an instance set in a corner, not between two piers). An opening often takes a wall from one cross wall to the next. On the real
+labels 69% of the openings stand at a cross wall, 32% between two; the gaps (not the windows, R52) placed against a cross wall in 0.4 of the tries -- an end at its face,
+or in half of them the whole free stretch between two cross walls -- and the kinds shared out between those gaps and
+the rest so that each kind stands at a cross wall as often as on the real plans, as many of it as before (the doors
+take what is left). Measured on 200 plans: 53%, 14% between two (before: 30%, 6%).
 
 **Its gap.** No opening without a gap in its wall, as no window and no sliding door (the author, 2026-12-13: "openings,
 as windows and sliders, do not exist without gaps, so the rules about the lines and the background of the gap hold"):
@@ -139,7 +148,9 @@ among its row with equal weights:
 
 - **A dashed line on each face** -- any wall from 5 px (two 1 px lines need 3 px of paper between them, else one band).
 - **One dashed line on a face** -- any wall.
-- **One dashed line on the axis** -- thin walls (under 9 px) only.
+- **One dashed line on the axis** -- any wall (the author, 2026-12-18, on 2.jpeg: one dashed line on the axis of a
+  thick wall between two piers); ~~thin walls (under 9 px) only~~ -- read off the 90 kept, never the author's word,
+  against his "both positions" of 2026-12-13 (withdrawn 2026-12-18).
 
 ![thin walls, a line on each face](images/openings/KB1_thin_double.png)
 

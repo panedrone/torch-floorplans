@@ -37,3 +37,9 @@ generator, not to a patch around the net.
   chamfered plans, no dimension chains taken for walls among them), and it also measures closeness to its own
   labelling conventions: when the generator's labelling rules move away from them, part of a fall is that, not the
   net.
+
+## A real plan in the validation, 2026-12-18
+
+The author: the showcase plan (2_png, `tools/val_real.txt`) goes into every build's validation set (`mix_sets --real
+--only`), validated every epoch besides the 60 synthetic plans and never trained on. Its loss is printed apart
+(`real`, `val_real` in epochs.jsonl); `val_loss` stays the synthetic plans' alone, comparable with the runs before.

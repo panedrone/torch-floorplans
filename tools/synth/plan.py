@@ -97,6 +97,8 @@ GAP_LAW_W = (0.25, 0.25, 0.25, 0.25)  # ... in these shares
 
 
 GAP_SLIDE_LEN = (0.055, 0.2)  # ... the sliding doors' law, shares of the sheet ...
+SLIDE_MIN_T = 3.0  # ... and a sliding door's gap this many thicknesses of its wall long at least: a gap near a square
+# (a dormer, a small window in a lavatory) is never a slider (the author, 2026-12-18; the real labels: 5% under 2.14)
 
 
 GAP_EMPTY_LEN = (0.045, 0.2)  # ... the empty passages' law (the windows' is R84, the openings' OPEN_LEN)
@@ -159,8 +161,11 @@ JPIER_SHIFT = 0.5
 P_CLOSETS = 0.5
 
 
-# v32: share of plans with a garage front (add_garage_front()); 0 == none, as up to v31
-P_GARAGE = 0.35
+# the garage gate (the author, 2026-12-18): a fill of an outer gap among the others (fill_gaps()), by its weight there
+# -- one thin line along a face, unlabelled: the negative case of "one line in a gap is a window". The garage front
+# of v32 (add_garage_front(): 1..3 bays through piers in 0.35 of the plans, a step of its own) removed with it
+GARAGE_W = 0.15  # its weight among the outer fills (door 0.28, door2 0.15, door-s 0.57) ...
+GARAGE_LEN = (0.08, 0.15)  # ... in a gap of this share of the sheet (the real bays 0.09-0.12, 2.jpeg, 3.jpeg): never a whole wall ...
 
 
 GARAGE_T = 7  # px (x PX): the thinnest wall on which a line along a face is not a line along the axis
@@ -412,7 +417,9 @@ def subdivide(rooms, walls, poly, box, t_in, t_out, rnd, target=None):
         rooms += [(rx0, ry0, c, ry1), (c, ry0, rx1, ry1)] if vert else [(rx0, ry0, rx1, c), (rx0, c, rx1, ry1)]
 
 
-def make_plan(rnd, dense=False, thick=False):
+def make_plan(rnd, dense=False, thick=False, snap=None):
+    """snap: (t_out, t_in) in canvas px -> the pair the dictionary of the walls' thicknesses gives for them
+    (_one_plan(), docs/adr/0043), or None: as thrown"""
     if rnd.random() < P_TIGHT:  # the long side spans 0.9..0.98 of the frame
         m = rnd.uniform(*TIGHT_MARGIN) * min(CW, CH)
         k_long, k_short = rnd.uniform(0.92, 1.0), rnd.uniform(*TIGHT_SHORT)
@@ -438,6 +445,8 @@ def make_plan(rnd, dense=False, thick=False):
     else:
         t_out = rnd.uniform(4, 13) * PX
         t_in = max(3.0 * PX, t_out * rnd.uniform(0.45, 0.8))
+    if snap:  # the branch's thicknesses brought to the pair of the sheet's dictionary nearest to them
+        t_out, t_in = snap(t_out, t_in)
     poly, straight = outer_polygon(x0, y0, x1, y1, rnd)
     walls = []
     n = len(poly)
@@ -889,43 +898,6 @@ def _joined(w, o):
     p = np.float32(seg_rect(w.p0, w.p1, w.t + 2, w.e0 + 1, w.e1 + 1))
     q = np.float32(seg_rect(o.p0, o.p1, o.t + 2, o.e0 + 1, o.e1 + 1))
     return cv2.intersectConvexConvex(p, q)[0] > 0
-
-
-def add_garage_front(walls, rnd):
-    """v32 (docs/adr/0006, 2.jpeg): a garage front -- 1..3 wide bays in an outer wall with short piers between them,
-    in each bay one thin line along a wall face (the overhead door), or nothing. NOT annotated: v31s3m found windows
-    there. Told from a window by the shape: a bay is wider than any window (>= 0.18 of the side against <= 0.17), its
-    line runs along a face, a window's single line along the axis. Runs before place_openings(), so the windows and
-    doors go around it. The hinge field of the "empty" cut: 2 / 3 = the door line on the +/- face, 0 = no line."""
-    # v34: thick walls only, bays from 0.08 of the side. The real bays (2.jpeg, 3.jpeg) are 0.09-0.12 wide -- window
-    # size -- so the width cannot tell them from a window; the line on a FACE can, against a window's line on the axis,
-    # and only where the wall is thick enough to show which of the two it is
-    cand = [w for w in walls if w.outer and not is_tilted(w.p0, w.p1) and w.len > 0.25 * SIZE and w.t >= GARAGE_T * PX]
-    rnd.shuffle(cand)
-    done = False
-    for wl in cand:
-        for tries in range(8):
-            n = 1 if GAP_BARE else rnd.choice([1, 2, 2, 3])  # bare bays through piers: a wall of dashes (ADR 0040)
-            L = rnd.uniform(0.08, 0.3) * SIZE
-            pier = rnd.uniform(0.6, 2.5) * wl.t
-            total = n * L + (n - 1) * pier
-            if total > wl.len - 2 * (wl.t + 6):
-                continue
-            a = rnd.uniform(wl.t + 6, wl.len - total - wl.t - 6)
-            if not wl.free(a, a + total, wl.t + 3) or not cap_ok(wl, n) or not all(
-                    clear_ok(_ROOM, wl, a + k * (L + pier), a + k * (L + pier) + L) for k in range(n)):
-                continue
-            line = 0 if GAP_BARE else rnd.choice([2, 2, 3, 3, 2, 3, 0])  # one look for the whole front
-            for k in range(n):
-                a0 = a + k * (L + pier)
-                wl.cuts.append((a0, a0 + L, "empty", 0, line))
-                _ROOM.clears[(id(wl), round(a0, 3))] = clear_box(wl, a0, a0 + L)
-            wl.cuts.sort()
-            done = True
-            break
-        if done:
-            break
-    return done
 
 
 def edge_spec(wl, rnd):

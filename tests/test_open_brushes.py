@@ -62,8 +62,8 @@ class TestOpenBrushes(unittest.TestCase):
             for q0, q1 in ob.section(brush, T):
                 self.assertIn(q1 - q0, ob.LINE_W)
 
-    def test_axis_thin_walls_only(self):
-        self.assertEqual(ob.BRUSHES["axis"]["walls"], ("thin",))
+    def test_axis_any_wall(self):  # the author, 2026-12-13 ("both positions"), again 2026-12-18
+        self.assertEqual(ob.BRUSHES["axis"]["walls"], ("thin", "middle", "thick"))
 
 
 if __name__ == "__main__":

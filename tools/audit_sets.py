@@ -18,6 +18,8 @@ def sets_behind(data_dirs):
     """-> the synthetic sets (folders whose name starts with "synth") the images of the folders' labels lie in"""
     sets = set()
     for d in data_dirs:
+        if not os.path.isdir(d):  # a pass with its plans not kept (build_run.AUDIT off): no set behind it to audit
+            continue
         for f in os.listdir(d):
             if f.startswith("instances") and f.endswith(".json"):
                 with open(os.path.join(d, f), encoding="utf-8") as fh:

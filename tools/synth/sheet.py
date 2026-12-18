@@ -228,6 +228,14 @@ def render(walls, rooms, poly, rnd):
     # from its own wall (the grey's fill, the black's ink)
     grey = any(t is not None for t in tones)
     mush = rnd.random() < (P_WIN_MUSH if grey else P_WIN_MUSH_SOLID)
+    # one style a drawing (the author, 2026-12-18): crisp walls never take mush windows; mush only where the walls the
+    # windows stand in (the outer group) are drawn "realistic" themselves -- a grey with the stripes of R95, a black with
+    # the faint pattern of R44 (the draw above kept: the plan's stream as before)
+    stripes = random.Random(_STRIPES).choices(STRIPE_KINDS, STRIPE_KIND_W)[0] != "none"
+    mush = mush and ((tones[0] is not None and stripes) or (tones[0] is None and faint[0] is not None))
+    mush = mush and mush_room(tones[0] if tones[0] is not None else ink)  # the lines seen: room for them under the paper
+    mush = mush and win_look.get("type") != 2  # never type 2 (the author, 2026-12-18): no lines between its faces, a
+    # grey strip with nothing in it -- a grey wall to the eye (the draw kept: the plan's stream as before)
     mush_deg = mush_degree(rnd) if mush else 0.0  # the draughtsman's madness, one a plan
     for wl in walls:
         wd = window_ink(win_look, *wl.tones)  # R78: the look's offset over the darkest of this wall
@@ -238,13 +246,14 @@ def render(walls, rooms, poly, rnd):
             if kind == "window":
                 before = img.copy()
                 look_w = mush_look(win_look) if wl.mush is not None else win_look
-                draw_window(img, wl, a, b, wd, rnd, look_w, wl.win[(a, b)], solid=ink)  # R78; reckoned, never redrawn
+                draw_window(img, wl, a, b, wd, rnd, look_w, wl.win[(a, b)], solid=ink,  # R78; reckoned, never redrawn
+                            room=room_side(wl, a, b, poly) if wl.outer else None)
                 if wl.mush is not None:  # made over once it is drawn
                     window_mush(img, before, wl, a, b, wl.mush, mush_deg)
                     wl.mushed = getattr(wl, "mushed", set()) | {(a, b)}
                 _GAPINK[img != before] = True
                 if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47
-                    draw_balcony(img, wl, a, b, win_ink, rnd, poly, wall_mask)
+                    draw_balcony(img, wl, a, b, thin_ink(win_ink), rnd, poly, wall_mask)
             elif kind == "opening" and OPEN_DRAWN:
                 before = img.copy()
                 draw_opening(img, wl, a, b, ink, rnd)
@@ -257,12 +266,12 @@ def render(walls, rooms, poly, rnd):
                 _OWN[(id(wl), a, b)] = img != before
                 _GAPINK[_OWN[(id(wl), a, b)]] = True
                 if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47: a door out to it
-                    draw_balcony(img, wl, a, b, win_ink, rnd, poly, wall_mask, door=True)
+                    draw_balcony(img, wl, a, b, thin_ink(win_ink), rnd, poly, wall_mask, door=True)
             elif kind == "empty":  # nothing drawn in the gap -- but for the door line of a garage bay
                 if hinge in (2, 3):
                     q = (wl.t / 2 - 0.5) * (1 if hinge == 2 else -1)
-                    cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, b, q)])[0], ink, _GAP_HAIR,
-                             cv2.LINE_AA)
+                    cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, b, q)])[0],
+                             thin_ink(ink), _GAP_HAIR, cv2.LINE_AA)  # one manner a plan (2026-12-18)
                 elif hinge in (4, 5):  # R56: the stick, hair lines at a face (unlabelled)
                     for j in range(int(side)):
                         q = (wl.t / 2 - 0.5 - j * _GAP_HAIR) * (1 if hinge == 4 else -1)
@@ -282,7 +291,7 @@ def render(walls, rooms, poly, rnd):
                 draw_door(img, wl, a, b, kind, side, hinge, ink, lw)
                 _GAPINK[img != before] = True
                 if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47: a door out to it
-                    draw_balcony(img, wl, a, b, win_ink, rnd, poly, wall_mask,
+                    draw_balcony(img, wl, a, b, thin_ink(win_ink), rnd, poly, wall_mask,
                                  avoid=door_geom(wl, a, b, kind, side, hinge)[0], door=True)
     if P_FACE_LINE and rnd.random() < P_FACE_LINE:  # R69; no random number drawn when off
         face_lines(img, walls, poly, win_ink, rnd)
@@ -599,9 +608,24 @@ def _one_plan(job):
     co, si = abs(math.cos(math.radians(turn))), abs(math.sin(math.radians(turn)))
     LT = _LT = max(CW * co + CH * si, CW * si + CH * co)  # the long side of the turned drawing
     _NET_CAP = NET_SIDE / LT  # dense windows: the sheet at the network's input (win_net())
+    # step 1's scale before the walls (docs/adr/0043, the author, 2026-12-18: "for each sheet size the thicknesses it
+    # takes"): the cell's own factor, cut by R28 to the doors' median (the walls' is the dictionary's own); the
+    # network's input, the hair there and its grid known, the walls' thicknesses are taken from the dictionary of the
+    # sheet -- whole px at the input, the outer ones a row of the table of window looks that holds the plan's look
+    f = sheet_scale([], rnd, door=0.055 * SIZE * _DK) if SHEET_LONG else 1.0  # None: the drawing scale (the tests)
+    ts_ = f * min(1.0, NET_SIDE / (LT * f))
+    hair_in = hair_of(f) * ts_
+    W_, H_ = max(1, int(round(CW * f))), max(1, int(round(CH * f)))  # the sheet, then the network's input
+    k_ = min(1.0, NET_SIDE / max(W_, H_))  # (scenes.load_image_polys(): round(w * k))
+    grid_ = "free" if turn else "grid"
+
+    def snap(t_out, t_in):
+        T_out, T_in = wall_pair(t_out * ts_, t_in * ts_, hair_in, grid_, _WINLOOK)
+        return T_out / ts_ + 1e-6, T_in / ts_ + 1e-6
+
     while True:  # steps 2 and 3: the house in the sheet, its walls and small rooms; one sticking out: another
         _CELLS.clear()
-        poly, walls, rooms, _ = make_plan(rnd, dense, thick=four)
+        poly, walls, rooms, _ = make_plan(rnd, dense, thick=four, snap=snap if SHEET_LONG else None)
         _JOGS.clear()
         if P_JOG and rnd.random() < P_JOG:  # R70; no random number drawn when off
             add_jogs(walls, poly, rnd)
@@ -609,21 +633,17 @@ def _one_plan(job):
         unglue(walls)  # R25
         if all(clip_ok(pp) for _, pp, _ in annotate(walls)):
             break
-    # step 1's scale, the walls known: R28, R63; the windows' paper by the look of step 1 (R86)
-    f = plan_scale(walls, rnd) if SHEET_LONG else 1.0  # None: the drawing scale kept (the tests: its pixels)
+    # ~~step 1's scale, the walls known: R28, R63; the windows' paper by the look of step 1 (R86)~~ (2026-12-18: taken
+    # before the walls, above; plan_scale() and its rise for the windows' look gone)
     _PALE_SHARE = 1.0 if rnd.random() < P_WIN_PALE else 0.0  # pale windows: the whole plan ("One look a plan", 1)
     _F = f
     _HAIR, _TSCALE = hair_of(f), f * min(1.0, NET_SIDE / (LT * f))
     _GAP_HAIR = max(1, round(1 / f)) if f < 1 else 1  # R63: the doors, openings, look-alikes
-    W_, H_ = max(1, int(round(CW * f))), max(1, int(round(CH * f)))  # the sheet, then the network's input
-    k_ = min(1.0, NET_SIDE / max(W_, H_))  # (scenes.load_image_polys(): round(w * k))
     _GX, _GY = (round(W_ * k_) if k_ < 1 else W_) / CW, (round(H_ * k_) if k_ < 1 else H_) / CH
     if turn:  # R91: a turned sheet's lines as drawn
         _GX = _GY = 0.0
-    if not any(wl.outer and not wl.pillar and wl.t * _TSCALE >= WIN_EDGES_T for wl in walls):
-        for wl in walls:  # no plan without windows (the author, 2026-12-17, docs/adr/0041): outer walls under the
-            if wl.outer and not wl.pillar:  # least a window takes at the input are drawn that thick
-                wl.t = WIN_EDGES_T / _TSCALE + 0.01
+    # ~~outer walls under WIN_EDGES_T at the input drawn that thick (docs/adr/0041)~~ (2026-12-18: the dictionary of
+    # the walls' thicknesses gives them a row of the table with windows)
     room = Room(walls)
     global _WALLS
     _WALLS = wall_look(walls, rnd)  # the walls' tones before the windows: a window is reckoned against its wall
@@ -633,15 +653,22 @@ def _one_plan(job):
     # is thrown again whole, with new dice, of any type (the author, 2026-12-17, docs/adr/0041: "plans without windows
     # are forbidden"; until then only a look no outer wall held, and only where three flush lines fitted some wall --
     # a plan of thin walls drew none): WIN_WALLS_MIN, or as many outer walls as are WIN_EDGES_T thick at the input;
-    # 400 throws at most, then the best of them
+    # ~~400 throws at most, then the best of them~~ (2026-12-18, docs/adr/0043: the table of window looks,
+    # tools/window_brushes.json, decides: the plan's look kept where the table holds it in enough outer walls, else one
+    # look taken from the table among those it holds there, once, no throws again; the walls the look does not hold
+    # get no window, as "One look a plan", 3 says)
     need = min(WIN_WALLS_MIN, sum(1 for wl in outer if wl.t * _TSCALE >= WIN_EDGES_T))
-    best = (sum(1 for wl in outer if win_fit(wl)), _WINLOOK)
-    for _ in range(400 if need else 0):
-        if best[0] >= need:
-            break
-        _WINLOOK = window_look(rnd)
-        best = max(best, (sum(1 for wl in outer if win_fit(wl)), _WINLOOK), key=lambda v: v[0])
-    _WINLOOK = best[1]
+    if need and sum(1 for wl in outer if table_holds(wl, _WINLOOK)) < need:
+        wr = random.Random(f"{seed}:{i}:winlook")  # their own dice, the plan's stream untouched
+        want = table_look(outer, need, wr) or table_look(outer, 1, wr)
+        if want:
+            _WINLOOK = window_look(wr, want)
+    # R78 by the walls' tones (the author, 2026-12-18): the walls' tones known, the windows' lines take an offset of the
+    # ten that leaves the opening lighter than the wall in enough outer walls -- one throw among those, no throw again
+    if need and sum(1 for wl in outer if window_in(wl, _WINLOOK) is not None) < need:
+        inks = ink_offsets(outer, _WINLOOK, need) or ink_offsets(outer, _WINLOOK, 1)
+        if inks:
+            _WINLOOK = dict(_WINLOOK, ink=random.Random(f"{seed}:{i}:winink").choice(inks))
     if rnd.random() < P_FIRE:  # step 3's last: the fireplaces take their wall and room before any gap
         add_fireplaces(walls, rooms, poly, rnd)
     loggia = bool(P_LOGGIA) and rnd.random() < P_LOGGIA  # R56; no random number drawn when off

@@ -55,6 +55,17 @@ R28. The sheet comes at any resolution (the author, 2026-12-05: "from a tiny one
      augmentation ([0008](0008-augmentation-recipe.md): geometry 0.65 x rescale 0.7). The numbers are the editor's
      defaults, not measured on real sheets.
 
+     The walls' thicknesses by the sheet (the author, 2026-12-18, [ADR 0043](../../adr/0043-wall-brushes-and-window-brushes.md):
+     "for each sheet size the thicknesses it takes -- pairs, the outer walls' and the partitions'"). The sheet's factor
+     is taken before the walls: the cell's own (R27), cut by this rule to the doors' median only -- the walls' median
+     keeps the table by construction. The sheet then knows its network's input, the hair there and its grid, and the
+     plan's walls are thrown as the walls' spec throws them (its branches: plain, thick outer walls, grand, dense) and
+     brought to the nearest pair of the sheet's dictionary: whole px at the network's input, the outer walls a
+     thickness whose row of the table of window looks (`tools/window_brushes.json`) holds the plan's windows (else some
+     windows), the partitions OBJ_PX's least (3 px) at least and no thicker than the outer walls. ~~The sheet raised
+     until the outer walls hold the windows' look; outer walls under 4 px at the input drawn 4 px (docs/adr/0041)~~
+     (2026-12-18: gone, the dictionary gives them a row with windows).
+
      Since [0014](0014-small-sheets-as-they-are.md) (2026-12-06) a sheet smaller than the model's input is not blown
      up: it goes in at its own pixels in a black square, so a short side of 320 is a small sharp drawing. A floor of
      640 was tried for one day against the blur of the stretch (data v52) and dropped: its audit failed (`object_px`

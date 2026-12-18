@@ -25,6 +25,13 @@ DOOR_LEN = (0.025, 0.08)  # a door's gap, a share of the sheet ...
 DOOR2_LEN = (0.055, 0.15)  # ... a double door's
 DOOR_INK = 2  # px a door's lines reach past its box (the leaf's width, the anti-aliasing): kept off the others too
 GAP_DOOR_W = 0.4  # the gaps' lengths: in this share by the doors' laws (a door, a double door alike), else R100's
+# a gap right against a cross wall (the author, 2026-12-18: "an instance set in a corner, not between two piers"); the
+# real labels (sliders 326, openings 281): a slider at a cross wall 43%, both ends 21%; an opening 69%, both ends 32%
+GAP_FLUSH = 0.4  # the gaps (not the windows, R52 has theirs; not a small room's) placed with an end at a cross wall ...
+GAP_RUN = 0.5  # ... of them, this share across the whole stretch between two cross walls where it is free ...
+FLUSH_REAL = {"door-s": 0.43, "opening": 0.69}  # ... and the kinds shared out so that each stands at a cross wall as
+# often as on the real plans, as many of it as before: its weight k / GAP_FLUSH times its own on such a gap,
+# (1 - k) / (1 - GAP_FLUSH) on the others; the doors take what is left (about a fifth of them at a cross wall)
 
 
 class Room:
@@ -33,6 +40,7 @@ class Room:
 
     def __init__(self, walls):
         self.walls, self.swings, self.clears, self.fires = walls, [], {}, []
+        self.flush = set()  # the gaps against a cross wall (flush_gap()), by their gid
 
     @staticmethod
     def _local(box, pad=1):
@@ -175,6 +183,56 @@ def starts(wl, L, m):
     return out
 
 
+def end_joints(wl, walls):
+    """the cross walls wl's own ends meet (wl.blocked holds only the walls joining it along its length): each as a
+    joint (s0, s1) along wl, its face where block_junctions() puts one, 2 px past it"""
+    out = []
+    for end, p in ((0, wl.p0), (1, wl.p1)):
+        for other in walls:
+            if other is wl or other.pillar:
+                continue
+            s, d = other.project(p)
+            if d < other.t / 2 + wl.t and -wl.t <= s <= other.len + wl.t:
+                h = other.t / 2 + 2
+                out.append((-h, h) if end == 0 else (wl.len - h, wl.len + h))
+                break
+    return out
+
+
+def flush_gap(wl, L, rnd, room):
+    """a gap against a cross wall (GAP_FLUSH): with GAP_RUN the whole free stretch between two joints of wl.blocked
+    (a corner or a joined wall) where its length is one a gap may have, else an end at a joint's face, L long, the
+    other end kept off the rest by wl.t + 3 as place() keeps it; its clearance free (R54) -> (a, b) or None"""
+    S, m = SIZE * _DK, wl.t + 3
+    taken = sorted([(c[0], c[1]) for c in wl.cuts] + [(f[0], f[1]) for f in wl.fires])
+    joints = sorted(wl.blocked + end_joints(wl, room.walls))
+    if rnd.random() < GAP_RUN:
+        runs = []
+        for (p0, p1), (q0, q1) in zip(joints, joints[1:]):
+            a, b = max(p1 - 1.5, 0.0), min(q0 + 1.5, wl.len)
+            if max(SLIDE_MIN_T * wl.t, OPEN_LEN[0] * S) <= b - a <= max(GAP_SLIDE_LEN[1], OPEN_LEN[1]) * S and \
+                    all(b + m <= c0 or a >= c1 + m for c0, c1 in taken):
+                runs.append((a, b))
+        rnd.shuffle(runs)
+        for a, b in runs:
+            if clear_ok(room, wl, a, b):
+                return a, b
+    spots = []
+    for j0, j1 in joints:
+        spots += [(j1 - 1.5, 1), (j0 + 1.5, -1)]  # the faces of the joint (block_junctions() adds 2 px a side)
+    rnd.shuffle(spots)
+    for f, d in spots:
+        a, b = (f, f + L) if d > 0 else (f - L, f)
+        if a < -0.5 or b > wl.len + 0.5:
+            continue
+        a, b = max(a, 0.0), min(b, wl.len)
+        if all(b + m <= c0 or a >= c1 + m for c0, c1 in taken) and all(
+                (d > 0 and abs(j1 - 2 - f) < 1) or (d < 0 and abs(j0 + 2 - f) < 1) or b + m <= j0 or a >= j1 + m
+                for j0, j1 in joints) and clear_ok(room, wl, a, b):
+            return a, b
+    return None
+
+
 def place(wl, L, rnd, room, need_clear):
     """a place for a gap L long in wl, drawn evenly over where it fits (starts()); with need_clear its clearance free
     (R54) -> a or None"""
@@ -263,10 +321,16 @@ def make_gaps(walls, rnd, room):
                     wl.cuts.sort()
                     made = True
                     break
-                a = place(wl, L, rnd, room, True)
+                got = flush_gap(wl, L, rnd, room) if rnd.random() < GAP_FLUSH else None
+                if got:
+                    a, L = got[0], got[1] - got[0]
+                else:
+                    a = place(wl, L, rnd, room, True)
                 if a is None:
                     continue
                 gid = (id(wl), round(a, 3))
+                if got:
+                    room.flush.add(gid)
                 room.clears[gid] = clear_box(wl, a, a + L)
                 wl.cuts.append((a, a + L, "gap", 0, 0))
                 wl.cuts.sort()
@@ -347,14 +411,23 @@ def fill_gaps(walls, gaps, rnd, room):
             if small:
                 w = {"door": 0.6, "door-s": 0.25, "door2": 0.15}
             S = SIZE * _DK
-            if "door-s" in w and not (GAP_SLIDE_LEN[0] * S <= L <= GAP_SLIDE_LEN[1] * S and slide_ok(wl, a, b, rnd)):
-                del w["door-s"]  # its own length (R100), a slider brush of its wall brush that fits it (ADR 0043)
+            if "door-s" in w and not (GAP_SLIDE_LEN[0] * S <= L <= GAP_SLIDE_LEN[1] * S and L >= SLIDE_MIN_T * wl.t
+                                      and slide_ok(wl, a, b, rnd)):
+                del w["door-s"]  # its own length (R100), three thicknesses of its wall at least (SLIDE_MIN_T), a slider
+                # brush of its wall brush that fits it (ADR 0043)
             if "opening" in w and not open_fits(L):
                 del w["opening"]
             if "door" in w and not (DOOR_LEN[0] * S <= L <= DOOR_LEN[1] * S or small):
                 del w["door"]
             if "door2" in w and not (DOOR2_LEN[0] * S <= L <= DOOR2_LEN[1] * S or small):
                 del w["door2"]
+            if group == "outer" and not small and not has_empty and wl.t >= GARAGE_T * PX \
+                    and GARAGE_LEN[0] * S <= L <= GARAGE_LEN[1] * S:
+                w["garage"] = GARAGE_W  # the garage gate, by the coin with the others (the author, 2026-12-18)
+            if not small:  # FLUSH_REAL: the kinds against a cross wall as often as on the real plans
+                for k, r in FLUSH_REAL.items():
+                    if k in w:
+                        w[k] *= r / GAP_FLUSH if gid in room.flush else (1 - r) / (1 - GAP_FLUSH)
             while w and not cut:
                 kind = rnd.choices(list(w), list(w.values()))[0]
                 del w[kind]
@@ -364,6 +437,8 @@ def fill_gaps(walls, gaps, rnd, room):
                         sidelights(wl, cut, rnd)
                     elif cut and kind == "door2" and cut[4] % 100 != 2 and rnd.random() < 0.4:
                         french_pair(wl, cut, rnd, room)
+                elif kind == "garage":  # one hair line along the outer or the inner face, unlabelled (an empty cut)
+                    cut = (a, b, "empty", 0, rnd.choice([2, 3]))
                 elif kind == "door-s":
                     robe = group == "inner" and not small and rnd.random() < 0.45
                     cut = (a, b, "door-s", 0, 3 if robe else 0)
@@ -480,8 +555,6 @@ def make_plan_gaps(walls, poly, rnd, room, loggia):
     S = SIZE * _DK
     if P_HALL and rnd.random() < P_HALL:
         add_hall_passage(walls, poly, rnd)
-    if P_GARAGE and rnd.random() < P_GARAGE:
-        add_garage_front(walls, rnd)
     if loggia:
         add_loggias(walls, rnd)
     if P_JPIER and rnd.random() < P_JPIER:  # R32; no random number drawn when off
@@ -550,7 +623,5 @@ def edge_gaps(walls, rnd, loggia):
         for i, c in enumerate(wl.cuts):
             if c[2] != "empty" or c[3] or c[4]:
                 continue
-            if P_GARAGE and wl.t >= GARAGE_T * PX and rnd.random() < 0.3:
-                wl.cuts[i] = c[:3] + (0, rnd.choice([2, 3]))
-            elif loggia and wl.t >= EDGE_T_MIN * max(1.0, PX) and rnd.random() < EDGE_GAPS:  # R56
+            if loggia and wl.t >= EDGE_T_MIN * max(1.0, PX) and rnd.random() < EDGE_GAPS:  # R56
                 wl.cuts[i] = c[:3] + edge_spec(wl, rnd)

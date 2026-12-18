@@ -28,7 +28,8 @@ STRIPE_TILT = 3.0  # degrees off the drawing's axes: a tilted wall, no 45-degree
 _STRIPES = "0:0:stripes"  # the seed of the stripes' own dice, set by _one_plan(): the plan's stream untouched
 
 
-P_FRAMED_WALL = 0.1  # docs/adr/0006 R49: plans with framed outer walls ...
+P_FRAMED_WALL = 0.0  # docs/adr/0006 R49: plans with framed outer walls ... (switched off by the author 2026-12-11 -- a paper strip
+# along a wall, labelled wall, is the picture of a window; left at 0.1 in this line by mistake until 2026-12-18)
 
 
 FRAMED_WALLS = 0.6  # ... this share of their outer walls ...

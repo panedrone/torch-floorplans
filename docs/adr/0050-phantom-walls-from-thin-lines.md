@@ -1,8 +1,8 @@
 # 0050. Phantom walls: single thin lines found as walls
 
 - Status: proposed by the author, 2026-12-17, on v101.23 e150. Nothing in the generator changed. Not closed: the
-  suspects below not measured; whether v101.22 did the same on the same plan not checked; the rule not written.
-  Every wall found where the drawing has none goes into this collection.
+  suspects below not measured; whether v101.22 did the same on the same plan not checked; the rule not written; on
+  v101.26 e200 the phantoms stay (cases 3-5). Every wall found where the drawing has none goes into this collection.
 - Date: 2026-12-17
 
 ## The collection
@@ -28,11 +28,32 @@ The author: it has taken to finding phantom walls.
 
 What the cases have in common: a single thin line, a hair or two, with nothing beside it, found as a wall.
 
+**3. Grundriss Kleinsiedlung 1951 again, v101.26 e200** (2026-12-18): the overhang's line, the stair's side and the
+lines along the bottom of the bedroom and the chamber still found as walls -- each of them two thin parallel lines
+with paper between, a hollow wall to the eye.
+
+**4. The edge of the sheet** (v101.26 e200, the three-bedroom plan of [0046](0046-empty-gap-with-a-letter-read-as-a-sliding-door.md),
+1200 x 1091 brought to 1024 x 931): a wall found along the whole bottom edge of the picture, where the sheet ends and
+the black of the network's square input begins.
+
+![v101.26 e200: a wall along the bottom edge of the picture (right panel, bottom)](img/0046-d1-gaps-v101.26-e200.webp)
+
+**5. A hollow strip in a bedroom** (v101.26 e200, the pool plan `d0a981a354a439d257e8f2c48fbb611d.jpg`, 425 x 284, a
+coloured bedroom plan going in at its own pixels): two thin vertical lines about 8 px apart, white between, by the
+ladder at the right -- found as a thick wall from the floor's line up to the closet.
+
+![v101.26 e200: a hollow strip of two thin lines found as a thick wall](img/0050-hollow-strip-d0a981-v101.26-e200.webp)
+
+What 3 and 5 have in common: two thin parallel lines with paper between them -- a hollow wall.
+
 ## Suspects (none measured)
 
 1. **Thin walls drawn as a line or two hair lines.** If the generator labels as a wall a line about as thin as a
    furniture's edge or a stair's side -- the thin walls, the hollow walls of two hair lines, the outer walls brought
    up to `WIN_EDGES_T` -- a lone thin line is a wall to the network.
+   2026-12-18: the generator's grey-framed walls take a fill up to 210 (`GREY_FRAMED_MAX`): a black frame of two hairs
+   with a fill near the paper, which the augmentation can lighten further -- the hollow strip of cases 3 and 5 under a
+   wall's label. Not measured; the outer walls drawn up to `WIN_EDGES_T` are gone (the walls' dictionary, ADR 0043).
 2. **Too few unlabelled thin lines.** The furniture lined against the walls and the terraces' lines are not drawn
    here ([0044](0044-walls-and-windows-crowded-with-furniture.md), [0047](0047-tiles-and-parquet-square-and-turned.md));
    stairs come seldom; so most long thin lines the network has seen are walls.

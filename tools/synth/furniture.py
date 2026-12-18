@@ -527,12 +527,14 @@ def furnish(img, walls, rooms, gap_mask, rnd, poly=None, win_gaps=None):
     piece's own dark lines; R3 / R12 a piece is a closed outline that nothing cuts: one that would reach into the zone
     of a door, a window or a door frame is not placed; R4 no wall is painted over a piece: at a wall it stands at the
     wall's FACE, 0..4 px off it (R9); R8 where it stands follows its kind (_OFF_WALL, _CORNER); R10 its short side is
-    at least two median wall thicknesses of the plan; R11 its ink is lighter than the walls' ink in 70% of the plans
-    and the walls' ink otherwise. With them, unlabelled as well: notes (CL, W/D, REF, dimensions in feet), the negative
+    at least two median wall thicknesses of the plan; its ink the plan's thin lines' (thin_ink(): the walls' ink, or
+    the pale windows' tone in a pale plan; R11's lighter ink in 70% of the plans withdrawn 2026-12-18). With them, unlabelled as well: notes (CL, W/D, REF, dimensions in feet), the negative
     pieces and the look-alikes of every class."""
     lay = np.full_like(img, 255)
     w_ink, tones, t_med, t_max = _WLOOK["ink"], _WLOOK["tones"], _WLOOK["t_med"], _WLOOK["t_max"]
     ink = rnd.randint(max(60, w_ink + 40), 170) if rnd.random() < 0.7 else w_ink
+    ink = thin_ink(w_ink)  # one manner a plan (the author, 2026-12-18): the windows' tone -- R11's lighter ink withdrawn,
+    # its draw kept (the plan's stream as before)
     fill_lo = max([130, ink + 40] + [t + 40 for t in tones])
     fill_tone = rnd.randint(fill_lo, 235) if fill_lo <= 235 and rnd.random() < 0.25 else None
     fill = np.zeros(img.shape, bool)

@@ -655,7 +655,10 @@ def run(argv=None):
     what = "scenes" if pre else "plans"
     print(f"train {a.pre or a.data} ({len(train_ds.items)} {what}), validation {a.val} ({len(val_ds)} plans, "
           f"{a.val_n} per epoch)", flush=True)
-    val_fixed = np.random.default_rng(0).choice(len(val_ds), size=min(a.val_n, len(val_ds)), replace=False)
+    real = [i for i, (im, _, _) in enumerate(val_ds.items) if "${" in im["file_name"]]  # real plans (mix_sets --real)
+    synth = [i for i in range(len(val_ds)) if i not in set(real)]
+    val_fixed = np.concatenate([np.random.default_rng(0).choice(synth, size=min(a.val_n, len(synth)), replace=False),
+                                np.array(real, dtype=int)]).astype(int)  # every real one, every epoch (2026-12-18)
     total_steps, cur_stage, opt = 0, None, None
 
     def forward_backward(imgs, tgts):
@@ -782,7 +785,7 @@ def run(argv=None):
             t_mark = time.time()
         t_val = time.time()
         # validation loss (train-mode forward without gradients; BN is frozen, so it is deterministic per image)
-        vs = {}
+        vs, vr = {}, {}  # the synthetic plans (val_loss, comparable with the runs before), the real ones (val_real)
         do_val = epoch % a.val_every == 0 or epoch in keep_epochs or epoch % a.keep_every == 0 or epoch == a.epochs
         with torch.no_grad():
             for i in (val_fixed if do_val else []):
@@ -791,15 +794,17 @@ def run(argv=None):
                     continue
                 t = {k: (v.to(dev) if torch.is_tensor(v) else v) for k, v in t.items()}
                 lv = net([x.to(dev)], [t])
+                into = vr if int(i) in real else vs
                 for k, v in lv.items():
-                    vs[k] = vs.get(k, []) + [float(v)]
+                    into[k] = into.get(k, []) + [float(v)]
         vmean = {k: float(np.mean(v)) for k, v in vs.items()}
         val_loss = sum(vmean.values()) if do_val else float("nan")
         rec = {"epoch": epoch, "stage": stage, "lr": lr, "sec": round(time.time() - t0, 1),
                "sec_wait": round(t_wait, 1), "sec_val": round(time.time() - t_val, 1), "gpu_wait": n_gpu_wait,
                **{k: round(float(v) / max(n, 1), 5) for k, v in sums.items()},
                "val_loss": round(val_loss, 5) if do_val else None,
-               "val_mask": round(vmean.get("loss_mask", 0.0), 5) if do_val else None}
+               "val_mask": round(vmean.get("loss_mask", 0.0), 5) if do_val else None,
+               "val_real": round(sum(float(np.mean(v)) for v in vr.values()), 5) if do_val and vr else None}
         if cache is not None:  # share of this epoch's scenes that were repeats from the cache (docs/adr/0008)
             f1, a1 = cache.t_fresh, cache.t_again
             rec["again"] = round((a1 - again0[1]) / max(f1 - again0[0] + a1 - again0[1], 1), 3)
@@ -813,6 +818,7 @@ def run(argv=None):
                   + (f"loss {rec['loss']:.4f}" if d <= 0 else col(f"loss {rec['loss']:.4f}", "1;33"))
                   + ((f" ({d:+.4f})" if d <= 0 else col(f" ({d:+.4f})", 33)) if prev_loss is not None else "")
                   + (val_text(rec["val_loss"], prev_val) if do_val else "")
+                  + (f"  real {rec['val_real']:.4f}" if rec["val_real"] is not None else "")
                   + f"  mask {rec['loss_mask']:.4f} cls {rec['loss_classifier']:.4f} box {rec['loss_box_reg']:.4f}"
                   + col(f"  {stage} lr {lr:g}", 2)
                   + (col(f"  wait {rec['sec_wait']:.0f}s", 33) if rec["sec_wait"] > 2 else "")

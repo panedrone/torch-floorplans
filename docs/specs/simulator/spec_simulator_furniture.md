@@ -39,8 +39,11 @@ R9. A piece at a wall is 0-1 px off its face in half of the cases and up to 4 px
 R10. The size. The short side of a piece is at least two wall thicknesses of its plan (the 10th percentile of the
      real ones is 2.2, the median 4.4). Nothing unlabelled is as narrow as a wall.
 
-R11. The line tone. In 71% of the pieces the furniture is drawn lighter than the walls (by 40 levels or more),
-     otherwise in the walls' ink; never darker.
+R11. The line tone. ~~In 71% of the pieces the furniture is drawn lighter than the walls (by 40 levels or more),
+     otherwise in the walls' ink; never darker.~~ (2026-12-18, the author: "usually every line of a drawing is in one
+     style; with refined windows nobody draws drafting furniture" -- one manner a plan: the furniture in the tone of
+     the plan's windows, the walls' ink, or the pale windows' tone in a pale plan. The 71% of the real pieces stays a
+     measurement; the generator no longer mixes the tones within a plan.)
 
 R12. A piece never stands in the zone of a door or a window (3% of the real boxes touch one).
 
@@ -134,7 +137,7 @@ R90. A stair with a turn is no window (the author, 2026-12-09, on a pool plan wi
 | R4, R9 | a piece is moved to the nearest place no wall covers (away from the wall at its back, then along it) and stands 0-4 px off the face (0 0 1 1 1 2 3 4, equally likely) | done |
 | R8 | off every wall / in a corner by the kind's measured share | done; niches (three walls) not sought |
 | R10 | a piece whose short side is under max(8 px, two median wall thicknesses) is not placed | done |
-| R11 | the furniture ink is lighter than the walls' ink by 40 or more (up to 170) in 70% of the plans, the walls' ink otherwise | done against the ink, not against a grey wall tone |
+| R11 | ~~the furniture ink is lighter than the walls' ink by 40 or more (up to 170) in 70% of the plans, the walls' ink otherwise~~ (2026-12-18) the plan's thin lines' tone: the walls' ink, the pale windows' tone in a pale plan | done against the ink, not against a grey wall tone |
 | R73 | `wall_plants()` in `render()` after R69, before R68, in `P_WALL_PLANT` of the plans (no random number drawn when off): `WALL_PLANT_N` symbols (`_symbol()`: a plant in `WALL_PLANT_FICUS`, else a lamp) of `_FURN_SIZE` x `PX` x 0.8-1.4 (R10: two median wall thicknesses at least) on straight walls, the middle by `WALL_PLANT_AT` at an end / a jamb / anywhere along and 0.5 of the size either side of a face; tried up to 20 times each, kept when no pixel of it lies on the labels of the gaps and doors (grown by 2 px) or outside the frame; `np.minimum` into the image, unlabelled | done; no data built by it |
 | R53 | `render()` rolls `P_AT_WIN` once a plan: then `furnish()` leaves the window gaps and their labels out of the zone of R12 and `distract()` erases its lines only on the window gaps themselves (the gap kept free, 1 px around it); `pieces_at_windows()` after R51 puts a toilet inside at `AT_WIN_TOILET` of the small windows (`AT_WIN_SMALL`), at `AT_WIN_TOILET_BIG` of the larger ones a toilet of its own size anywhere along the window and presses a furniture symbol to the outer face of `AT_WIN_OUT` of the other windows of the outer walls (axis-aligned walls only; free paper as R50) | done; no data built by it |
 

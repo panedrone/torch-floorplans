@@ -1,8 +1,9 @@
 # 0046. Anti-sliders: the sliding doors found where there are none, collected
 
-- Status: proposed by the author, 2026-12-17. Nothing in the generator changed. Not closed: the suspects below not
-  measured on a built set; which of them to cut not decided; the negatives of the hair line (below) not placed; a
-  build to compare. Every sliding door found where there is none goes into this collection.
+- Status: proposed by the author, 2026-12-17. 2026-12-18: the leaves on a face withdrawn from the generator (below);
+  not in a build yet. Not closed: suspects 1-5 not measured on a built set; which of them to cut not decided; the
+  negatives of the hair line (below) not placed. Every sliding door found where there is none goes into this
+  collection.
 - Date: 2026-12-17
 
 ## The collection
@@ -62,6 +63,20 @@ letter, two pale lines, one hair line -- read as a sliding door.
    set.
 5. **Pale leaves like a pale window.** A grey outline leaf (suspect 1), washed paler by the augmentation, is two
    pale parallel lines across the gap -- the window of that plan. The same picture under two labels.
+
+## The leaves on a face withdrawn, 2026-12-18
+
+Case 1 again on v101.26 e200, on two gaps of the plan now: the two `D1` gaps between the bedrooms and the living room,
+both empty but for their mark, both found as sliding doors.
+
+![v101.26 e200 on the three-bedroom plan: two empty D1 gaps found as sliding doors (green)](img/0046-d1-gaps-v101.26-e200.webp)
+
+The table of the slider brushes (`tools/slide_brushes.py`) drawn and looked through brush by brush, wall by wall, at
+the palest and the darkest fill: no brush against the spec. But one brush is this picture by its own rule: the leaves
+on a face. Its gap is empty -- the leaves hang beside the wall, along a face -- and it was the only sliding door of a
+thin wall (under 7 px at the network's input), so every slider of a thin partition taught "an empty gap with
+something thin beside it is a sliding door"; the plan's empty gap with `D1` beside it is that. The author: withdraw
+it. A thin wall under 7 px takes no sliding door now; from 7 px the pocket, whose leaf stands in the gap.
 
 ## Decision (proposed)
 

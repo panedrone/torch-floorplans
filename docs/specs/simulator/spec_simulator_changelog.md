@@ -1352,3 +1352,67 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
 - 2026-12-17. Walls R95: the lengthwise stripes withdrawn (the author, ADR 0051): `STRIPE_KIND_W` (1, 0, 1) -- half
   the plans' grey walls smooth, half striped at 45 degrees; the stand cases `stripes_along`, `stripes_along_tilted`
   out. The code of the kind kept.
+- 2026-12-18. Windows: the window brushes of ADR 0043 as the other line drew them (one look a wall brush) taken out,
+  the windows' spec as it was; the table of window looks by wall kept under "One look a plan" unchanged -- it orders
+  the looks thrown again when too few outer walls hold the plan's (instead of 400 blind throws); a window whose label
+  would leave the sheet is no gap. Measured on 2 x 200 plans: plans short of windows 0 and 1, as with the throws.
+- 2026-12-18. The table of window looks cleaned (doubtful looks out) and made the judge: no throw again; its hair in
+  steps of 0.1 px. The walls' thicknesses by the sheet (sheet R28, the author): the scale taken before the walls, the
+  walls brought to whole px of the sheet's dictionary, a row that holds the plan's windows; the sheet's rise for the
+  windows and the outer walls drawn 4 px gone. Type 2 out of walls 6 px and thicker (a white box there, the table's
+  sheets). The windows' lines' tone (R78) thrown once among the offsets that keep the opening lighter than the walls.
+  Measured on 2 x 200 plans: plans without windows 4 and 1, light grey walls no offset holds (the throws: 0 and 1).
+- 2026-12-18. Sliding doors: the leaves on a face withdrawn (the author, ADR 0046; the table's sheets reviewed, no
+  other brush against the spec): its gap is empty, read as a plan's empty gap with a door mark. A thin wall under 7 px
+  takes no sliding door; from 7 px the pocket.
+- 2026-12-18. Mush windows: no grey emptiness (the author). Never type 2; by black walls the lines 90 levels under
+  the paper between them whatever the degree. Before: 78 of 766 windows a grey strip with nothing seen in it, 48 of them
+  in a dark frame (the real drawings: 4.3%).
+- 2026-12-18. Openings labelled across the whole wall from face to face, whatever their lines (the author); was the
+  outer edges of the dashed lines only, a strip 1-2 px wide (2026-12-13, withdrawn).
+- 2026-12-18. Sliding doors: a gap three thicknesses of its wall long at least (the author); a gap near a square never
+  takes one.
+- 2026-12-18. Sliding doors and openings at a cross wall as often as on the real plans (the author): 0.4 of the gaps
+  placed against a cross wall (an end at its face, or wall to wall), the kinds shared out by FLUSH_REAL; a wall's own
+  ends count as cross walls. 200 plans: sliders 59% (real 43%), openings 53% (real 69%).
+- 2026-12-18. Openings: one dashed line on the axis in any wall (the author); the limit to thin walls (2026-12-17) was
+  read off 90 real openings, not his word, and narrowed his "both positions" -- withdrawn.
+- 2026-12-18. Windows: the outer lines never wider than the lines between them (the author: "the same or weaker"); a
+  face thickened inward takes the band's lines with it to its width; where the band cannot hold them, the look is out of
+  the table in that wall (4814 -> 4433 pairs). The sill box off the face into the room, never to the street.
+- 2026-12-18. Mush windows: one style a drawing (the author) -- never on crisp walls; only where the outer walls carry
+  a texture (the stripes of a grey, the faint pattern of a black).
+- 2026-12-18. Mush windows: the lines 90 levels under the paper between them by any wall (the black walls' rule
+  extended); a wall too light to leave room for them takes no mush (the author, on two pale strips with nothing in them).
+- 2026-12-18. Windows, type 1: the dashed middle (G14) out of the generator and the spec (the author); type 1 is the
+  knotted middle alone, in walls of 10 px and more. Its stand case t1_dash withdrawn.
+- 2026-12-18. Windows: a line never wider than the paper beside it (the author: slits between heavy lines read as a
+  wall); the table 3937 -> 3465 pairs, mostly the band between the faces; stand: t3_band_at_face withdrawn, the sill
+  and the sunk frame on a band in the middle, the uneven type 3 of three inner lines at 1.5 steps.
+- 2026-12-18. Windows: no frame blocks at the ends of a band (the author: grey blocks against the wall ends, read off
+  G26/A15 and put on every narrow band); the band in the middle with the faces across goes with them. Table 2989 pairs;
+  stand: the two block cases withdrawn, the sill and the sunk frame on a band pressed to a face in a 14 px wall.
+- 2026-12-18. Left as it is (the author): type 3 with the wide paper at the faces is out of the table of window looks
+  since the outer lines rule (no wall holds it), so the generator does not draw it -- the stand keeps its cases; the
+  band with the faces across stays in 11-16 px walls alone (35 pairs).
+- 2026-12-18. Walls, R49 off in this line too: `P_FRAMED_WALL` 0.0 (was 0.1). The author switched it off on 2026-12-11,
+  but the v101 line kept 0.1 from its base; its paper strips with pairs of ribs, labelled wall, read as windows with
+  lines of mixed weight (the author, on scene e001_0061 of v101.29). Builds v101.15-v101.29 drew them.
+- 2026-12-18. Windows: on a grid of pixels a line whole pixels wide, held at the face it is nearer to (its start alone
+  was snapped).
+- 2026-12-18. Balconies (R47): the outline open at the wall out of a window too (was: out of a door alone). Its side
+  along the face lay on the window's outer line in the full ink: one black stick by the pale lines of a pale window,
+  read as a window by the network (the author, on a prediction).
+- 2026-12-18. One manner a plan (the author): windows, sills, balconies and furniture in one tone -- the walls' ink,
+  or the pale windows' tone in a pale plan. Furniture R11 (lighter than the walls in 70% of the plans) withdrawn; the
+  balconies drawn in the windows' tone (were in the walls' ink by pale windows).
+- 2026-12-18. Principles: "One manner a drawing: every difference is a meaning" (the author) -- the network learns a
+  meaning from any difference it sees; one manner a plan, one kind of line inside a label, no extreme mixes, nothing
+  of another manner laid on a labelled object. Found on the balcony side by a pale window.
+- 2026-12-18. The garage gate (the author: "the fourth fill of a gap, one line, unlabelled, for the negative
+  learning; out of the old place, in a row with the other instances, by the coin"): a fill of an outer gap in
+  `fill_gaps()`, weight 0.15 beside the doors and the sliding door, in gaps of 0.08-0.15 of the sheet, walls of 7 px
+  x PX or more; one hair line on a face, the plan's thin lines' tone, unlabelled. `add_garage_front()` and its share
+  (0.35 of the plans) removed; the other empty gaps stay bare (`GAP_BARE`, ADR 0040).
+- 2026-12-18. Principles: "A negative example from life frees the neighbouring class" (the author) -- the garage gate
+  (one line in a gap, unlabelled) and the sliding doors found at e010 of v101.32 on a real plan; with its picture.

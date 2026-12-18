@@ -20,7 +20,7 @@ How a window comes to be ("One look a plan, reckoned before it is drawn"):
 WIN_TYPES = (1, 2, 3, 4)  # 1 the faces and a middle that differs, 2 two lines at the faces, 3 lines flush with the gap
 # or a band between the faces drawn across it, 4 a band sunk into the gap ...
 WIN_TYPES_W = (0.08, 0.05, 0.44, 0.43)  # ... the plans of each look
-WIN1_MID_W = (0.0, 0.5, 0.5)  # type 1: the middle a bar (not drawn since 2026-12-10), a hair line with knots, a dashed line
+WIN1_MID_W = (0.0, 1.0, 0.0)  # type 1: the middle a bar (not drawn since 2026-12-10), a hair line with knots, ~~a dashed line~~ (out: the author, 2026-12-18)
 WIN_DASH = (0.6, 0.3)  # type 1: a dash and the gap after it, shares of the thickness (G14)
 WIN3_LINES_W = (0.56, 0.33, 0.11)  # type 3: 3, 4 or 5 equal lines
 WIN4_LINES_W = (0.65, 0.35)  # the band look: a band of 2 or 3 lines ...
@@ -29,7 +29,7 @@ P_WIN_TO_FACE = 0.4  # ... pressed to a face in this share of the plans, else an
 WIN_FACE_MIN = (5.0, 0.2)  # ... a pressed band this wide at least: px at the network's input, share of the thickness ...
 P_WIN_RIMS = 0.75  # ... the faces drawn across the gap in this share of the plans (type 3; without them type 4)
 P_WIN_ENDS = 0.5  # types 3 and 4: lines across the ends
-P_WIN_BOSS = 0.3  # the band look: frame blocks at the ends of the band ...
+P_WIN_BOSS = 0.0  # the band look: frame blocks at the ends of the band ... (0.3 before; out, the author, 2026-12-18: blocks by the wall ends merge with the wall)
 WIN_BOSS_HOLLOW = 0.5  # ... outlined boxes, paper inside, in this share of those plans
 P_WIN3_UNEVEN = 0.07  # type 3 with the wide paper at the faces (A25, G50): this share of its plans ...
 WIN3_INNER_W = (0.5, 0.5)  # ... 2 or 3 inner lines ...
@@ -145,7 +145,7 @@ def pale_wall(t):
 
 # ... the look of a plan ..........................................................................................
 
-def window_look(rnd):
+def window_look(rnd, want=None):
     """"One look a plan", 1: the look of the plan's windows, thrown once -- the type, the number of lines, the band, the
     frame, the sill, the joints, how pale its lines are if the plan is pale. Every window of the plan is drawn by it and
     no dice are thrown after it. Keys: type; k (lines: of the gap, of the band, of the inner group); thick, knots, dash
@@ -154,32 +154,39 @@ def window_look(rnd):
     thickness, where between the faces -1..1, the faces across the gap); ends; boss, bhollow (frame blocks, outlined);
     sunk, sunk_d (the frame into the wall ends, share of the thickness); sill, sill_d, sill_over (the sill box off
     the face its band stands at: its depth and how far past the jambs, shares of the thickness); pale (levels under the paper, where the plan is pale); ink (R78: which of
-    the offsets of its lines over the darkest of their wall); balcony"""
-    typ = rnd.choices(WIN_TYPES, WIN_TYPES_W)[0]
+    the offsets of its lines over the darkest of their wall); balcony.
+    want: a look of the table of window looks (tools/window_brushes.py: its fixed keys, and its continuous key with
+    the range to throw it in) -- the type and its lines taken from it, the plan's other dice thrown as always; None:
+    everything thrown (the same dice, in the same order, as before the table)"""
+    fixed, ckey, rng = want or ({}, None, None)
+    typ = fixed["type"] if want else rnd.choices(WIN_TYPES, WIN_TYPES_W)[0]
     look = {"type": typ, "k": 3, "inset": None, "face": 0, "rims": True, "ends": False, "boss": False,
             "bhollow": False, "sill": False, "sill_d": 0.0, "sill_over": 0.0, "sunk": False, "sunk_d": 0.0,
             "thick": False, "knots": False, "dash": False, "knot": 0.0, "wide": 0.0,
             "pale": rnd.uniform(*WIN_PALE_UNDER), "balcony": rnd.random() < P_WIN_BALCONY,  # R47
             "ink": rnd.randrange(len(WIN_INK_SOLID))}  # R78: which of the ten offsets over the darkest of the wall
     if typ == 1:  # the faces and a middle of another make; the bar's share is WIN1_MID_W[0], none: not drawn
-        mid = rnd.choices(("knots", "dash"), WIN1_MID_W[1:])[0]
+        mid = ("knots" if fixed["knots"] else "dash") if want else rnd.choices(("knots", "dash"), WIN1_MID_W[1:])[0]
         look.update(thick=mid == "knots", knots=mid == "knots", dash=mid == "dash")
         if mid == "knots":
             look["knot"] = rnd.uniform(*WIN_THICK_KNOT_STEP)
     elif typ == 2:  # the two faces alone
         look["k"] = 2
-    elif typ == 3 and rnd.random() < P_WIN3_UNEVEN:  # the faces and an inner group, wide paper at each face
-        look.update(k=rnd.choices((2, 3), WIN3_INNER_W)[0], r=rnd.uniform(*WIN3_GAP), inset=0.0, uneven=True)
+    elif typ == 3 and (fixed.get("uneven") if want else rnd.random() < P_WIN3_UNEVEN):  # the faces and an inner
+        # group, wide paper at each face
+        look.update(k=fixed["k"] if want else rnd.choices((2, 3), WIN3_INNER_W)[0],
+                    r=rnd.uniform(*(rng if want else WIN3_GAP)), inset=0.0, uneven=True)
     elif typ == 3:  # equal lines, flush
-        look["k"] = rnd.choices((3, 4, 5), WIN3_LINES_W)[0]
-        if rnd.random() < P_WIN3_WIDE:  # R22, G63: in a thin wall a box wider than the wall
-            look["wide"] = rnd.uniform(*WIN3_WIDE_T)
+        look["k"] = fixed["k"] if want else rnd.choices((3, 4, 5), WIN3_LINES_W)[0]
+        if (ckey == "wide") if want else rnd.random() < P_WIN3_WIDE:  # R22, G63: in a thin wall a box wider than it
+            look["wide"] = rnd.uniform(*(rng if want else WIN3_WIDE_T))
     else:  # a band narrower than the wall
-        look["k"] = rnd.choices((2, 3), WIN4_LINES_W)[0]
-        look["inset"] = rnd.uniform(*WIN_INSET_W)
-        look["face"] = rnd.choice([-1, 1]) if rnd.random() < P_WIN_TO_FACE else rnd.uniform(-1.0, 1.0)
-        look["rims"] = rnd.random() < P_WIN_RIMS
-        look["boss"] = rnd.random() < P_WIN_BOSS
+        look["k"] = fixed["k"] if want else rnd.choices((2, 3), WIN4_LINES_W)[0]
+        look["inset"] = rnd.uniform(*(rng if want else WIN_INSET_W))
+        pressed = fixed["face"] != 0 if want else rnd.random() < P_WIN_TO_FACE
+        look["face"] = rnd.choice([-1, 1]) if pressed else rnd.uniform(-1.0, 1.0)
+        look["rims"] = fixed["rims"] if want else rnd.random() < P_WIN_RIMS
+        look["boss"] = rnd.random() < P_WIN_BOSS or bool(fixed.get("boss")) and P_WIN_BOSS > 0  # the table's band in the middle: blocks
         look["bhollow"] = look["boss"] and rnd.random() < WIN_BOSS_HOLLOW
         if look["rims"] and not look["boss"]:  # the faces go on, no frame of its own: pressed, the mirror of type 3 broken
             look["face"] = rnd.choice([-1, 1])
@@ -192,11 +199,142 @@ def window_look(rnd):
     return look
 
 
+import window_brushes as WB  # docs/adr/0043: the window looks each wall holds, reckoned at design time
+_WB_TABLE = WB.load()
+_WB_LOOKS = None  # name -> (fixed keys, continuous key, range), filled at first use (needs this module's constants)
+_WB_W = None  # name -> the recipe's share of the plans
+
+
+def wall_wkeys(wl):
+    """the wall's keys in the table of window looks: its thickness at the network's input (whole px, 4-28), the hair
+    of its lines there (0.9-2.0 px in steps of 0.1), its lines on the input's pixels or on none -> ["T|hair|grid"],
+    every pair of the steps round its thickness and its hair (a wall of 4.4 px at a hair of 1.47 px is asked as 4 and
+    5 px, at 1.4 and 1.5 px: a look it holds is held at all of them); [] under 4 px. The walls drawn by the
+    dictionary of their thicknesses (wall_pair()) stand on one whole px"""
+    t, h = wl.t * (_TSCALE or 1.0), _HAIR * (_TSCALE or 1.0)
+    if abs(t - round(t)) < 1e-3:  # a wall of the dictionary: on its whole px
+        t = float(round(t))
+    if t < WB.TS[0]:
+        return []
+    g = "grid" if (_GX or _GY) else "free"
+    Ts = sorted({min(math.floor(t), WB.TS[-1]), min(math.ceil(t), WB.TS[-1])})
+    hs = sorted({min(max(round(math.floor(h * 10 + 1e-6) / 10, 1), 0.9), 2.0),
+                 min(max(round(math.ceil(h * 10 - 1e-6) / 10, 1), 0.9), 2.0)})
+    return [f"{T}|{hh:g}|{g}" for T in Ts for hh in hs]
+
+
+def wall_rows(hair, grid):
+    """the dictionary of the walls' thicknesses for a sheet (docs/adr/0043, the author, 2026-12-18): its hair at the
+    network's input and its grid -> {T: the table's row} for every whole T of the table"""
+    hs = sorted({min(max(round(math.floor(hair * 10 + 1e-6) / 10, 1), 0.9), 2.0),
+                 min(max(round(math.ceil(hair * 10 - 1e-6) / 10, 1), 0.9), 2.0)})
+    out = {}
+    for T in WB.TS:
+        rows = [_WB_TABLE.get(f"{T}|{h:g}|{grid}", {}) for h in hs]
+        out[T] = {n: v for n, v in rows[0].items() if all(n in r for r in rows[1:])}
+    return out
+
+
+def wall_pair(x_out, x_in, hair, grid, look):
+    """the pair of the plan's thicknesses at the network's input from the dictionary of its sheet: the outer walls the
+    whole px nearest to x_out whose row holds the plan's look (else any window at all; past the table's 28 px the row
+    of 28), the inner ones x_in rounded, OBJ_PX's least at least, thinner than the outer -> (T_out, T_in) px"""
+    rows = wall_rows(hair, grid)
+    name = look_name(look)
+    key = _table()[0][name][1]
+
+    def holds(T):
+        r = rows[min(T, WB.TS[-1])]
+        if name not in r:
+            return False
+        v = r[name]
+        return not v or key is None or key == "wide" and T >= WIN_THIN_T or v[0] <= look[key] <= v[1]
+
+    top = max(WB.TS[-1], int(math.ceil(x_out)) + 1)
+    cand = [T for T in range(WB.TS[0], top + 1) if holds(T)] or \
+           [T for T in range(WB.TS[0], top + 1) if rows[min(T, WB.TS[-1])]]
+    T_out = min(cand, key=lambda T: (abs(T - x_out), T)) if cand else max(WB.TS[0], int(round(x_out)))
+    T_in = min(max(int(round(x_in)), int(math.ceil(OBJ_PX["wall"][0]))), T_out)
+    return T_out, T_in
+
+
+def look_name(look):
+    """the table's name of a look window_look() threw"""
+    typ, k = look["type"], look["k"]
+    if typ == 1:
+        return "t1_knots" if look["knots"] else "t1_dash"
+    if typ == 2:
+        return "t2"
+    if typ == 3:
+        return f"t3_uneven_k{k}" if look.get("uneven") else f"t3_k{k}_wide" if look.get("wide") else f"t3_k{k}"
+    return f"t4_k{k}_{'face' if abs(look['face']) == 1 else 'middle'}{'_rims' if look['rims'] else ''}"
+
+
+def _table():
+    global _WB_LOOKS, _WB_W
+    if _WB_LOOKS is None:
+        ns = types.SimpleNamespace(**globals())  # the generator's constants, as WB reads them off synth_plans
+        _WB_LOOKS, _WB_W = WB.brushes(ns), WB.weights(ns)
+    return _WB_LOOKS, _WB_W
+
+
+def held_range(wl, name):
+    """the table's word on the look `name` in the wall wl: None -- not held; [] -- held, no continuous key; [lo, hi]
+    -- held over this range, at every key round the wall"""
+    rows = [_WB_TABLE.get(k, {}) for k in wall_wkeys(wl)]
+    if not rows or any(name not in r for r in rows):
+        return None
+    v = [r[name] for r in rows]
+    if not v[0]:
+        return []
+    lo, hi = max(x[0] for x in v), min(x[1] for x in v)
+    return [lo, hi] if lo <= hi else None
+
+
+def table_holds(wl, look):
+    """the table holds the plan's look in wl: its name, and its continuous key inside the range"""
+    name = look_name(look)
+    rng = held_range(wl, name)
+    if rng is None:
+        return False
+    key = _table()[0][name][1]
+    if key == "wide" and wl.t * (_TSCALE or 1.0) >= WIN_THIN_T:
+        return True  # a thick wall draws the plan's box as plain type 3 (wide_wall())
+    return not rng or key is None or rng[0] <= look[key] <= rng[1]
+
+
+def table_look(walls, need, rnd):
+    """"One look a plan", 3-4 by the table (docs/adr/0043): one of the looks the table holds in `need` of the walls at
+    least, thrown once by the recipe's shares, its continuous key inside the range those walls hold -> want for
+    window_look(rnd, want), or None: the table holds no look in so many walls"""
+    looks, w = _table()
+    cand = []
+    for name, (fixed, key, rng) in looks.items():
+        held = [r for r in (held_range(wl, name) for wl in walls) if r is not None]
+        if len(held) < need or not w.get(name):
+            continue
+        if key is not None:
+            lo, hi = max(r[0] for r in held), min(r[1] for r in held)
+            if lo > hi:
+                continue  # no value all of them hold: not taken
+            rng = (lo, hi)
+        cand.append((name, (fixed, key, rng)))
+    if not cand:
+        return None
+    return rnd.choices(cand, [w[n] for n, _ in cand])[0][1]
+
+
 def mush_look(look):
     """mush windows: never a dark frame -- the plan's look with no sill box and no frame sunk into the wall ends; a
     joint across a window is never drawn (ADR 0035); the frame blocks of a band narrower than the wall stay, made
     mush with it"""
     return dict(look, sill=False, sunk=False, mush=True)
+
+
+def mush_room(fill, paper=WIN_PAPER_TONE):
+    """mush windows: a wall of this fill leaves room for the lines of the lightest mush (WIN_MUSH_LINES[0] under the
+    paper between them, never under the fill) -- else the plan draws no mush (the author, 2026-12-18)"""
+    return paper - fill >= WIN_MUSH_LINES[0] + WIN_MUSH_ROUND
 
 
 def mush_degree(rnd):
@@ -251,9 +389,11 @@ def _uneven(T, k, r, h, whole):
     the inner lines' width)"""
     n = 2 * r + k - 1  # the steps the papers take; the rest of T is ink
 
-    def widths(s):
+    def widths(s):  # a face thickened where its paper asks for it, the inner group as wide with it: the outer lines
+        # never heavier than the inner ones (the author, 2026-12-18: "the same or weaker")
         wb = h if s - h <= WIN_GAP_MAX * h else _widen(s / (1 + WIN_GAP_MAX), whole)
-        return (h if r * s <= WIN_GAP_MAX * max(h, wb) else _widen(r * s / WIN_GAP_MAX, whole)), wb
+        wf = h if r * s <= WIN_GAP_MAX * max(h, wb) else _widen(r * s / WIN_GAP_MAX, whole)
+        return min(wf, max(wf, wb)), max(wf, wb)
 
     lo, hi = 0.0, T / n  # the step: the greatest whose papers and lines fit T
     while hi - lo > 1e-9:
@@ -318,8 +458,17 @@ def _reckon(look, T, Tn, h, whole):
         x0 = step + (room - bw) * (1 + look["face"]) / 2
         ls, s = _equal(x0, x0 + bw, k, h, whole)
         lines, band = [(x, w, "line") for x, w in ls], (x0, x0 + bw, k)
-        if look["rims"]:  # the faces across the gap: type 3
+        if look["rims"]:  # the faces across the gap: type 3; a face thickened inward where its paper asks for it
+            # (docs/adr/0026), the band's lines as wide with it: the outer lines never heavier than the inner ones
+            # (the author, 2026-12-18: "the same or weaker")
             f0, f1 = _face(x0, ls[0][1], h, whole), _face(T - x0 - bw, ls[0][1], h, whole)
+            if max(f0, f1) > ls[0][1] + 1e-9:
+                wn = max(f0, f1)
+                if k * wn > bw:
+                    return None
+                sn = (bw - wn) / (k - 1)
+                ls, s = [(x0 + j * sn, wn) for j in range(k)], sn
+                lines = [(x, w, "line") for x, w in ls]
             lines = [(0.0, f0, "face")] + lines + [(T - f1, f1, "face")]
             mids = [x + w / 2 for x, w, _ in lines]
             gaps = [q - p for p, q in zip(mids, mids[1:])]
@@ -328,9 +477,18 @@ def _reckon(look, T, Tn, h, whole):
                 lines, band = [(x, w, "line") for x, w in ls], (0.0, T, k + 2)
     if not _apart(lines, h, whole, look.get("mush", False)):
         return None
+    if any(y - (x + w) < max(w, v) - 1e-9 for (x, w, _), (y, v, _) in zip(lines, lines[1:])):  # a line never wider
+        # than the paper beside it (the author, 2026-12-18: slits between heavy lines, the outer ones merged with the
+        # wall -- a wall to the eye): such a look is not held in this wall
+        return None
+    inner = [w for _, w, _ in lines[1:-1]]
+    if inner and max(lines[0][1], lines[-1][1]) > max(inner) + 1e-9:  # the outer lines never the heaviest (the author,
+        # 2026-12-18: "a thick line only in the middle -- a cluster; the outer lines the same or of smaller weight"):
+        # a face thickened inward to keep its paper (_face(), _uneven()) -- the wall does not hold the look
+        return None
     sill = None
     if look.get("sill"):  # R45: a box of hair lines off the face the band stands at (a band in the middle: the far one)
-        side, depth = (-1 if look["face"] < 0 else 1), look["sill_d"] * T
+        side, depth = look.get("sill_side") or (-1 if look["face"] < 0 else 1), look["sill_d"] * T
         x, w, _ = lines[0] if side < 0 else lines[-1]
         sill = (-depth, h, side) if side < 0 else (T + depth - h, h, side)
         pair = [(sill[0], h, "sill"), (x, w, "line")] if side < 0 else [(x, w, "line"), (sill[0], h, "sill")]
@@ -391,6 +549,13 @@ def window_ink(look, style, ink, tone):
     dark = max(ink, tone) if style == "grey" and tone is not None else ink
     over = (WIN_INK_SOLID if style == "solid" else WIN_INK_GREY)[look["ink"]]
     return int(min(max(0, dark + over), WIN_PAPER_TONE - WIN_BG_OVER))
+
+
+def thin_ink(ink):
+    """one manner a plan (the author, 2026-12-18: "usually every line of a drawing is in one style"): the tone of its
+    thin lines -- the windows, their sills, the balconies, the furniture -- the pale windows' in a pale plan, else
+    `ink`, the walls'"""
+    return int(WIN_PAPER_TONE - _WINLOOK["pale"]) if pale_wall(0) else int(ink)
 
 
 def _drawn_ink(look, ink):
@@ -476,6 +641,14 @@ def window_in(wl, look):
     return band
 
 
+def ink_offsets(walls, look, need):
+    """R78 by the walls' tones (the author, 2026-12-18: no fitting at run time, the tones too): the offsets of the ten
+    a plan throws its windows' lines by over the darkest of the wall, kept where the whole opening stays lighter than
+    the wall (Details) in `need` of the walls at least -> their indices; the look itself is not changed"""
+    return [k for k in range(len(WIN_INK_SOLID))
+            if sum(1 for wl in walls if window_in(wl, dict(look, ink=k)) is not None) >= need]
+
+
 def window_scale(t, look, most):
     """step 1's scale: the least factor from the drawing to the network's input, `most` at most, at which a wall t px
     thick holds the look -- its gap on a whole number of pixels there -> the factor, or None: at none (two lines:
@@ -515,8 +688,11 @@ def plan_windows(walls, look):
         wins = sorted(c[:2] for c in wl.cuts if c[2] == "window")
         band = window_in(wl, look)
         keep = set(_sunk_room(wl, wins, look, band)) if band else set()
-        wl.cuts = [c for c in wl.cuts if c[2] != "window" or c[:2] in keep]
         wl.win = {ab: band for ab in wins if ab in keep}
+        for ab in [ab for ab in wl.win if not clip_ok(window_label(wl, *ab))]:  # R27: a label past the frame (a wide box
+            keep.discard(ab)  # of a thin wall at the sheet's edge) would be dropped and its gap left unlabelled: no gap
+            del wl.win[ab]
+        wl.cuts = [c for c in wl.cuts if c[2] != "window" or c[:2] in keep]
         wl.wfull = bool(look.get("uneven"))  # the image entry: an inner group labelled face to face is no band
         wl.bare, wl.pale, wl.thick, wl.sunk, wl.sillbox, wl.wlw = set(), set(), {}, {}, {}, {}
 
@@ -632,7 +808,16 @@ def _parts(look, lay, T, t, L, q, whole, h):
     def wide(w):  # px in the drawing of w px at the network's input
         return q(w) - q(0.0)
 
-    rows = [(edge(x), edge(x) + wide(w), role) for x, w, role in lay["lines"]]
+    def span(x, w):  # a line on a grid of pixels: whole ones wide, all of a width alike, each held at the face it is
+        # nearer to -- one at the far face kept off the wall's edge (the author, 2026-12-18: a window's lines of mixed
+        # weight; its start alone was snapped, the far line ran half a pixel into the face and read twice as heavy)
+        if not whole:
+            return q(x), q(x + w)
+        n = max(1, _r(w / whole))
+        a = _r(x / whole) if x + w / 2 <= T / 2 else _r((x + w) / whole) - n
+        return q(a * whole), q((a + n) * whole)
+
+    rows = [(*span(x, w), role) for x, w, role in lay["lines"]]
     x0, x1, _ = lay["band"]
     b0, b1 = edge(x0), edge(x1)
     flush, box = x0 <= 0.0 and x1 >= T, x0 < 0.0
@@ -673,7 +858,16 @@ def _parts(look, lay, T, t, L, q, whole, h):
             "rects": rects, "knots": knots}
 
 
-def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None):
+def room_side(wl, a, b, poly):
+    """the side of an outer wall the plan's outline is on at the gap [a, b]: +1 or -1 across the wall (at()'s sign),
+    None where neither or both points 3 px off the faces fall inside"""
+    pg = np.array(poly, np.float32)
+    inside = [s for s in (-1, 1) if cv2.pointPolygonTest(pg, tuple(map(float, at(wl.p0, wl.p1, (a + b) / 2,
+                                                                                    s * (wl.t / 2 + 3)))), False) > 0]
+    return inside[0] if len(inside) == 1 else None
+
+
+def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None, room=None):
     """a window of the plan's look in the gap [a, b] of wl: its lines as _reckon() reckons them for this wall at the
     network's input, drawn once -- nothing is measured after and no dice are thrown (rnd, band and solid are the
     callers': the band is window_band()'s of the same look, a wall it is None for holds no window). On the paper of
@@ -693,6 +887,9 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None):
     if fig:
         qa, qb = (qa, fig[1]) if fig[0] > 0 else (fig[1], qb)
         look = dict(look, wide=0.0, sunk=False, sill=False)
+    if room and look.get("sill"):  # the sill box off the face into the room, never to the street (the author,
+        # 2026-12-18); the band where it stands (room: the sign of the room's side across the wall)
+        look = dict(look, sill_side=room)
     T, h, whole, q = _across(wl, qa, qb)
     lay = _reckon(look, T, (qb - qa) * (_TSCALE or 1.0), h, whole)
     if lay is None and look.get("mush"):  # the mush is thrown after the walls got their windows (window_band(), not
@@ -834,7 +1031,12 @@ def window_mush(img, before, wl, a, b, fill, deg):
     blur = (blur - float(v.min())) / max(float(v.max()) - float(v.min()), 1e-6)  # 0 the paper between, 1 a line's core
     mean = float(blur[mb > 0].mean())
     way = fill + _by(WIN_MUSH_WAY if fill >= GREY_MIN else WIN_MUSH_WAY_SOLID, deg) * (sur - fill)  # the gap's mean
-    c = min(_by(WIN_MUSH_LINES, deg), (way - fill) / max(1.0 - mean, 1e-6), (sur - way) / max(mean, 1e-6))
+    # no grey strip with nothing seen in it, by any wall (the author, 2026-12-18; black walls first, then two crops of
+    # pale strips on light grey walls, "we have fun, but we are in our right mind"): the lines as far under the paper
+    # between them as the lightest mush's, the gap moved for them; a wall too light for it takes no mush (mush_room())
+    lines = WIN_MUSH_LINES[0]
+    way = max(fill + lines * (1.0 - mean), min(way, sur - lines * mean))
+    c = min(lines, (way - fill) / max(1.0 - mean, 1e-6), (sur - way) / max(mean, 1e-6))
     grey = way + c * mean  # the lines at grey - c: never under the fill; the grey never over the tone round
     img[y0:y1, x0:x1][mb > 0] = np.round(grey - c * blur)[mb > 0].astype(np.uint8)
     return grey
@@ -859,8 +1061,9 @@ def seen_ink(img, wl, a, b, ink):
 def draw_balcony(img, wl, a, b, ink, rnd, poly, walls_mask, avoid=None, door=False):
     """R47: a balcony outline off the outer face of a window or a door (the face whose point 3 px off it is outside
     the plan's outline), about as long as the gap, 0.3-1 of its length deep, a cross in P_BALCONY_CROSS of them; not
-    drawn over another wall, over avoid (the label of a door that swings out) or off the canvas. Unlabelled. Out of a
-    door (door: any but a window) no line crosses the passage: no side along the wall's face, no cross (R54)"""
+    drawn over another wall, over avoid (the label of a door that swings out) or off the canvas. Unlabelled. No side
+    along the wall's face (2026-12-18: out of a window too); out of a door (door: any but a window) no line crosses
+    the passage, no cross (R54)"""
     L, t = b - a, wl.t
     pg = np.array(poly, np.float32)
     mid = (a + b) / 2
@@ -894,11 +1097,10 @@ def draw_balcony(img, wl, a, b, ink, rnd, poly, walls_mask, avoid=None, door=Fal
         return
     p = ipoly(r)
 
-    def outline(q):  # the face side (corners 0-1 when the balcony is on +n, 2-3 on -n) left open out of a door
-        if not door:
-            cv2.polylines(img, [q], True, ink, lw_(1), cv2.LINE_AA)
-        else:
-            cv2.polylines(img, [q[[1, 2, 3, 0]] if s > 0 else q[[2, 1, 0, 3]]], False, ink, lw_(1), cv2.LINE_AA)
+    def outline(q):  # the face side (corners 0-1 when the balcony is on +n, 2-3 on -n) left open, out of a window too
+        # (the author, 2026-12-18: it lay on the window's outer face line in the full ink -- a black stick by the pale
+        # lines of the window, one line of another weight inside its label)
+        cv2.polylines(img, [q[[1, 2, 3, 0]] if s > 0 else q[[2, 1, 0, 3]]], False, ink, lw_(1), cv2.LINE_AA)
 
     outline(p)
     if rnd.random() < P_BALCONY_DOUBLE:  # R47: a second outline inside, background as the first

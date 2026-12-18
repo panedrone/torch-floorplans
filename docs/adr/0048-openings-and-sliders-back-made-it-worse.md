@@ -3,6 +3,7 @@
 - Status: proposed by the author, 2026-12-17, on v101.23 e100. Nothing in the generator changed. Not closed: the same
   plans not yet compared side by side with v101.22 e200 (openings and sliders off); which of the two classes does the
   harm not separated; whether to switch them off again or to change how they are drawn not decided.
+  2026-12-18: openings labelled across the whole wall (below); not yet trained.
 - Date: 2026-12-17
 
 ## Context
@@ -67,3 +68,19 @@ Not settled yet, and to be settled before the code:
 - **The sliding doors' leaves.** A grey outline leaf washed pale by the augmentation is close to a hair line
   ([0046](0046-empty-gap-with-a-letter-read-as-a-sliding-door.md)); the slider's leaves have to stay far from it at the
   network's input, after the augmentation, not only as drawn.
+
+## Queued, 2026-12-18: an opening across the whole thickness, in a thick wall too
+
+The author, on v101.26 e200 (two photographed plans of the pool, `2.jpeg` and `1.jpeg`): an opening may take the gap's
+whole thickness, and that thickness may be large. The generator's opening brushes (`tools/open_brushes.py`) draw
+dashed lines on the faces or on the axis, the dashes never growing with the wall; whether a wide opening through a
+thick wall is drawn as the real ones are, and labelled across the whole wall, is to be checked against the real
+openings. Queued by the author.
+
+Done the same day: the generator labelled an opening by its dashed line alone, a strip 1-2 px wide (the length 16-37
+times the width at p10/p50), the real labels span the wall (3.0 at p5, 6.75 at the median, 283 openings); now the
+label runs from face to face whatever the brush. The dashes as they were.
+
+![v101.26 e200 on 2.jpeg](img/0048-wide-openings-2jpeg-v101.26-e200.webp)
+
+![v101.26 e200 on 1.jpeg](img/0048-wide-openings-1jpeg-v101.26-e200.webp)

@@ -13,7 +13,6 @@ W, H = 300, 80  # a case: a wall across the middle, the gap in its middle (room 
 
 # name: (brush, (leaf px, tracks, texture), wall thickness, style, seed, the sunk band's place, what it is)
 CASES = {
-    "face": ("face", (3.0, 2, "grey"), 8, 0, 1, None, "a thin wall: two grey leaves on a face"),
     "snake_outline": ("snake", (4.0, 2, "outline"), 14, 0, 2, None, "the snake on two tracks, outlined (14 px: 4 px leaves)"),
     "snake_grey": ("snake", (3.0, 2, "grey"), 12, 0, 3, None, "the snake on two tracks, filled grey"),
     "step": ("step", (3.0, 2, "ink"), 12, 0, 4, None, "the stepped line"),

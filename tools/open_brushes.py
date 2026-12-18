@@ -25,7 +25,9 @@ PAPER_MIN = 3.0  # two lines keep this much paper between them (the antialiased 
 BRUSHES = {
     "double": dict(walls=("thin", "middle", "thick"), lines="faces"),
     "face": dict(walls=("thin", "middle", "thick"), lines="face"),
-    "axis": dict(walls=("thin",), lines="axis"),
+    "axis": dict(walls=("thin", "middle", "thick"), lines="axis"),  # any wall: the author, 2026-12-13, "both
+    # positions"; ~~thin walls only~~ (read off the 90 kept, 2026-12-17, not the author's word; withdrawn 2026-12-18 on 2.jpeg:
+    # a line on the axis of a thick wall)
 }
 
 

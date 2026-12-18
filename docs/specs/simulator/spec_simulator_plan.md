@@ -38,7 +38,8 @@ order, each placing only into what the steps before left free, nothing taken bac
    whole. Apart from this rule: the openings and the sliding doors placed with nothing drawn (since 2026-12-16) stay
    -- the author's planned search for the vanishing windows (2026-12-17: "do not touch anything there").
    ~~The garage front of 1-3 bays through piers with a door line on a face; the loggia's edge (R56) at an empty
-   gap~~ (withdrawn 2026-12-17: walls chopped into dark dashes; a garage front is one bare bay now).
+   gap~~ (withdrawn 2026-12-17: walls chopped into dark dashes; a garage front is one ~~bare~~ bay now; 2026-12-18,
+   the author: its door line back -- one thin line, the garage gate, unlabelled).
 6. **The free space**: furniture, the look-alikes and the pieces at windows, text -- off the walls, off the gaps and
    off the clearances of the passages (R54). The instances known, one map of the free space is built once from them,
    each with its own offset by its rule (the author, 2026-12-15: "the area for the furniture is set by the rules --
@@ -201,13 +202,16 @@ R70. A wall may jog: two pieces off one line, joined by a short piece across (th
 Things the recipe draws that are not furniture and have no rule of their own. Each came from a real sheet the net
 failed on; the share is in the recipe.
 
-- **Garage front** (`add_garage_front()`), unlabelled. 1..3 bays in a straight outer wall, 0.08-0.30 of the image side
-  wide, piers of 1-2.5 wall thicknesses between them (labelled wall pieces); one look per front: a thin line along the
-  outer or the inner face of every bay, or (1 in 7) nothing. Only walls of `GARAGE_T` (7 px x PX) or more get a
-  front; 3 in 10 of the empty outer gaps on such walls carry the face line too. Why: windows were found on the bays of
-  real garages. What tells it from a "one line" window ([0001](0001-classes.md)) is the line alone: along a FACE for a
-  garage door, along the AXIS for a window. Not covered: a real window drawn as one line along a face of a thick wall
-  is taught as "not a window".
+- **Garage gate** (2026-12-18, the author: "the fourth fill of a gap -- a gap with one line, unlabelled, for the
+  negative learning, like garage gates; out of the old place, in a row with the other instances, falling by the
+  coin"). A fill of an outer gap in `fill_gaps()` beside the door, the double door and the sliding door: weight
+  `GARAGE_W` 0.15 against their 0.28, 0.15, 0.57, only in a gap of `GARAGE_LEN` 0.08-0.15 of the sheet (the real
+  bays 0.09-0.12; never a whole wall) in a wall of `GARAGE_T` (7 px x PX) or more, on a wall with no empty gap yet. One hair line along
+  the outer or the inner face from jamb to jamb, in the plan's thin lines' tone (`thin_ink()`); unlabelled (an empty
+  cut). What tells it from a window is its single line on a face. ~~The garage front of 1..3 bays through piers in
+  0.35 of the plans, `add_garage_front()`, a step of its own~~ (removed 2026-12-18; under `GAP_BARE` it had been one
+  bay with nothing drawn since 2026-12-17). The old text:
+  ~~- **Garage front** (`add_garage_front()`), unlabelled. 1..3 bays in a straight outer wall, 0.08-0.30 of the image side   wide, piers of 1-2.5 wall thicknesses between them (labelled wall pieces); one look per front: a thin line along the   outer or the inner face of every bay, or (1 in 7) nothing. (2026-12-18, the author: "the fourth fill of a gap -- a gap   with one line, unlabelled, for the negative learning, like garage gates", so that one line in a gap is not taken   for a window; with `GAP_BARE` the front is one bay and always has its line, on the outer or the inner face, one hair   wide, in the plan's thin lines' tone (`thin_ink()`). The other empty gaps stay bare.) Only walls of `GARAGE_T` (7 px x PX) or more get a   front; 3 in 10 of the empty outer gaps on such walls carry the face line too. Why: windows were found on the bays of   real garages. What tells it from a "one line" window ([0001](0001-classes.md)) is the line alone: along a FACE for a   garage door, along the AXIS for a window. Not covered: a real window drawn as one line along a face of a thick wall   is taught as "not a window".~~
 - **Patio outline** (in `distract()`), unlabelled. Three sides of a rectangle outside the plan, one thin solid line,
   0.04-0.16 of the image side deep, in the ink of the notes or (6 in 10) faint, 150-238; in half of them a second,
   shorter line 4-11 px (x PX) inside one side, joined to nothing (a door leaf lying along the outline). Why: two faint

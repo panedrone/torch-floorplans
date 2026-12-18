@@ -1,7 +1,12 @@
 # 0043. Wall brushes and window brushes: what fits is reckoned at design time, not while drawing
 
-- Status: proposed by the author, 2026-12-17. Nothing in the generator changed. Not closed: the brushes to be listed
-  from the specs, the table and its test to be written, the runtime fitting to be withdrawn.
+- Status: proposed by the author, 2026-12-17. In code: sliding doors and openings by their brushes (the leaves on
+  a face withdrawn 2026-12-18, ADR 0046); windows,
+  2026-12-18, by the cleaned table of window looks, one look a plan kept, no throw again; the walls' thicknesses by the
+  sheet's dictionary (whole px at the input, the outer ones a row that holds the windows); the lines' tone thrown once
+  among the offsets the walls' tones allow. Not closed: light grey walls no offset holds stay without windows (0.5-2%
+  of the plans); not in a build yet; one look a wall brush,
+  decided below, withdrawn from the code with the other line's window commits.
 - Date: 2026-12-17
 
 ## Context
@@ -54,3 +59,9 @@ What the table has to hold so that it does not lie:
 
 The author: two window looks on one drawing are allowed where it holds two wall brushes -- one look a wall brush.
 "One look of windows a plan" (v101.21) becomes one look of windows a wall brush once the brushes are in the code.
+
+## The opening on the axis in any wall, 2026-12-18
+
+The opening brushes had a single dashed line on the axis in thin walls only: read off the 90 kept real openings, not
+the author's word, against his "both positions" of 2026-12-13. On 2.jpeg (v101.27 e200) a single dashed line on the
+axis of a thick wall between two piers went unfound. The author: the limit off; the axis line in any wall.

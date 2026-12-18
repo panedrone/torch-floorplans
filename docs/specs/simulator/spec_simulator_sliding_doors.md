@@ -13,6 +13,16 @@ author, 2026-12-17: the cause was not in them; the openings with them).
 
 ## The rules
 
+**At a cross wall** (the author, 2026-12-18: an instance set in a corner, not between two piers). A sliding door often closes a closet from wall to wall. On the real
+labels 43% of the sliders stand at a cross wall, 21% between two; the gaps (not the windows, R52) placed against a cross wall in 0.4 of the tries -- an end at its face,
+or in half of them the whole free stretch between two cross walls -- and the kinds shared out between those gaps and
+the rest so that each kind stands at a cross wall as often as on the real plans, as many of it as before (the doors
+take what is left). Measured on 200 plans: 59%, 30% between two (before: 11%, 4%).
+
+**Its gap three thicknesses of its wall long at least** (the author, 2026-12-18): a gap near a square -- a dormer, a
+small window in a lavatory -- never takes a sliding door; the shorter gap gets another kind or nothing. On the real
+labels 5% of the 344 sliders are under 2.14 times as long as wide, the windows 5% under 1.5.
+
 **First of all: no sliding door the generator draws looks like a window or an opening, not even nearly** (the
 author, 2026-12-15). A look that can be taken for a window is not drawn, however often real plans have it. Seen in
 the gap, every sliding door: no straight line runs whole from jamb to jamb (a leaf ending inside the gap, or a shift
@@ -82,7 +92,7 @@ Read from 93 sliding doors of the labelled real plans (one or two a drawing, 159
    (bi-parting: four leaves on the tracks 0, 1, 1, 0, the middle two meeting), or a long multi-panel front with
    posts. The long front is not drawn: a hair pair with posts across is a window with joints, and drawn as door-s it
    would teach the network the windows' look under two labels (2026-12-10).
-5. **On the face.** The leaves hang outside the wall along one face (a barn or surface door), overlapping the wall
+5. **On the face** (not drawn since 2026-12-18, the brushes below). The leaves hang outside the wall along one face (a barn or surface door), overlapping the wall
    past the jamb; the gap itself empty or with jamb lines. Two leaves, overlapping (one bar off a face is a line, R60),
    2-4 px thick whatever the wall (3 px at least), outlined or filled, a leaf of paper between the two, 1-3 px off
    the face, past each jamb by up to a quarter of the gap, on free paper only. Labelled: along
@@ -184,9 +194,12 @@ brushes for a sliding door: thin 4-9 px, middle 9-14 px, thick 14-28 px; their s
 (black, grey, grey-framed). The leaves of every brush are thin and never follow the wall: 3-4 px, an outline with white
 inside at 4 px, filled grey at 3 px.
 
-1. **Leaves on a face** -- a thin wall: two leaves filled grey, 3 px, along one face 1-3 px off it, overlapping;
-   inner walls only (closets, a washer and dryer). Two tracks inside a thin wall are never drawn: the paper a leaf
-   wide between them does not fit, and two leaves with less read as a window's two lines.
+1. ~~**Leaves on a face** -- a thin wall: two leaves filled grey, 3 px, along one face 1-3 px off it, overlapping;
+   inner walls only (closets, a washer and dryer).~~ (the author, 2026-12-18, [ADR 0046](../../adr/0046-empty-gap-with-a-letter-read-as-a-sliding-door.md):
+   its gap is empty, the leaves beside the wall -- to the network an empty gap of a thin wall with something thin
+   by it, as a plan's empty gap with its door mark; a thin wall under 7 px takes no sliding door, from 7 px the
+   pocket.) Two tracks inside a thin wall are never drawn: the paper a leaf wide between them does not fit, and two
+   leaves with less read as a window's two lines.
 2. **The snake on two tracks** -- a middle or a thick wall: two leaves 3-4 px, a leaf of paper between the tracks,
    overlapping by 0.06-0.15 of a leaf; white boxes at the jambs in half of them; outer walls to a patio, and closets.
 3. **The stepped line** -- a middle wall: a dark bar 3-4 px with one or two steps; inner rooms, a door to a terrace.
@@ -196,7 +209,8 @@ inside at 4 px, filled grey at 3 px.
    face; the patio door in a main wall.
 6. **The wide outer door** -- a thick wall: three or four leaves of 3-4 px on two or three tracks, or symmetric with
    fixed panels at the jambs; outer walls only.
-7. **The pocket** -- walls of 7 px and more: one leaf of 3-4 px running into a slot in the wall; inner walls.
+7. **The pocket** -- walls of 7 px and more: one leaf of 3-4 px running into a slot in the wall; inner walls. Since
+   2026-12-18 the only sliding door of a thin wall.
 
 The choice: one slider brush a wall brush and place a plan, thrown among the brushes of its row with equal weights
 (the author, 2026-12-17: the plans are drawn on purpose with no regard to how often a look is met on real drawings,
@@ -311,7 +325,7 @@ The author's two real plans of 2026-12-15, both missed by v101.3 (no hand label:
 
 | what | share / value | from |
 |---|---|---|
-| the subtypes of a sliding door | ~~snake, stepped line, symmetric, on the face, pocket, thin leaf slid open in 0.52, 0.09, 0.05, 0.11, 0.08, 0.15 of the plans, one subtype a plan~~ (replaced 2026-12-17 by the brushes, ADR 0043: one slider brush a wall brush and place, thrown among its row); on the face the leaves past each jamb by 0.0-0.25 of the gap; the pocket's slot 0.33-0.67 of the gap long, its leaf pulled out over 0.5-0.85 of the gap; ~~the thin leaf beside the wall's end by 0.15-0.4 of the gap, over 0.5-0.85 of it, 1.5-2.5 px wide at the network's input, grey 120-200, 12.0 px long at least~~ (withdrawn 2026-12-17: a thread) | the originals, 2026-12-10; the author, 2026-12-17 |
+| the subtypes of a sliding door | ~~snake, stepped line, symmetric, on the face, pocket, thin leaf slid open in 0.52, 0.09, 0.05, 0.11, 0.08, 0.15 of the plans, one subtype a plan~~ (replaced 2026-12-17 by the brushes, ADR 0043: one slider brush a wall brush and place, thrown among its row); ~~on the face the leaves past each jamb by 0.0-0.25 of the gap~~ (withdrawn 2026-12-18, ADR 0046); the pocket's slot 0.33-0.67 of the gap long, its leaf pulled out over 0.5-0.85 of the gap; ~~the thin leaf beside the wall's end by 0.15-0.4 of the gap, over 0.5-0.85 of it, 1.5-2.5 px wide at the network's input, grey 120-200, 12.0 px long at least~~ (withdrawn 2026-12-17: a thread) | the originals, 2026-12-10; the author, 2026-12-17 |
 | the brushes of a sliding door (ADR 0043, "The brushes in numbers"; tools/slide_brushes.py) | wall brushes thin 4-9, middle 9-14, thick 14-28 px; leaves 3-4 px whatever the wall (outline at 4, grey fill at 3); 1 on a face (thin; inner), 2 the snake on two tracks (middle, thick), 3 the stepped line 3-4 px (middle), 4 a leaf slid past the jamb over 0.3-0.6 of the gap (middle), 5 the sunk snake, a band of 9-12 px in the middle or by a face (thick), 6 the wide outer door, 3-4 leaves or symmetric (thick; outer), 7 the pocket (7 px and more; inner); a grey fill 140-215, by a grey wall 30 levels over it at least; the wall's multiplier thickens the wall alone | the author, 2026-12-17 |
 | the snake of a sliding door (R61) | ~~2, 3 or 4 leaves in 0.5, 0.2, 0.3 (a wardrobe 2-4)~~ the leaves and tracks by the brush (a wardrobe 2-4 leaves); each overlapping the next by 0.06-0.15 of a leaf; ~~three tracks in 0.3 of the doors of 3 leaves or more~~ three tracks on the wide door where they fit; a leaf 3-4 px whatever the wall, a leaf of paper between two tracks (at the network's input); ~~the texture an outline, an outline filled grey, the ink in 0.42, 0.41, 0.17~~ the texture by the leaf (an outline at 4 px, grey at 3, the stepped line's bar in the ink); jamb boxes in 0.5 of the snakes (no wardrobe), 0.6-1.0 of the thickness a side, only where the leaves keep 0.6 of the gap; the frame: none: withdrawn 2026-12-15 | R61; ADR 0043 |
 

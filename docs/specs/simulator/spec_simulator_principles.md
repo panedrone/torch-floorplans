@@ -193,6 +193,54 @@ framed strips are windows. From now on, starting with the windows (the other cla
 - Its crops come in pairs: the simulation next to its real analogue.
 - The variety inside a class is held tight. A new variant is added one at a time, and only when it is badly needed.
 
+## One manner a drawing: every difference is a meaning (the author, 2026-12-18)
+
+An unexpected understanding, reached on a wrong prediction. The network takes every difference it sees as a sign:
+it has nothing else to learn from. A drawing in one manner leaves it only the differences that real drawings carry
+(a wall, a window, a door); a drawing whose lines differ in weight or tone with no reason in the object hands it a
+difference with no meaning, and it learns one anyway -- a meaning nobody put in and nobody expects.
+
+How it was found. The network insisted on a window over a single line beside a paler one, where no window stands,
+and no window look of the spec is one line. The generator had taught it: a balcony outline (R47), drawn in the full
+ink, laid its side along a pale window's outer face, inside the window's label -- one black stick by the pale lines.
+Each part was by its spec; their meeting was not in any. The network read "a dark stick by a pale one is a window".
+
+The rule, for every class and every part of the drawing:
+
+- A plan is drawn in one manner, thrown once: the walls' style, the thin lines' tone and weight (the windows, their
+  sills, the balconies, the furniture; `thin_ink()`), the elaborateness. Crisp walls take crisp windows and plain
+  furniture; mush windows come with textured walls (the windows' spec).
+- The lines inside a label are of one kind -- the same weight and tone -- unless they form a cluster that makes a
+  mush (the windows' spec).
+- No extreme cases: a mix of manners real drawings do not show is not drawn "for variety". Variety lives between
+  plans, never inside one.
+- Whatever else is drawn near a labelled object (a balcony, a dimension, furniture, a look-alike) never lays a line
+  of another manner on the object's own lines or inside its label.
+
+Two parts can each keep their spec and still meet in a picture no spec allowed. The review of crops looks for such
+meetings too, not only for each part alone.
+
+## A negative example from life frees the neighbouring class (the author, 2026-12-18)
+
+An old splinter pulled out unexpectedly. For many builds the sliding doors were the weakest class on the real test
+(door-s poly AP50 0.20-0.23 at v101.26-v101.27) and the network kept putting windows on single lines. The two were
+one fault: in the synthetic set a single thin line across a gap meant only one thing, a window, so half of a sliding
+door -- a single line at the face -- was a window too.
+
+The author's idea: a fourth fill of a gap, from real drawings -- the garage gate, one thin line along a face,
+unlabelled, falling by the coin among the doors and sliders of the outer walls ("in a row with the other instances";
+spec_simulator_plan, Garage gate). It teaches that one line in a gap is not a window by itself. Nobody else stands in
+the way of the sliders since: at e010 of `v101.32` the network finds them, and half a slider is no longer a window
+-- the author: "now half a slider is the garage gate it unlearnt".
+
+![v101.32 e010 on a real plan (left: the drawing, right: the predictions): the garage's gate on the left -- a gap
+with one thin line -- left empty, no window; the wide gaps to the backyard found as sliding doors (green); the
+windows of the left wall found as windows.](images/principles/garage-gate-v101.32-e010.webp)
+
+The rule behind it: a look of the drawing that means two things on real plans must have both of them in the
+synthetic set. Taught as one class alone, it pulls every look-alike of the other into that class; the negative case
+taken from life (not invented, not an extreme) frees the neighbouring class. To be checked at e200 on the real test.
+
 ## Subtypes and the table of the originals (the author, 2026-12-10)
 
 Every class is told apart into subtypes the way the windows are (`spec_simulator_windows.md`, types 1-4): a few

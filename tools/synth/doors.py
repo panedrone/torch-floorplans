@@ -16,9 +16,6 @@ import slide_brushes as SB  # docs/adr/0043: the brushes of the sliding doors, r
 SLIDE_OVER = (0.06, 0.15)  # R61: each leaf overlaps the next by this share of a leaf
 
 
-SLIDE_FACE_OVER = (0.0, 0.25)  # on the face: the leaves past each jamb by this share of the gap
-
-
 SLIDE_POCKET = (0.33, 0.67)  # the pocket: its slot in the wall this share of the gap long
 
 
@@ -176,17 +173,6 @@ def entry_marks(img, walls, gap_mask, poly, rnd):
     return drawn
 
 
-def _paper_only(img, poly, ink):
-    """True when the polygon covers paper alone: nothing darker than the ink's midway to the paper there (a wall, a
-    line) -- leaves on a face and a pocket never cross another object"""
-    m = np.zeros(img.shape[:2], np.uint8)
-    cv2.fillPoly(m, [ipoly(poly)], 1)
-    v = img[m > 0]
-    if v.size == 0 or not np.all((np.float32(poly) >= 0) & (np.float32(poly) < np.array(img.shape[1::-1]))):
-        return False
-    return int(v.min()) > (int(np.median(v)) + ink) / 2
-
-
 _SLIDE_PICK = {}  # the plan's sliding doors: one slider brush a wall brush and place ("One look a wall brush", ADR 0043)
 
 
@@ -245,8 +231,7 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
     """door-s by its brush (docs/adr/0043, spec_simulator_sliding_doors "The brushes in numbers"): sub the slider
     brush (slide_brush(): one a wall brush and place; None -- thrown here, the look-alikes'). The leaves 3-4 px at the
     network's input whatever the wall (an outline at 4, grey at 3; the stepped line a bar in the ink), their tracks and
-    place across the wall as tools/slide_brushes.section() lays them: "face" two leaves along a face off the wall,
-    "snake" two leaves on two tracks, "step" a bar stepping between two tracks, "slid" one leaf in the wall and one run
+    place across the wall as tools/slide_brushes.section() lays them: "snake" two leaves on two tracks, "step" a bar stepping between two tracks, "slid" one leaf in the wall and one run
     out along a face past the jamb, "sunk" the snake's band in the middle or by a face, "wide" three or four leaves
     (or symmetric, fixed panels at the jambs), "pocket" a leaf into a slot in the wall. No lone leaf (R60), no frame of
     the faces across the gap; white jamb squares in SLIDE_JAMB_BOX of the snakes, jamb lines in 0.6 of the rest.
@@ -256,22 +241,24 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
     wall, the pocket's box (the author, 2026-12-17: the frame is a part of the door)"""
     t, L = wl.t, b - a
     u = 1.0 / max(_TSCALE, 1e-6)  # one px at the network's input, in the drawing's px
-    sub = sub or slide_brush(wl, rnd, inner=style == 3 or None) or "face"
+    sub = sub or slide_brush(wl, rnd, inner=style == 3 or None)
+    if sub is None:  # a look-alike's wall whose own brush does not fit it: the first brush of the table that does
+        sub = next((n for n in SB.BRUSHES if slide_ways(wl, n)), None)  # (lookalikes.phantom() takes such walls only)
+    if sub is None:
+        raise ValueError(f"no slider brush fits a wall of {wl.t * _TSCALE:.1f} px")
     ways = slide_ways(wl, sub)
-    if not ways and way is None:  # a look-alike's wall no brush of its row fits: the leaves on a face, which fit any
-        sub, ways = "face", slide_ways(wl, "face") or [(SB.LEAF[0], 2, "grey")]
     lw, m, tex = way or rnd.choice(ways)
     if way is None and sub == "wide" and 3 in [w[1] for w in ways] and rnd.random() < 0.5:
         lw, m, tex = rnd.choice([w for w in ways if w[1] == 3])
     lt = lw * u
     T = t * _TSCALE
     at_ = (rnd.choice([0.0, 0.5, 1.0]) if at_ is None else at_) if sub == "sunk" else 0.5
-    bands = SB.section(sub if sub in ("face", "sunk") else "snake", T, lw, m, at_) if sub != "pocket" else None
+    bands = SB.section(sub if sub == "sunk" else "snake", T, lw, m, at_) if sub != "pocket" else None
     if bands is None and sub not in ("pocket", "slid"):
         raise ValueError(f"slider brush {sub} with {lw} px leaves on {m} tracks does not fit a wall of {T:.1f} px")
     side = rnd.choice([-1, 1])  # which face is face 0 of section()
     qs = [side * ((q0 + q1) / 2 * u - t / 2) for q0, q1 in (bands or [])]  # the tracks' axes, off the wall's axis
-    if style == 3 and sub != "face":  # on a face: written after the leaves, on the other side
+    if style == 3:
         robe_label(img, wl, a, b, rnd)
     fill = None
     if tex == "grey":
@@ -308,25 +295,6 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
         # never a hair stroke, never grey (2026-12-15)
         cv2.polylines(img, [ipoly(pts)], False, ink, th, cv2.LINE_AA)
         lo, hi = min(qa, qb) - th / 2 - 0.5, max(qa, qb) + th / 2 + 0.5
-    elif sub == "face":  # two leaves off the wall along a face, past the jambs, on the side with paper
-        prev = max([c[1] for c in wl.cuts if c[1] <= a + 1e-6 and (c[0], c[1]) != (a, b)] + [0.0])
-        nxt = min([c[0] for c in wl.cuts if c[0] >= b - 1e-6 and (c[0], c[1]) != (a, b)] + [wl.len])
-        el = min(rnd.uniform(*SLIDE_FACE_OVER) * L, max(0.0, a - prev - t))
-        er = min(rnd.uniform(*SLIDE_FACE_OVER) * L, max(0.0, nxt - b - t))
-        far_ = max(abs(q) for q in qs) + e_
-        for sd in (side, -side):  # the side with paper; else the first (R54 keeps the front clear)
-            n0, n1 = sorted((sd * (t / 2 + 0.5), sd * (far_ + 1)))
-            if _paper_only(img, seg_rect(wl.p0, wl.p1, t, a=a - el, b=b + er, n0=n0, n1=n1), ink):
-                break
-        else:
-            sd = side
-        qq = [sd * abs(q) for q in qs]
-        w_ = (L + el + er) / (2 - ov)
-        leaf(a - el, a - el + w_, qq[1])
-        leaf(b + er - w_, b + er, qq[0])
-        if style == 3:
-            robe_label(img, wl, a, b, rnd, side=-sd)
-        lo, hi = (-t / 2, far_) if sd > 0 else (-far_, t / 2)
     elif sub == "slid":  # one leaf in the wall from a jamb, the other along a face run out past the other jamb
         h = rnd.choice([0, 1])
         out = rnd.uniform(*SB.SLID_OUT) * L
@@ -388,7 +356,7 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
             r = seg_rect(wl.p0, wl.p1, jb, a=s_, b=s_ + jb, n0=-jb / 2, n1=jb / 2)
             cv2.fillPoly(img, [ipoly(r)], 255, cv2.LINE_AA)
             cv2.polylines(img, [ipoly(r)], True, ink, _GAP_HAIR, cv2.LINE_AA)
-    elif sub not in ("pocket", "slid", "face") and rnd.random() < 0.6:
+    elif sub not in ("pocket", "slid") and rnd.random() < 0.6:
         for s_ in (a, b):
             cv2.line(img, ipoly([at(wl.p0, wl.p1, s_, -t / 2)])[0], ipoly([at(wl.p0, wl.p1, s_, t / 2)])[0], ink,
                      _GAP_HAIR, cv2.LINE_AA)
@@ -401,7 +369,7 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
     if not hasattr(wl, "ssub"):
         wl.ssub = {}
     wl.ssub[(a, b)] = sub  # the brush drawn, for the image entry
-    if sub in ("face", "slid"):
+    if sub == "slid":
         return j0, j1, lo, hi
     return j0, j1, max(-t / 2, lo), min(t / 2, hi)
 
@@ -474,8 +442,10 @@ def draw_opening(img, wl, a, b, ink, rnd, sub=None):
     lw = OB.line_w(T) * u
     if not hasattr(wl, "oband"):
         wl.oband = {}
-    h_ = lw / 2  # the label: across, the outer edges of the dashed lines only
-    wl.oband[(a, b)] = (max(-t / 2, min(qs) - h_), min(t / 2, max(qs) + h_))
+    # the label: across the whole wall from face to face, whatever the brush (the author, 2026-12-18: an opening
+    # takes the gap's whole thickness, a thick wall's too; on the real drawings its label spans the wall); was the
+    # outer edges of the dashed lines only -- a band 1-2 px wide
+    wl.oband[(a, b)] = (-t / 2, t / 2)
     for q in qs:
         dash_line(img, wl, a, b, q, dash, gap, ink, lw)
     if not hasattr(wl, "osub"):
@@ -596,8 +566,8 @@ def slide_label(wl, a, b, grow=True):
 
 
 def opening_label(wl, a, b, grow=True):
-    """R64: the label of the opening cut [a, b] -- the gap along, the outer edges of its dashed lines across
-    (draw_opening()'s, wl.oband); the whole gap while nothing is drawn. grow: R102 (gap_run()); False -- the gap
+    """R64: the label of the opening cut [a, b] -- the gap along, the wall across from face to face (draw_opening()'s
+    wl.oband, 2026-12-18); the whole gap while nothing is drawn. grow: R102 (gap_run()); False -- the gap
     alone"""
     n0, n1 = getattr(wl, "oband", {}).get((a, b), (-wl.t / 2, wl.t / 2))
     ga, gb = gap_run(wl, a, b) if grow else (a, b)

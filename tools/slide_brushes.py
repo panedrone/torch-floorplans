@@ -16,7 +16,7 @@ STYLES = {"solid": (0, 60), "grey": (110, 150), "grey-framed": (110, 210)}  # th
 LEAF = (3.0, 4.0)  # a leaf across, px at the network's input, whatever the wall
 OUTLINE_MIN = 4.0  # an empty outline this wide at least; a thinner leaf is filled grey (an empty one reads as two hairs)
 FACE_GAP = 1.0  # the leaves inside a wall keep this far off each face
-FACE_OFF = (1.0, 3.0)  # leaves on a face: this far off it
+FACE_OFF = (1.0, 3.0)  # a leaf slid out along a face: this far off it
 GREY_FILL = (140, 215)  # a leaf filled grey
 GREY_OVER = 30  # ... by a grey wall this many levels lighter than the wall at least
 SUNK_BAND = (9.0, 12.0)  # the sunk snake: the band of its leaves
@@ -25,9 +25,11 @@ OVER = (0.06, 0.15)  # leaves overlapping by this share of a leaf
 SLID_OUT = (0.3, 0.6)  # a leaf slid past the jamb: run out over this share of the gap
 
 # the seven slider brushes: the wall classes each takes, its leaves and tracks, where across the wall, the place; leaf,
-# tex: the leaves' widths and textures a brush keeps to (the leaves on a face: grey, 3 px)
+# tex: the leaves' widths and textures a brush keeps to
 BRUSHES = {
-    "face": dict(walls=("thin",), leaves=(2,), tracks=(2,), where="face", place="inner", leaf=(3.0,), tex=("grey",)),
+    # ~~"face": two grey leaves along a face of a thin wall, the gap empty~~ (the author, 2026-12-18, docs/adr/0046: an
+    # empty gap in a thin wall with something thin beside it taught "a sliding door" where a plan has an empty gap
+    # and its mark; a thin wall under POCKET_MIN takes no sliding door)
     "snake": dict(walls=("middle", "thick"), leaves=(2,), tracks=(2,), where="middle", place="any"),
     "step": dict(walls=("middle",), leaves=(2, 3), tracks=(2,), where="middle", place="any"),
     "slid": dict(walls=("middle",), leaves=(2,), tracks=(1,), where="middle", place="inner"),
@@ -43,9 +45,6 @@ def section(brush, T, lw, m, at=0.5):
     narrower than the wall stands between its two extreme places (0: by face 0, 1: by face T; the sunk snake)"""
     if not LEAF[0] <= lw <= LEAF[1]:
         return None
-    if brush == "face":  # off the wall along face 0: two tracks, a leaf of paper between
-        off = FACE_OFF[0] + (FACE_OFF[1] - FACE_OFF[0]) * at
-        return [(-off - lw, -off), (-off - 3 * lw, -off - 2 * lw)]
     if brush == "pocket" and T < POCKET_MIN:
         return None
     band = (2 * m - 1) * lw  # m tracks, a leaf of paper between every two: the step seen

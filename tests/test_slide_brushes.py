@@ -29,15 +29,14 @@ class TestSlideBrushes(unittest.TestCase):
                             yield wc, style, tone, brush, T, lw, m, tex
 
     def test_every_wall_takes_a_slider(self):
-        """every wall brush has a slider brush; a thin wall the leaves on a face -- in a pale grey-framed wall only up to
-        the tone where a grey fill 30 levels over it still fits under the palest grey (215 - 30 = 185)"""
+        """every wall brush has a slider brush; a thin wall the pocket alone, from POCKET_MIN: under it no sliding door
+        (the leaves on a face withdrawn, the author, 2026-12-18, docs/adr/0046)"""
         for key, row in self.table.items():
             self.assertTrue(row, f"{key}: no slider brush")
         for style in sb.STYLES:
-            tone = min(sb.STYLES[style][1], sb.GREY_FILL[1] - sb.GREY_OVER) if style != "solid" else sb.STYLES[style][1]
             for T in thicknesses(*sb.WALLS["thin"]):
-                self.assertTrue(sb.fits("face", T, style, tone), (style, tone, T))
-        self.assertFalse(sb.fits("face", 6.0, "grey-framed", 200))  # paler: nothing grey to fill a leaf with
+                held = [n for n in sb.BRUSHES if "thin" in sb.BRUSHES[n]["walls"] and sb.fits(n, T, style, sb.STYLES[style][0])]
+                self.assertEqual(held, ["pocket"] if T >= sb.POCKET_MIN else [], (style, T))
 
     def test_leaves_thin_whatever_the_wall(self):
         """a leaf 3-4 px at the network's input in every wall (the patio door in a main wall)"""
@@ -55,9 +54,6 @@ class TestSlideBrushes(unittest.TestCase):
         """leaves inside the wall keep 1 px off each face; none stands from face to face (a bar across the gap)"""
         for wc, style, tone, brush, T, lw, m, tex in self.pairs():
             for q0, q1 in sb.section(brush, T, lw, m):
-                if brush == "face":
-                    self.assertLessEqual(q1, -sb.FACE_OFF[0] + 1e-9, (brush, T))
-                    continue
                 self.assertGreaterEqual(q0, sb.FACE_GAP - 1e-9, (wc, brush, T, lw, m))
                 self.assertLessEqual(q1, T - sb.FACE_GAP + 1e-9, (wc, brush, T, lw, m))
 
@@ -92,9 +88,10 @@ class TestSlideBrushes(unittest.TestCase):
                         self.assertTrue(sb.SUNK_BAND[0] - 1e-9 <= s[-1][1] - s[0][0] <= sb.SUNK_BAND[1] + 1e-9)
 
     def test_places(self):
-        """the wide door in outer walls only; the leaves on a face, a slid leaf and the pocket in inner walls"""
+        """the wide door in outer walls only; a slid leaf and the pocket in inner walls; no leaves on a face"""
         self.assertEqual(sb.BRUSHES["wide"]["place"], "outer")
-        for name in ("face", "slid", "pocket"):
+        self.assertNotIn("face", sb.BRUSHES)
+        for name in ("slid", "pocket"):
             self.assertEqual(sb.BRUSHES[name]["place"], "inner")
 
 
