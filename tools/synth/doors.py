@@ -22,6 +22,11 @@ SLIDE_POCKET = (0.33, 0.67)  # the pocket: its slot in the wall this share of th
 SLIDE_POCKET_OUT = (0.5, 0.85)  # the pocket's leaf pulled out over this share of the gap, the rest open (2026-12-15)
 
 
+SLIDE_PALE_MAX = 175  # the halves' leaves in a pale plan no paler than this (the author, 2026-12-18: 215 "very pale", 175 yes)
+SLIDE_TIPS = 0.5  # the halves: share drawn grey with their ends in the ink (the rest all in the ink, the ends thicker) (the author's example, 2026-12-18)
+SLIDE_TIP_LEN = (3.0, 5.0)  # ... each end this long, px at the network's input
+SLIDE_TIP_GREY = (175, 205)  # ... the leaves' grey
+SLIDE_TIP_SLIT = 8.0  # ... in a wall this thick at least (px at the input) the tips keep a slit between them
 SLIDE_JAMB_BOX = 0.5  # R61: white squares at the jambs of a sliding door (any texture, no wardrobe)
 
 
@@ -310,14 +315,34 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
         # never a hair stroke, never grey (2026-12-15)
         cv2.polylines(img, [ipoly(pts)], False, ink, th, cv2.LINE_AA)
         lo, hi = min(qa, qb) - th / 2 - 0.5, max(qa, qb) + th / 2 + 0.5
-    elif sub == "halves":  # 2026-12-18: two leaves about the axis, a leaf of paper between, overlapping in the middle, in the plan's hair ink (one
-        hi_ink = thin_ink(ink)  # manner a drawing, thin_ink()); never one line alone (the garage gate's)
+    elif sub == "halves":  # 2026-12-18: two leaves about the axis, half a leaf of paper between (a 1 px leaf 1 px), overlapping in the middle, in the plan's hair ink (one
+        hi_ink = min(thin_ink(ink), SLIDE_PALE_MAX)  # manner a drawing, thin_ink(), never paler than SLIDE_PALE_MAX);
+        # never one line alone (the garage gate's)
         th = max(1, int(round(lt)))
         w_ = (j1 - j0) / (2 - ov)
-        for s0, s1, q in [(j0, j0 + w_, qs[0]), (j1 - w_, j1, qs[1])]:
-            cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, q)])[0], ipoly([at(wl.p0, wl.p1, s1, q)])[0], hi_ink, th,
-                     cv2.LINE_AA)
-        lo, hi = -t / 2, t / 2  # face to face, as every slider's label
+        # the tips (the author's example, 2026-12-18): every leaf's two ends in the ink, at the jambs and where the
+        # leaves overlap; the leaf grey between them (SLIDE_TIPS of the doors), else all in the ink, its tips a px thicker
+        grey = rnd.random() < SLIDE_TIPS
+        body = max(hi_ink, rnd.randint(*SLIDE_TIP_GREY)) if grey else hi_ink
+        tl = rnd.uniform(*SLIDE_TIP_LEN) * u
+
+        def seg(s0, s1, n0, n1, tone):  # a bar from s0 to s1 along, n0..n1 across, to the sub-pixel (a filled
+            # polygon covers its edge pixels: half a px off each side)
+            r = np.array(seg_rect(wl.p0, wl.p1, wl.t, a=s0 + 0.5, b=s1 - 0.5, n0=n0 + 0.5, n1=n1 - 0.5), np.float64)
+            cv2.fillPoly(img, [np.round(r * 16).astype(np.int32)], tone, cv2.LINE_AA, shift=4)
+
+        hw = th * u / 2
+        if not grey and T >= SLIDE_TIP_SLIT:  # a thicker wall (the author, 2026-12-18): the thick tips keep a slit of
+            d = np.sign(qs[1] - qs[0]) * u / 2  # paper between them -- the tracks half a px further apart each
+            qs = [qs[0] - d, qs[1] + d]
+        for k, (s0, s1, q) in enumerate([(j0, j0 + w_, qs[0]), (j1 - w_, j1, qs[1])]):
+            seg(s0, s1, q - hw, q + hw, body)
+            n0, n1 = (q - hw, q + hw) if grey else (q - hw - u / 2, q + hw + u / 2)
+            seg(s0, min(s1, s0 + tl), n0, n1, ink)
+            seg(max(s0, s1 - tl), s1, n0, n1, ink)
+        ex = 0.0 if grey else u / 2  # the thick tips the widest element
+        lo, hi = min(qs) - th / 2 - ex, max(qs) + th / 2 + ex  # ~~face to face~~ the band of the leaves (R67; the author,
+        # 2026-12-18: "the label by the widest element of the door, never the empty wall")
     elif sub == "slid":  # one leaf in the wall from a jamb, the other along a face run out past the other jamb
         h = rnd.choice([0, 1])
         out = rnd.uniform(*SB.SLID_OUT) * L
@@ -341,6 +366,7 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
         bw = max(lt + 2 * u, t - 2 * u)  # the slot, hollow, nearly the wall
         jb = min(max(3.0, rnd.uniform(*SLIDE_JAMB_SIZE) * t), max(1.0, t - 1))
         s0, s1 = (a - P, a) if sd < 0 else (b, b + P)
+        slot_ab = (s0, s1)
         slot = seg_rect(wl.p0, wl.p1, bw, a=s0, b=s1, n0=-bw / 2, n1=bw / 2)
         cv2.fillPoly(img, [ipoly(slot)], 255, cv2.LINE_AA)
         cv2.polylines(img, [ipoly(slot)], True, ink, _GAP_HAIR, cv2.LINE_AA)
@@ -389,6 +415,8 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
     if jbox or sub == "pocket":
         lo, hi = min(lo, -jb / 2), max(hi, jb / 2)
     j0, j1 = a, b
+    if sub == "pocket":  # the slot is the door's too: the label from wall to wall, the slot whole (the author,
+        j0, j1 = min(a, slot_ab[0]), max(b, slot_ab[1])  # 2026-12-18, the table's pairs)
     if not hasattr(wl, "ssub"):
         wl.ssub = {}
     wl.ssub[(a, b)] = sub  # the brush drawn, for the image entry
@@ -585,6 +613,9 @@ def slide_label(wl, a, b, grow=True):
     n0 = lo - WIN_MARGIN * LW if lo < -h_ - 1e-6 else max(-h_, lo - WIN_MARGIN * LW)
     n1 = hi + WIN_MARGIN * LW if hi > h_ + 1e-6 else min(h_, hi + WIN_MARGIN * LW)
     ga, gb = gap_run(wl, a, b) if grow else (j0, j1)
+    fr = getattr(wl, "jframe", {}).get((a, b))  # the door frames at its jambs (hollow_jambs()): a part of the door,
+    if fr:  # taken whole along and across (the author, 2026-12-18)
+        ga, gb, n0, n1 = min(ga, fr[0]), max(gb, fr[1]), min(n0, -fr[2]), max(n1, fr[2])
     return seg_rect(wl.p0, wl.p1, wl.t, a=min(j0, ga), b=max(j1, gb), n0=n0, n1=n1)
 
 

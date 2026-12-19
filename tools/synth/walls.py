@@ -103,6 +103,8 @@ P_WALL_STRIP = 1.0  # docs/adr/0006 R35: every plan (was 0.4)
 # v38 (docs/adr/0006): share of plans whose door jambs are drawn as small outlined WHITE blocks across the wall line
 # (door frames, as on example4 of the viewer pool); 0 == none
 P_JAMBS = 0.3
+JAMB_ALONG = (0.3, 0.8)  # a frame along the wall, wall thicknesses (the author, 2026-12-18: an ordinary door's box)
+JAMB_OUT = (1.0, 4.0)  # ... past each face, px at the network's input
 
 
 # v40 (docs/adr/0006): furniture drawn by the rules of real drawings (furnish()): one-pixel lines at any scale, real
@@ -297,18 +299,23 @@ _FRAMES = []  # the door frames drawn over the wall ends (hollow_jambs()): their
 
 
 def hollow_jambs(img, walls, ink, rnd):
-    """v38 (docs/adr/0006): door frames -- at both ends of every door / door2 / door-s gap a block 0.8..1.5 wall
-    thicknesses along the wall and 1.0..2.6 across it (centred on the axis, so it may stick out of the wall on both
-    sides), white with a 1-px outline in the wall ink, over the wall. One size per plan. The labels stay as they are:
-    the wall rectangle is the wall, the parts that stick out are not labelled (they are the door's frame)."""
-    k_along, k_across = rnd.uniform(0.8, 1.5), rnd.uniform(1.0, 2.6)
+    """v38 (docs/adr/0006): door frames -- at both ends of every door / door2 / door-s gap a block, white with a 1-px
+    outline in the wall ink, over the wall, centred on the axis. One size per plan. ~~0.8..1.5 wall thicknesses along
+    the wall and 1.0..2.6 across it; the labels stay as they are, the parts that stick out not labelled~~ (the author,
+    2026-12-18: "an ordinary door's box", never deep into the wall nor far past its faces) 0.3..0.8 thicknesses along
+    (3 px at the network's input at least), past each face by 1..4 px at the network's input. A sliding door's label
+    takes its frames whole (wl.jframe; spec_simulator_sliding_doors, "How it is labelled"); the doors' labels as
+    before."""
+    k_along, out = rnd.uniform(*JAMB_ALONG), rnd.uniform(*JAMB_OUT)
+    u = 1.0 / max(_TSCALE, 1e-6)  # one px at the network's input, in the drawing's px
     for wl in walls:
         for a, b, kind, side, hinge in wl.cuts:
             if kind not in ("door", "door2", "door-s") or (a, b) in getattr(wl, "fig", {}):  # R55: no frame there
                 continue
             if kind == "door-s" and not SLIDE_DRAWN:  # nothing drawn in its gap, no frame either
                 continue
-            L, W = max(3.0, wl.t * k_along), max(wl.t, 3.0) * k_across
+            L, W = max(3.0 * u, wl.t * k_along), wl.t + 2 * out * u
+            ends = []
             for s0, s1 in ((a - L, a), (b, b + L)):
                 s0, s1 = max(-wl.e0, s0), min(wl.len + wl.e1, s1)
                 if s1 - s0 < 2:
@@ -317,6 +324,10 @@ def hollow_jambs(img, walls, ink, rnd):
                 cv2.fillPoly(img, [pp], 255, cv2.LINE_8)
                 cv2.polylines(img, [pp], True, ink, lw_(1), cv2.LINE_8)
                 _FRAMES.append(np.array(seg_rect(wl.p0, wl.p1, wl.t, a=s0, b=s1, n0=-W / 2, n1=W / 2), np.float32))
+                ends += [s0, s1]
+            if kind == "door-s" and ends:
+                wl.jframe = getattr(wl, "jframe", {})
+                wl.jframe[(a, b)] = (min(ends), max(ends), W / 2)
 
 
 def framed_runs(wl, margin):

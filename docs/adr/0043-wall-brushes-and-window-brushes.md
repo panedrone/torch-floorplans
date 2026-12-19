@@ -4,9 +4,12 @@
   a face withdrawn 2026-12-18, ADR 0046); windows,
   2026-12-18, by the cleaned table of window looks, one look a plan kept, no throw again; the walls' thicknesses by the
   sheet's dictionary (whole px at the input, the outer ones a row that holds the windows); the lines' tone thrown once
-  among the offsets the walls' tones allow. Not closed: light grey walls no offset holds stay without windows (0.5-2%
-  of the plans); not in a build yet; one look a wall brush,
-  decided below, withdrawn from the code with the other line's window commits.
+  among the offsets the walls' tones allow. 2026-12-18: the sliders' "halves" brush (two 1-2 px leaves about the
+  wall's axis, walls from 5 px) gives thin walls of 3-9 px their sliders; a one-line "thread" brush withdrawn the same
+  day (one line in a gap is the garage gate's). Built and shipped in v101.34 (real test poly AP50 of sliders 0.30, was
+  0.20 in v101.32; 38 sliders in the test). Not closed: light grey walls no offset holds stay without windows (0.5-2%
+  of the plans); walls under 5 px take no slider; one look a wall brush, decided below, withdrawn from the code with
+  the other line's window commits.
 - Date: 2026-12-17
 
 ## Context

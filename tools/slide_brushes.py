@@ -21,8 +21,10 @@ FACE_GAP = 1.0  # the leaves inside a wall keep this far off each face
 FACE_OFF = (1.0, 3.0)  # a leaf slid out along a face: this far off it
 GREY_FILL = (140, 215)  # a leaf filled grey
 GREY_OVER = 30  # ... by a grey wall this many levels lighter than the wall at least
-SUNK_BAND = (9.0, 12.0)  # the sunk snake: the band of its leaves
+SUNK_BAND = (7.5, 10.0)  # the sunk snake: the band of its leaves (~~9-12~~: two leaves of 3-4 px, half a leaf between, 2026-12-18)
 POCKET_MIN = 7.0  # the pocket: a wall this thick at least
+TRACK_GAP = 0.5  # the paper between two tracks, share of a leaf (the author, 2026-12-18: "within reason, never as thick
+# as a door -- half a leaf at most"; a leaf wide before, for fear of a window's two lines)
 OVER = (0.06, 0.15)  # leaves overlapping by this share of a leaf
 SLID_OUT = (0.3, 0.6)  # a leaf slid past the jamb: run out over this share of the gap
 
@@ -52,21 +54,23 @@ def section(brush, T, lw, m, at=0.5):
     leaf = BRUSHES.get(brush, {}).get("leaf", LEAF)
     if not min(leaf) <= lw <= max(leaf):
         return None
-    if brush == "halves":  # inside the wall about its axis, a leaf of paper between them, FACE_GAP off each face (the
+    if brush == "halves":  # inside the wall about its axis, paper between them, FACE_GAP off each face (the
         # author, 2026-12-18: the two leaves together never as thick as the thin wall -- on the faces they read as the
         # wall itself, or a window's two lines)
-        x0 = (T - 3 * lw) / 2
-        return [(x0, x0 + lw), (x0 + 2 * lw, x0 + 3 * lw)] if x0 >= FACE_GAP - 1e-9 else None
+        g = max(1.0, TRACK_GAP * lw)  # ~~a leaf of paper between them~~ half a leaf, a 1 px leaf 1 px (2026-12-18)
+        x0 = (T - 2 * lw - g) / 2
+        return [(x0, x0 + lw), (x0 + lw + g, x0 + 2 * lw + g)] if x0 >= FACE_GAP - 1e-9 else None
     if brush == "pocket" and T < POCKET_MIN:
         return None
-    band = (2 * m - 1) * lw  # m tracks, a leaf of paper between every two: the step seen
+    g = TRACK_GAP * lw
+    band = m * lw + (m - 1) * g  # m tracks, ~~a leaf of paper between every two~~ half a leaf at most (2026-12-18)
     room = T - 2 * FACE_GAP
     if band > room + 1e-9:
         return None
     if brush == "sunk" and not SUNK_BAND[0] - 1e-9 <= band <= SUNK_BAND[1] + 1e-9:
         return None
     x0 = FACE_GAP + (room - band) * (at if brush == "sunk" else 0.5)
-    return [(x0 + 2 * j * lw, x0 + 2 * j * lw + lw) for j in range(m)]
+    return [(x0 + j * (lw + g), x0 + j * (lw + g) + lw) for j in range(m)]
 
 
 def textures(style, tone, lw):

@@ -47,6 +47,12 @@ another wall is not drawn. Only text may lie over a door: room names and dimensi
   in swing doors; never in an empty gap or an opening, where nothing but the lines would tell it from a window; the
   single threshold line of the floor fills stays as it is (R46).
 - An arc drawn as a straight chord back to the closed leaf bounds the label as a triangle (R57).
+- Door frames (v38, in 0.3 of the plans): a white block with an outline in the wall ink at both jambs of every door,
+  double door and sliding door, centred on the wall, one size a plan. ~~0.8-1.5 wall thicknesses along, 1.0-2.6 across;
+  the parts past the faces not labelled~~ (the author, 2026-12-18: an ordinary door's box, never deep into the wall nor
+  far past its faces) 0.3-0.8 thicknesses along (3 px at the network's input at least), past each face by 1-4 px at
+  the network's input. A door's label as before; a sliding door's takes its frames whole (spec_simulator_sliding_doors,
+  "How it is labelled").
 - The entrance mark: the step a rectangle along the gap, on the face open to the wall (no line across the empty gap) or a
   few hair widths off it closed; the arrow a line with an open head, a filled triangle, or a head alone, its tip at
   the face or inside the gap; the step alone, the arrow alone or both; on free paper only (R68).
