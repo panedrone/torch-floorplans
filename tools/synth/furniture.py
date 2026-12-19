@@ -565,7 +565,7 @@ def furnish(img, walls, rooms, gap_mask, rnd, poly=None, win_gaps=None):
     keep = (cv2.dilate(keep, np.ones((3, 3), np.uint8), iterations=max(2, round(3 * PX))) > 0) | (swings > 0)
     if at_win:
         keep |= cv2.dilate(win_gaps, np.ones((3, 3), np.uint8)) > 0  # R53: the window's gap itself stays free
-    k = 2 * int(round(1.6 * t_max)) + 1  # a door frame (hollow_jambs()) sticks out of the wall by up to 1.3 thicknesses
+    k = 2 * int(round(1.6 * t_max)) + 1  # a door frame (hollow_jambs()) sticks out of the wall (by up to 1.3 thicknesses before 2026-12-18)
     zone = keep | (cv2.dilate(gm, np.ones((k, k), np.uint8)) > 0) | (passage_clearance(walls) > 0)  # R54
     zone |= fire_clearance(walls) > 0  # nothing walls a fireplace in (the author, 2026-12-15)
     reach = int(t_max) + 3

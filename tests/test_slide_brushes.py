@@ -46,11 +46,13 @@ class TestSlideBrushes(unittest.TestCase):
             self.assertTrue(lo <= lw <= hi, (wc, brush, T, lw))
 
     def test_the_step_seen(self):
-        """two tracks keep paper a leaf wide between them: two leaves with less read as a window's two lines"""
+        """two tracks keep paper between them, never as thick as a door: half a leaf at most, a 1 px leaf 1 px (the
+        author, 2026-12-18; ~~a leaf wide, for fear of a window's two lines~~)"""
         for wc, style, tone, brush, T, lw, m, tex in self.pairs():
             bands = sorted(sb.section(brush, T, lw, m))
             for (a0, a1), (b0, b1) in zip(bands, bands[1:]):
-                self.assertGreaterEqual(b0 - a1, lw - 1e-9, (wc, brush, T, lw, m))
+                self.assertGreater(b0 - a1, 0.0, (wc, brush, T, lw, m))
+                self.assertLessEqual(b0 - a1, max(1.0, lw / 2) + 1e-9, (wc, brush, T, lw, m))
 
     def test_never_the_whole_wall(self):
         """leaves inside the wall keep 1 px off each face; none stands from face to face (a bar across the gap); the
@@ -82,7 +84,7 @@ class TestSlideBrushes(unittest.TestCase):
                     self.assertGreaterEqual(lo, tone + sb.GREY_OVER, (style, tone))
 
     def test_sunk_band(self):
-        """the sunk snake: its band of leaves 9-12 px, anywhere from the middle to a face of a thick wall"""
+        """the sunk snake: its band of leaves 7.5-10 px (9-12 before 2026-12-18), anywhere from the middle to a face of a thick wall"""
         for T in thicknesses(*sb.WALLS["thick"]):
             for lw in sb.LEAF:
                 for at in (0.0, 0.5, 1.0):

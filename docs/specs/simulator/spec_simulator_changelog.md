@@ -1437,3 +1437,19 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   R101 kept (the author). The halves in middle walls too (9-11 px held no slider brush), their leaves still 1-2 px.
   On 40 plans: doors 2519, empty 1476, openings 1311, double doors 1272, windows 989, sliders 509 (walls under 5 px
   take none since the halves left the faces), garage gates 333.
+- 2026-12-18, evening. The door frames (v38, 0.3 of the plans; spec_simulator_doors, "The details"), on a slider of
+  the trained set whose frames stood 2.5 thicknesses across and outside its label (the author: an ordinary door's box,
+  and the box is taken by the label): `JAMB_ALONG` 0.3-0.8 thicknesses (was 0.8-1.5, 3 px at the input at least),
+  `JAMB_OUT` 1-4 px at the input past each face (was 1.0-2.6 thicknesses across); a sliding door's label takes its
+  frames whole, the doors' labels as before.
+- 2026-12-18, night. The slider table pair by pair (33 pairs, the author's yes to each): the paper between two tracks
+  half a leaf at most (`TRACK_GAP` 0.5; the halves `max(1 px, half a leaf)`), was a leaf wide for fear of a window's
+  two lines (the author: "within reason, never as thick as a door"); the pocket's label from wall to wall, its slot
+  whole. With the gap the snake and the step fit middle walls from 9.5 px (11 before), the sunk band 7.5-10 px (9-12).
+- 2026-12-18, night, later. The halves: in a pale plan their leaves no paler than 175 (`SLIDE_PALE_MAX`; the pale
+  plans' thin lines 175-215, the author: 215 "very pale", 175 yes, pair by pair on every wall brush of the halves);
+  labelled across the band of their two leaves, not face to face (R67 held; the halves had broken it).
+- 2026-12-18, night, last. The halves' tips (the author's example, three pairs with his yes): each leaf's ends in the
+  ink 3-5 px (`SLIDE_TIP_LEN`); `SLIDE_TIPS` 0.5 of the halves grey between (`SLIDE_TIP_GREY` 175-205), the rest all
+  ink with the tips a px thicker; from 8 px walls (`SLIDE_TIP_SLIT`) the black tips keep a slit between them. The leaves
+  drawn as sub-pixel bars (a filled polygon had covered its edge pixels and closed the 1 px gap between the tracks).
