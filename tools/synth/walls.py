@@ -165,6 +165,8 @@ def dress_walls(walls, look):
         wl.style, wl.faint = look["styles"][g], f[0] if f else None
         wl.tones = (wl.style, look["ink"], look["tones"][g])
         wl.body = wall_body(wl.t, *wl.tones, f)
+    global _MUSH_OK
+    _MUSH_OK = mush_plan(look)  # known before the windows are reckoned against their walls (window_in())
 
 
 def wall_parts(wall_mask, walls, styles):

@@ -81,7 +81,9 @@ SHAPES = ",".join(plan_io.POLY_CLASSES) + "-" + ",".join(plan_io.OFF_CLASSES)  #
 HOST = os.environ.get("FP_HOST", "localhost")
 PORT = 8000  # the viewer in web/ (web/nginx.conf, web/vite.config.js)
 WINFORMS_PORT = 9003  # the .NET viewer: its base_url
-CONF = 0.5
+CONF = 0.6  # (0.5 until 2026-12-19, the author) what the .NET viewer gets (coco_json()); the viewer in web/ gets everything from LOW and hides by its slider
+LOW = 0.05  # the network's own threshold (the author, 2026-12-19: a slider of the confidence in the viewer, to see what
+# the empty places hold and what with); the objects at CONF and above are the same as with CONF as the threshold
 MAX_BYTES = 50 * 1024 * 1024
 
 # the .NET viewer: the paths it keeps (its DS.xml) are relative to ${FP_WINFORMS} (paths.json; default
@@ -158,7 +160,7 @@ class Engine:
         self.newest = False  # /dev/: a re-infer of the viewer first loads the newest run checkpoint
 
     def load(self, path):
-        net, size, epoch = mdl.load(path, self.device, score_thresh=CONF)  # outside the lock: requests go on
+        net, size, epoch = mdl.load(path, self.device, score_thresh=LOW)  # outside the lock: requests go on
         with self.lock:
             self.net, self.size, self.path = net, size, path
         print(f"{to_rel(path)}: epoch {epoch}, input {size}, {self.device}")
@@ -240,7 +242,7 @@ def cache_file(model_path, device, image_path):
     """the cache file of a prediction: another checkpoint, device or score threshold, or a changed image -> another
     file, so nothing has to be invalidated; stale files are just never read again. The device is in the key because
     the GPU computes in another precision: its polygons may differ from the CPU's in the last digits"""
-    key = f"{file_stamp(model_path)}|{device}|{CONF}|{file_stamp(image_path)}|{SHAPES}"
+    key = f"{file_stamp(model_path)}|{device}|{LOW}|{file_stamp(image_path)}|{SHAPES}"
     return os.path.join(PRED_CACHE, hashlib.sha1(key.encode("utf-8")).hexdigest() + ".json")
 
 
@@ -248,7 +250,7 @@ def latest_file(device, image_path):
     """the cache file of the last prediction of an image, whatever checkpoint made it: a gallery click shows it
     when the server's checkpoint has none of its own, so a new checkpoint does not re-infer the whole gallery
     behind the author's back; the re-infer button of the viewer (refresh) is what runs the new one"""
-    key = f"latest|{device}|{CONF}|{file_stamp(image_path)}|{SHAPES}"
+    key = f"latest|{device}|{LOW}|{file_stamp(image_path)}|{SHAPES}"
     return os.path.join(PRED_CACHE, hashlib.sha1(key.encode("utf-8")).hexdigest() + ".json")
 
 
@@ -424,7 +426,7 @@ def coco_json(h, w, objects, model_name):
     """the format of the old Mask R-CNN server: bbox [x, y, w, h], segmentation [[the polygon]] (docs/adr/0020)"""
     now = datetime.now().isoformat()
     anns = []
-    for i, o in enumerate(objects):
+    for i, o in enumerate(o for o in objects if o["score"] >= CONF):  # the network gives from LOW: CONF as before
         poly = o["poly"]
         xs, ys = poly[0::2], poly[1::2]
         x0, y0 = max(0.0, min(xs)), max(0.0, min(ys))

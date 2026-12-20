@@ -1,6 +1,6 @@
 {
- "date": "2026-12-18",
- "note": "the author, 2026-12-18: approved with the balcony open at the wall (one manner a drawing)",
+ "date": "2026-12-20",
+ "note": "the author, 2026-12-20: labels plain rectangles -- face to face (t3_wide), the band alone (t4_no_faces), to the widest white (t3_band_sunk); type 5 back (t5_cluster, t5_three)",
  "cases": [
   "balcony",
   "grey_wall",
@@ -18,7 +18,9 @@
   "t3_uneven2",
   "t3_uneven3",
   "t3_wide",
-  "t4_no_faces"
+  "t4_no_faces",
+  "t5_cluster",
+  "t5_three"
  ],
  "machine": {
   "opencv": "5.1.0",

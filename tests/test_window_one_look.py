@@ -50,7 +50,10 @@ class TestOneLook(unittest.TestCase):
                     self.assertGreaterEqual(b - a, sp.HAIR_SEEN - 1e-9, "a line under a hair")
                 for (a0, a1), (b0, b1) in zip(lines, lines[1:]):
                     self.assertGreaterEqual((b0 + b1) / 2 - (a0 + a1) / 2, sp.WIN_STEP_NET - 1e-9, "lines too close")
-                    self.assertLessEqual(b0 - a1, sp.WIN_GAP_MAX * max(a1 - a0, b1 - b0) + 1e-9, "paper over 3 lines")
+                    if look["type"] != 5:  # the cluster: hair faces with wide paper to it, as its originals
+                        # (spec_simulator_windows_from_pictures, type 5; the author, 2026-12-20)
+                        self.assertLessEqual(b0 - a1, sp.WIN_GAP_MAX * max(a1 - a0, b1 - b0) + 1e-9,
+                                             "paper over 3 lines")
                     self.assertGreater(b0 - a1, 0.0, "no paper between two lines")
         self.assertGreater(kept, 1000)
 

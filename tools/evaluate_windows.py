@@ -6,7 +6,8 @@ entry's "wins" give only where a window is (its gap, its axis, the thickness of 
 (its type, its lines, pale, mush).
 
 "One look a plan, reckoned before it is drawn":
-  window_one_look     1: the windows of a plan are of one type, all pale or none, all mush or none
+  window_one_look     1: the windows of a plan are of one type, all pale or none (~~all mush or none~~: mush made by
+                      the window's own lines, 2026-12-20)
   window_step         2: the lines of a straight window stand 2 px apart at the network's input at least
   window_hair         2: each of them is 0.9 px wide at least
   window_wide_paper   2: the paper between two neighbours is at most three widths of the thicker (ADR 0026)
@@ -217,7 +218,7 @@ def audit_plan(p, found, n):
     n["windows"] += len(wins)
     img = p.image()
     net, k = net_of(img)
-    looks = {(w.get("type"), bool(w.get("pale")), bool(w.get("mush"))) for w in wins}
+    looks = {(w.get("type"), bool(w.get("pale"))) for w in wins}
     if len(looks) > 1:  # "One look a plan", 1
         found["window_one_look"].append({"plan": p.name, "looks": sorted(str(v) for v in looks)})
     on_wall = None

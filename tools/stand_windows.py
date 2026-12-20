@@ -40,6 +40,11 @@ CASES = {
                    "windows through posts: four windows, posts as long as the wall is thick, each window apart"),
     "posts_short": (12, {"k": 4}, 3, 24, {"posts": (3, 0.4)},
                     "windows through posts: three windows, the shortest posts"),
+    "t5_cluster": (18, {"type": 5, "k": 2, "face": 0.0, "inset": 0.0, "rims": True, "boss": True, "post": 2,
+                        "glass": 0.5}, 5, 25, {},
+                   "type 5: a cluster between the faces drawn across, frame blocks, two posts, grey glass; face to face"),
+    "t5_three": (22, {"type": 5, "k": 3, "face": -0.6, "inset": 0.0, "rims": True}, 5, 26, {},
+                 "type 5: a cluster of three lines off the middle, bare; face to face"),
     "t4_no_faces": (20, {"type": 4, "k": 2, "inset": 0.4, "face": 0.0, "rims": False}, 4, 17, {},
                     "type 4: the window sunk into the gap, nothing across it at the wall's level"),
     "t3_band_sill": (14, {"type": 4, "k": 2, "inset": 0.5, "face": -1, "sill": True, "sill_d": 0.4, "sill_over": 0.15}, 3, 18, {},
@@ -86,4 +91,4 @@ def draw_case(name):
     if extra.get("balcony"):
         poly = [(0.0, y), (float(W), y), (float(W), float(h)), (0.0, float(h))]  # the plan: below the wall
         sp.draw_balcony(img, wl, a, b, ink, rnd, poly, np.zeros(img.shape, np.uint8))
-    return img, [sp.window_label(wl, g0, g1) for g0, g1 in gaps]
+    return img, [p for g0, g1 in gaps for p in sp.window_labels(wl, g0, g1)]

@@ -192,7 +192,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "pale windows": lambda: [sp.P_WIN_PALE, *sp.WIN_PALE_UNDER],
         "the background of a window": lambda: [sp.WIN_PAPER_TONE],
         "windows by the thickness of their wall": lambda: [sp.WIN_THIN_T, sp.P_WIN_THIN, sp.WIN_STEP_NET, sp.WIN_STEP_NET_FREE],
-        "window types (R45)": lambda: [*sp.WIN_TYPES_W, *sp.WIN1_MID_W, *sp.WIN_DASH, *sp.WIN3_LINES_W, *sp.WIN4_LINES_W,
+        "window types (R45)": lambda: [*sp.WIN_TYPES_W, *sp.WIN1_MID_W, sp.P_WIN1_KENDS, *sp.WIN_DASH, *sp.WIN3_LINES_W, *sp.WIN4_LINES_W,
                                        *sp.WIN_INSET_W, sp.P_WIN_TO_FACE, sp.WIN_FACE_MIN[1], sp.P_WIN_RIMS, sp.P_WIN_ENDS,
                                        sp.P_WIN_BOSS, sp.WIN_BOSS_HOLLOW, sp.P_WIN3_UNEVEN, *sp.WIN3_INNER_W, *sp.WIN3_GAP, sp.WIN4_EQUAL],
         "windows wider than their thin wall": lambda: [sp.P_WIN3_WIDE, *sp.WIN3_WIDE_T],
@@ -678,14 +678,14 @@ class TestWindowBand(unittest.TestCase):
             lab = cv2.dilate(lab, np.ones((5, 5) if sp.is_tilted(wl.p0, wl.p1) else (3, 3), np.uint8))
             n0, n1, k = wl.win[(0, wl.len)]  # as drawn
             with self.subTest(i=i, look=look, t=round(t, 1)):
-                if (0, wl.len) not in wl.sillbox:  # with a sill box the label is the gap's rectangle (2026-12-17):
-                    # the box's ends past the jambs and a sunk frame stay outside it
+                if (0, wl.len) not in wl.sillbox and not sp.wide_wall(t, look):  # the label face to face of the wall
+                    # (the author, 2026-12-20): a sill box off the face and a box wider than a thin wall stay outside it
                     self.assertFalse(((img < 200) & (lab == 0)).any(), "ink outside the label")
                 self.assertTrue((img < 200).any(), "nothing drawn")
                 if sp.wide_wall(t, look):  # R22, G63: a box wider than the thin wall, out past both faces alike
                     self.assertGreater(n1 - n0, t)
                     self.assertAlmostEqual(n0, -n1, delta=1.0)
-                elif look["type"] != 4 and not look.get("uneven"):
+                elif look["type"] not in (4, 5) and not look.get("uneven"):  # type 5: the cluster, a band
                     self.assertEqual((n0, n1), (-t / 2, t / 2), "a flush window is the whole gap")
                 elif (n0, n1) != (-t / 2, t / 2):  # a band between the faces: a reveal to each
                     self.assertGreaterEqual(min(n0 + t / 2, t / 2 - n1), sp.WIN_STEP_NET - 1.0 - 1e-9)
@@ -740,9 +740,9 @@ class TestWindowBand(unittest.TestCase):
         self.assertEqual(len(sp.window_label(wl, 20.0, 180.0, grow=False)), 4, "a rectangle (2026-12-17)")
         lab = cv2.dilate(lab, np.ones((3, 3), np.uint8))  # a line on the label's edge spills half a pixel
         out = (img < 200) & (lab == 0)
-        xs = np.nonzero(out.any(0))[0]
-        self.assertTrue(xs.size == 0 or ((xs < 120) | (xs > 280)).all(),
-                        "outside the label only the sill box's ends past the jambs")
+        ys = np.nonzero(out.any(1))[0]
+        self.assertTrue(ys.size == 0 or ((ys < 195) | (ys > 205)).all(),
+                        "outside the label only the sill box, off the face (the author, 2026-12-20: face to face)")
 
 
 # ... labels against what is drawn ......................................................................................
@@ -769,6 +769,8 @@ class TestLabels(unittest.TestCase):
                                        if c[2] != "empty" and (c[2] != "door-s" or sp.SLIDE_DRAWN)
                                        and (c[2] != "opening" or sp.OPEN_DRAWN))  # off: no label
             cuts["fireplace"] += sum(len(wl.fires) for wl in plan["walls"])  # the fireplaces' spec: one label each
+            cuts["window"] += sum(len(js) for wl in plan["walls"] for (a, b), js in getattr(wl, "joints", {}).items()
+                                  if any(c[0] == a and c[1] == b and c[2] == "window" for c in wl.cuts))  # sections
             labels = collections.Counter(sp.CATS[a["category_id"]] for a in ANNS[i] if a["category_id"])
             self.assertEqual(+labels, +cuts, f"plan {i}")  # +: a count of 0 is no count
 

@@ -1,5 +1,6 @@
-"""spec_simulator_windows, the label of a window with a sill box (the author, 2026-12-17): strictly a rectangle, along
-the gap's own bounds (jamb to jamb), across from the window's far line to the sill's outer line"""
+"""spec_simulator_windows_from_pictures, the label of a window with a sill box (the author, 2026-12-20, M02; was
+2026-12-17: across to the sill's outer line): strictly a rectangle, along from reveal to reveal, across face to face
+of the wall -- the sill box no part of it"""
 import random
 import unittest
 
@@ -11,10 +12,10 @@ A, B = 160.0, 240.0
 
 
 class TestSillLabel(unittest.TestCase):
-    def test_rectangle_jamb_to_jamb_far_line_to_sill(self):
+    def test_rectangle_reveal_to_reveal_face_to_face(self):
         rnd = random.Random(4)
         seen = 0
-        for i in range(300):
+        for i in range(800):  # type 4 a fifth of the looks since 2026-12-20
             look = sp.window_look(rnd)
             if look["type"] != 4:
                 continue
@@ -32,14 +33,11 @@ class TestSillLabel(unittest.TestCase):
                 s0, s1 = run_along(wl, pts)
                 self.assertAlmostEqual(s0, A, delta=1e-6)
                 self.assertAlmostEqual(s1, B, delta=1e-6)
-                sg, q = box[0], box[1]
                 o = np.float64(sp.at(wl.p0, wl.p1, 0.0, 0.0))
                 nrm = np.float64(sp.at(wl.p0, wl.p1, 0.0, 1.0)) - o  # the wall's normal as at() lays it
                 across = sorted(set(round(float((p - o) @ nrm), 6) for p in pts))
                 self.assertEqual(len(across), 2)
-                far = -t / 2 if q > 0 else t / 2
-                self.assertIn(round(far, 6), [round(v, 6) for v in across], "the far line")
-                self.assertIn(round(q, 6), [round(v, 6) for v in across], "the sill's line")
+                self.assertEqual(across, [round(-t / 2, 6), round(t / 2, 6)], "face to face of the wall")
         self.assertGreater(seen, 20)
 
 

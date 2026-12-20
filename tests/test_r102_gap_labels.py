@@ -46,9 +46,9 @@ class TestR102(unittest.TestCase):
 
     def assert_grown(self, wl, kind, a=A, b=B):
         """the label of the gap [a, b] runs past it by GAP_GRIP at each end"""
-        (k, pts), = [x for x in micro.labels(wl, kind)]
+        runs = [micro.run_along(wl, pts) for _, pts in micro.labels(wl, kind)]  # a window: its sections (2026-12-20)
         th = sp.grip()
-        s0, s1 = micro.run_along(wl, pts)
+        s0, s1 = min(r[0] for r in runs), max(r[1] for r in runs)
         sunk = getattr(wl, "sunk", {}).get((a, b), 0.0)  # R66: a frame sunk deeper keeps its strip
         self.assertAlmostEqual(s0, min(a - th, a - sunk), delta=TOL, msg=f"{kind}: the start")
         self.assertAlmostEqual(s1, max(b + th, b + sunk), delta=TOL, msg=f"{kind}: the end")

@@ -1453,3 +1453,34 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   ink 3-5 px (`SLIDE_TIP_LEN`); `SLIDE_TIPS` 0.5 of the halves grey between (`SLIDE_TIP_GREY` 175-205), the rest all
   ink with the tips a px thicker; from 8 px walls (`SLIDE_TIP_SLIT`) the black tips keep a slit between them. The leaves
   drawn as sub-pixel bars (a filled polygon had covered its edge pixels and closed the 1 px gap between the tracks).
+- 2026-12-20. `spec_simulator_windows_from_pictures.md` begun: the four window types written anew from the pictures
+  of their tables only, item by item with the author's yes; mush, pale and dense windows left out; labels from reveal
+  to reveal, face to face (type 4: the band only), sections cut by lines and joints across, plain rectangles; the
+  looks by the wall's thickness taken from the code's table, accepted for now.
+- 2026-12-20. Window labels brought to `spec_simulator_windows_from_pictures.md` (`window_label()`): type 4 the band
+  alone across, reveal to reveal to the deepest end of a sunk frame, a plain rectangle; a box wider than a thin wall
+  face to face of the wall, not the box; a sill box no part of the label (was 2026-12-17: across to the sill's line).
+- 2026-12-20. Type 5 (the cluster) back in the generator: 2-3 lines pressed close (3 px apart at most at the
+  network's input, 0.4 of the wall at most), anywhere between hair faces drawn across the gap; frame blocks
+  (`P_WIN5_BOSS` 0.5), 1-4 posts (`P_WIN5_POST` 0.5), grey glass (`P_WIN5_GLASS` 0.5); labelled face to face, one
+  label; its share in the recipe 0 until the author settles it. Walls of 13 px and more (two lines), 18 px and more
+  (three).
+- 2026-12-20. Window types 1-5 drawn alike, 0.2 of the plans each (`WIN_TYPES_W`; was 0.08, 0.05, 0.44, 0.43, 0).
+- 2026-12-20. Every window label a plain rectangle: a frame sunk into the wall ends taken as the window's, the label
+  along to its far ends (the widest white), across face to face. The windows' stand approved by the author: t3_wide,
+  t4_no_faces, t3_band_sunk relabelled, t5_cluster and t5_three added (19 cases).
+- 2026-12-20. Sections back in type 3 (ADR 0035 had withdrawn the joints, R48): half its plans draw one to three
+  joints a window -- a line across face to face or a pair of ticks across the inner lines -- the sections about
+  equal, each labelled on its own; against a pair of ticks the section stops flush, the ticks outside. No joints in
+  a sunk band (type 4). Constants P_WIN_JOINTS 0.5, WIN_JOINTS (1, 3), WIN_JOINT_JITTER 0.1, WIN_JOINT_KINDS.
+- 2026-12-20. Type 1 drawn by its pictures: the middle a dark bar a third of the wall (R01, R15) in 0.33 of its
+  plans, a hair line with knots in 0.67 -- of those, knots at the ends only (A6) in half, along the line (A9) in the
+  other half (WIN1_MID_W, P_WIN1_KENDS, WIN1_BAR); taken by the author on 10 random scenes.
+- 2026-12-20. Mush made, not thrown: a window of type 3 or 5 in a grey wall whose lines stand 1 px of paper apart or
+  closer (WIN_MUSH_TIGHT); P_WIN_MUSH and P_WIN_MUSH_SOLID gone; the audit's window_one_look no longer asks the
+  windows of a plan to be all mush or none. Mush and Pale brought into the new spec as one section, "Spoiling the
+  windows". A sliding door's label past the sheet's edge cut at the frame, never dropped.
+- 2026-12-20. Type 3 pressed tight and made mush: in a grey wall of a plan that takes mush (mush_plan(), set by
+  dress_walls()) that cannot hold its plain lines, its lines at 1 px of paper (window_in(): wl.tight); no joints in
+  a mush window (mush_look()). Small squares on the inner lines of type 3 (P_WIN3_SQ 1/3, WIN3_SQ_STEP 1.5-2.5,
+  WIN3_SQ_MIN 16 px, size from a dot to a px short of the outer lines), no section of their own.

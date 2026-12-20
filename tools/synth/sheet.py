@@ -223,17 +223,11 @@ def render(walls, rooms, poly, rnd):
     win_ink = ink  # R62 (2026-12-09): the walls' ink; the light windows' ink is withdrawn
 
     lw = lw_(1)  # R94
-    # spec_simulator_windows, mush windows (the author, 2026-12-16): one draw a plan, P_WIN_MUSH with grey walls among
-    # its walls, P_WIN_MUSH_SOLID with black walls alone; mush or not, every window of the plan alike, each reckoned
-    # from its own wall (the grey's fill, the black's ink)
-    grey = any(t is not None for t in tones)
-    mush = rnd.random() < (P_WIN_MUSH if grey else P_WIN_MUSH_SOLID)
-    # one style a drawing (the author, 2026-12-18): crisp walls never take mush windows; mush only where the walls the
-    # windows stand in (the outer group) are drawn "realistic" themselves -- a grey with the stripes of R95, a black with
-    # the faint pattern of R44 (the draw above kept: the plan's stream as before)
-    stripes = random.Random(_STRIPES).choices(STRIPE_KINDS, STRIPE_KIND_W)[0] != "none"
-    mush = mush and ((tones[0] is not None and stripes) or (tones[0] is None and faint[0] is not None))
-    mush = mush and mush_room(tones[0] if tones[0] is not None else ink)  # the lines seen: room for them under the paper
+    # spec_simulator_windows, mush windows (the author, 2026-12-20): never thrown -- made where the grey lines of a
+    # window of type 3 or 5 stand too close (window_tight()); ~~one draw a plan, P_WIN_MUSH with grey walls among its
+    # walls, P_WIN_MUSH_SOLID with black walls alone; every window of the plan alike~~ (2026-12-16)
+    rnd.random()  # the old draw kept: the plan's stream as before
+    mush = _MUSH_OK  # one style a drawing (mush_plan(), set by dress_walls() before the windows were reckoned)
     mush = mush and win_look.get("type") != 2  # never type 2 (the author, 2026-12-18): no lines between its faces, a
     # grey strip with nothing in it -- a grey wall to the eye (the draw kept: the plan's stream as before)
     mush_deg = mush_degree(rnd) if mush else 0.0  # the draughtsman's madness, one a plan
@@ -241,14 +235,16 @@ def render(walls, rooms, poly, rnd):
         wd = window_ink(win_look, *wl.tones)  # R78: the look's offset over the darkest of this wall
         wl.dark = wl.tones[2] is not None and wd < wl.tones[2]  # a window darker than its grey wall, for the audit
         g_ = 0 if len(parts) == 1 or wl.outer else 1
-        wl.mush = None if not mush else tones[g_] if tones[g_] is not None else ink
+        wl.mush = tones[g_] if mush and tones[g_] is not None else None  # grey lines alone (2026-12-20)
         for a, b, kind, side, hinge in wl.cuts:
             if kind == "window":
                 before = img.copy()
-                look_w = mush_look(win_look) if wl.mush is not None else win_look
+                made = wl.mush is not None and window_type(wl.t, win_look, wl.win[(a, b)]) in (3, 5) and window_tight(
+                    wl, a, b, win_look)  # its lines too close: made mush (the author, 2026-12-20)
+                look_w = mush_look(win_look) if made else win_look
                 draw_window(img, wl, a, b, wd, rnd, look_w, wl.win[(a, b)], solid=ink,  # R78; reckoned, never redrawn
                             room=room_side(wl, a, b, poly) if wl.outer else None)
-                if wl.mush is not None:  # made over once it is drawn
+                if made:  # made over once it is drawn
                     window_mush(img, before, wl, a, b, wl.mush, mush_deg)
                     wl.mushed = getattr(wl, "mushed", set()) | {(a, b)}
                 _GAPINK[img != before] = True
@@ -523,7 +519,8 @@ def annotate(walls):
                                   "faint": getattr(wl, "faint", None)}))
                 continue
             if kind == "window":  # R45: the band of its lines
-                anns.append((kind, window_label(wl, a, b), {"gap": window_label(wl, a, b, grow=False)}))
+                for poly in window_labels(wl, a, b):  # its sections, each a label (the author, 2026-12-20)
+                    anns.append((kind, poly, {"gap": window_label(wl, a, b, grow=False)}))
             elif kind == "door-s":  # R67; SLIDE_DRAWN off: no label of its own
                 if SLIDE_DRAWN:
                     anns.append((kind, slide_label(wl, a, b), {"gap": slide_label(wl, a, b, grow=False)}))
@@ -773,6 +770,10 @@ def _one_plan(job):
                           for c, r in _GLUED]
     anns, n_tilted = [], 0
     for kind, pp, kp in annotate(walls):
+        if kind == "door-s" and not clip_ok(pp):  # its leaves hanging past a face at the sheet's edge, known only once
+            # drawn: the label cut at the frame, never dropped (a drawn door left unlabelled; 2026-12-20, plan 26 of
+            # the invariants' set: 0.47 px past the frame's last row)
+            pp = [(min(max(x, 0.0), CW - 1), min(max(y, 0.0), CH - 1)) for x, y in pp]
         if not clip_ok(pp):
             continue
         arr = T(pp)  # R28: with the sheet's resolution; R91: turned

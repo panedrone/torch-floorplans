@@ -11,10 +11,18 @@ import {Toolbar} from "./components/Toolbar.jsx";
 import {PlanView} from "./components/PlanView.jsx";
 import {VIEWS} from "./components/ViewButtons.jsx";
 import {BACKDROPS} from "./components/BackdropButtons.jsx";
+import {CONF_DEFAULT, CONF_MIN} from "./components/ConfSlider.jsx";
 
 const sameImage = (a, b) => a.gallery === b.gallery && a.file === b.file && a.url === b.url;
 
 const BACKDROP_KEY = "torch-floorplans.backdrop";
+const CONF_KEY = "torch-floorplans.conf";
+
+// the saved confidence of the slider, CONF_DEFAULT at first
+function loadConf() {
+    const saved = Number(localStorage.getItem(CONF_KEY) ?? CONF_DEFAULT);
+    return saved >= CONF_MIN && saved <= 1 ? saved : CONF_DEFAULT;
+}
 
 // the saved opacity when it is one of the buttons, the full drawing otherwise
 function loadBackdrop() {
@@ -32,6 +40,10 @@ export function App() {
     useEffect(() => {
         localStorage.setItem(BACKDROP_KEY, String(backdrop));
     }, [backdrop]);
+    const [conf, setConf] = useState(loadConf);
+    useEffect(() => {
+        localStorage.setItem(CONF_KEY, String(conf));
+    }, [conf]);
     const [galleryVersion, setGalleryVersion] = useState(0);
     const [deleteError, setDeleteError] = useState(null);
     // the column of the plans: the wait spinner stands in its middle
@@ -117,9 +129,9 @@ export function App() {
                     {shown && <Card className="shadow-sm">
                         <Toolbar result={shown.result} view={view} onView={setView}
                                  onAgain={shown.request.gallery ? () => onAgain(shown.request.gallery) : null}
-                                 backdrop={backdrop} onBackdrop={setBackdrop}/>
+                                 backdrop={backdrop} onBackdrop={setBackdrop} conf={conf} onConf={setConf}/>
                         <PlanView imageUrl={shown.imageUrl} result={shown.result} view={view}
-                                  backdrop={backdrop}/>
+                                  backdrop={backdrop} conf={conf}/>
                     </Card>}
                 </Col>
                 <Col xs={4} lg={3} className="h-100 overflow-auto py-2">

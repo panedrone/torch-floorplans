@@ -32,3 +32,15 @@
 .overlay polygon:hover {
     fill-opacity: 0.8;
 }
+
+/* the objects under the pointer, the hidden ones greyed (components/Overlay.jsx) */
+.overlay-tip {
+    z-index: 10;
+    pointer-events: none;
+    white-space: nowrap;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 4px;
+    padding: 2px 6px;
+    text-align: left;
+}

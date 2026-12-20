@@ -83,7 +83,7 @@ class TestWindowBrushes(unittest.TestCase):
         """the table's looks thrown in the recipe's shares: they sum to the whole"""
         w = wb.weights(sp)
         self.assertEqual(set(w), set(self.looks))
-        self.assertAlmostEqual(sum(w.values()), sum(sp.WIN_TYPES_W) - sp.WIN_TYPES_W[0] * sp.WIN1_MID_W[0], places=9)
+        self.assertAlmostEqual(sum(w.values()), sum(sp.WIN_TYPES_W) - sp.WIN_TYPES_W[0] * sp.WIN1_MID_W[2], places=9)
 
     def test_a_look_of_the_table_is_drawn_as_it(self):
         """window_look(rnd, want) keeps the type, the lines and the continuous key of the table's look"""
