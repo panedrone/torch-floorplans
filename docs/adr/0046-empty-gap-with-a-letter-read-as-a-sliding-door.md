@@ -4,6 +4,7 @@
   not in a build yet. Not closed: suspects 1-5 not measured on a built set; which of them to cut not decided; the
   negatives of the hair line (below) not placed. Every sliding door found where there is none goes into this
   collection.
+  2026-12-20: case 1 on all four D1 gaps of its plan on v156 e090 (below).
 - Date: 2026-12-17
 
 ## The collection
@@ -77,6 +78,15 @@ on a face. Its gap is empty -- the leaves hang beside the wall, along a face -- 
 thin wall (under 7 px at the network's input), so every slider of a thin partition taught "an empty gap with
 something thin beside it is a sliding door"; the plan's empty gap with `D1` beside it is that. The author: withdraw
 it. A thin wall under 7 px takes no sliding door now; from 7 px the pocket, whose leaf stands in the gap.
+
+## Case 1 on every D1 gap, 2026-12-20
+
+v156 e090, on the same three-bedroom plan (the build of the windows from pictures, after the rollback to v101.35):
+every one of its four empty `D1` gaps -- the three between the bedrooms, the kitchen and the living room, and the one
+of the master bedroom -- is found as a sliding door (green). Before, two of them (v101.26 e200). The windows of the
+plan are found on every outer wall, so the sliders are no window read wrong: the empty gap with its letter alone.
+
+![v156 e090 on the three-bedroom plan: all four empty D1 gaps found as sliding doors (green)](img/0046-d1-gaps-v156-e090.webp)
 
 ## Decision (proposed)
 

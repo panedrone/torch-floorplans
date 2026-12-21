@@ -8,10 +8,11 @@ the doors' spec on 2026-12-09. A folding (bi-fold) door is a `door2` too: one cl
 ## The rules
 
 **What a double door is.** Two leaves hinged at the two jambs of one gap, meeting in the middle, each with its arc
-in front; wider than a single door. The leaves may be open to any angle; partially open, their sweeps may run back to
+in front; wider than a single door. The leaves may stop short of the middle, paper between their tips when closed
+(2026-12-19, the author, on a crop of a real plan: "no training examples where the leaves stand apart"). The leaves may be open to any angle; partially open, their sweeps may run back to
 the middle of the gap, a W touching the wall in the middle; the arcs may be drawn whole, as chords or short; a partially open
 pair may have no arcs. A fully open double door always has its arcs: two sticks square to the wall are no double
-door (2026-12-09, the author, on `v88` e110: double doors found where there are none). A bi-fold door, a zigzag in front of the gap with no arcs, is a double door too. Two
+door (2026-12-09, the author, on `v88` e110: double doors found where there are none). A bi-fold door, a zigzag in front of the gap with no arcs, is a double door too; its leaves may stand apart as well, a V at each jamb and nothing between them (2026-12-19, the author's crop), labelled as one door over both V's and the paper between. Two
 double doors may stand in a row through a narrow pier (French doors), each a door of its own; sidelights may stand
 by them.
 
@@ -37,6 +38,8 @@ and dimensions, may lie over the swings, never in the gap, the leaves and the ar
 
 - 0.25 of the double doors are bi-fold; half of the others partially open, half of those with the sweep drawn back to
   the middle of the gap (the W).
+- ~~0.25 of the swing double doors~~ 0.3 of the double doors, swing and folding alike, whatever their opening (2026-12-19, the author: "the openness should not concern you; all as before, but 30% with emptiness between the leaves"), have their leaves apart, ~~10-30%~~ ~~10-45%~~ 10-50% (2026-12-19, the author's crop: about 40%) of the gap between the closed tips (2026-12-19); the
+  label as ever, one polygon over the gap and both swings, across the paper between them.
 - French doors: a second double door through a pier of 0.6-1.6 thicknesses, partially open at 25-60 degrees when the
   first is fully open; two double doors, never a folding one.
 - Two close single doors, each labelled as a door and no double door (the author, 2026-12-11: "the yellow close
@@ -58,7 +61,8 @@ and dimensions, may lie over the swings, never in the gap, the leaves and the ar
 
 0.35 of the doors placed are double, 0.055-0.15 of the side wide (single 0.025-0.08); 0.25 of the double doors are
 bi-fold; half of the others partially open (20-70 degrees), half of those with the whole sweep back to the middle
-(`P_DOOR2_SWEEP`); 0.4 of the double doors that are not bi-fold get a second one through a pier of 0.6-1.6
+(`P_DOOR2_SWEEP`); ~~0.25 of the swing ones~~ 0.3 of all, the folding ones too, with the leaves apart, ~~10-30%~~ ~~10-45%~~ 10-50% of the gap between (`P_DOOR2_APART`,
+`DOOR2_APART`, 2026-12-19); 0.4 of the double doors that are not bi-fold get a second one through a pier of 0.6-1.6
 thicknesses. These shares live in `place_openings()` and were never in a recipe table; they are named here, not
 mirrored by the tests.
 
@@ -67,7 +71,7 @@ mirrored by the tests.
 `tools/stand.py double_doors`, approved by the author 2026-12-15 (all 15): every look of the paragraphs above drawn
 by `draw_door()` and `door_label()` for `door2` at a fixed gap of a fixed wall -- fully open in a thin, a middle and a
 thick wall, partly open with short arcs, with none, with the sweeps back to the middle (the W) and as chords, the
-French doors, the sidelights, the sill, a room label over the swings, the mark of an entrance -- and
+French doors, the leaves apart, fully open and as on the author's crop, partly open with the sweeps back to the wall (2026-12-19), the sidelights, the sill, a room label over the swings, the mark of an entrance -- and
 what is no double door: the two single doors at a joining wall and through a pier, labelled as two doors. Bare on the
 left, the label as a pale fill on the right; `tests/test_stand_double_doors.py` holds them to it, and a build does
 not start when one is not drawn as approved.
@@ -75,8 +79,8 @@ not start when one is not drawn as approved.
 ![the stand of the double doors](images/double_doors/stand.png)
 
 The bi-fold door, `door-f`, has a stand of its own since 2026-12-16 (the author: "each class has its own laws of
-labelling"; it was the case `bifold` here): `tools/stand.py folding_doors`, seven cases -- the W with knobs and with
-none, in a thin and a thick wall, a narrow and a wide gap, folded to the other side -- by `draw_door()` and
+labelling"; it was the case `bifold` here): `tools/stand.py folding_doors`, ~~seven~~ eight cases -- the W with knobs and with
+none, in a thin and a thick wall, a narrow and a wide gap, folded to the other side, the leaves apart (2026-12-19) -- by `draw_door()` and
 `door_label()` for `door2` with the hinge field 2.
 
 ![the stand of the folding doors](images/folding_doors/stand.png)

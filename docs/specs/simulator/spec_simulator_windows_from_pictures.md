@@ -4,7 +4,7 @@ Written anew on 2026-12-20. The author's word: it rests only on the general desc
 the pictures of their tables. The rules read back from the code (`spec_simulator_windows.md`) are not taken over;
 that file stays as the record of what the generator draws today.
 
-The scope is four types; type 5 brought back on 2026-12-20 (below). Mush windows, pale windows and the dense windows of thin walls are left out; they will be
+The scope is four types; type 5 brought back on 2026-12-20 and moved into type 1 the same day (its middle a cluster, below). Mush windows, pale windows and the dense windows of thin walls are left out; they will be
 decided later, at the level of the table of looks. Every item below has the author's yes.
 
 A window's label runs along the wall from reveal to reveal: the reveal is the wall's end at the gap (the author,
@@ -17,15 +17,102 @@ letters mark crops of unknown choice, kept only by his word.
 
 | crop | what is seen |
 |---|---|
-| ![A6](images/windows/A6.png) | author's crop: the faces, a hair middle with small dark knots at its ends, at the reveals |
-| ![A9](images/windows/A9.png) | author's crop: the faces, a middle line with three knots of frames along it |
+| ~~A6~~ | moved to type 3: no plain cluster in its middle (the author, 2026-12-20) |
+| ~~A9~~ | moved to type 3: its lines equal, its knots type 3's dots (the author, 2026-12-20) |
 | ![R01](images/windows/R01.png) | the faces, a dark bar in the middle, about a third of the wall thick (kept, the author) |
 | ![R15](images/windows/R15.png) | as R01 (kept, the author) |
 
 - The two faces of the wall run across the gap as two thin lines, paper between them (2026-12-20).
-- One line in the middle of another make than the faces: a hair line with knots -- at its ends by the reveals (A6) or
-  frames along it (A9) -- or a dark bar about a third of the wall thick (R01, R15) (2026-12-20).
-- One label from reveal to reveal and from face to face; the knots inside it (A9) (2026-12-20).
+- One line in the middle of another make than the faces: ~~a hair line with knots -- at its ends by the reveals (A6)
+  or frames along it (A9) --~~ (A6, A9 moved to type 3, 2026-12-20) or a dark bar about a third of the wall thick
+  (R01, R15) (2026-12-20); or a cluster (below, the author, 2026-12-20).
+- ~~One label from reveal to reveal and from face to face; the knots inside it (A9) (2026-12-20). The bar and the knots
+  only: the cluster labels itself alone (below).~~ The label takes the middle alone, as the cluster: along from reveal
+  to reveal, across the bar's thickness ~~or the height of the knots (A9)~~; the faces across the gap and the paper
+  between outside it (2026-12-20, the author: "for type 1 only the cluster now").
+- What makes type 1: the mass across the gap gathered as a bell -- a bar, a cluster, a band --, not
+  spread evenly or in periods (2026-12-20, the author); the faces across the gap may be drawn or not. A sunk band of
+  three lines and more is type 1 (Type 1, a sunk band, below).
+
+### Type 1, its middle a cluster (type 5 until 2026-12-20)
+
+Moved into type 1 as its third middle (the author, 2026-12-20: "type five moved into type one"; everything decided for
+type 5 stays). In the code it keeps the key 5 (`window_type()` 5, the looks t5_k3, t5_k4).
+
+
+Back from the spec as it stood before the rebuild to the code of v101 (the author's type of 2026-12-11), by his word
+of 2026-12-20; ~~its label anew (below): the old one, the cluster alone, was wrong~~ -- the label is the cluster
+alone again, as type 3 (the author, 2026-12-20, later the same day; below).
+
+| crop | what is seen |
+|---|---|
+| ![A20](images/windows/A20.png) | author's crop: a frame with a joint in the middle, much thinner than the wall; ~~one label face to face~~ the cluster labelled |
+| ![A22](images/windows/A22.png) | author's crop: a box of a line or two in the middle, one section |
+| ![A19](images/windows/A19.png) | author's crop: a frame with a joint, a sill box below, a balcony outline; ~~one label face to face~~ the cluster labelled |
+| ![P234](images/windows/P234.png) | a scan: a close triple in the middle of the wall |
+| ![R06](images/windows/R06.png) | a glass pair with frame blocks at the ends |
+| ![G24](images/windows/G24.png) | as R06 |
+| ![G02](images/windows/G02.png) | a glass pair, frame blocks at the ends, a post in the middle, a balcony; ~~one label face to face~~ the cluster labelled |
+| ![R23](images/windows/R23.png) | a glass pair with frame boxes at the ends, a sill box out of both faces |
+| ![R21](images/windows/R21.png) | a scan: two strips at the outer face, a sill box out of the inner face |
+| ~~A17~~ | moved to type 4: a band with a balcony drawn on (the author, 2026-12-20: in type 5 by mistake); since dissolved: Type 1, a sunk band |
+| ~~A18~~ | moved to type 4: the window sunk, nothing across at the faces (the author, 2026-12-20); since dissolved: Type 1, a sunk band |
+| ~~R03~~, ~~R13~~ | moved to type 4: sunk as A18 (the author, 2026-12-20); since dissolved: Type 1, a sunk band |
+
+- ~~Two or three lines~~ Three or four lines of one make pressed close -- its outline and the glass inside --, with
+  their frame blocks, posts and joints, read as one composite thick line; the cluster much thinner than a thick wall
+  (2026-12-20, from the type of 2026-12-11; three or four, the author the same day: two lines are no cluster,
+  [spec_simulator_harmful](spec_simulator_harmful.md)). Four lines fit walls of 25-28 px alone.
+- The faces run across the gap as lines; a sill box off a face or a balcony before it may stand there, outside the
+  label (2026-12-20).
+- ~~The label takes every line of the window, not the cluster alone: from reveal to reveal and face to face of the wall,
+  one label -- no inner sections, the joints and posts inside it (2026-12-20, the author: "not the cluster but all
+  the lines"; "then no inner sections").~~ Struck 2026-12-20, the author: a cluster is what type 3 is, close, even
+  and plainly one whole; the sill and the faces of the wall are no window and only confuse the training.
+- The label takes the cluster alone, as in type 3: along from reveal to reveal, across from the cluster's outer line
+  to its outer line. The faces drawn across the gap, the paper between them and the cluster, the sill box and a
+  balcony stay outside it. ~~One label, no inner sections, the joints and posts inside it~~ (2026-12-20, the author).
+- ~~A post runs across the whole cluster and cuts it into sections, as a joint of type 3: each section up to the post,
+  the post outside the labels; two posts, three sections (2026-12-20, the author: "three sectors, not one").~~
+  **2026-12-21 (the author): "the sections inside a span do not work, always label the whole span as one section"** -- one label from reveal to reveal over every joint; a joint drawn like a pier of the wall is not drawn at all ("we pretend not to know of such windows"): nothing inside a span may look like a wall brush. Type 5 draws no posts: an outlined box across the cluster is a pier of a framed wall.
+- Not type 4: in type 4 the lines stand apart and nothing runs across the gap at the faces (2026-12-20).
+- The cluster stands anywhere between the faces, not bound to the middle (2026-12-20, the author).
+- Its frame elements, each at random: frame blocks at its ends by the reveals (R06, G24, G02), outlined or filled;
+  ~~posts across it, any number, at equal steps (A20, A19, G02)~~ (not drawn, 2026-12-21); grey glass between its lines (R06, G24, G02)
+  (2026-12-20, the author; twenty scenes approved one by one).
+- Half of the clusters of a plan made mush, in any wall, black or grey (P_WIN5_MUSH; the author, 2026-12-20: "mush
+  always mixed in", the half not from the author); a mush cluster draws no posts (the rule of 2026-12-16, no joint in
+  a mush window), its gap lighter than the wall (Spoiling the windows, Mush).
+
+### Type 1, a sunk band (type 4 until 2026-12-20)
+
+A band of three lines and more sunk into the gap, nothing across at the faces: the mass gathered as a bell, type 1
+(the author, 2026-12-20, type 4 dissolved). In the code it keeps the key 4 (`window_type()` 4, the looks t4_*);
+its drawing and label as before. R17, G57 and G60: their lines lie under the old red frame, three read.
+
+| crop | what is seen |
+|---|---|
+| ![R17](images/windows/R17.png) | a hatched wall, splayed reveals, the band by one face (kept, the author) |
+| ![G57](images/windows/G57.png) | as R17 (kept, the author) |
+| ![G60](images/windows/G60.png) | as R17 (kept, the author) |
+| ![A17](images/windows/A17.png) | author's crop: a band with a post in the middle, a balcony drawn on -- moved from type 5 (the author, 2026-12-20); two sections |
+| ![A18](images/windows/A18.png) | author's crop: a band with a post in the middle, sunk -- moved from type 5 (the author, 2026-12-20); two sections, the border in the middle of the double post; across from the band's top line to the line below it, every line of the window inside (its old label left that line out: wrong) |
+| ![R03](images/windows/R03.png) | a frame with a double post in the middle, sunk, the wall's ends above and below -- moved from type 5 (the author, 2026-12-20); two sections |
+| ![R13](images/windows/R13.png) | as R03 |
+| ![A16](images/windows/A16.png) | author's crop: a thin band ~~of two lines~~, small dark frame knots at the reveals and in the middle -- moved from type 2: not two lines (the author, 2026-12-20) |
+| ![A12](images/windows/A12.png) | author's crop: a thin band, square frame blocks with rings sunk into the wall ends -- moved from type 2: not two lines (the author, 2026-12-20) |
+
+- The faces stop at the reveals; nothing runs across the gap at the faces' level; the window is a band in the gap,
+  sunk (2026-12-20).
+- Along the wall the label goes from reveal to reveal; the frame blocks are always inside it (2026-12-20).
+- A curved or figured wall end where frame and wall are not told apart: the end sunk deepest towards the window
+  is taken for the frame's end, not the wall's; the label goes to it (2026-12-20).
+- Across, the label takes the band only, not the empty paper of the gap on either side of it (2026-12-20).
+- Every line of the window is inside its label; none left out at its edge (2026-12-20, the author on A18).
+- No figured sections: every label is a plain rectangle (2026-12-20, the author; for all four types).
+- No joints drawn across a sunk band: a post there breaks the pitch, and not one crop of the table shows it -- left
+  to the inference to guess should such a drawing come (2026-12-20, the author). A17, A18, R03 and R13 stay as
+  pictures of the type; the generator does not draw their posts.
 
 ## Type 2: two lines at the faces
 
@@ -43,6 +130,23 @@ letters mark crops of unknown choice, kept only by his word.
   on a grey sheet either white or a pale under every wall's tone).
 - The lines blurred or crisp, either (2026-12-20).
 - One label from reveal to reveal and from face to face (2026-12-20).
+- A sunk band of two lines is type 2 too, in a wall of any thickness, labelled as the band (Type 2, a sunk band of two
+  lines, below; the author, 2026-12-20).
+
+### Type 2, a sunk band of two lines (type 4 until 2026-12-20)
+
+A band of two lines sunk into the gap, in a wall of any thickness: "two lines go to their brothers in type 2",
+whose task is never to look like a wall in a frame (the author, 2026-12-20, type 4 dissolved). Drawn and labelled
+as the sunk band of type 1 (above): the label the band only, reveal to reveal.
+
+| crop | what is seen |
+|---|---|
+| ![A14](images/windows/A14.png) | author's crop: a narrow band by one face of a grey wall, nothing across at the faces |
+| ![R36](images/windows/R36.png) | a thin band in the middle of a thick grey wall's gap; its label face to face is wrong: the band only (kept, the author) |
+| ![R39](images/windows/R39.png) | as R36 (kept, the author) |
+
+- A band of two lines is filled as type 2: white or a pale under every wall's tone, the sheet's tone not trusted --
+  so that it never reads as a wall in a dark frame (2026-12-20).
 
 ## Type 3: equal lines face to face
 
@@ -53,6 +157,8 @@ letters mark crops of unknown choice, kept only by his word.
 | ![G04](images/windows/G04.png) | the plain look: 3-4 equal lines, nothing across (kept, the author) |
 | ![G18](images/windows/G18.png) | the plain look (kept, the author) |
 | ![G51](images/windows/G51.png) | the plain look (kept, the author) |
+| ![A9](images/windows/A9.png) | author's crop: three equal lines face to face, three knots of frames along the middle -- type 3 with its dots; moved from type 1 (the author, 2026-12-20) |
+| ![A6](images/windows/A6.png) | author's crop: three lines face to face, the middle a hair line with small dark knots at its ends; moved from type 1 (the author, 2026-12-20: no plain cluster in its middle) |
 | ![G61](images/windows/G61.png) | the plain look (kept, the author) |
 | ![R08](images/windows/R08.png) | the plain look, four lines (kept, the author) |
 | ![R46](images/windows/R46.png) | the plain look in a grey wall (kept, the author) |
@@ -73,20 +179,22 @@ letters mark crops of unknown choice, kept only by his word.
 
 - Three lines and more across the gap, all of one make; the outer ones at the faces; the whole symmetric about the
   wall's axis (2026-12-20). Not type 1: no middle of another make; not type 2: more than two lines.
-- One label from reveal to reveal and from face to face, but where lines across cut it into sections (2026-12-20).
-- A line across the gap from face to face is the border of the label's sections: each section a label of its own;
+- One label from reveal to reveal and from face to face~~, but where lines across cut it into sections (2026-12-20)~~.
+  **2026-12-21 (the author): "the sections inside a span do not work, always label the whole span as one section"** -- one label from reveal to reveal over every joint; a joint drawn like a pier of the wall is not drawn at all ("we pretend not to know of such windows"): nothing inside a span may look like a wall brush.
+- ~~A line across the gap from face to face is the border of the label's sections: each section a label of its own;
   sections in one gap, any number, of any widths (2026-12-20, the author on R18 and R42: their one label over the
-  whole gap is wrong).
+  whole gap is wrong).~~ (struck 2026-12-21: the line drawn, inside the one label)
 - Lines across at the very reveals are the frame's ends: inside the one label, no border of a section. The frame stays
   plausible -- narrow beside the window, never turning it into a slit (2026-12-20, the author: "not a tank's
   observation slit").
 - A joint in the middle of the window -- short ticks across the inner lines (A24, R24), frame blocks with a line
-  across (G26) -- is a border of the sections too, each section labelled on its own (2026-12-20, the author).
+  across (G26) -- ~~is a border of the sections too, each section labelled on its own (2026-12-20, the author)~~ stays
+  inside the one label (2026-12-21).
 - The sections of one window about equal, none of them a fancy: the pitch kept, as on every crop of the table
   (2026-12-20, the author on random scenes: "not carried away by such asymmetries").
-- A pair of ticks is to a section what a gap is to a wall label: each section stops flush against its tick, the ticks
+- ~~A pair of ticks is to a section what a gap is to a wall label: each section stops flush against its tick, the ticks
   and the white between them outside every label; a single line across: the border in its middle (2026-12-20, the
-  author).
+  author).~~ (struck 2026-12-21: no sections)
 - Small squares on the inner lines, never touching the two outer ones -- a frame's knots, no joint: the sections and
   the label as without them; a px of paper always left white to each outer line, so three tight lines take none;
   their size from a dot three line widths on the middle up to the largest, the small more often; at least 16 px
@@ -95,37 +203,6 @@ letters mark crops of unknown choice, kept only by his word.
   label took the sill box past the reveals).
 - Across, the label goes from face to face of the wall, never past them, even where the window's box is thicker than
   the wall (2026-12-20, the author on G63).
-
-## Type 4: the window sunk into the gap
-
-| crop | what is seen |
-|---|---|
-| ![A14](images/windows/A14.png) | author's crop: a narrow band by one face of a grey wall, nothing across at the faces |
-| ![A16](images/windows/A16.png) | author's crop: a thin band of two lines, small dark frame knots at the reveals and in the middle |
-| ![A12](images/windows/A12.png) | author's crop: a thin band, square frame blocks with rings sunk into the wall ends |
-| ![R36](images/windows/R36.png) | a thin band in the middle of a thick grey wall's gap; its label face to face is wrong: the band only (kept, the author) |
-| ![R39](images/windows/R39.png) | as R36 (kept, the author) |
-| ![R17](images/windows/R17.png) | a hatched wall, splayed reveals, the band by one face (kept, the author) |
-| ![G57](images/windows/G57.png) | as R17 (kept, the author) |
-| ![G60](images/windows/G60.png) | as R17 (kept, the author) |
-| ![A17](images/windows/A17.png) | author's crop: a band with a post in the middle, a balcony drawn on -- moved from type 5 (the author, 2026-12-20); two sections |
-| ![A18](images/windows/A18.png) | author's crop: a band with a post in the middle, sunk -- moved from type 5 (the author, 2026-12-20); two sections, the border in the middle of the double post; across from the band's top line to the line below it, every line of the window inside (its old label left that line out: wrong) |
-| ![R03](images/windows/R03.png) | a frame with a double post in the middle, sunk, the wall's ends above and below -- moved from type 5 (the author, 2026-12-20); two sections |
-| ![R13](images/windows/R13.png) | as R03 |
-
-- The faces stop at the reveals; nothing runs across the gap at the faces' level; the window is a band in the gap,
-  sunk (2026-12-20).
-- Along the wall the label goes from reveal to reveal; the frame blocks are always inside it (2026-12-20).
-- A curved or figured wall end where frame and wall are not told apart: the end sunk deepest towards the window
-  is taken for the frame's end, not the wall's; the label goes to it (2026-12-20).
-- Across, the label takes the band only, not the empty paper of the gap on either side of it (2026-12-20).
-- Every line of the window is inside its label; none left out at its edge (2026-12-20, the author on A18).
-- A band of two lines is filled as type 2: white or a pale under every wall's tone, the sheet's tone not trusted --
-  so that it never reads as a wall in a dark frame (2026-12-20).
-- No figured sections: every label is a plain rectangle (2026-12-20, the author; for all four types).
-- No joints drawn across a sunk band: a post there breaks the pitch, and not one crop of the table shows it -- left
-  to the inference to guess should such a drawing come (2026-12-20, the author). A17, A18, R03 and R13 stay as
-  pictures of the type; the generator does not draw their posts.
 
 ## The looks by the wall's thickness
 
@@ -147,45 +224,12 @@ checked scene by scene, each row kept or changed by his word: all eleven checked
 | a band of three lines by a face | 4 | 18-28 |
 | a band of three lines in the middle | 4 | 18-28 |
 
-Every type-4 row: the code labels it face to face with the empty paper of the gap; the rule is the band only (type 4
-above) -- the code to be brought to it, one fix for all of them (2026-12-20).
+Every type-4 row: the code labels it face to face with the empty paper of the gap; the rule is the band only (the sunk
+band of types 1 and 2, above) -- the code to be brought to it, one fix for all of them (2026-12-20).
 
 ~~Not drawn by the code yet, though described above: the dark bar of type 1 (R01, R15) and the knots at the middle
-line's ends only (A6).~~ Drawn since 2026-12-20: t1_bar and t1_kends, in walls of 10-28 px, as t1_knots.
-
-## Type 5: a cluster
-
-Back from the spec as it stood before the rebuild to the code of v101 (the author's type of 2026-12-11), by his word
-of 2026-12-20; its label anew (below): the old one, the cluster alone, was wrong.
-
-| crop | what is seen |
-|---|---|
-| ![A20](images/windows/A20.png) | author's crop: a frame with a joint in the middle, much thinner than the wall; one label face to face |
-| ![A22](images/windows/A22.png) | author's crop: a box of a line or two in the middle, one section |
-| ![A19](images/windows/A19.png) | author's crop: a frame with a joint, a sill box below, a balcony outline; one label face to face |
-| ![P234](images/windows/P234.png) | a scan: a close triple in the middle of the wall |
-| ![R06](images/windows/R06.png) | a glass pair with frame blocks at the ends |
-| ![G24](images/windows/G24.png) | as R06 |
-| ![G02](images/windows/G02.png) | a glass pair, frame blocks at the ends, a post in the middle, a balcony; one label face to face |
-| ![R23](images/windows/R23.png) | a glass pair with frame boxes at the ends, a sill box out of both faces |
-| ![R21](images/windows/R21.png) | a scan: two strips at the outer face, a sill box out of the inner face |
-| ~~A17~~ | moved to type 4: a band with a balcony drawn on (the author, 2026-12-20: in type 5 by mistake) |
-| ~~A18~~ | moved to type 4: the window sunk, nothing across at the faces (the author, 2026-12-20) |
-| ~~R03~~, ~~R13~~ | moved to type 4: sunk as A18 (the author, 2026-12-20) |
-
-- Two or three lines of one make pressed close, with their frame blocks, posts and joints, read as one composite
-  thick line; the cluster much thinner than a thick wall (2026-12-20, from the type of 2026-12-11).
-- The faces run across the gap as lines; a sill box off a face or a balcony before it may stand there, outside the
-  label (2026-12-20).
-- The label takes every line of the window, not the cluster alone: from reveal to reveal and face to face of the wall,
-  one label -- no inner sections, the joints and posts inside it (2026-12-20, the author: "not the cluster but all
-  the lines"; "then no inner sections").
-- Not type 4: in type 4 the lines stand apart and nothing runs across the gap at the faces (2026-12-20).
-- The cluster stands anywhere between the faces, not bound to the middle (2026-12-20, the author).
-- Its frame elements, each at random: frame blocks at its ends by the reveals (R06, G24, G02), outlined or filled;
-  posts across it, any number, at equal steps (A20, A19, G02); grey glass between its lines (R06, G24, G02)
-  (2026-12-20, the author; twenty scenes approved one by one).
-
+line's ends only (A6).~~ Drawn since 2026-12-20: t1_bar and ~~t1_kends~~, in walls of 10-28 px, as t1_knots (t1_kends out the same day, A6
+moved to type 3).
 
 ## Spoiling the windows
 
@@ -251,10 +295,14 @@ instruction for spoiling the windows of the tables; taken without a preview). Tw
 
 ## The shares
 
-- The five types are drawn alike, 0.2 of the plans each (2026-12-20, the author: "every type equally, none slighted").
+- ~~The five types are drawn alike, 0.2 of the plans each (2026-12-20, the author: "every type equally, none
+  slighted").~~ Type 5 moved into type 1 and the exotic types drawn less (the author, 2026-12-20): type 1 0.15 of the
+  plans -- its bar and knots 0.10, its cluster 0.05 --, type 2 0.3, type 3 0.4, type 4 0.15 (the shares not from the
+  author). The sunk band (type 4) dissolved the same day: its 0.15 split by its lines, two to type 2 (about 0.1), three
+  to type 1 (about 0.05); type 1 0.2, type 2 0.4 in all.
 - Type 3: small squares on the inner lines in a third of its plans (P_WIN3_SQ), about 1.5-2.5 wall thicknesses
   apart, 16 px at least (WIN3_SQ_STEP, WIN3_SQ_MIN); their size a uniform squared (2026-12-20, a share not from the author: the crops
   show none).
-- Type 3: half of its plans draw joints across the windows, one to three a window, the sections about equal (each
+- Type 3: half of its plans draw joints across the windows (inside the one label, 2026-12-21), one to three a window, the sections about equal (each
   within a tenth of their mean, none shorter than the wall is thick); a line across or a pair of ticks, one kind a
   plan (2026-12-20, 10 random scenes taken by the author one by one).

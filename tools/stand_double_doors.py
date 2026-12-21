@@ -18,7 +18,8 @@ IMAGES = "double_doors"
 W, H = 360, 130  # a case: a wall near the top, the swings below it (an entrance: room above for its mark)
 A, B = 110.0, 230.0
 
-# name: (wall thickness, the hinge field (door_code(): 2 bi-fold, else the angle x 100 + the arc mode x 10000), seed,
+# name: (wall thickness, the hinge field (door_code(): 2 bi-fold, else the angle x 100 + the arc mode x 10000 + the
+# paper between the leaves, per cent of the gap, x 100000 (door_apart())), seed,
 # extra, what it is); extra: "french" a second double door through a pier (its hinge field), "sidelights" narrow
 # windows at both jambs, "sill" a sill under the leaves, "text" a room label over the swings, "entry" the mark of an
 # entrance, "neg" a pair of single doors that is no double one ("joint" or "pier")
@@ -30,6 +31,8 @@ CASES = {
     "partial_no_arc": (10, 10000 + 3500, 5, {}, "partly open, 35 degrees, no arcs"),
     "sweep_w": (10, 20000 + 4000, 6, {}, "partly open, the sweeps drawn back to the middle: a W touching the wall"),
     "sweep_chord": (10, 30000 + 5000, 7, {}, "partly open, a straight line from each tip back to the middle"),
+    "apart": (10, 100000 * 20, 8, {}, "fully open, the leaves short of the middle: paper of a fifth of the gap between"),
+    "apart_partial": (10, 100000 * 40 + 20000 + 4500, 14, {}, "the author's crop: partly open, 45 degrees, the sweeps back to the wall, two fifths of the gap between the leaves"),
     "french": (10, 0, 9, {"french": 100 * 40}, "French doors: a second double door through a pier, partly open: two"),
     "sidelights": (12, 0, 10, {"sidelights": True}, "sidelights: narrow windows at both jambs through a pier"),
     "sill": (12, 0, 11, {"sill": True}, "a sill in the gap, drawn as the plan's windows, under the leaves"),

@@ -65,7 +65,8 @@ def seg_rect(p0, p1, t, e0=0.0, e1=0.0, a=None, b=None, n0=None, n1=None):
     return pts
 
 
-GAP_GRIP = 3.0  # R102: px at the network's input a gap's label takes of the wall at each end (the author: "three pixels")
+GAP_GRIP = 0.0  # R102 struck (the author, 2026-12-21: "take the crutch of grabbing the wall out"): a gap's label is
+# the gap alone, every class; ~~3.0 px at the network's input of the wall at each end ("three pixels")~~ (2026-12-16)
 
 
 def grip():

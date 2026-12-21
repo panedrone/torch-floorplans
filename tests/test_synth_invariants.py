@@ -678,8 +678,9 @@ class TestWindowBand(unittest.TestCase):
             lab = cv2.dilate(lab, np.ones((5, 5) if sp.is_tilted(wl.p0, wl.p1) else (3, 3), np.uint8))
             n0, n1, k = wl.win[(0, wl.len)]  # as drawn
             with self.subTest(i=i, look=look, t=round(t, 1)):
-                if (0, wl.len) not in wl.sillbox and not sp.wide_wall(t, look):  # the label face to face of the wall
-                    # (the author, 2026-12-20): a sill box off the face and a box wider than a thin wall stay outside it
+                if (0, wl.len) not in wl.sillbox and not sp.wide_wall(t, look) and look["type"] not in (1, 5):  # the label face
+                    # to face of the wall (the author, 2026-12-20): a sill box off the face and a box wider than a thin
+                    # wall stay outside it; types 1 and 5 label their middle alone, the faces across the gap outside
                     self.assertFalse(((img < 200) & (lab == 0)).any(), "ink outside the label")
                 self.assertTrue((img < 200).any(), "nothing drawn")
                 if sp.wide_wall(t, look):  # R22, G63: a box wider than the thin wall, out past both faces alike
@@ -769,8 +770,7 @@ class TestLabels(unittest.TestCase):
                                        if c[2] != "empty" and (c[2] != "door-s" or sp.SLIDE_DRAWN)
                                        and (c[2] != "opening" or sp.OPEN_DRAWN))  # off: no label
             cuts["fireplace"] += sum(len(wl.fires) for wl in plan["walls"])  # the fireplaces' spec: one label each
-            cuts["window"] += sum(len(js) for wl in plan["walls"] for (a, b), js in getattr(wl, "joints", {}).items()
-                                  if any(c[0] == a and c[1] == b and c[2] == "window" for c in wl.cuts))  # sections
+            # a window one label, its joints inside (the author, 2026-12-21; ~~a label a section~~)
             labels = collections.Counter(sp.CATS[a["category_id"]] for a in ANNS[i] if a["category_id"])
             self.assertEqual(+labels, +cuts, f"plan {i}")  # +: a count of 0 is no count
 

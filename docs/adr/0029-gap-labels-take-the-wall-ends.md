@@ -1,6 +1,10 @@
 # 0029. The labels of everything in a gap take a piece of the wall at each end
 
-- Status: **on trial without the windows since 2026-12-17** (v101.20, the author: the windows' labels off the
+- Status: **struck 2026-12-21** (the author, on v157 e150, whose sliders stood on the empty D1 gaps of a real plan:
+  "take the crutch of grabbing the wall out"): a gap's label is the gap alone, every class (`GAP_GRIP` 0;
+  spec_simulator_plan R102 struck; the micro-scene tests in `tests/test_r102_gap_labels.py` now check the gap alone;
+  the stands approved again the same day). Not closed: no build trained on it yet. ~~On trial without the windows
+  since 2026-12-17~~ (v101.20, the author: the windows' labels off the
   walls, the windows alone; `WIN_GROWN` off, the other classes as decided; not closed: v101.20 not compared yet).
   Before that: accepted, implemented (spec_simulator_plan R102, `gap_run()`; micro-scene tests
   `tests/test_r102_gap_labels.py`; the stands of windows, doors, double doors and sliding doors approved again by the

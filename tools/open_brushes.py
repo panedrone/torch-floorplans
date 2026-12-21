@@ -2,59 +2,58 @@
 === panedrone: the brushes of the openings (docs/adr/0043; spec_simulator_openings, "The brushes"): which dashed lines a
 wall takes, reckoned here once, at design time, not while a plan is drawn.
 
-Read from 90 real openings kept with the author (2026-12-17): the dashes do not grow with the wall -- a dash 3-7 px,
-a gap 3-5 px, a line 1 px wide in walls under 9 px and 2 px from 9 px (all at the network's input); the wall only sets
-where the lines stand: on its faces (a double line, a single one on a face) or on its axis (a single line, thin walls
-only). table() gives every wall brush the opening brushes that fit it; section() lays an opening brush across a wall;
+Read from 90 real openings kept with the author (2026-12-17): the dashes do not grow with the wall -- a dash 5-8 px,
+a gap 3-4 px (all at the network's input; 2026-12-21, the author's drawing; was 3-7 and 3-5), thrown once a drawing (2026-12-21); the line is the drawing's thin line; the
+lines stand on the wall's faces, a double line (the single line on a face or on the axis withdrawn 2026-12-21). table() gives every wall brush the opening brushes that fit it; section() lays an opening brush across a wall;
 the test (tests/test_open_brushes.py) checks every pair at every thickness: no dashed line turns solid (a window's
 line), no two lines merge into one band. Nothing here draws.
 """
 
+
 WALLS = {"thin": (4.0, 9.0), "middle": (9.0, 14.0), "thick": (14.0, 28.0)}  # px at the network's input, as the sliders'
 STYLES = ("solid", "grey", "grey-framed")
-DASH = (3.0, 7.0)  # a dash, px at the network's input, whatever the wall
-GAP = (3.0, 5.0)  # the paper between two dashes
-DASH_MIN = 2.0  # on a short gap the dashes and their gaps shorter, down to this, then the opening becomes wall
+DASH = (5, 8)  # a dash, whole px at the network's input, whatever the wall: the author's drawing of 2026-12-21 (a dash
+# 5-6 px between two rooms, 7-8 px under a kitchen); ~~(3.0, 7.0) until 2026-12-21; (1.0, 2.0) the same day~~ (dashes as
+# short as the line is wide read as beads, not as a hand's dashed line)
+GAP = (3, 4)  # the paper between two dashes, whole px: about 3 px on the same drawing; ~~from 0.75 of the dash, 2 px at
+# least, to 4 px~~ (2026-12-21, withdrawn the same day on the author's drawing: there the gap is about half the dash)
 DASHES = 5  # a line of this many dashes at least (never one or two)
-LINE_W = (1.0, 2.0)  # the line's width: 1 px in walls under LINE_W_FROM, 2 px from it
-LINE_W_FROM = 9.0
+LINE_W = (1.0,)  # ~~(1.0, 2.0): 1 px in walls under 9 px, 2 px from it~~ (the author, 2026-12-21: "implausibly bold";
+# the line is the drawing's thin line, _GAP_HAIR, about 1 px at the input whatever the wall)
 PAPER_MIN = 3.0  # two lines keep this much paper between them (the antialiased edges take a pixel of it), else
 # they read as one band: a double line from a wall of 5 px
 
 # the three opening brushes: the wall classes each takes, where its lines stand
 BRUSHES = {
     "double": dict(walls=("thin", "middle", "thick"), lines="faces"),
-    "face": dict(walls=("thin", "middle", "thick"), lines="face"),
-    "axis": dict(walls=("thin", "middle", "thick"), lines="axis"),  # any wall: the author, 2026-12-13, "both
-    # positions"; ~~thin walls only~~ (read off the 90 kept, 2026-12-17, not the author's word; withdrawn 2026-12-18 on 2.jpeg:
-    # a line on the axis of a thick wall)
+    # ~~"face": one line on a face; "axis": one line on the axis~~ (the author, 2026-12-21: "we throw out drawing and
+    # labelling openings with a single dashed line"; a wall too thin for the double line takes an empty passage)
 }
 
 
 def line_w(T):
-    """the width of an opening's line in a wall T px thick at the network's input"""
-    return LINE_W[1] if T >= LINE_W_FROM else LINE_W[0]
+    """the width of an opening's line at the network's input, whatever the wall (2026-12-21)"""
+    return LINE_W[0]
 
 
 def section(brush, T):
     """the lines of `brush` across a wall T px thick, from face 0 to face T: [(q0, q1)] their bands in px, or None
     where it does not fit (two lines with less than PAPER_MIN between them)"""
     w = line_w(T)
-    if BRUSHES[brush]["lines"] == "axis":
-        return [(T / 2 - w / 2, T / 2 + w / 2)]
-    if BRUSHES[brush]["lines"] == "face":
-        return [(0.0, w)]
     if T - 2 * w < PAPER_MIN - 1e-9:
         return None
     return [(0.0, w), (T - w, T)]
 
 
+def throw(r):
+    """the drawing's dash and gap at the network's input, whole px, by the dice r (random.Random or the module)"""
+    return float(r.randint(*DASH)), float(r.randint(*GAP))  # whole px: fractional ones blur into one grey line
+
+
 def dashes(L, dash, gap):
-    """the dash and the gap of a line L px long at the network's input: as thrown, shorter on a short line so that
-    DASHES dashes fit, down to DASH_MIN each; None: not even that fits (the opening becomes wall)"""
-    k = min(1.0, L / (DASHES * (dash + gap)))
-    d, g = dash * k, gap * k
-    return None if min(d, g) < DASH_MIN - 1e-9 else (d, g)
+    """the dash and the gap of a line L px long at the network's input: the drawing's own, never shortened
+    (2026-12-21); None: DASHES dashes of them do not fit (an empty passage there)"""
+    return (dash, gap) if L >= DASHES * dash + (DASHES - 1) * gap - 1e-9 else None
 
 
 def table(step=0.25):

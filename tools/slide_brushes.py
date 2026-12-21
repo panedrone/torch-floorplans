@@ -38,7 +38,9 @@ BRUSHES = {
     "step": dict(walls=("middle",), leaves=(2, 3), tracks=(2,), where="middle", place="any"),
     "slid": dict(walls=("middle",), leaves=(2,), tracks=(1,), where="middle", place="inner"),
     "sunk": dict(walls=("thick",), leaves=(2,), tracks=(2,), where="sunk", place="any"),
-    "wide": dict(walls=("thick",), leaves=(3, 4), tracks=(2, 3), where="middle", place="outer"),
+    # ~~tracks=(2, 3)~~ (the author, 2026-12-20: "the waterfall constructions out of the generator" -- three or four
+    # leaves stepping down three tracks one after another): two tracks only
+    "wide": dict(walls=("thick",), leaves=(3, 4), tracks=(2,), where="middle", place="outer"),
     "pocket": dict(walls=("thin", "middle", "thick"), leaves=(1,), tracks=(1,), where="middle", place="inner"),
     # the author, 2026-12-18 ("you see yourself that they exist"; two tracks in a thin wall had been
     # forbidden "out of despair"): half the real sliders stand in thin walls (167 of 344), drawn so

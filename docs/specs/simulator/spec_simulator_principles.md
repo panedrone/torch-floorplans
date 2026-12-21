@@ -16,6 +16,7 @@ The specs by class:
 - [Sliding doors](spec_simulator_sliding_doors.md)
 - [Openings](spec_simulator_openings.md)
 - [Look-alikes: what looks like a class and is not labelled](spec_simulator_lookalikes.md)
+- [Harmful: what the generator must never draw](spec_simulator_harmful.md)
 - [Furniture](spec_simulator_furniture.md)
 - [Floors and textures](spec_simulator_floors.md)
 - [The change log](spec_simulator_changelog.md)

@@ -43,27 +43,34 @@ class TestOpenBrushes(unittest.TestCase):
             for (a0, a1), (b0, b1) in zip(bands, bands[1:]):
                 self.assertGreaterEqual(b0 - a1, ob.PAPER_MIN - 1e-9, (wc, brush, T))
 
-    def test_dashes_never_solid(self):
-        """a dashed line keeps paper between its dashes on every length that holds it, and never fewer than five"""
-        for L in range(10, 400):
+    def test_dashes_never_shortened(self):
+        """the drawing's dash and gap on every length that holds five of them, never shortened (2026-12-21); a shorter
+        gap takes no opening"""
+        for L in range(5, 400):
             for dash in ob.DASH:
                 for gap in ob.GAP:
                     got = ob.dashes(float(L), dash, gap)
-                    if got is None:  # too short even for five shortened dashes: the opening becomes wall
-                        self.assertLess(L, ob.DASHES * (dash + gap))
+                    if got is None:
+                        self.assertLess(L, ob.DASHES * dash + (ob.DASHES - 1) * gap)
                         continue
-                    d, g = got
-                    self.assertGreaterEqual(g, ob.DASH_MIN - 1e-9)
-                    self.assertGreaterEqual(L / (d + g), ob.DASHES - 1e-6)
+                    self.assertEqual(got, (dash, gap))
 
     def test_the_line_thin_whatever_the_wall(self):
-        """a line 1 or 2 px wide: the dashes never grow with the wall"""
+        """a line 1 px wide at the input: the dashes never grow with the wall (2026-12-21)"""
         for wc, brush, T in self.pairs():
             for q0, q1 in ob.section(brush, T):
                 self.assertIn(q1 - q0, ob.LINE_W)
 
-    def test_axis_any_wall(self):  # the author, 2026-12-13 ("both positions"), again 2026-12-18
-        self.assertEqual(ob.BRUSHES["axis"]["walls"], ("thin", "middle", "thick"))
+    def test_dash_and_gap(self):  # the author's drawing, 2026-12-21: a dash 5-8 px, a gap 3-4 px, whole px
+        import random
+        r = random.Random(1)
+        for _ in range(2000):
+            d, g = ob.throw(r)
+            self.assertTrue(5 <= d <= 8 and d == int(d))
+            self.assertTrue(3 <= g <= 4 and g == int(g))
+
+    def test_no_single_line(self):  # the author, 2026-12-21: no opening of a single dashed line
+        self.assertEqual(list(ob.BRUSHES), ["double"])
 
 
 if __name__ == "__main__":

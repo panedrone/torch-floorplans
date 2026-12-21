@@ -1484,3 +1484,58 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   dress_walls()) that cannot hold its plain lines, its lines at 1 px of paper (window_in(): wl.tight); no joints in
   a mush window (mush_look()). Small squares on the inner lines of type 3 (P_WIN3_SQ 1/3, WIN3_SQ_STEP 1.5-2.5,
   WIN3_SQ_MIN 16 px, size from a dot to a px short of the outer lines), no section of their own.
+- 2026-12-20. Type 5 labels its cluster alone, as type 3 (draw_window(): wl.bare, as type 4's band): the faces across
+  the gap and the sill box outside the label; "face to face, all the lines" of the same day struck.
+- 2026-12-20. Type 5 a cluster of three or four lines, never two (WIN5_LINES_W 0.5, 0.5 over 3, 4; two lines into the
+  new spec_simulator_harmful); half of its clusters made mush in any wall (P_WIN5_MUSH 0.5), no posts in a mush one;
+  its posts cut it into sections, the posts outside the labels. Type 5 moved into type 1 as its middle (the key 5
+  kept in the code); the shares of the types 0.10, 0.3, 0.4, 0.15, 0.05 (were 0.2 each).
+- 2026-12-20. Windows out of the balance back (lost with the rollback to v101.35; the author's word of 2026-12-19):
+  cut after the passages while the walls hold them, no longer up to the plan's average passage kind.
+- 2026-12-20. A6 moved from type 1 to type 3 (the author: no plain cluster in its middle); type 1's knots at the ends
+  only out with it (P_WIN1_KENDS 0, was 0.5).
+- 2026-12-20. Type 1 labels its middle alone (draw_window(): wl.mid): the bar's thickness, the knots' height, the
+  cluster; the faces across the gap outside. Type 1 defined by the mass gathered as a bell; the sunk band (type 4)
+  dissolved in the spec -- two lines to type 2, three and more to type 1 (the key 4 kept in the code, its drawing and
+  label unchanged).
+- 2026-12-20. Type 1's knotted line out (WIN1_MID_W 1.0, 0.0, 0.0, was 0.33, 0.67): its lines equal, it is type 3 with
+  its dots; A9 moved to type 3. Type 1 draws the bar and the cluster; the stand's t1_knots replaced by t1_bar.
+- 2026-12-20. A16 and A12 to type 1's sunk band, not type 2 (the author: not two lines).
+- 2026-12-20. Sliding doors back from the work lost with the rollback to v101.35 (the author's word), without the table
+  of the gaps: no slider where its label would leave the sheet (R27); no three tracks (the wide door on two, the
+  stand's `wide` removed); the halves' grey 175 at most and their leaves darker than the floor (R62); the halves out of
+  the audit's straight-line and one-bar checks (NOT_HALVES). The bounds of four doors (`SLIDE_DOORS`, ADR 0058 of the
+  stash) not taken: without the table a slider's length, 0.055-0.2 of the sheet, already lies within them.
+- 2026-12-21. R102 struck (the author, on v157 e150, which read the empty D1 gaps of a real plan as sliding doors: "take
+  the crutch of grabbing the wall out"): the label of everything in a gap is the gap alone, every class (`GAP_GRIP` 0,
+  ADR 0029 struck); the stand no longer forces the windows' grown labels.
+- 2026-12-21. Sliding doors labelled along from wall to wall, across the band of the leaves alone (the author:
+  "uniformly, the rectangle of the zipper itself"; "frames at the ends do not cancel wall to wall"): the jamb squares
+  under it along, never across; the jamb lines and the door frames out of it; the slid leaf to its end; the pocket
+  from its leaf's free end to the slot's end, its box out. Was: the frame taken whole (2026-12-17/18). Stands of the
+  sliders, doors, double and folding doors, windows and openings approved again.
+- 2026-12-21. Double doors apart back from the work lost with the rollback to v101.35 (the author's word): 0.3 of the
+  double doors, swing and folding alike, the leaves short of the middle with 10-50% of the gap between
+  (`P_DOOR2_APART`, `DOOR2_APART`, `door_apart()` in the hinge field); a folding door apart a V at each jamb. The stands
+  regain `apart`, `apart_partial` (double doors) and `apart` (folding doors).
+- 2026-12-21. The door frames out of the wall's label back from the work lost with the rollback (the author's word;
+  first 2026-12-20): a wall piece under a frame is not labelled wall (`wl.jambs`, `annotate()`) -- a white box in a
+  dark outline labelled wall taught the network a hollow wall is a wall.
+- 2026-12-21. Openings (the author): the single dashed line (on a face, on the axis) withdrawn, only the double line
+  on the faces stays, a wall too thin for it takes an empty passage; the line is the drawing's thin line (was 1-2 px,
+  "implausibly bold"); the dash and the gap thrown once a drawing and never shortened on a short gap (shortened
+  dashes drew a harmful string of beads), a gap too short for five of them an empty passage (`tools/open_brushes.py`,
+  `open_dash()`, `open_fits()`).
+- 2026-12-21, later. Openings' dashes from the real drawings (the author: dense dashes read as hatching, "I have not
+  met dashes of 3 px"; the gap at least 0.75 of the dash): a dash 1-2 px (was 3-7), a gap from 0.75 of the dash, 2 px
+  at least, to 4 px (was 3-5), whole px at the network's input; 148 real openings measured: a dash median 2 px, a gap
+  median 3 px (`OB.throw()`).
+- 2026-12-21, last. Openings' dashes from the author's drawing: a dash 5-8 px, a gap 3-4 px, whole px at the network's
+  input (the 1-2 px dashes of the line above withdrawn: as short as the line is wide they read as beads, not as a
+  dashed line drawn by hand).
+- 2026-12-21. Windows: one label a span (the author: "the sections inside a span do not work, always label the whole
+  span as one section"): `window_labels()` gives the whole span from reveal to reveal, the joints of type 3 drawn
+  inside it; type 5's posts (outlined boxes across the cluster, like a pier of a framed wall) not drawn -- nothing
+  inside a span may look like a wall brush. Stand cases `t3_joints_line`, `t3_joints_ticks` added.
+- 2026-12-21. The garage gate out again (the author: "we cancelled the gates but keep drawing them"): withdrawn
+  2026-12-19, it came back with the rollback to v101.35; `"garage"` out of the outer walls' passage kinds.

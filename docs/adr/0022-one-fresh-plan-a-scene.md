@@ -1,6 +1,6 @@
 # 0022. One fresh plan a scene: as many synthetic plans as the run takes scenes, each augmented once
 
-- Status: accepted, implemented (`tools/build_run.py` `PLANS`, `tools/augment_set.py --draw`: drawn and augmented in one pass; no orientations in the recipe, [0008](0008-augmentation-recipe.md) S2). Amended 2026-12-15: 21 200 plans, three scenes a plan (the author: "run the build at 21K"); not closed: 21 200 against 63 600 on the real test set not compared (`v101.4` is the first build of it).
+- Status: accepted, implemented (`tools/build_run.py` `PLANS`, `tools/augment_set.py --draw`: drawn and augmented in one pass; no orientations in the recipe, [0008](0008-augmentation-recipe.md) S2). Amended 2026-12-15: 21 200 plans, three scenes a plan (the author: "run the build at 21K"); ~~not closed: 21 200 against 63 600 on the real test set not compared (`v101.4` is the first build of it).~~ Closed 2026-12-21 by the author's word: going up to 60K plans does not raise the accuracy (see the last amendment).
 - Date: 2026-12-10
 
 ## Context
@@ -77,3 +77,10 @@ v101.18-v101.19).
 
 **Amended 2026-12-17 (the author), v101.21:** 20 000 plans, 636 scenes an epoch, 200 epochs (10K and 318 in
 v101.20).
+
+**Amended 2026-12-21 (the author), v159:** 60 000 plans, 318 scenes an epoch, 200 epochs: every scene of the run its
+own plan, augmented once, no plan seen twice (20K in v154-v158). The author: going up to 60K scenes gives no rise in
+accuracy -- the number of fresh plans is not where the quality is; more plans only lengthen the drawing before the
+training (about three times that of 20K).
+
+**Amended 2026-12-21, later (the author), v160:** back to 20 000 plans, 318 scenes an epoch, 200 epochs (60K in v159).

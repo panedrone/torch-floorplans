@@ -71,12 +71,13 @@ def drawn(cls, name):
     """-> the case drawn by its stand module; the sliding doors and openings drawn whatever SLIDE_DRAWN and
     OPEN_DRAWN say (the stand shows
     every look as it is drawn when drawn; the switch says only whether plans draw them), the switch then restored"""
-    keep = sp.SLIDE_DRAWN, sp.OPEN_DRAWN, sp.WIN_GROWN
-    sp.SLIDE_DRAWN = sp.OPEN_DRAWN = sp.WIN_GROWN = True  # WIN_GROWN: the windows' labels as approved under R102
+    keep = sp.SLIDE_DRAWN, sp.OPEN_DRAWN
+    sp.SLIDE_DRAWN = sp.OPEN_DRAWN = True  # ~~WIN_GROWN: the windows' labels as approved under R102~~ (R102 struck
+    # 2026-12-21)
     try:
         return module(cls).draw_case(name)
     finally:
-        sp.SLIDE_DRAWN, sp.OPEN_DRAWN, sp.WIN_GROWN = keep
+        sp.SLIDE_DRAWN, sp.OPEN_DRAWN = keep
 
 
 def round_poly(poly):

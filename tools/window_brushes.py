@@ -36,19 +36,22 @@ def brushes(sp, every=False):
     """the discrete window looks: name -> (the look's fixed keys, the continuous key or None, its range); every: with
     the looks of a type the recipe does not throw (type 5 until its share is set: its scenes)"""
     out = {}
-    for mid in ("knots",):  # ~~"dash"~~: the dashed middle out (the author, 2026-12-18)
+    for mid in ("knots",) if every or sp.WIN1_MID_W[1] > 0 else ():  # ~~"dash"~~: out (the author, 2026-12-18); the
+        # knots out 2026-12-20 (A9 moved to type 3)
         out[f"t1_{mid}"] = (dict(type=1, k=3, thick=mid == "knots", knots=mid == "knots", dash=mid == "dash",
                                  knot=sp.WIN_THICK_KNOT_STEP[0]), None, None)
-    out["t1_kends"] = (dict(type=1, k=3, thick=True, knots=True, dash=False, kends=True,
-                            knot=sp.WIN_THICK_KNOT_STEP[0]), None, None)  # A6 (2026-12-20)
+    if every or sp.P_WIN1_KENDS > 0:  # A6 (2026-12-20); out the same day, A6 moved to type 3
+        out["t1_kends"] = (dict(type=1, k=3, thick=True, knots=True, dash=False, kends=True,
+                                knot=sp.WIN_THICK_KNOT_STEP[0]), None, None)
     out["t1_bar"] = (dict(type=1, k=3, thick=True, knots=False, dash=False), None, None)  # R01, R15 (2026-12-20)
     out["t2"] = (dict(type=2, k=2), None, None)
     for k in (3, 4, 5):
         out[f"t3_k{k}"] = (dict(type=3, k=k), None, None)
         out[f"t3_k{k}_wide"] = (dict(type=3, k=k), "wide", tuple(sp.WIN3_WIDE_T))
-    for k in (2, 3):
-        if every or sp.WIN_TYPES_W[4] > 0:  # the cluster (spec_simulator_windows_from_pictures)
+    for k in (3, 4):  # the cluster (spec_simulator_windows_from_pictures): 3 or 4 lines (2026-12-20)
+        if every or sp.WIN_TYPES_W[4] > 0:
             out[f"t5_k{k}"] = (dict(type=5, k=k, face=0.0, rims=True, inset=0.0), None, None)
+    for k in (2, 3):
         out[f"t3_uneven_k{k}"] = (dict(type=3, k=k, uneven=True, inset=0.0), "r", tuple(sp.WIN3_GAP))
         for face, fn in ((-1, "face"), (0.0, "middle")):
             for rims in (True, False):
@@ -67,7 +70,7 @@ def weights(sp):
     tw = dict(zip(sp.WIN_TYPES, sp.WIN_TYPES_W))
     m = [tw[1] * x / sum(sp.WIN1_MID_W) for x in sp.WIN1_MID_W]  # bar, knots, ~~dash~~
     w = {"t1_bar": m[0], "t1_knots": m[1] * (1 - sp.P_WIN1_KENDS), "t1_kends": m[1] * sp.P_WIN1_KENDS, "t2": tw[2]}
-    for k, kw in zip((2, 3), sp.WIN5_LINES_W):
+    for k, kw in zip((3, 4), sp.WIN5_LINES_W):
         w[f"t5_k{k}"] = tw[5] * kw  # ~~t1_dash~~ (2026-12-18)
     for k, kw in zip((3, 4, 5), sp.WIN3_LINES_W):
         w[f"t3_k{k}"] = tw[3] * (1 - sp.P_WIN3_UNEVEN) * kw * (1 - sp.P_WIN3_WIDE)

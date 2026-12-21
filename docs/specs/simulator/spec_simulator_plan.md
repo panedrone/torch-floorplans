@@ -37,16 +37,21 @@ order, each placing only into what the steps before left free, nothing taken bac
    passage between a pair in 0.5 of the pairs, 0.3 out of the house. What goes into a passage: a coin that falls the
    more often on a kind the fewer of it the plan holds (its weight 1 / (1 + its count)^2), so that over the set every
    kind in a wall comes out alike -- the windows apart: a door, a double door, a sliding door, an opening, an empty
-   passage, the garage gate (one line); an outer wall no opening and no empty passage, the garage gate only there; a
+   passage, ~~the garage gate (one line)~~; an outer wall no opening and no empty passage ~~, the garage gate only
+   there~~ (2026-12-19, the author: the gate out -- an unlabelled line in a gap reads as furniture set right against a
+   window; 2026-12-21: still drawn after the rollback, out again); a
    small room a door, a double door or a sliding door. The kind first, then a gap of its own length (a door's, a
-   double door's, the garage gate's laws; the rest R100's one law) in the stretch, against a cross wall as often as
+   double door's ~~, the garage gate's~~ laws; the rest R100's one law) in the stretch, against a cross wall as often as
    on the real plans; the next kind where it does not fit.
    **The windows, after the passages** (the author, 2026-12-18: "we show the network everything and alike; no laws
    of how often windows come against doors" -- the windows out of "one entrance at least", in the count): cut one at
    a time in a wall drawn among those that hold the plan's look -- the outer walls, and 0.1 of the inner ones, one
    window (a row) each (courtyards, galleries, verandas, porches, annexes, rooms watched through glass) -- until the
-   plan holds as many windows as it holds of a passage kind on average; a thin wall's window kept in `P_WIN_THIN` as
-   before; the rows and the balcony doors by a window as before; WIN_WALLS_MIN outer walls with a window at least.
+   ~~plan holds as many windows as it holds of a passage kind on average~~ walls left hold no more (2026-12-19, the
+   author: 2.4 windows a plan against 35 walls taught the network that everything is a wall -- the windows of 2_png
+   found 15 of 15 by v101.19-v101.26, 10-12 since v101.29; v101.26 drew 3.7 windows a plan, the real plans hold 7.9;
+   then 3.4 on 120 plans, held by R101's count the passages took first; lost with the rollback to v101.35, back
+   2026-12-20); a thin wall's window kept in `P_WIN_THIN` as before; the rows and the balcony doors by a window as before; WIN_WALLS_MIN outer walls with a window at least.
    Within R101's count a wall the windows fall short of the others where the passages took the wall's count (on 40
    plans: windows 989, the passage kinds 1272-1476, the doors 2519 with the shapes of step 4).
    ~~**What fills each gap**, or nothing (an empty passage): a small room's gap a door, a double door or a sliding
@@ -62,7 +67,8 @@ order, each placing only into what the steps before left free, nothing taken bac
    -- the author's planned search for the vanishing windows (2026-12-17: "do not touch anything there").
    ~~The garage front of 1-3 bays through piers with a door line on a face; the loggia's edge (R56) at an empty
    gap~~ (withdrawn 2026-12-17: walls chopped into dark dashes; a garage front is one ~~bare~~ bay now; 2026-12-18,
-   the author: its door line back -- one thin line, the garage gate, unlabelled).
+   the author: its door line back -- one thin line, the garage gate, unlabelled; 2026-12-19, the author: the gate out;
+   2026-12-21: out again after the rollback).
 6. **The free space**: furniture, the look-alikes and the pieces at windows, text -- off the walls, off the gaps and
    off the clearances of the passages (R54). The instances known, one map of the free space is built once from them,
    each with its own offset by its rule (the author, 2026-12-15: "the area for the furniture is set by the rules --
@@ -110,7 +116,9 @@ R101. A wall holds five gaps at most, and many long walls none (the author, 2026
      Sensopia plans, the Kleinsiedlung of 1951): no wall with more than five, about one long wall in three solid
      (over a garage, between a garage and the rooms, the middle wall of the Kleinsiedlung). For `v101.5`.
 
-R102. **Windows left out as a trial from v101.20** (the author, 2026-12-17: "very carefully, we try taking the
+R102. **Struck 2026-12-21** (the author: "take the crutch of grabbing the wall out"; [0029](../../adr/0029-gap-labels-take-the-wall-ends.md)):
+     the label of everything in a gap is the gap alone, every class (`GAP_GRIP` 0); what follows is history.
+     **Windows left out as a trial from v101.20** (the author, 2026-12-17: "very carefully, we try taking the
      windows' labels off the walls; the windows alone"): a window's label is its gap alone (`WIN_GROWN` off); every
      other class below as written. The label of everything that lives in a gap takes a piece of the wall at each end (the author, 2026-12-16,
      [0029](../../adr/0029-gap-labels-take-the-wall-ends.md): "all that lives in the gaps; full uniformity through
@@ -225,7 +233,8 @@ R70. A wall may jog: two pieces off one line, joined by a short piece across (th
 Things the recipe draws that are not furniture and have no rule of their own. Each came from a real sheet the net
 failed on; the share is in the recipe.
 
-- **Garage gate** (2026-12-18, the author: "the fourth fill of a gap -- a gap with one line, unlabelled, for the
+- ~~**Garage gate**~~ (withdrawn 2026-12-19 by the author, again 2026-12-21: no gate is drawn; the text below
+  struck in meaning) (2026-12-18, the author: "the fourth fill of a gap -- a gap with one line, unlabelled, for the
   negative learning, like garage gates; out of the old place, in a row with the other instances, falling by the
   coin"). A fill of an outer gap in `fill_gaps()` beside the door, the double door and the sliding door: weight
   `GARAGE_W` 0.15 against their 0.28, 0.15, 0.57, only in a gap of `GARAGE_LEN` 0.08-0.15 of the sheet (the real
@@ -274,7 +283,7 @@ failed on; the share is in the recipe.
 
 | rule | how the generator does it | state |
 |---|---|---|
-| R102 | one function for every class in a gap (`gap_run()`): the gap's run [a, b] grown at each end by `GAP_GRIP` px at the network's input (over `_TSCALE` in the drawing), clipped by the wall's ends and the middles of the piers next to it; every label built on the grown run (`window_label()`, `slide_label()`, `opening_label()`, `door_label()`, the bay's windows in `annotate()`); each label also writes its gap with no wall (`gap`), what the audits measure in (`label_gap()`) | done; micro-scene tests `tests/test_r102_gap_labels.py`; no data built by it |
+| R102 | **struck 2026-12-21: the gap alone, every class (`GAP_GRIP` 0).** ~~One function for every class in a gap (`gap_run()`): the gap's run [a, b] grown at each end by `GAP_GRIP` px at the network's input (over `_TSCALE` in the drawing), clipped by the wall's ends and the middles of the piers next to it; every label built on the grown run (`window_label()`, `slide_label()`, `opening_label()`, `door_label()`, the bay's windows in `annotate()`); each label also writes its gap with no wall (`gap`), what the audits measure in (`label_gap()`)~~ | done; micro-scene tests `tests/test_r102_gap_labels.py`; no data built by it |
 | R70 | `add_jogs()` after `make_plan()`, before the garage front and the openings, in `P_JOG` of the plans (no random number drawn when off): `JOG_N` inner walls tried in a shuffled order; the cut in the last stretch past the last junction (1.5 thicknesses off it and off the end at least), the part moved by `JOG_OFF` thicknesses, its far end checked on the wall it joins (`JOG_END`), `inside()` the outline and not `_glued_pier()`; the piece across with `e0` = `e1` = half a thickness; the strip kept in `wl.jog`, its floor re-filled in `render()` after the floors | done; no data built by it |
 | R32 | `junction_piers()`, first in `place_openings()` after `block_junctions()`: junctions where an inner wall ends on an inner wall; 2 to all of their arms (the joining wall, the crossing wall's one or two runs on) get a passage of 0.035-0.13 of the frame, `opening` 0.75 / `empty` 0.25, starting the crossing wall's half thickness + 0.3-1.5 of its own thickness from the junction's axis; a junction where fewer than two fit is left as it was; the other openings go around these. The thick pier: a T with no other wall ending within two thicknesses, `JPIER_THICK` of them, all three arms open (else nothing is cut there), the stubs 0.3-1.5 pier thicknesses; `_thicken_pier()` splits the two walls at their passages (`_split_wall()`) and makes the two pier pieces `pillar` walls of `JPIER_THICK_T` times the thicker wall, the joining one reaching P/2 past the axis; a hollow or hollow-piers pillar is filled. The L: `JPIER_L` of the 3-arm junctions open one run of the crossing wall 1 px past the joining wall's face. The asymmetry: every stub `JPIER_STUB` or, in `JPIER_LONG` of them, `JPIER_LONG_STUB` thicknesses of its own piece past the face it starts from; the joining piece `JPIER_THICK_TJ` in half of the thick piers; each piece moved off its axis in `JPIER_SHIFT` of them (by up to half the difference of the pier's and the thin wall's thickness, half of the moves the whole of it), the joining one then reaching to the far face of the moved crossing piece. A thick pier whose piece would run along a parallel wall closer than R25 allows (`_glued_pier()`) is taken back whole. Measured on 300 plans: R32 passages in 123, 87 thick piers; the audit passed | done |
 | R54 | `passage_clearance()`: the clearance of every `door-s`, `opening` and `empty` cut, both faces; added to the zone of `furnish()` and to `_glued_forbid()` (R50, R51, R53); since 2026-12-14 an opening whose clearance meets another wall or a door's swing is taken back (`clear_sweeps()`, `clearance_free()`) | done; no data built by it |

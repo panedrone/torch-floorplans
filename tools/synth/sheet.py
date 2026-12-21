@@ -230,7 +230,8 @@ def render(walls, rooms, poly, rnd):
     mush = _MUSH_OK  # one style a drawing (mush_plan(), set by dress_walls() before the windows were reckoned)
     mush = mush and win_look.get("type") != 2  # never type 2 (the author, 2026-12-18): no lines between its faces, a
     # grey strip with nothing in it -- a grey wall to the eye (the draw kept: the plan's stream as before)
-    mush_deg = mush_degree(rnd) if mush else 0.0  # the draughtsman's madness, one a plan
+    mush5 = win_look.get("type") == 5  # type 5: a share of its clusters made mush in any wall (the author, 2026-12-20)
+    mush_deg = mush_degree(rnd) if mush or mush5 else 0.0  # the draughtsman's madness, one a plan
     for wl in walls:
         wd = window_ink(win_look, *wl.tones)  # R78: the look's offset over the darkest of this wall
         wl.dark = wl.tones[2] is not None and wd < wl.tones[2]  # a window darker than its grey wall, for the audit
@@ -241,11 +242,14 @@ def render(walls, rooms, poly, rnd):
                 before = img.copy()
                 made = wl.mush is not None and window_type(wl.t, win_look, wl.win[(a, b)]) in (3, 5) and window_tight(
                     wl, a, b, win_look)  # its lines too close: made mush (the author, 2026-12-20)
+                fill = wl.mush
+                if mush5 and not made and rnd.random() < P_WIN5_MUSH:  # a cluster made mush, in any wall
+                    made, fill = True, tones[g_] if tones[g_] is not None else ink
                 look_w = mush_look(win_look) if made else win_look
                 draw_window(img, wl, a, b, wd, rnd, look_w, wl.win[(a, b)], solid=ink,  # R78; reckoned, never redrawn
                             room=room_side(wl, a, b, poly) if wl.outer else None)
                 if made:  # made over once it is drawn
-                    window_mush(img, before, wl, a, b, wl.mush, mush_deg)
+                    window_mush(img, before, wl, a, b, fill, mush_deg)
                     wl.mushed = getattr(wl, "mushed", set()) | {(a, b)}
                 _GAPINK[img != before] = True
                 if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47
@@ -505,6 +509,17 @@ def annotate(walls):
             pieces.append((s, a, ns, (f[0], f[1], f[2], f[4]) if f and f[2] else None))
             s, ns = b, ((f[0], f[1], f[3], f[4]) if f and f[3] else None)
         pieces.append((s, wl.len + wl.e1, ns, None))
+        for j0, j1 in getattr(wl, "jambs", ()):  # the door frames out of the wall's label (hollow_jambs(), 2026-12-20)
+            cut = []
+            for a, b, n0, n1 in pieces:
+                if j1 <= a or j0 >= b:
+                    cut.append((a, b, n0, n1))
+                    continue
+                if j0 > a:
+                    cut.append((a, j0, n0, None))
+                if j1 < b:
+                    cut.append((j1, b, None, n1))
+            pieces = cut
         for a, b, n0, n1 in pieces:
             if b - a > 3:
                 anns.append(("wall", wall_piece(wl, a, b, n0, n1),
@@ -519,7 +534,7 @@ def annotate(walls):
                                   "faint": getattr(wl, "faint", None)}))
                 continue
             if kind == "window":  # R45: the band of its lines
-                for poly in window_labels(wl, a, b):  # its sections, each a label (the author, 2026-12-20)
+                for poly in window_labels(wl, a, b):  # one label, the whole span (the author, 2026-12-21)
                     anns.append((kind, poly, {"gap": window_label(wl, a, b, grow=False)}))
             elif kind == "door-s":  # R67; SLIDE_DRAWN off: no label of its own
                 if SLIDE_DRAWN:
@@ -600,6 +615,8 @@ def _one_plan(job):
     global _F
     _SLIDE_PICK.clear()  # ADR 0043: the plan's sliding doors, one slider brush a wall brush and place, thrown as met
     _OPEN_PICK.clear()  # ... and its openings, one opening brush a wall brush
+    od = random.Random(f"{seed}:{i}:open")  # the openings' dash and gap, one a drawing (2026-12-21), own dice
+    _OPEN_DASH[:] = list(OB.throw(od))
     tr = random.Random(f"{seed}:{i}:turn")  # R91: its own dice, the plan's stream untouched
     turn = tr.uniform(*TURN_DEG) if tr.random() < P_TURN else 0.0
     co, si = abs(math.cos(math.radians(turn))), abs(math.sin(math.radians(turn)))
@@ -761,7 +778,7 @@ def _one_plan(job):
     if _PASSAGES:  # R54: every passage with what foreign ink its clearance holds, for tools/evaluate_passages.py
         entry["passages"] = [{"kind": k, "poly": [round(float(v), 2) for v in T(r).reshape(-1)], "blocked": n}
                              for k, r, n in _PASSAGES]
-    if _FRAMES:  # the door frames over the wall ends (under the walls' labels), for tools/evaluate_windows.py
+    if _FRAMES:  # the door frames over the wall ends (out of the walls' labels, 2026-12-20), for tools/evaluate_windows.py
         entry["frames"] = [[round(float(v), 2) for v in T(r).reshape(-1)] for r in _FRAMES]
     if _NOGAP:  # R24: the doors drawn in a corner with no gap (unlabelled), for tools/evaluate_doors.py
         entry["nogap"] = [{"cls": c, "poly": [round(float(v), 2) for v in T(r).reshape(-1)]} for c, r in _NOGAP]

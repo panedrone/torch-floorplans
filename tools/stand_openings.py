@@ -14,14 +14,11 @@ W, H = 300, 72  # a case: a wall across the middle, the gap in its middle
 
 # name: (opening brush, wall thickness, gap length, seed, what it is) -- the stand's px are the network's input's
 CASES = {
-    "axis_thin": ("axis", 6, 90, 1, "a thin wall: one dashed line on the axis"),
-    "face_thin": ("face", 6, 90, 2, "a thin wall: one dashed line on a face"),
-    "double_thinnest": ("double", 4, 90, 3, "the thinnest wall: a dashed line on each face"),
-    "double_thin": ("double", 8, 90, 4, "a thin wall: a dashed line on each face, 1 px lines"),
-    "double_middle": ("double", 10, 90, 5, "a middle wall: a dashed line on each face, 2 px lines"),
-    "face_middle": ("face", 12, 90, 6, "a middle wall: one dashed line on a face"),
+    "double_thinnest": ("double", 5, 90, 3, "the thinnest wall that holds the double line (5 px; thinner: an empty passage)"),
+    "double_thin": ("double", 8, 90, 4, "a thin wall: a dashed line on each face, the drawing's thin line"),
+    "double_middle": ("double", 10, 90, 5, "a middle wall: a dashed line on each face, the same thin line"),
     "double_thick": ("double", 20, 90, 7, "a thick wall: the dashes as thin as in any wall"),
-    "short": ("axis", 6, 30, 8, "a short gap: its dashes drawn shorter, five at least"),
+    "short": ("double", 8, 60, 8, "a short gap: the drawing's dashes, never shortened"),
     "long": ("double", 12, 180, 9, "a long gap"),
 }
 
@@ -39,6 +36,7 @@ def draw_case(name):
         wl.cuts = [(a, b, "opening", 0, 0)]
         for s0, s1 in ((0.0, a), (b, float(W))):
             cv2.fillPoly(img, [sp.ipoly(sp.seg_rect(wl.p0, wl.p1, wl.t, a=s0, b=s1))], 0, cv2.LINE_AA)
+        sp._OPEN_DASH.clear()  # the case's own pitch, thrown by its dice
         sp.draw_opening(img, wl, a, b, 0, random.Random(f"openings:{seed}"), sub=brush)
         label = sp.opening_label(wl, a, b)  # the plan's own label (R64, R102)
     finally:

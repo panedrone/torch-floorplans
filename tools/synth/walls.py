@@ -297,7 +297,7 @@ def wall_piece(wl, s, e, n_s=None, n_e=None):
 
 
 _FRAMES = []  # the door frames drawn over the wall ends (hollow_jambs()): their rectangles, for the audits -- a
-# frame lies under its wall's label and is no part of the wall's body
+# frame is no part of the wall's body, ~~and lies under its wall's label~~ out of it since 2026-12-20 (wl.jambs)
 
 
 def hollow_jambs(img, walls, ink, rnd):
@@ -305,9 +305,8 @@ def hollow_jambs(img, walls, ink, rnd):
     outline in the wall ink, over the wall, centred on the axis. One size per plan. ~~0.8..1.5 wall thicknesses along
     the wall and 1.0..2.6 across it; the labels stay as they are, the parts that stick out not labelled~~ (the author,
     2026-12-18: "an ordinary door's box", never deep into the wall nor far past its faces) 0.3..0.8 thicknesses along
-    (3 px at the network's input at least), past each face by 1..4 px at the network's input. A sliding door's label
-    takes its frames whole (wl.jframe; spec_simulator_sliding_doors, "How it is labelled"); the doors' labels as
-    before."""
+    (3 px at the network's input at least), past each face by 1..4 px at the network's input. ~~A sliding door's label
+    takes its frames whole (wl.jframe)~~ (2026-12-18 to 2026-12-21: the leaves alone); the doors' labels as before."""
     k_along, out = rnd.uniform(*JAMB_ALONG), rnd.uniform(*JAMB_OUT)
     u = 1.0 / max(_TSCALE, 1e-6)  # one px at the network's input, in the drawing's px
     for wl in walls:
@@ -326,6 +325,8 @@ def hollow_jambs(img, walls, ink, rnd):
                 cv2.fillPoly(img, [pp], 255, cv2.LINE_8)
                 cv2.polylines(img, [pp], True, ink, lw_(1), cv2.LINE_8)
                 _FRAMES.append(np.array(seg_rect(wl.p0, wl.p1, wl.t, a=s0, b=s1, n0=-W / 2, n1=W / 2), np.float32))
+                wl.jambs = getattr(wl, "jambs", []) + [(s0, s1)]  # out of the wall's label (annotate(); the author,
+                # 2026-12-20: a white box in a dark outline labelled wall taught the network a hollow wall is a wall)
                 ends += [s0, s1]
             if kind == "door-s" and ends:
                 wl.jframe = getattr(wl, "jframe", {})

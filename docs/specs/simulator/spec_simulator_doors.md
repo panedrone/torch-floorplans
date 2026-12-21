@@ -52,7 +52,9 @@ another wall is not drawn. Only text may lie over a door: room names and dimensi
   the parts past the faces not labelled~~ (the author, 2026-12-18: an ordinary door's box, never deep into the wall nor
   far past its faces) 0.3-0.8 thicknesses along (3 px at the network's input at least), past each face by 1-4 px at
   the network's input. A door's label as before; a sliding door's takes its frames whole (spec_simulator_sliding_doors,
-  "How it is labelled").
+  "How it is labelled"). ~~The wall's label runs on under the frames~~ -- the frames out of the wall's label (the
+  author, 2026-12-20: a wall piece no longer than its frame was labelled wall as a white box in a dark outline, a
+  hollow wall the network learned as a wall).
 - The entrance mark: the step a rectangle along the gap, on the face open to the wall (no line across the empty gap) or a
   few hair widths off it closed; the arrow a line with an open head, a filled triangle, or a head alone, its tip at
   the face or inside the gap; the step alone, the arrow alone or both; on free paper only (R68).

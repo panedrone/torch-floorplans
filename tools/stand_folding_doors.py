@@ -24,7 +24,10 @@ CASES = {
     "narrow": (10, 140.0, 200.0, 1, "a narrow gap: a shallow W"),
     "wide": (10, 81.0, 281.0, 1, "a wide gap: a deep W"),
     "other_side": (10, 110.0, 230.0, -1, "folded to the other side of the wall"),
+    "apart": (10, 81.0, 281.0, 1, "the author's crop: a V at each jamb, two fifths of the gap empty between them"),
 }
+HINGE = {"apart": 2 + 100000 * 40}  # the hinge field where it is not the plain bi-fold 2 (door_apart(): the paper
+# between the leaves, per cent of the gap, x 100000)
 
 
 def draw_case(name):
@@ -33,7 +36,8 @@ def draw_case(name):
     img = np.full((H, W), 255, np.uint8)
     y = Y if side > 0 else H - Y
     wl = sp.Wall((0.0, y), (float(W), y), float(t))
-    wl.cuts = [(a, b, "door2", side, 2)]
+    h = HINGE.get(name, 2)
+    wl.cuts = [(a, b, "door2", side, h)]
     stand_doors._wall(img, wl, wl.cuts, 0)
-    sp.draw_door(img, wl, a, b, "door2", side, 2, 0, 1)
-    return img, [sp.door_label(wl, a, b, "door2", side, 2)]
+    sp.draw_door(img, wl, a, b, "door2", side, h, 0, 1)
+    return img, [sp.door_label(wl, a, b, "door2", side, h)]

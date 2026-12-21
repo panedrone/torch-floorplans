@@ -73,6 +73,9 @@ ENTRY_AT_DOOR = 0.4  # ... this share of the marks at an outer swing door (label
 
 
 P_DOOR2_SWEEP = 0.5  # share of partially open double doors drawn with the whole sweep back to the gap centre
+P_DOOR2_APART = 0.3  # 2026-12-19 (the author's crops): share of the double doors whose leaves do not meet, swing and
+# folding alike, whatever their opening (~~0.25 of the swing ones~~) ...
+DOOR2_APART = (10, 50)  # ... the paper between the leaves, per cent of the gap (~~10-30, 10-45~~)
 
 
 DOOR_TEXT_EACH = 0.5  # the doors' spec: of the plans with text over doors (P_DOOR_TEXT) each door in this share ...
@@ -240,6 +243,8 @@ def slide_room(wl, a, b, P):
 def slide_ok(wl, a, b, rnd):
     """step 5: a sliding door may fill the gap [a, b] of wl -- its wall brush has a slider brush for its place that
     fits it (the table, not a fitting while drawing); a pocket also its slot's room"""
+    if not clip_ok(seg_rect(wl.p0, wl.p1, wl.t + 4, a=a, b=b)):  # R27: its label grows past the faces by its frames
+        return False  # and margins; off the sheet it would be dropped and the slider left unlabelled (2026-12-19)
     name = slide_brush(wl, rnd)
     if name == "pocket":
         return bool(slide_room(wl, a, b, SLIDE_POCKET[0] * (b - a)))
@@ -251,13 +256,15 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
     brush (slide_brush(): one a wall brush and place; None -- thrown here, the look-alikes'). The leaves 3-4 px at the
     network's input whatever the wall (an outline at 4, grey at 3; the stepped line a bar in the ink), their tracks and
     place across the wall as tools/slide_brushes.section() lays them: "snake" two leaves on two tracks, "step" a bar stepping between two tracks, "slid" one leaf in the wall and one run
-    out along a face past the jamb, "sunk" the snake's band in the middle or by a face, "wide" three or four leaves
-    (or symmetric, fixed panels at the jambs), "pocket" a leaf into a slot in the wall. No lone leaf (R60), no frame of
+    out along a face past the jamb, "sunk" the snake's band in the middle or by a face, "wide" three or four leaves on
+    two tracks in turn (or symmetric, fixed panels at the jambs; never three tracks, the author, 2026-12-20), "pocket" a leaf into a slot in the wall. No lone leaf (R60), no frame of
     the faces across the gap; white jamb squares in SLIDE_JAMB_BOX of the snakes, jamb lines in 0.6 of the rest.
     style 3: a wardrobe, its name beside. way (leaf px, tracks, texture) and at_ (the sunk band's place, 0..1): the
-    stand's, forced. -> (j0, j1, lo, hi): the label (R67), along from jamb to jamb, across the band
-    of the leaves (past a face where they hang on it) and the frame whole -- the jamb squares, the jamb lines across the
-    wall, the pocket's box (the author, 2026-12-17: the frame is a part of the door)"""
+    stand's, forced. -> (j0, j1, lo, hi): the label (R67), across the band of the leaves alone (past a face where they
+    hang on it), along from wall to wall, the jamb squares under it; the slid leaf to its end, the pocket from its
+    leaf's free end to the slot's end (the author, 2026-12-21: "uniformly, the rectangle of the zipper itself";
+    v157 read empty D1 gaps as sliders); ~~the frame whole -- the jamb squares, the jamb lines across the
+    wall, the pocket's box~~ (2026-12-17 to 2026-12-21)"""
     t, L = wl.t, b - a
     u = 1.0 / max(_TSCALE, 1e-6)  # one px at the network's input, in the drawing's px
     sub = sub or slide_brush(wl, rnd, inner=style == 3 or None)
@@ -267,8 +274,6 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
         raise ValueError(f"no slider brush fits a wall of {wl.t * _TSCALE:.1f} px")
     ways = slide_ways(wl, sub)
     lw, m, tex = way or rnd.choice(ways)
-    if way is None and sub == "wide" and 3 in [w[1] for w in ways] and rnd.random() < 0.5:
-        lw, m, tex = rnd.choice([w for w in ways if w[1] == 3])
     lt = lw * u
     T = t * _TSCALE
     at_ = (rnd.choice([0.0, 0.5, 1.0]) if at_ is None else at_) if sub == "sunk" else 0.5
@@ -323,7 +328,11 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
         # the tips (the author's example, 2026-12-18): every leaf's two ends in the ink, at the jambs and where the
         # leaves overlap; the leaf grey between them (SLIDE_TIPS of the doors), else all in the ink, its tips a px thicker
         grey = rnd.random() < SLIDE_TIPS
-        body = max(hi_ink, rnd.randint(*SLIDE_TIP_GREY)) if grey else hi_ink
+        body = max(hi_ink, min(rnd.randint(*SLIDE_TIP_GREY), SLIDE_PALE_MAX)) if grey else hi_ink  # never paler
+        # than SLIDE_PALE_MAX (the author, 2026-12-18: "215 very pale, 175 yes"; ~~SLIDE_TIP_GREY whole, up to 205~~:
+        # the leaves read as an empty gap, 40 of 208 halves in v101.49 failed slide_empty, 2026-12-20)
+        body, ink = seen_ink(img, wl, a, b, body), seen_ink(img, wl, a, b, ink)  # R62: darker than the floor under
+        # them (2026-12-20: a grey leaf on a grey floor vanished, 9 of 208 failed slide_no_shift)
         tl = rnd.uniform(*SLIDE_TIP_LEN) * u
 
         def seg(s0, s1, n0, n1, tone):  # a bar from s0 to s1 along, n0..n1 across, to the sub-pixel (a filled
@@ -351,9 +360,11 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
         if h == 0:
             leaf(a, a + w_, 0.0)
             leaf(b - w_, b + out, qf)
+            j0, j1 = a, b + out
         else:
             leaf(a - out, a + w_, qf)
             leaf(b - w_, b, 0.0)
+            j0, j1 = a - out, b
         far_ = abs(qf) + e_
         lo, hi = (-max(e_, t / 2), far_) if side > 0 else (-far_, max(e_, t / 2))
     elif sub == "pocket":  # the leaf's tail in a slot of the wall beside a jamb, a box at the other jamb
@@ -378,22 +389,21 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
         out = rnd.uniform(*SLIDE_POCKET_OUT) * (L - jb)  # pulled out over a part of the gap, the rest open
         if sd < 0:
             leaf(a - tail, a + out, 0.0)
-            j0, j1 = a, b - jb
+            j0, j1 = slot_ab[0], a + out  # the leaf to the slot's end, the wall (the author, 2026-12-21)
         else:
             leaf(b - out, b + tail, 0.0)
-            j0, j1 = a + jb, b
-        lo, hi = -max(e_, bw / 2), max(e_, bw / 2)
+            j0, j1 = b - out, slot_ab[1]
+        lo, hi = -e_, e_  # the leaf alone (~~the slot's band~~, 2026-12-21)
     else:  # the snake (sunk, wide): leaves on the tracks in turn; the wide door symmetric in half of them
         n = 2 if sub in ("snake", "sunk") else rnd.choice(SB.BRUSHES["wide"]["leaves"])
         if style == 3:
             n = rnd.choice([2, 3, 4])
-        if sub == "wide" and m == 2 and rnd.random() < 0.5:  # fixed panels at the jambs, two sliding ones between
+        if sub == "wide" and rnd.random() < 0.5:  # fixed panels at the jambs, two sliding ones between
             order = [0, 1, 1, 0]
             w_ = (j1 - j0) / (4 - 2 * ov)
             spans = [(j0, j0 + w_), (j0 + w_ * (1 - ov), mid), (mid, j1 - w_ * (1 - ov)), (j1 - w_, j1)]
         else:
-            order = [k % (2 * m - 2) for k in range(n)]
-            order = [o if o < m else 2 * m - 2 - o for o in order]
+            order = [k % 2 for k in range(n)]  # two tracks in turn (three, the leaves a staircase, out 2026-12-20)
             w_ = (j1 - j0) / (n - (n - 1) * ov)
             spans = [(j0 + k * w_ * (1 - ov), j1 if k == n - 1 else j0 + k * w_ * (1 - ov) + w_) for k in range(n)]
         qq = [qs[o] for o in order]
@@ -409,14 +419,11 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
         for s_ in (a, b):
             cv2.line(img, ipoly([at(wl.p0, wl.p1, s_, -t / 2)])[0], ipoly([at(wl.p0, wl.p1, s_, t / 2)])[0], ink,
                      _GAP_HAIR, cv2.LINE_AA)
-        lo, hi = -t / 2, t / 2  # the jamb lines run across the whole wall: the frame, in the label whole
-    # the frame is a part of the door (the author, 2026-12-17): the label takes it whole -- along from jamb to jamb,
-    # the jamb squares and the pocket's box included; across as far as the squares and the box reach
-    if jbox or sub == "pocket":
-        lo, hi = min(lo, -jb / 2), max(hi, jb / 2)
-    j0, j1 = a, b
-    if sub == "pocket":  # the slot is the door's too: the label from wall to wall, the slot whole (the author,
-        j0, j1 = min(a, slot_ab[0]), max(b, slot_ab[1])  # 2026-12-18, the table's pairs)
+    # the label across the band of the leaves alone (the author, 2026-12-21), along from wall to wall whatever stands
+    # at the jambs ("frames at the ends do not cancel wall to wall"); ~~the frame a part of the door, taken whole
+    # across too: the jamb lines across the wall, the squares, the pocket's box and slot~~ (2026-12-17 to 2026-12-21)
+    if sub not in ("slid", "pocket"):
+        j0, j1 = a, b
     if not hasattr(wl, "ssub"):
         wl.ssub = {}
     wl.ssub[(a, b)] = sub  # the brush drawn, for the image entry
@@ -450,12 +457,21 @@ def robe_label(img, wl, a, b, rnd, side=None):
 
 
 _OPEN_PICK = {}  # the plan's openings: one opening brush a wall brush ("One look a wall brush", ADR 0043)
+_OPEN_DASH = []  # the plan's dash and gap at the network's input, thrown once a drawing (the author, 2026-12-21)
 
 
-def open_fits(L):
-    """spec_simulator_openings: a gap L long (the drawing's px) holds OB.DASHES dashes and their gaps of OB.DASH_MIN
-    each at the network's input"""
-    return L * _TSCALE >= OB.DASHES * 2 * OB.DASH_MIN
+def open_dash(rnd=None):
+    """the drawing's dash and gap (OB.throw()), thrown on first use when the sheet has not thrown them"""
+    if not _OPEN_DASH:
+        r = rnd or random
+        _OPEN_DASH[:] = list(OB.throw(r))
+    return _OPEN_DASH[0], _OPEN_DASH[1]
+
+
+def open_fits(L, t):
+    """spec_simulator_openings: a gap L long in a wall t thick (the drawing's px) holds OB.DASHES dashes of the
+    drawing's pitch at the network's input, and the wall holds the double line (2026-12-21: no single line)"""
+    return OB.dashes(L * _TSCALE, *open_dash()) is not None and OB.section("double", t * _TSCALE) is not None
 
 
 def open_brush(wl, rnd):
@@ -474,23 +490,24 @@ def open_brush(wl, rnd):
 
 def draw_opening(img, wl, a, b, ink, rnd, sub=None):
     """spec_simulator_openings, "The brushes" (ADR 0043): a doorless passage, dashed lines across the gap from jamb to
-    jamb by its brush (open_brush(); sub the stand's, forced) -- "double" one line on each face, "face" one line on a
-    face, "axis" one line on the axis (thin walls); the dashes as tools/open_brushes has them at the network's input,
-    whatever the wall: a dash 3-7 px, a gap 3-5 px, the line 1 px wide (2 px from a wall of 9 px), shorter on a short
-    gap, five at least; in a grey wall in its grey, else the ink (R62: darker than the paper of the gap); no solid line
+    jamb by its brush (open_brush(); sub the stand's, forced) -- "double" one line on each face (~~"face" one line on a
+    face, "axis" one line on the axis~~, withdrawn 2026-12-21); the dashes as tools/open_brushes has them at the
+    network's input, whatever the wall and the gap: a dash 5-8 px, a gap 3-4 px (~~3-7, 3-5~~), thrown
+    once a drawing (open_dash()),
+    the line the drawing's thin line (_GAP_HAIR; ~~1 px, 2 px from a wall of 9 px~~), never shortened, five at least; in a grey wall in its grey, else the ink (R62: darker than the paper of the gap); no solid line
     (a window's), no hatching, no end ticks, no cross"""
     t, L = wl.t, b - a
     T, u = t * _TSCALE, 1.0 / max(_TSCALE, 1e-6)
-    sub = sub or open_brush(wl, rnd) or "face"
-    bands = OB.section(sub, T) or OB.section("face", T)
+    sub = sub or open_brush(wl, rnd) or "double"
+    bands = OB.section(sub, T) or [(0.0, 1.0), (T - 1.0, T)]  # open_fits() keeps such a wall out
     side = rnd.choice([-1, 1])
     qs = [side * ((q0 + q1) / 2 * u - t / 2) for q0, q1 in bands]
     tones = getattr(wl, "tones", None)
     grey = tones[2] if tones and tones[0] != "solid" and tones[2] is not None else None
     ink = seen_ink(img, wl, a, b, ink if grey is None else min(grey, 200))
-    got = OB.dashes(L * _TSCALE, rnd.uniform(*OB.DASH), rnd.uniform(*OB.GAP))
-    dash, gap = (got[0] * u, got[1] * u) if got else (OB.DASH_MIN * u, OB.DASH_MIN * u)
-    lw = OB.line_w(T) * u
+    dash, gap = open_dash(rnd)
+    dash, gap = dash * u, gap * u
+    lw = _GAP_HAIR
     if not hasattr(wl, "oband"):
         wl.oband = {}
     # the label: across the whole wall from face to face, whatever the brush (the author, 2026-12-18: an opening
@@ -554,13 +571,19 @@ def door_code(hinge):
     closed position (a partially open double door then looks like a W touching the wall in the middle), 3 a straight
     line from the leaf tip back to the closed position"""
     ang = (hinge % 10000) // 100
-    return hinge % 100, (ang or 90), hinge // 10000
+    return hinge % 100, (ang or 90), (hinge // 10000) % 10
+
+
+def door_apart(hinge):
+    """hinge field -> the share of the gap between a double door's closed leaves (0: they meet in the middle)"""
+    return (hinge // 100000) / 100
 
 
 def door_geom(wl, a, b, kind, side, hinge):
     """-> annotation polygon, keypoints, leaves [(hinge point, leaf end, arc points)] (side: +1/-1 = swing normal)"""
     t, L = wl.t, b - a
     leaves = []
+    hinge0 = hinge
     hinge, ang, _ = door_code(hinge)
     th = math.radians(ang)
     if kind == "door2" and hinge == 2:  # bi-fold -- a zigzag W in front of the gap, no arcs
@@ -571,8 +594,8 @@ def door_geom(wl, a, b, kind, side, hinge):
               "hinge": [at(wl.p0, wl.p1, a, side * t / 2), at(wl.p0, wl.p1, b, side * t / 2)],
               "leaf_end": [at(wl.p0, wl.p1, (a + b) / 2, side * t / 2)]}
         return poly, kp, []
-    hinges = [(a, b)] if kind == "door" and hinge == 0 else [(b, a)] if kind == "door" else [(a, a + L / 2),
-                                                                                             (b, b - L / 2)]
+    r2 = L * (1 - door_apart(hinge0)) / 2  # a double door's leaf: half the gap, less the paper between the leaves
+    hinges = [(a, b)] if kind == "door" and hinge == 0 else [(b, a)] if kind == "door" else [(a, a + r2), (b, b - r2)]
     for hs, es in hinges:
         r = abs(es - hs)
         h = at(wl.p0, wl.p1, hs, side * t / 2)
@@ -581,7 +604,7 @@ def door_geom(wl, a, b, kind, side, hinge):
         arc = [at(wl.p0, wl.p1, hs + (es - hs) * math.sin(f), side * (t / 2 + r * math.cos(f)))
                for f in np.linspace(math.pi / 2 - th, math.pi / 2, 24)]
         leaves.append((h, tip, arc))
-    depth = t / 2 + (L if kind == "door" else L / 2) * math.sin(th)
+    depth = t / 2 + (L if kind == "door" else r2) * math.sin(th)
     n0, n1 = (-t / 2, depth) if side > 0 else (-depth, t / 2)
     poly = seg_rect(wl.p0, wl.p1, t, a=a, b=b, n0=n0, n1=n1)
     kp = {"gap": [at(wl.p0, wl.p1, a), at(wl.p0, wl.p1, b)],
@@ -589,9 +612,18 @@ def door_geom(wl, a, b, kind, side, hinge):
     return poly, kp, leaves
 
 
-def fold_points(wl, a, b, side):
-    """the five points of the zigzag W of a folding door in front of the gap [a, b]"""
+def fold_points(wl, a, b, side, hinge=2):
+    """the five points of the zigzag W of a folding door in front of the gap [a, b]; leaves apart (door_apart(),
+    2026-12-19, the author's crop): six -- a V at each jamb, (jamb, fold, end) and (end, fold, jamb), the paper
+    between the two ends"""
     t, L = wl.t, b - a
+    g = door_apart(hinge)
+    if g:
+        r = L * (1 - g) / 2  # a V's length along the wall
+        d = 0.36 * r  # as deep for its length as a half of the W
+        e = 0.2 * d  # its end back near the wall, off it
+        return [at(wl.p0, wl.p1, u, side * (t / 2 + q)) for u, q in
+                ((a, 0), (a + r / 2, d), (a + r, e), (b - r, e), (b - r / 2, d), (b, 0))]
     d = 0.18 * L
     # the middle of the W stays off the wall line (folded panels meet in front of the gap), so that a
     # folding door is never "two V's touching the wall" -- that is how two partially open double doors look
@@ -603,7 +635,7 @@ def fold_points(wl, a, b, side):
 def slide_label(wl, a, b, grow=True):
     """R67: the label of the sliding door cut [a, b] -- the band of its leaves (draw_sliding()'s, wl.slide) plus
     WIN_MARGIN a side, never past a face but where the leaves hang on it; the whole gap while nothing is drawn yet.
-    grow: R102, its ends into the wall (gap_run()), leaves reaching past it keep their run; False -- the gap alone"""
+    grow: R102, struck 2026-12-21 (GAP_GRIP 0): the leaves' run alone; False -- the gap alone"""
     sl = getattr(wl, "slide", {}).get((a, b))
     if sl is None:
         ga, gb = gap_run(wl, a, b) if grow else (a, b)
@@ -612,11 +644,9 @@ def slide_label(wl, a, b, grow=True):
     h_ = wl.t / 2
     n0 = lo - WIN_MARGIN * LW if lo < -h_ - 1e-6 else max(-h_, lo - WIN_MARGIN * LW)
     n1 = hi + WIN_MARGIN * LW if hi > h_ + 1e-6 else min(h_, hi + WIN_MARGIN * LW)
-    ga, gb = gap_run(wl, a, b) if grow else (j0, j1)
-    fr = getattr(wl, "jframe", {}).get((a, b))  # the door frames at its jambs (hollow_jambs()): a part of the door,
-    if fr:  # taken whole along and across (the author, 2026-12-18)
-        ga, gb, n0, n1 = min(ga, fr[0]), max(gb, fr[1]), min(n0, -fr[2]), max(n1, fr[2])
-    return seg_rect(wl.p0, wl.p1, wl.t, a=min(j0, ga), b=max(j1, gb), n0=n0, n1=n1)
+    # ~~the door frames at its jambs (hollow_jambs(), wl.jframe) taken whole~~ (2026-12-18 to 2026-12-21: the leaves
+    # alone, the author)
+    return seg_rect(wl.p0, wl.p1, wl.t, a=j0, b=j1, n0=n0, n1=n1)
 
 
 def opening_label(wl, a, b, grow=True):
@@ -651,7 +681,7 @@ def door_label(wl, a, b, kind, side, hinge, grow=True):
 
     code, _, mode = door_code(hinge)
     if kind == "door2" and code == 2:
-        return clean([far(ga), far(gb), near(gb), *reversed(fold_points(wl, a, b, side)), near(ga)])
+        return clean([far(ga), far(gb), near(gb), *reversed(fold_points(wl, a, b, side, hinge)), near(ga)])
     leaves = door_geom(wl, a, b, kind, side, hinge)[2]
 
     def swing(lf):  # the closed position, round to the tip, the hinge
@@ -666,10 +696,11 @@ def door_label(wl, a, b, kind, side, hinge, grow=True):
 
 def draw_door(img, wl, a, b, kind, side, hinge, ink, lw):
     if kind == "door2" and door_code(hinge)[0] == 2:  # bi-fold zigzag
-        pts = fold_points(wl, a, b, side)
-        cv2.polylines(img, [ipoly(pts)], False, ink, lw, cv2.LINE_AA)  # thin, as on the real plans
+        pts = fold_points(wl, a, b, side, hinge)
+        parts = [pts[:3], pts[3:]] if len(pts) == 6 else [pts]  # apart: two V's, nothing between them
+        cv2.polylines(img, [ipoly(p) for p in parts], False, ink, lw, cv2.LINE_AA)  # thin, as on the real plans
         if (a * 7) % 10 < 5:  # small hinge knobs at the folds on about half of them (real ones often have them)
-            for k in (1, 3):
+            for k in ((1, 4) if len(pts) == 6 else (1, 3)):
                 cv2.circle(img, tuple(int(round(v)) for v in pts[k]), max(1, int(wl.t * 0.15)), ink, -1, cv2.LINE_AA)
         return
     _, _, leaves = door_geom(wl, a, b, kind, side, hinge)

@@ -17,7 +17,10 @@ GAP_TRIES = 12  # tries a gap gets for a place where it fits; none fits: the gap
 # the passages from the rooms (the author, 2026-12-18: "the support is the room, not the wall"): every room reached --
 # from any room to any other and out of the house; what goes into a passage a coin that falls more often on the kind
 # the plan holds fewest of, so that over the set every kind in a wall comes out alike (the windows apart)
-PASS_KINDS = {"outer": ("door", "door2", "door-s", "garage"),  # no opening outside; an empty outer gap a window's twin
+PASS_KINDS = {"outer": ("door", "door2", "door-s"),  # no opening outside; an empty outer gap a window's twin;
+              # ~~"garage"~~ (2026-12-19, the author: the gate out -- an unlabelled line in a gap reads as furniture set
+              # right against a window; the sliders it stood in for get their share by the coin; 2026-12-21: still drawn
+              # after the rollback, out again)
               "inner": ("door", "door2", "door-s", "opening", "empty"),
               "tilted": ("door", "door-s", "opening", "empty"),
               "small": ("door", "door2", "door-s")}  # a small room's one gap (the author: strictly one)
@@ -129,6 +132,8 @@ def door_look(rnd, double):
         if double and mode == 0 and rnd.random() < P_DOOR2_SWEEP:
             mode = rnd.choice([2, 3])
         hinge += 100 * rnd.randint(20, 70) + 10000 * mode
+    if double and rnd.random() < P_DOOR2_APART:  # leaves that do not meet (2026-12-19), swing and folding alike
+        hinge += 100000 * rnd.randint(*DOOR2_APART)
     return hinge
 
 
@@ -313,15 +318,17 @@ def make_windows(walls, rnd, room, tally):
     """step 5, after the passages: the windows -- out of "one entrance at least", in the count of every other kind
     (the author, 2026-12-18: "we show the network everything and alike; no laws of how often windows come against
     doors"): cut one at a time in a wall drawn among those that hold the plan's look (the outer walls, P_WIN_INNER of
-    the inner ones, one each; a thin wall's window kept in P_WIN_THIN), until the plan holds as many windows as it
-    holds of a passage kind on average; WIN_WALLS_MIN outer walls with a window at least"""
+    the inner ones, one each; a thin wall's window kept in P_WIN_THIN), until ~~the plan holds as many windows as it
+    holds of a passage kind on average~~ the walls hold no more (2026-12-19); WIN_WALLS_MIN outer walls with a window at
+    least"""
     S = SIZE * _DK
-    kinds = ("door", "door2", "door-s", "opening", "empty")
-    target = max(1, round(sum(tally[k] for k in kinds) / len(kinds)))
+    # ~~as many windows as the plan holds of a passage kind on average~~ (2026-12-19, the author: 2.4 windows a plan
+    # against 35 walls taught the network that everything is a wall; v101.26 drew 3.7, the real plans hold 7.9): the
+    # windows as many as the walls hold (lost with the rollback to v101.35, back 2026-12-20 on the author's word)
     cand = [wl for wl in walls if not wl.small and not wl.pillar and wl.nmax and win_fit(wl)
             and (wl.outer or rnd.random() < P_WIN_INNER)]
     n, fails = 0, 0
-    while n < target and cand and fails < 4 * len(cand):
+    while cand and fails < 4 * len(cand):
         wl = rnd.choice(cand)
         if not cap_ok(wl) or (wl.t * _TSCALE < WIN_THIN_T and rnd.random() >= P_WIN_THIN):
             fails += 1
@@ -409,7 +416,7 @@ def pass_fits(kind, wl, a, b, rnd, S):
     if kind == "door-s":
         return GAP_SLIDE_LEN[0] * S <= L <= GAP_SLIDE_LEN[1] * S and L >= SLIDE_MIN_T * wl.t and slide_ok(wl, a, b, rnd)
     if kind == "opening":
-        return open_fits(L)
+        return open_fits(L, wl.t)
     if sum(c[2] == "empty" for c in wl.cuts) >= EMPTY_A_WALL:
         return False
     if kind == "garage":

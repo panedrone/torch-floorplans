@@ -21,8 +21,11 @@ not in them).
 
 A passage in an inner wall with no door in it, its gap crossed by dashed lines from jamb to jamb -- many short
 dashes, never one or two (the author, 2026-12-13: "openings of one dash do not exist, and of two I have not met
-either"): a line holds 5 dashes at least; on a short gap the dashes and the gaps between them are drawn shorter,
-down to 2 hair widths each, and a gap too short for 5 such dashes is no opening, it becomes wall. The dashes 3-7 px
+either"): a line holds 5 dashes at least; ~~on a short gap the dashes and the gaps between them are drawn shorter,
+down to 2 hair widths each, and a gap too short for 5 such dashes is no opening, it becomes wall~~. **2026-12-21 (the
+author):** the pitch of the dashes and the style of the lines are one a drawing and do not depend on the gap's width
+-- dashes shortened on a short gap drew a string of beads, harmful; a gap too short for 5 dashes of the drawing's
+pitch takes an empty passage. The dashes 3-7 px
 with gaps of 2-4 px (x `PX`), drawn `round(1 / f)` times longer and wider on a shrunk sheet so a gap stays a pixel
 (R63, the sheet's spec); the first dash starts at the jamb. No solid line in the gap (a solid line is a window's), no
 hatching, no ticks at the ends. Labelled as a rectangle: along the wall from jamb to jamb (R64), across it
@@ -58,8 +61,9 @@ The author's crops, 2026-12-13. O4 is cut from a whole plan the author sent the 
 
 ### Subtype 1: single
 
-One dashed line across the gap, along a face of the wall or along its axis (the author, 2026-12-13: "both
-positions").
+~~One dashed line across the gap, along a face of the wall or along its axis (the author, 2026-12-13: "both
+positions").~~ **Withdrawn 2026-12-21 (the author): "we throw out drawing and labelling openings with a single dashed
+line".** Not drawn; a wall too thin for the double line takes an empty passage.
 
 ![single: the generator, on the axis and at a face; plain | labelled](images/openings/gen_single.png)
 
@@ -142,13 +146,20 @@ deep (1.6 thicknesses of the wall at least) is kept free of the furniture and th
 
 Read from the labelled real plans (train, validation and test), 2026-12-17: of 206 openings 90 were kept, one by one
 with the author; the faint, the thread-like and the doubtful dropped. Every px at the network's input
-(tools/open_brushes.py). The dashes do not grow with the wall: a dash 3-7 px, a gap 3-5 px, the line 1 px wide in walls
-under 9 px and 2 px from 9 px. The wall sets only where the lines stand. One opening brush a wall brush a plan, thrown
+(tools/open_brushes.py). The dashes do not grow with the wall: ~~a dash 3-7 px, a gap 3-5 px~~ (2026-12-21, the author: "I have not met
+dashes of 3 px"; 148 of the real openings measured at the network's input: a dash 1-3 px, median 2, a gap median 3,
+in three of four at least 0.75 of the dash) ~~a dash 1-2 px, a gap from 0.75 of the dash (the author) and never under
+2 px (1 px of paper smears into a solid line) to 4 px~~ (withdrawn the same day: dashes as short as the line is wide
+read as beads, not as a dashed line drawn by hand) **a dash 5-8 px, a gap 3-4 px**, whole px, read off the author's
+drawing of 2026-12-21 (a dash 5-6 px between two rooms, 7-8 px under a kitchen, the gap about 3 px: half the dash), ~~the line 1 px wide in walls
+under 9 px and 2 px from 9 px~~ (2026-12-21, the author: the lines "implausibly bold", out of the drawing's style)
+thrown once a drawing, the same in all its openings; the line is the drawing's thin line (`_GAP_HAIR`), about 1 px at
+the input whatever the wall. The wall sets only where the lines stand. One opening brush a wall brush a plan, thrown
 among its row with equal weights:
 
 - **A dashed line on each face** -- any wall from 5 px (two 1 px lines need 3 px of paper between them, else one band).
-- **One dashed line on a face** -- any wall.
-- **One dashed line on the axis** -- any wall (the author, 2026-12-18, on 2.jpeg: one dashed line on the axis of a
+- ~~**One dashed line on a face** -- any wall.~~ (withdrawn 2026-12-21)
+- ~~**One dashed line on the axis** -- any wall~~ (withdrawn 2026-12-21) (the author, 2026-12-18, on 2.jpeg: one dashed line on the axis of a
   thick wall between two piers); ~~thin walls (under 9 px) only~~ -- read off the 90 kept, never the author's word,
   against his "both positions" of 2026-12-13 (withdrawn 2026-12-18).
 
@@ -178,8 +189,8 @@ sheet; `tests/test_stand_openings.py` then fails when a case no longer draws its
 | what | share / value | from |
 |---|---|---|
 | openings in an inner wall | ~~an inner gap not left empty filled by an opening in 0.29 of them, a tilted wall's in 0.4~~ (2026-12-18: a passage of an inner or a tilted wall, by the coin that evens the kinds of a plan out, spec_simulator_plan step 5) (step 5 of the order of a plan, spec_simulator_plan, `v101.5`; was: the first in three quarters of the inner walls, a second in three tenths of those); 0.035-0.4 of the sheet long (the upper bound the author's, 2026-12-13, on a plan with a double line along a kitchen's side; was thirteen hundredths) | the generator; the length the author |
-| the subtypes of an opening | ~~single, double in 0.4, 0.6 of the openings; a single line along the axis in 0.5 of them, else along a face~~ by the brushes (ADR 0043, "The brushes"): one opening brush a wall brush a plan, equal weights -- a dashed line on each face, one on a face, one on the axis (thin walls) | the author, 2026-12-13 and 2026-12-17 |
-| the dashes of an opening | 5 at least a line; ~~3-7 px, gaps 2-4 px (x `PX`)~~ a dash 3-7 px, a gap 3-5 px, the line 1 px wide (2 px from a wall of 9 px), all at the network's input whatever the wall (tools/open_brushes.py), shorter on a short gap down to 2 px each, then wall | the author, 2026-12-13; the 90 real openings kept 2026-12-17 |
+| the subtypes of an opening | ~~single, double in 0.4, 0.6 of the openings; a single line along the axis in 0.5 of them, else along a face~~ by the brushes (ADR 0043, "The brushes"): one opening brush a wall brush a plan, equal weights -- a dashed line on each face~~, one on a face, one on the axis (thin walls)~~ (single lines withdrawn 2026-12-21) | the author, 2026-12-13 and 2026-12-17 |
+| the dashes of an opening | 5 at least a line; ~~3-7 px, gaps 2-4 px (x `PX`)~~ a dash 3-7 px, a gap 3-5 px, ~~the line 1 px wide (2 px from a wall of 9 px)~~, all at the network's input whatever the wall (tools/open_brushes.py), ~~shorter on a short gap down to 2 px each, then wall~~; 2026-12-21: a dash 5-8 px, a gap 3-4 px (the author's drawing), whole px, one a drawing, never shortened, the line the drawing's thin line, a gap too short an empty passage | the author, 2026-12-13; the 90 real openings kept 2026-12-17 |
 | the gap of an opening | not held since `v101.5`: a drawn opening is not taken back (was: its light part forty levels over the wall's, else the opening became wall; open: the author's); the wall beside a gap measured a thickness long, 0.25, 1.0 and 2.0 thicknesses off either jamb (kept for the windows' rule) | the author, 2026-12-13; the margin of R14 (a floor over the walls' tones) |
 
 ## The audit

@@ -637,7 +637,7 @@ def junction_piers(walls, rnd, S):
                 if not all(b + m <= c0 or a >= c1 + m for c0, c1 in W.blocked if c1 < s0 - jz or c0 > s0 + jz):
                     continue
                 cut = (a, b, "opening" if rnd.random() < JPIER_DASHED else "empty", 0, 0)
-                if cut[2] == "opening" and not open_fits(L):
+                if cut[2] == "opening" and not open_fits(L, W.t):
                     cut = (a, b, "empty", 0, 0)  # a gap too short for the dashes: an empty passage
                 if cut[2] == "empty" and sum(c[2] == "empty" for c in W.cuts + [x[1] for x in added if x[0] is W]) \
                         >= EMPTY_A_WALL:  # one empty passage a wall (the author, 2026-12-17, docs/adr/0040)

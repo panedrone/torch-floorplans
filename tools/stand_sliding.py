@@ -19,7 +19,6 @@ CASES = {
     "slid": ("slid", (4.0, 1, "outline"), 12, 0, 5, None, "a leaf slid past the jamb along a face"),
     "sunk_middle": ("sunk", (4.0, 2, "outline"), 22, 0, 6, 0.5, "a thick wall: the thin snake sunk in the middle"),
     "sunk_face": ("sunk", (3.0, 2, "grey"), 22, 0, 7, 0.0, "a thick wall: the thin snake by a face"),
-    "wide": ("wide", (3.0, 3, "grey"), 22, 0, 8, None, "a thick outer wall: three or four leaves on three tracks"),
     "wide_two": ("wide", (4.0, 2, "outline"), 22, 0, 9, None, "a thick outer wall: wide door on two tracks"),
     "pocket": ("pocket", (4.0, 1, "outline"), 12, 0, 10, None, "the pocket: a leaf into a slot in the wall"),
     "wardrobe": ("snake", (3.0, 2, "grey"), 12, 3, 11, None, "a wardrobe slider with its name"),

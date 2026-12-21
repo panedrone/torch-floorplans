@@ -1,4 +1,4 @@
-# 0058. A hollow wall read as a wall
+# 0059. A hollow wall read as a wall
 
 - Status: open, 2026-12-20. Recorded on the author's word; nothing decided yet. Not closed: whether the real hollow
   walls are read as walls on more than one plan (no count over the real test set), and whether hollow walls come

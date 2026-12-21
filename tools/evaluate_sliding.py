@@ -1,7 +1,8 @@
 """
 === panedrone: the sliding doors evaluator (spec_simulator_sliding_doors, "The audit"): a drawn sliding door looks
 like no window and no opening. Read off the picture inside each sliding door's label, straightened along its wall:
-no dark line runs whole from jamb to jamb, leaves closing the whole gap shift across the wall, the gap holds ink. Its checks run in
+no dark line runs whole from jamb to jamb, leaves closing the whole gap shift across the wall (neither for the halves,
+NOT_HALVES), the gap holds ink. Its checks run in
 the audit (tools/audit_synth.py); alone it audits a set with them only.
 
     python tools/evaluate_sliding.py data/synth_v101.4
@@ -24,6 +25,11 @@ DARK = 50  # a pixel this many levels under the paper is ink
 WHOLE = 0.9  # a line along this share of the label runs from jamb to jamb
 SHIFT = 2.0  # the leaves' middles this many px of the drawing apart across the wall at least
 INKED = 0.5  # this share of the label's length holds ink at least
+# the halves (spec_simulator_sliding_doors, 2026-12-18): two leaves of 1-2 px about the axis with a pixel of paper
+# between them, the author's (2026-12-20: "keep 1 px") -- shrunk with the sheet that pixel may close and the leaves
+# read as one line on one track: neither check is theirs (v101.49: 48 of 208 halves over slide_straight, 9 over
+# slide_no_shift, every other brush none)
+NOT_HALVES = ("slide_straight", "slide_no_shift")
 PAPER_ACROSS = 5
 
 
@@ -96,6 +102,16 @@ def faults(img, poly, f=1.0, along=None):
     return out
 
 
+def brush_of(im, bbox):
+    """-> the slider brush the generator drew in the label bbox (the image entry's "slides": its brush and its gap's
+    axis on the sheet), the one whose axis's middle is nearest the box's; None without them"""
+    x, y, w, h = bbox
+    cx, cy = x + w / 2, y + h / 2
+    best = min(im.get("slides", []), default=None,
+               key=lambda s: ((s["axis"][0] + s["axis"][2]) / 2 - cx) ** 2 + ((s["axis"][1] + s["axis"][3]) / 2 - cy) ** 2)
+    return best["sub"] if best else None
+
+
 def audit_plan(p, found, n):
     """the checks of one plan (p: tools/audit_synth.py's plan); counts its sliding doors"""
     doors = [a for a in p.anns if p.cls(a) == "door-s"]
@@ -105,8 +121,9 @@ def audit_plan(p, found, n):
     img, ids = p.image(), p.ids()
     for a in doors:
         poly = sp.label_gap(a)  # R102: the gap, not the wall its label takes
+        halves = brush_of(p.im, a["bbox"]) == "halves"
         for k in faults(img, poly, p.f, wall_along(ids, poly)):
-            if k in found:
+            if k in found and not (halves and k in NOT_HALVES):
                 found[k].append({"plan": p.name, "bbox": [int(v) for v in a["bbox"]]})
     return True
 
