@@ -81,7 +81,7 @@ SHAPES = ",".join(plan_io.POLY_CLASSES) + "-" + ",".join(plan_io.OFF_CLASSES)  #
 HOST = os.environ.get("FP_HOST", "localhost")
 PORT = 8000  # the viewer in web/ (web/nginx.conf, web/vite.config.js)
 WINFORMS_PORT = 9003  # the .NET viewer: its base_url
-CONF = 0.6  # (0.5 until 2026-12-19, the author) what the .NET viewer gets (coco_json()); the viewer in web/ gets everything from LOW and hides by its slider
+CONF = 0.7  # (0.5 until 2026-12-19, 0.6 until 2026-12-21, the author) what the .NET viewer gets (coco_json()); the viewer in web/ gets everything from LOW and hides by its slider
 LOW = 0.05  # the network's own threshold (the author, 2026-12-19: a slider of the confidence in the viewer, to see what
 # the empty places hold and what with); the objects at CONF and above are the same as with CONF as the threshold
 MAX_BYTES = 50 * 1024 * 1024

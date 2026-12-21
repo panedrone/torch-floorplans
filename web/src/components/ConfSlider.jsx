@@ -4,7 +4,7 @@ import {Button, Form} from "react-bootstrap";
 // the confidence from which the polygons are drawn (the author, 2026-12-19): the server gives everything from 0.05
 // (tools/serve.py LOW), the slider only hides and shows, the plan is not predicted again
 export const CONF_MIN = 0.05;
-export const CONF_DEFAULT = 0.6; // 0.5 until 2026-12-19 (the author)
+export const CONF_DEFAULT = 0.7; // 0.5 until 2026-12-19, 0.6 until 2026-12-21 (the author)
 
 export function ConfSlider({conf, onConf}) {
     return <div className="d-flex align-items-center gap-2 small" title="the confidence from which objects are drawn">
