@@ -19,19 +19,21 @@ letters mark crops of unknown choice, kept only by his word.
 |---|---|
 | ~~A6~~ | moved to type 3: no plain cluster in its middle (the author, 2026-12-20) |
 | ~~A9~~ | moved to type 3: its lines equal, its knots type 3's dots (the author, 2026-12-20) |
-| ![R01](images/windows/R01.png) | the faces, a dark bar in the middle, about a third of the wall thick (kept, the author) |
-| ![R15](images/windows/R15.png) | as R01 (kept, the author) |
+| ~~R01~~ | moved to type 3: the bar between the faces no cluster, labelled face to face (the author, 2026-12-21) |
+| ~~R15~~ | moved to type 3, as R01 (the author, 2026-12-21) |
 
 - The two faces of the wall run across the gap as two thin lines, paper between them (2026-12-20).
 - One line in the middle of another make than the faces: ~~a hair line with knots -- at its ends by the reveals (A6)
-  or frames along it (A9) --~~ (A6, A9 moved to type 3, 2026-12-20) or a dark bar about a third of the wall thick
-  (R01, R15) (2026-12-20); or a cluster (below, the author, 2026-12-20).
+  or frames along it (A9) --~~ (A6, A9 moved to type 3, 2026-12-20) ~~or a dark bar about a third of the wall thick
+  (R01, R15) (2026-12-20)~~ (moved to type 3, 2026-12-21); or a cluster (below, the author, 2026-12-20).
 - ~~One label from reveal to reveal and from face to face; the knots inside it (A9) (2026-12-20). The bar and the knots
   only: the cluster labels itself alone (below).~~ The label takes the middle alone, as the cluster: along from reveal
   to reveal, across the bar's thickness ~~or the height of the knots (A9)~~; the faces across the gap and the paper
-  between outside it (2026-12-20, the author: "for type 1 only the cluster now").
+  between outside it (2026-12-20, the author: "for type 1 only the cluster now"). (2026-12-21: the bar gone to type 3;
+  the clusters label themselves as below.)
 - What makes type 1: the mass across the gap gathered as a bell -- a bar, a cluster, a band --, not
-  spread evenly or in periods (2026-12-20, the author); the faces across the gap may be drawn or not. A sunk band of
+  spread evenly or in periods (2026-12-20, the author); the faces across the gap may be drawn or not. ~~A bar~~
+  (2026-12-21, the author: "a single line is no cluster", to type 3). A sunk band of
   three lines and more is type 1 (Type 1, a sunk band, below).
 
 ### Type 1, its middle a cluster (type 5 until 2026-12-20)
@@ -158,6 +160,14 @@ as the sunk band of type 1 (above): the label the band only, reveal to reveal.
 | ![G18](images/windows/G18.png) | the plain look (kept, the author) |
 | ![G51](images/windows/G51.png) | the plain look (kept, the author) |
 | ![A9](images/windows/A9.png) | author's crop: three equal lines face to face, three knots of frames along the middle -- type 3 with its dots; moved from type 1 (the author, 2026-12-20) |
+| ![R01](images/windows/R01.png) | the faces, a dark bar in the middle, about a third of the wall thick; moved from type 1, labelled face to face (the author, 2026-12-21: "we no longer count a line as a cluster, label from edge to edge, not the centre alone") |
+| ![R15](images/windows/R15.png) | as R01, moved from type 1 (the author, 2026-12-21) |
+
+- The bar (R01, R15) takes type 3's small squares too, in the same share of the plans ~~and of the same sizes~~,
+  centred on it (2026-12-21, the author, his crop of a bar with knots along it). Stand case `t1_bar_sq`.
+- **2026-12-21 (the author): "do not draw wall-like middle lines"** -- the bar two of the window's line widths thick
+  (`WIN1_BAR`), thicker and darker than the faces, never a wall brush (~~about a third of the wall~~); its squares
+  three of its widths (`WIN1_BAR_SQ`): small knots, as on his crop.
 | ![A6](images/windows/A6.png) | author's crop: three lines face to face, the middle a hair line with small dark knots at its ends; moved from type 1 (the author, 2026-12-20: no plain cluster in its middle) |
 | ![G61](images/windows/G61.png) | the plain look (kept, the author) |
 | ![R08](images/windows/R08.png) | the plain look, four lines (kept, the author) |
@@ -177,8 +187,14 @@ as the sunk band of type 1 (above): the label the band only, reveal to reveal.
 | ![R22](images/windows/R22.png) | a ragged scan, two light bands with a dark line between, no joints (kept, the author) |
 | ![R11](images/windows/R11.png) | a wall drawn as an outline, three grey lines in the gap (kept, the author) |
 
-- Three lines and more across the gap, all of one make; the outer ones at the faces; the whole symmetric about the
-  wall's axis (2026-12-20). Not type 1: no middle of another make; not type 2: more than two lines.
+- Three lines and more across the gap, all of one make; the outer ones at the faces; ~~the whole symmetric about the
+  wall's axis (2026-12-20)~~. Not type 1: no middle of another make; not type 2: more than two lines.
+- **2026-12-21 (the author): "full random of the distances between the inner lines, but no clusters"** -- the steps
+  between the lines thrown at random once a plan, each half the even step at least (`WIN3_SPREAD_MIN`), so no two
+  lines press together; the lines as wide as the widest step asks (the paper at most `WIN_GAP_MAX` of a line). Where
+  the wall is too thin for them, the steps are drawn toward the even one as far as it asks (a line never wider than
+  the paper beside it); in the thinnest walls they come even. The wide-paper look (A25) keeps its own steps. Stand
+  cases `t3_spread4`, `t3_spread5`.
 - One label from reveal to reveal and from face to face~~, but where lines across cut it into sections (2026-12-20)~~.
   **2026-12-21 (the author): "the sections inside a span do not work, always label the whole span as one section"** -- one label from reveal to reveal over every joint; a joint drawn like a pier of the wall is not drawn at all ("we pretend not to know of such windows"): nothing inside a span may look like a wall brush.
 - ~~A line across the gap from face to face is the border of the label's sections: each section a label of its own;

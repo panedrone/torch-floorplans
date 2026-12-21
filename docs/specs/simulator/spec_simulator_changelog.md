@@ -1539,3 +1539,13 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   inside a span may look like a wall brush. Stand cases `t3_joints_line`, `t3_joints_ticks` added.
 - 2026-12-21. The garage gate out again (the author: "we cancelled the gates but keep drawing them"): withdrawn
   2026-12-19, it came back with the rollback to v101.35; `"garage"` out of the outer walls' passage kinds.
+- 2026-12-21. Windows, type 3 flush: the steps between its lines at random (the author: "full random of the distances
+  between the inner lines, but no clusters"), each half the even step at least, one draw a plan; drawn toward the even
+  step where the wall is too thin. Stand cases `t3_spread4`, `t3_spread5` added.
+- 2026-12-21. Windows: the dark bar between the faces (R01, R15) moved from type 1 to type 3 (the author: "a line is
+  no cluster any more; label from edge to edge, not the centre alone"): drawn as before, one label face to face over
+  the span. Type 1 keeps the clusters (with the faces across the gap and the sunk one). In the code the key 1 kept.
+- 2026-12-21. Windows: type 3's small squares on the dark bar too (the author, his crop), the same share and sizes;
+  stand case `t1_bar_sq`.
+- 2026-12-21. Windows: the dark bar thinned to two line widths (the author: "do not draw wall-like middle lines"; was a
+  third of the wall), its squares three of its widths.

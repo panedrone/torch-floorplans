@@ -1,6 +1,6 @@
 {
  "date": "2026-12-21",
- "note": "2026-12-21: one label a span over its joints; type 5 draws no posts (the author)",
+ "note": "2026-12-21: the bar two line widths, small squares on it, three of its widths (the author)",
  "cases": [
   "balcony",
   "grey_wall",
@@ -8,6 +8,7 @@
   "posts_four",
   "posts_short",
   "t1_bar",
+  "t1_bar_sq",
   "t2_thin",
   "t3_band_sill",
   "t3_band_sunk",
@@ -16,6 +17,8 @@
   "t3_four",
   "t3_joints_line",
   "t3_joints_ticks",
+  "t3_spread4",
+  "t3_spread5",
   "t3_three",
   "t3_uneven2",
   "t3_uneven3",

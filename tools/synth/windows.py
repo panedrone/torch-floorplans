@@ -17,7 +17,8 @@ How a window comes to be ("One look a plan, reckoned before it is drawn"):
 # flake8: noqa: F821
 
 # ... the recipe: the look of a plan's windows ("window types (R45)") ......................................
-WIN_TYPES = (1, 2, 3, 4, 5)  # 1 the faces and a middle that differs, 2 two lines at the faces, 3 lines flush with the
+WIN_TYPES = (1, 2, 3, 4, 5)  # 1 the faces and a middle that differs (since 2026-12-21, the author: type 3, labelled face
+# to face; the key 1 kept in the code), 2 two lines at the faces, 3 lines flush with the
 # gap or a band between the faces drawn across it, 4 a band sunk into the gap, 5 a cluster between the faces drawn
 # across it (spec_simulator_windows_from_pictures, back on 2026-12-20) ...
 WIN_TYPES_W = (0.10, 0.3, 0.4, 0.15, 0.05)  # ... the plans of each look; the cluster (the key 5) is type 1 with a
@@ -54,9 +55,15 @@ WIN1_MID_W = (1.0, 0.0, 0.0)  # type 1: the middle a bar (R01, R15; back 2026-12
 # A9 moved there), ~~a dashed line~~ (out: the author, 2026-12-18)
 P_WIN1_KENDS = 0.0  # ... of those with knots, the knots at the ends only, by the reveals (A6); else along the line (A9);
 # ~~0.5~~ 0 since 2026-12-20: A6 moved to type 3 (the author: no plain cluster in its middle), the look left with no crop
-WIN1_BAR = 1 / 3  # ... the bar this share of the wall's thickness (R01, R15: "about a third")
+WIN1_BAR = 2.0  # ... the bar this many of the window's line widths thick (the author, 2026-12-21: "do not draw
+# wall-like middle lines" -- thicker and darker than the faces, never a wall brush; ~~1 / 3 of the wall's thickness,
+# R01, R15: "about a third"~~)
+WIN1_BAR_SQ = 3.0  # ... its squares this many of its widths (the author, 2026-12-21, his crop: small knots)
 WIN_DASH = (0.6, 0.3)  # type 1: a dash and the gap after it, shares of the thickness (G14)
-WIN3_LINES_W = (0.56, 0.33, 0.11)  # type 3: 3, 4 or 5 equal lines
+WIN3_LINES_W = (0.56, 0.33, 0.11)  # type 3: 3, 4 or 5 ~~equal~~ lines
+WIN3_SPREAD_MIN = 0.5  # type 3 flush: the paper between its lines at random, one draw a plan (the author, 2026-12-21:
+# "full random of the distances between the inner lines, but no clusters") -- each step this share of the even step
+# at least, so that no two lines press together into a cluster
 WIN4_LINES_W = (0.65, 0.35)  # the band look: a band of 2 or 3 lines ...
 WIN_INSET_W = (0.2, 0.6)  # ... this share of the thickness wide, never past the room between the faces ...
 P_WIN_TO_FACE = 0.4  # ... pressed to a face in this share of the plans, else anywhere between the faces ...
@@ -205,6 +212,10 @@ def window_look(rnd, want=None):
         mid = ("knots" if fixed["knots"] else "bar" if fixed["thick"] else "dash") if want else rnd.choices(
             ("bar", "knots", "dash"), WIN1_MID_W)[0]
         look.update(thick=mid in ("knots", "bar"), knots=mid == "knots", dash=mid == "dash")
+        if mid == "bar":  # type 3 since 2026-12-21: type 3's small squares on the bar too (the author, his crop of a
+            # bar with knots along it), the same share and sizes
+            look["sq"] = rnd.uniform(*WIN3_SQ_STEP) if rnd.random() < P_WIN3_SQ else 0.0
+            look["sqk"] = rnd.random() ** 2
         if mid == "knots":
             look["knot"] = rnd.uniform(*WIN_THICK_KNOT_STEP)
             look["kends"] = fixed.get("kends", False) if want else rnd.random() < P_WIN1_KENDS
@@ -251,6 +262,8 @@ def window_look(rnd, want=None):
             look["sq"] = rnd.uniform(*WIN3_SQ_STEP) if rnd.random() < P_WIN3_SQ else 0.0
             look["sqk"] = rnd.random() ** 2  # their size, 0 a dot three line widths on the middle of the inner lines to
             # 1 the largest (a px of paper left to the outer lines), the small more often (the author, 2026-12-20)
+            if not look.get("uneven"):  # the steps between the lines at random, no cluster (the author, 2026-12-21)
+                look["spread"] = spread3(rnd, look["k"])
     return look
 
 
@@ -469,15 +482,28 @@ def _widen(w, whole):
     return math.ceil(w / whole - 1e-9) * whole if whole else w
 
 
-def _equal(x0, x1, k, h, whole):
+def _equal(x0, x1, k, h, whole, spread=None):
     """k equal lines at an equal step over [x0, x1], the outer edges of the outer two on x0 and x1: hair lines, or
     where that leaves more paper than WIN_GAP_MAX of a line, lines of the least width that keeps it -- a quarter of
-    their step, a line on a face thickened inward (docs/adr/0026) -> ([(x, w)], the step)"""
+    their step, a line on a face thickened inward (docs/adr/0026) -> ([(x, w)], the step). spread: the k - 1 steps'
+    shares of the whole (type 3, WIN3_SPREAD_MIN), the widest step keeping WIN_GAP_MAX; the step returned the even one"""
+    sh = list(spread) if spread and len(spread) == k - 1 else [1.0 / (k - 1)] * (k - 1)
+    top = max(sh)
     w = h
-    if (x1 - x0 - w) / (k - 1) - w > WIN_GAP_MAX * w:
-        w = _widen((x1 - x0) / ((k - 1) * (1 + WIN_GAP_MAX) + 1), whole)
-    s = (x1 - x0 - w) / (k - 1)
-    return [(x0 + j * s, w) for j in range(k)], s
+    if (x1 - x0 - w) * top - w > WIN_GAP_MAX * w:
+        w = _widen((x1 - x0) * top / (1 + WIN_GAP_MAX + top), whole)
+    run, xs = x1 - x0 - w, [x0]
+    for f in sh:
+        xs.append(xs[-1] + run * f)
+    return [(x, w) for x in xs], run / (k - 1)
+
+
+def spread3(rnd, k):
+    """type 3 flush: the k - 1 steps between its lines at random over the simplex, each WIN3_SPREAD_MIN of the even
+    step at least (the author, 2026-12-21) -> their shares of the whole"""
+    e = [rnd.expovariate(1.0) for _ in range(k - 1)]
+    free = 1.0 - WIN3_SPREAD_MIN
+    return [(WIN3_SPREAD_MIN + free * (k - 1) * v / sum(e)) / (k - 1) for v in e]
 
 
 def _face(reveal, wb, h, whole):
@@ -548,7 +574,13 @@ def _reckon(look, T, Tn, h, whole):
             return None
     elif typ == 3:  # equal lines flush with the gap; in a thin wall of a plan that draws it, over a box wider than it
         x0 = (T - look["wide"] * Tn) / 2 if look.get("wide") and Tn < WIN_THIN_T else 0.0  # R22, G63
-        ls, s = _equal(x0, T - x0, k, h, whole)
+        sh = look.get("spread") if look.get("spread") and len(look["spread"]) == k - 1 else None
+        for g in ((1.0, 0.75, 0.5, 0.25, 0.0) if sh else (0.0,)):  # the random steps drawn toward the even one as far
+            # as the wall asks: a line never wider than the paper beside it, the lines apart (the author, 2026-12-21)
+            ls, s = _equal(x0, T - x0, k, h, whole, [1 / (k - 1) + g * (f - 1 / (k - 1)) for f in sh] if g else None)
+            if g == 0.0 or (_apart([(x, w, "line") for x, w in ls], h, whole, look.get("mush", False))
+                            and all(y - (x + w) >= w - 1e-9 for (x, w), (y, _) in zip(ls, ls[1:]))):
+                break
         lines, band = [(x, w, "line") for x, w in ls], (x0, T - x0, k)
     else:  # a band narrower than the wall, a reveal of one step at least to each face: never in a thin wall
         if Tn < WIN_THIN_T:
@@ -962,8 +994,8 @@ def _parts(look, lay, T, t, L, q, whole, h):
             continue
         if role == "mid" and _mid(look) == "bar":  # R01, R15: a dark bar about a third of the wall, reveal to reveal
             c = (q0 + q1) / 2
-            rects.append((0.0, L, c - WIN1_BAR * t / 2, c + WIN1_BAR * t / 2))
-            mid = (c - WIN1_BAR * t / 2, c + WIN1_BAR * t / 2)
+            rects.append((0.0, L, c - WIN1_BAR * lw / 2, c + WIN1_BAR * lw / 2))
+            mid = (c - WIN1_BAR * lw / 2, c + WIN1_BAR * lw / 2)
             continue
         rects.append((-e + fl, L + e - fl, q0, q1) if role == "line" and e else (0.0, L, q0, q1))  # sunk: box to box
         if role == "mid" and _mid(look) == "knots":  # A9, A6: knots where the sections of the look meet -- a square of
@@ -987,6 +1019,8 @@ def _parts(look, lay, T, t, L, q, whole, h):
                 rects.append((s0, s0 + b1 - b0, b0, b1))
     glass = (b0 + lw, b1 - lw) if look.get("glass") and narrow and b1 - b0 > 2 * lw else None
     inner = [r for r in rows if r[2] != "face"][1:-1] if window_type(t, look, (0, 0, 0)) == 3 else []
+    if not inner and _mid(look) == "bar" and mid:  # the bar, type 3 since 2026-12-21: its squares on it (the author)
+        inner = [(mid[0], mid[1], "mid")]
     if look.get("sq") and inner:  # small squares across the inner lines, short of the outer two by half the paper
         # between (the author, 2026-12-20): a frame's knots, no joint -- the sections and the label as without them
         outer = [r for r in rows if r[2] != "face"]
@@ -997,6 +1031,8 @@ def _parts(look, lay, T, t, L, q, whole, h):
         m0, m1 = inner[0][0] - g0, inner[-1][1] + g1  # the largest
         cm, big = (m0 + m1) / 2, (m1 - m0) / 2
         half = min(big, 1.5 * lw + (big - 1.5 * lw) * look.get("sqk", 1.0))
+        if inner[0][2] == "mid":  # the bar's squares: WIN1_BAR_SQ of its widths, small (the author, 2026-12-21)
+            half = min(big, WIN1_BAR_SQ * (inner[0][1] - inner[0][0]) / 2)
         q0, q1 = cm - half, cm + half
         bounds = [0.0] + sorted(look.get("jpos", ())) + [L] if big > lw / 2 + 1e-6 else [0.0]
         for u, v in zip(bounds, bounds[1:]):
@@ -1094,9 +1130,8 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None, room=None):
     if not hasattr(wl, "mid"):
         wl.mid = {}
     wl.mid.pop((a, b), None)
-    if look.get("type") == 1 and p["mid"]:  # type 1: the middle alone labelled, as the cluster -- the faces across the
-        # gap and the paper between are no window (the author, 2026-12-20: "for type 1 only the cluster now")
-        wl.mid[(a, b)] = (p["mid"][0] + 0.5, p["mid"][1] - 0.5)
+    # ~~type 1: the middle alone labelled, as the cluster (the author, 2026-12-20)~~ -- 2026-12-21, the author: the bar
+    # between the faces (R01, R15) is type 3, no cluster: one label face to face (wl.mid stays empty)
     wl.wlw[(a, b)] = max(q1 - q0 for q0, q1, _ in rows)  # the thickest line
     e, fl = p["sunk"]  # R66: the frame runs this far into each wall end, its box at the far end
     if e:
@@ -1159,7 +1194,7 @@ def _label_span(wl, a, b, grow):
         # nor the faces drawn across it
         return s0, s1, n0, n1
     m = getattr(wl, "mid", {}).get((a, b))
-    if m:  # type 1: across, its middle alone
+    if m:  # ~~type 1: across, its middle alone~~ (none since 2026-12-21: the bar is type 3, face to face)
         return s0, s1, m[0], m[1]
     f = getattr(wl, "fig", {}).get((a, b))
     if f:  # a figured gap (R55): its narrow part
