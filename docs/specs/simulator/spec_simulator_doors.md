@@ -10,7 +10,7 @@ and the sliding doors have specs of their own: [spec_simulator_double_doors.md](
 ## The rules
 
 **What a door is.** A door is a gap in a wall with a leaf hinged at one jamb and the arc of its swing in front of
-it. The leaf may be open to any angle; the arc may be drawn whole, as a straight chord, short or not at all. A sill drawn in the gap, like the plan's windows, leaves it a door. Its sweep never
+it. The leaf may be open to any angle; the arc may be drawn whole, as a straight chord, short or not at all. ~~A sill drawn in the gap, like the plan's windows, leaves it a door.~~ (withdrawn, the author, 2026-12-22: window lines in a door gap are nonsense) Its sweep never
 crosses another wall. The jambs may be outlined white blocks; sidelights may stand by an entry door.
 
 **What is not a door.** An arc is a door only at an opening of a wall: a curved stair, a railing, the edge of a
@@ -27,7 +27,7 @@ the look-alikes' (their spec, R24 and R51).
 **How it is labelled.** A door is labelled as it is drawn: the gap across the wall and, in front of it, the swing of
 its leaf -- from the leaf closed along the wall, round the arc to its tip, back along the leaf to the hinge. A
 partially open leaf: its sector up to the leaf; a door with a short arc or none: the sector the whole arc would
-close. The leaf and the arc lie on the label's edge; a sill in the gap is inside the label.
+close. The leaf and the arc lie on the label's edge; a sill in the gap is inside the label (R46).
 
 **What may cover it.** Nothing stands in a door's swing or right at its frame: furniture, walls, look-alikes and
 pieces keep out of the swing and of 1.6 thicknesses of the wall round the gap, and a door whose sweep would cross
@@ -42,10 +42,10 @@ another wall is not drawn. Only text may lie over a door: room names and dimensi
   with a leaf from its centre where no wall has a gap (R23).
 - A door whose box would cover another wall beyond its jambs (more than 4 px and a twentieth of the box) is not drawn,
   the wall stays whole (R31).
-- A sill in a door gap is drawn as the plan's windows of lines are (lines, band, end lines, frame blocks; never a thick
+- **R46 (the author, 2026-12-22): a sill in a door gap is a double line alone -- two hair lines across the gap at the wall's faces, under the leaf**; ~~withdrawn the same morning (no sill at all)~~. ~~A sill in a door gap is drawn as the plan's windows of lines are (lines, band, end lines, frame blocks; never a thick
   window of R75), under the leaf, only
   in swing doors; never in an empty gap or an opening, where nothing but the lines would tell it from a window; the
-  single threshold line of the floor fills stays as it is (R46).
+  single threshold line of the floor fills stays as it is (R46).~~
 - An arc drawn as a straight chord back to the closed leaf bounds the label as a triangle (R57).
 - Door frames (v38, in 0.3 of the plans): a white block with an outline in the wall ink at both jambs of every door,
   double door and sliding door, centred on the wall, one size a plan. ~~0.8-1.5 wall thicknesses along, 1.0-2.6 across;
@@ -63,7 +63,11 @@ another wall is not drawn. Only text may lie over a door: room names and dimensi
   half bathroom and a laundry under "Half Bathroom / 25.00 sq ft / 5' x 5'" not found): a block of two or three
   lines -- the name in title case, the area, the dimensions -- lying in the swing from the gap's line on, the leaf
   and the arc drawn over it.
-- Doors partially open at 20-70 degrees, a third of them with no arc; no door is drawn as a stick with no arc when fully open (R71 withdrawn 2026-12-09, see the changelog).
+- The leaf of every swing door at an angle even from 20 to 120 degrees (the author, 2026-12-22, on a commercial plan of
+  double doors open past the right angle; none past 90 among 744 real doors checked by eye, the most 120 by his word;
+  ~~0.35 of the doors partially open at 20-70 degrees, the rest at 90~~): past 90 the leaf's tip lies past the hinge,
+  the whole sweep drawn, the label out to the tip (stand: doors/past_90, double_doors/past_90). Under 90 a third of
+  them with no arc; no door is drawn as a stick with no arc when fully open (R71 withdrawn 2026-12-09, see the changelog).
 
 ## The subtypes and the originals (2026-12-10)
 
@@ -141,7 +145,7 @@ set has one. The rows say what exists; the shares above are counted over the 96.
 
 | rules | paragraph |
 |---|---|
-| R46 (a sill in the gap), R71 (the leaf alone), R31 (the sweep crosses no wall) | what a door is |
+| R46 (a sill in the gap, a double line), R71 (the leaf alone), R31 (the sweep crosses no wall) | what a door is |
 | R23 (arcs that are no door), R68 (the mark of an entrance), R24 (doors with no opening, in the look-alikes' spec) | what is not a door |
 | R57 (labelled as drawn) | how it is labelled |
 | R58, R60, R61, R64, R67 | the sliding doors' spec |
@@ -151,7 +155,7 @@ set has one. The rows say what exists; the shares above are counted over the 96.
 
 `tools/stand.py doors`, approved by the author 2026-12-15 (all 23): every look of the paragraphs above drawn by the
 generator's own functions in a fixed gap of a fixed wall -- the swings open and partly open, in thin and thick walls,
-a sill, the jambs, a room label over the swing (one line and a block), the marks of an entrance -- and what is no door:
+a sill (a double line, 2026-12-22), the jambs, a room label over the swing (one line and a block), the marks of an entrance -- and what is no door:
 the arcs of stairs and railings, a swing with no gap, a swing grown into a blank wall (single and double, R51), a swing
 in a corner (R24), and the two single doors at a joining wall and through a pier (the double doors' spec), labelled
 as two doors. Bare on the left, the label as a pale fill on the right; `tests/test_stand_doors.py` holds them to it,
@@ -164,7 +168,7 @@ and a build does not start when one is not drawn as approved.
 | what | share / value | from |
 |---|---|---|
 | room labels over door swings | 0.5 of the doors of the plans with text over doors (was about a third; the plans: the row "text" of the text spec); a block of the name, the area and the dimensions in 0.5 of the labels, else one line | here, 2026-12-15 (from the main line's spec of 2026-12-11) |
-| sills in door gaps (R46) | 0.5 of the plans, 0.6 of the gaps of their swing doors, drawn as the plan's windows | R46 |
+| sills in door gaps (R46) | 0.5 of the plans, one coin a drawing: every swing door of the plan, single and double (the author, 2026-12-22; ~~0.6 of the gaps of their swing doors~~), a double line at the faces (the author, 2026-12-22; ~~drawn as the plan's windows~~) | R46 |
 | door jambs as outlined white blocks | 0.3 | Plan features |
 | sidelights; the whole sweep of a double door | 0.3; 0.5 | |
 | the mark of an entrance (R68) | 0.5 of the plans; two marks in 0.3 of them; the step 1.0-1.6 gap lengths along, 0.3-0.8 deep; 0.4 of the marks at an outer swing door, the rest at an empty outer gap (measured: 21 marks drawn on 40 plans that all tried, the rest of the outsides taken) | here |

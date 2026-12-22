@@ -40,6 +40,7 @@ def wall_scene(rnd, t, a, L):
         cv2.fillPoly(mask, [sp.ipoly(sp.seg_rect(wl.p0, wl.p1, wl.t, a=s0, b=s1))], 1)
     img[mask > 0] = 255
     sp.draw_wall_style(img, mask, style, pen, rnd, tone=None if style == "solid" else fill)
+    wl.frame = sp.wall_frame(img, [(mask, style)])  # kept at the gap once the window is drawn (sp.keep_frame())
     return img, wl, style, pen, fill
 
 
@@ -57,6 +58,7 @@ def mush(rnd):
     before = img.copy()
     sp.draw_window(img, wl, a, a + L, fill, rnd, look, band)
     sp.window_mush(img, before, wl, a, a + L, fill, sp.mush_degree(rnd))
+    sp.keep_frame(img, *wl.frame)
     return img, [sp.window_label(wl, a, a + L)]
 
 
@@ -79,6 +81,7 @@ def type3(rnd):
     ink = int(min(max(0, dark + over), sp.WIN_PAPER_TONE - sp.WIN_BG_OVER))
     wl.win = {(a, a + L): band}
     sp.draw_window(img, wl, a, a + L, ink, rnd, look, band)
+    sp.keep_frame(img, *wl.frame)
     return img, [sp.window_label(wl, a, a + L)]
 
 

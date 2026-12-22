@@ -66,12 +66,15 @@ def seg_rect(p0, p1, t, e0=0.0, e1=0.0, a=None, b=None, n0=None, n1=None):
 
 
 GAP_GRIP = 0.0  # R102 struck (the author, 2026-12-21: "take the crutch of grabbing the wall out"): a gap's label is
-# the gap alone, every class; ~~3.0 px at the network's input of the wall at each end ("three pixels")~~ (2026-12-16)
+# the gap alone, ~~every class~~ every class but the swing and folding doors; ~~3.0 px at the network's input of the wall
+# at each end ("three pixels")~~ (2026-12-16)
+DOOR_GRIP = 3.0  # R102 back for the swing and folding doors (the author, 2026-12-21): px at the network's input of the
+# wall at each end -- the real labels take the jambs (real test: v160 doors 0.94 of their length, poly AP50 0.82 -> 0.59)
 
 
-def grip():
-    """R102: GAP_GRIP in the drawing's px (more on a big sheet, which the loader shrinks)"""
-    return GAP_GRIP / max(_TSCALE, 1e-6)
+def grip(px=None):
+    """R102: GAP_GRIP (or px) in the drawing's px (more on a big sheet, which the loader shrinks)"""
+    return (GAP_GRIP if px is None else px) / max(_TSCALE, 1e-6)
 
 
 def grow_run(a, b, th, lo, hi):
@@ -79,7 +82,7 @@ def grow_run(a, b, th, lo, hi):
     return max(lo, a - th), min(hi, b + th)
 
 
-def gap_run(wl, a, b):
+def gap_run(wl, a, b, px=None):
     """spec_simulator_plan R102: the run along the wall of the label of the gap [a, b] -- the gap grown by grip() at
     each end, never past the wall's labelled ends, never past the middle of the pier to the next gap (a fireplace's box
     in the wall's place included) -> (a', b')"""
@@ -91,7 +94,7 @@ def gap_run(wl, a, b):
             lo = max(lo, (c[1] + a) / 2)
         elif c[0] >= b - 1e-6:
             hi = min(hi, (b + c[0]) / 2)
-    return grow_run(a, b, grip(), lo, hi)
+    return grow_run(a, b, grip(px), lo, hi)
 
 
 def at(p0, p1, s, q=0.0):

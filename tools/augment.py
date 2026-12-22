@@ -448,6 +448,10 @@ def rescale_roundtrip(img, rng, cfg, down=None, side=None):
     return cv2.resize(small, (w, h), interpolation=up)
 
 
+LIGHT_SIDE_MIN = 256  # camera in bad light only on a sheet whose long side is over this many px: never on the
+# smallest, 256 x 256 or 256 long (the author, 2026-12-22: "such sizes with such distortions we do not draw")
+
+
 def scan_noise(img, rng, cfg):
     """in random order: grey paper (p_paper), camera light (p_light), Gaussian blur 0..0.8 (0.2), Gaussian noise 0..8 (0.2),
     salt and pepper 0..1% (0.15), JPEG 50..90 (0.2)."""
@@ -470,8 +474,9 @@ def scan_noise(img, rng, cfg):
             return _host(torch.where(u[0] < p, (u[1] < 0.5).to(torch.uint8) * 255, _dev(x)))
         return np.where(u[0] < p, (u[1] < 0.5).astype(np.uint8) * 255, x).astype(np.uint8)
 
+    light = cfg["p_light"] if max(img.shape[:2]) > LIGHT_SIDE_MIN else 0.0  # no bad light on the smallest sheets
     ops = [(cfg["p_paper"], lambda x: grey_paper(x, rng, cfg)),
-           (cfg["p_light"], lambda x: camera_light(x, rng, cfg)), (0.2, blur), (0.2, noise), (0.15, salt_pepper),
+           (light, lambda x: camera_light(x, rng, cfg)), (0.2, blur), (0.2, noise), (0.15, salt_pepper),
            (0.2, lambda x: _jpeg(x, rng, 50, 90))]
     for i in rng.permutation(len(ops)):
         p, f = ops[i]
@@ -484,6 +489,19 @@ def _gray3(img):
     return cv2.cvtColor(cv2.cvtColor(img, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB)
 
 
+PAPER_MEDIAN_MIN = 205  # the sheet's median grey after the camera or the grey paper at least this light, or no darker
+# than it was: the darkest of 222 real sheets (their median, a picture over 1024 shrunk to 1024; the author,
+# 2026-12-22: "darkening of such strength is unreal, we label emptiness" -- the lightest tenth alone let a bright
+# corner pass a sheet dark all over)
+
+
+def _median_ok(before, after):
+    """PAPER_MEDIAN_MIN: the sheet after an effect no darker overall than the darkest real one, or than it was"""
+    g0 = cv2.cvtColor(before, cv2.COLOR_RGB2GRAY) if before.ndim == 3 else before
+    g1 = cv2.cvtColor(after, cv2.COLOR_RGB2GRAY) if after.ndim == 3 else after
+    return float(np.median(g1)) >= min(PAPER_MEDIAN_MIN, float(np.median(g0))) - 1e-6
+
+
 def grey_paper(img, rng, cfg=None):
     """white paper -> an even grey of paper_tone, black ink -> paper_ink x that tone, everything between in
     proportion; a slow gradient of up to +-8% across the sheet. The ink at least light_min_contrast below the paper;
@@ -493,7 +511,7 @@ def grey_paper(img, rng, cfg=None):
     out = _grey_paper(img, rng, cfg)
     g = cv2.cvtColor(out, cv2.COLOR_RGB2GRAY) if out.ndim == 3 else out
     p90, p2 = _percentile_u8(g, (90, 2))
-    if float(p90) >= cfg["light_min_paper"] and float(p90 - p2) >= cfg["light_min_contrast"]:
+    if float(p90) >= cfg["light_min_paper"] and float(p90 - p2) >= cfg["light_min_contrast"] and _median_ok(img, out):
         return out
     return img
 
@@ -626,7 +644,7 @@ def camera_light(img, rng, cfg=None, ev=None, auto=None, field=None, shadow=None
             # darkness: the paper and the lines no darker and no fainter than the real drawings' (docs/adr/0008,
             # 2026-12-16); overexposure: keep >= 35% of the original line contrast, otherwise light-grey walls
             # vanish while their labels stay
-            if c >= need and p >= paper and (ev <= 0 or c >= 0.35 * c0):
+            if c >= need and p >= paper and (ev <= 0 or c >= 0.35 * c0) and _median_ok(img, out):
                 return out
             ev /= 2.0
         return img  # lines would vanish: skip the effect rather than train on invisible walls

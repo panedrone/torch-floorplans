@@ -10,7 +10,7 @@ The specs by class:
 - [Text on the plans](spec_simulator_text.md)
 - [The plan: its layout, junctions, passages and features](spec_simulator_plan.md)
 - [Walls and pillars](spec_simulator_walls.md)
-- [Windows](spec_simulator_windows.md)
+- [Windows](spec_simulator_windows_from_pictures.md)
 - [Doors: swing doors and entrances](spec_simulator_doors.md)
 - [Double doors](spec_simulator_double_doors.md)
 - [Sliding doors](spec_simulator_sliding_doors.md)
@@ -244,7 +244,7 @@ taken from life (not invented, not an extreme) frees the neighbouring class. To 
 
 ## Subtypes and the table of the originals (the author, 2026-12-10)
 
-Every class is told apart into subtypes the way the windows are (`spec_simulator_windows.md`, types 1-4): a few
+Every class is told apart into subtypes the way the windows are (`spec_simulator_windows_from_pictures.md`): a few
 kinds, each defined by what tells it from the others, the generator drawing each and the label following it. Under
 the subtypes the spec keeps a section **The originals**: every real object the subtypes stand on, one row each --
 its crop with the label (`images/<class>/<key>.png`), the same fields for every row (what the generator draws by),

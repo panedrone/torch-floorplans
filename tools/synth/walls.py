@@ -375,10 +375,34 @@ def framed_walls(img, walls, poly, ink, rnd):
                              cv2.LINE_AA)
 
 
+def _frame_edge(mask):
+    """the pixels of a wall mask's outline, the gap ends included: where a grey-framed wall draws its dark frame"""
+    return (cv2.morphologyEx(mask, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0) & (mask > 0)
+
+
+def wall_frame(img, parts):
+    """the walls' outline as drawn, for keep_frame(): (its pixels, the image as the walls left it) -- of every style:
+    a grey-framed wall's dark frame, a solid wall's ink, a grey wall's fill"""
+    frame = np.zeros(img.shape[:2], bool)
+    for mask, st in parts:
+        frame |= _frame_edge(mask)
+    return (frame, img.copy()) if frame.any() else (None, None)
+
+
+def keep_frame(img, frame, drawn):
+    """R103 (the author, 2026-12-21): "if the walls are drawn with a frame, it is kept at every gap, no exception";
+    the same day, of every style: "we keep the style of the walls the same along their runs and at the gaps' ends" --
+    every pixel of the walls' outline a gap drawn after the walls (a window's paper, a slider) left lighter, put back
+    as the walls drew it; a gap's line over it, darker, stays"""
+    if frame is not None:
+        back = frame & (img > drawn)
+        img[back] = drawn[back]
+
+
 def draw_wall_style(img, mask, style, ink, rnd, walls=(), tone=None):
     """one wall style on one wall mask; tone: the grey of a grey wall, chosen beforehand (render())"""
     inner = mask > 0
-    edge = (cv2.morphologyEx(mask, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0) & inner
+    edge = _frame_edge(mask)
     if style == "solid":
         img[inner] = ink
     elif style == "grey":  # grey fill, no outline (v27, docs/adr/0001)

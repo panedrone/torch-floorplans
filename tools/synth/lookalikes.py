@@ -221,11 +221,13 @@ def _nogap_door_kind(rnd):
     """a swing door as the real ones are drawn (the same shares of single and double, of the sweeps): -> kind, hinge"""
     double = rnd.random() < 0.35
     hinge = 0 if double else rnd.choice([0, 1])
-    if rnd.random() < (0.5 if double else 0.35):
+    ang = rnd.randint(*DOOR_ANG)  # as door_look() (2026-12-22)
+    mode = 0
+    if ang < 90:
         mode = 1 if rnd.random() < 0.3 else 0
         if double and mode == 0 and rnd.random() < P_DOOR2_SWEEP:
             mode = rnd.choice([2, 3])
-        hinge += 100 * rnd.randint(20, 70) + 10000 * mode
+    hinge += 100 * ang + 100000 * mode
     return ("door2" if double else "door"), hinge
 
 

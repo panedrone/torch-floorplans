@@ -17,16 +17,9 @@ import window_brushes as wb  # noqa: E402
 # left out), and 7-9 px on the input's pixels at a hair from 1.1 px (two lines only in thin walls, three flush lines
 # do not stand), and 6 px and up where two lines at the faces were the only look (type 2 is never a white box in a
 # thick wall); the dictionary of the walls' thicknesses never gives an outer wall one of them where another is near
-NO_WINDOW = {"6|0.9|free", "6|1|free", "6|1.1|free", "7|1.1|free", "6|1.2|free", "7|1.2|free", "6|1.3|free",
-             "7|1.3|free", "6|1.4|free", "7|1.4|free", "4|1.5|free", "6|1.5|free", "7|1.5|free", "4|1.6|free",
-             "6|1.6|free", "7|1.6|free", "4|1.7|free", "6|1.7|free", "7|1.7|free", "8|1.7|free", "4|1.8|free",
-             "6|1.8|free", "7|1.8|free", "8|1.8|free", "4|1.9|free", "5|1.9|free", "6|1.9|free", "7|1.9|free",
-             "8|1.9|free", "9|1.9|free", "4|2|free", "5|2|free", "6|2|free", "7|2|free", "8|2|free", "9|2|free",
-             "6|0.9|grid", "6|1|grid", "6|1.1|grid", "7|1.1|grid", "6|1.2|grid", "7|1.2|grid", "6|1.3|grid",
-             "7|1.3|grid", "6|1.4|grid", "7|1.4|grid", "4|1.5|grid", "6|1.5|grid", "7|1.5|grid", "4|1.6|grid",
-             "6|1.6|grid", "7|1.6|grid", "4|1.7|grid", "6|1.7|grid", "7|1.7|grid", "8|1.7|grid", "4|1.8|grid",
-             "6|1.8|grid", "7|1.8|grid", "8|1.8|grid", "4|1.9|grid", "5|1.9|grid", "6|1.9|grid", "7|1.9|grid",
-             "8|1.9|grid", "9|1.9|grid", "4|2|grid", "5|2|grid", "6|2|grid", "7|2|grid", "8|2|grid", "9|2|grid"}
+NO_WINDOW = set()  # every wall holds a window since type 2 stands in walls of any thickness (the author,
+# 2026-12-22); ~~the walls of 6-9 px no look held~~
+# ~~4-5 px at a thick hair~~: since 2026-12-21 they hold type 2's box of a thin wall (the author); 72 walls -> 56
 
 
 class TestWindowBrushes(unittest.TestCase):

@@ -259,8 +259,8 @@ def gap_len(wl, rnd, S):
 
 
 def win_len(L, wl):
-    """R79: a window's gap at least WIN_MIN_T thicknesses of its wall long"""
-    return max(L, WIN_MIN_T * wl.t)
+    """R79: a window's gap at least WIN_MIN_T thicknesses of its wall long, and GAP_MIN's px (2026-12-22)"""
+    return max(L, WIN_MIN_T * wl.t, GAP_MIN["window"][1] / max(_TSCALE, 1e-6))
 
 
 def flush_window(wl, L, rnd):
@@ -416,6 +416,12 @@ def subdivide(rooms, walls, poly, box, t_in, t_out, rnd, target=None):
         rooms += [(rx0, ry0, c, ry1), (c, ry0, rx1, ry1)] if vert else [(rx0, ry0, rx1, c), (rx0, c, rx1, ry1)]
 
 
+P_IN_AS_OUT = 0.5  # one coin a drawing: its inner walls nearly as thick as its outer ones, whatever the branch threw
+# (the author, 2026-12-22, on a plan of four flats whose inner walls are as thick and grey-framed as the outer ones,
+# their light corners lost: the generator drew inner walls 0.25-0.8 of the outer ones only) ...
+IN_AS_OUT = (0.8, 1.0)  # ... this share of the outer walls' thickness
+
+
 def make_plan(rnd, dense=False, thick=False, snap=None):
     """snap: (t_out, t_in) in canvas px -> the pair the dictionary of the walls' thicknesses gives for them
     (_one_plan(), docs/adr/0043), or None: as thrown"""
@@ -444,6 +450,8 @@ def make_plan(rnd, dense=False, thick=False, snap=None):
     else:
         t_out = rnd.uniform(4, 13) * PX
         t_in = max(3.0 * PX, t_out * rnd.uniform(0.45, 0.8))
+    if rnd.random() < P_IN_AS_OUT:  # inner walls nearly as thick as the outer ones (the author, 2026-12-22)
+        t_in = t_out * rnd.uniform(*IN_AS_OUT)
     if snap:  # the branch's thicknesses brought to the pair of the sheet's dictionary nearest to them
         t_out, t_in = snap(t_out, t_in)
     poly, straight = outer_polygon(x0, y0, x1, y1, rnd)

@@ -17,6 +17,11 @@ R98. Floors of many tones (the author, 2026-12-14, on a pool plan whose rooms ar
      it find every door of the pool plan `vpo-2.0-foto-10-512x414.jpg` (rooms filled each in its own colour); no
      weights of the last two years found them all.
 
+     2026-12-22 (the author, on the same plan, a window found where two rooms of different floors meet in an empty
+     gap: "their fill does not go into the empty gaps, do as they do"): one coin a drawing, half of the plans -- the
+     floor fills and the zones of a colour plan stop at the faces of every empty gap, the gap left the paper's white
+     (`FLOOR_GAPS_PAPER`); door gaps as before.
+
 ![R98 measured: the pool plan of rooms filled each in its own colour and the prediction beside it, every door found (the author's screenshot, 2026-12-14)](images/floors/R98_v127_e150.png)
 
 R33. A parquet floor is no wall (the author, 2026-12-05, on `v50` e050 over a plan whose rooms are all parquet:

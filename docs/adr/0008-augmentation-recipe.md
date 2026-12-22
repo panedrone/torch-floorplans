@@ -65,6 +65,10 @@ In this order (`Augment.augment_polys`); every step but S0 and S1 is drawn indep
     `light_min_paper` at least and its lines (p90 - p2) `light_min_contrast` off the paper, else the exposure
     halved, three times, then no effect; phone
     auto-brightening (`p_light_auto`), a soft cast shadow (`p_light_shadow`), a light colour (`p_light_tint`);
+    never on a sheet whose long side is 256 px, the smallest (`LIGHT_SIDE_MIN`; the author, 2026-12-22);
+    the sheet's median grey after it (and after the grey paper) 205 at least, or no darker than it was
+    (`PAPER_MEDIAN_MIN`: the darkest of 222 real sheets; the author, 2026-12-22: a bright corner let the lightest
+    tenth pass a sheet dark all over -- "we label emptiness");
   - blur sigma 0..0.8 (0.2 of the images), Gaussian noise sigma 0..8 (0.2), salt and pepper of single pixels
     0..1% (0.15), JPEG 50..90 (0.2) -- fixed in the code.
 - **S6. Grey again**: the light tint is colour.

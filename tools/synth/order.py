@@ -35,6 +35,10 @@ FIRE_CLEAR = 0.6  # the clearance before a fireplace: this share of its width de
 FIRE_CLEAR_T = 1.6  # ... this many thicknesses of its wall at least (the author, 2026-12-15)
 DOOR_LEN = (0.025, 0.08)  # a door's gap, a share of the sheet ...
 DOOR2_LEN = (0.055, 0.15)  # ... a double door's
+GAP_MIN = {"window": (1.25, 12.0), "door": (2.0, 14.0), "door-s": (1.8, 20.0), "door2": (3.0, 22.0),
+           "opening": (3.0, 20.0)}  # a gap of each kind at least this many thicknesses of its wall and this many px
+# long at the network's input -- the real labels' narrowest (the lowest hundredth of 3248 gaps measured along the wall
+# that goes on beside them, a picture over 1024 shrunk to 1024; the author, 2026-12-22: no gap narrower than its wall)
 DOOR_INK = 2  # px a door's lines reach past its box (the leaf's width, the anti-aliasing): kept off the others too
 GAP_RUN = 0.5  # a gap at a cross wall: in this share across the whole stretch between two cross walls where free
 # a passage right against a cross wall (the author, 2026-12-18: "an instance set in a corner, not between two piers"),
@@ -102,6 +106,8 @@ def clear_ok(room, wl, a, b, skip=None):
 def door_ok(room, wl, a, b, kind, side, hinge, skip):
     """R31, R54: a door's box covers no other wall beyond its jambs (4 px and a twentieth of the box), no swing, no
     clearance of another gap, no fireplace beyond 4 px; inside the sheet"""
+    if not gap_wide(kind, b - a, wl.t):  # GAP_MIN, every door's way (2026-12-22)
+        return False
     box = door_geom(wl, a, b, kind, side, hinge)[0]
     if not clip_ok(box):
         return False
@@ -127,13 +133,18 @@ def door_look(rnd, double):
         hinge = 2 if rnd.random() < 0.25 else 0
     else:
         hinge = rnd.choice([0, 1])
-    if hinge != 2 and rnd.random() < (0.5 if double else 0.35):
-        mode = 1 if rnd.random() < 0.3 else 0
-        if double and mode == 0 and rnd.random() < P_DOOR2_SWEEP:
-            mode = rnd.choice([2, 3])
-        hinge += 100 * rnd.randint(20, 70) + 10000 * mode
+    if hinge != 2:  # the leaf's angle even from DOOR_ANG's least to its most (the author, 2026-12-22; ~~0.35 of the
+        # single doors and 0.5 of the double ones 20-70 degrees, the rest 90~~); the arc as before: a part open one may
+        # have none, a double one the sweeps back to the middle; from 90 on the whole sweep
+        ang = rnd.randint(*DOOR_ANG)
+        mode = 0
+        if ang < 90:
+            mode = 1 if rnd.random() < 0.3 else 0
+            if double and mode == 0 and rnd.random() < P_DOOR2_SWEEP:
+                mode = rnd.choice([2, 3])
+        hinge += 100 * ang + 100000 * mode
     if double and rnd.random() < P_DOOR2_APART:  # leaves that do not meet (2026-12-19), swing and folding alike
-        hinge += 100000 * rnd.randint(*DOOR2_APART)
+        hinge += 1000000 * rnd.randint(*DOOR2_APART)
     return hinge
 
 
@@ -376,6 +387,72 @@ def make_windows(walls, rnd, room, tally):
 
 
 
+def room_spans(walls, r):
+    """a room's stretches of outer wall: [(wall, s0, s1)], s along the wall, two thicknesses long at least; a small room
+    (_CELLS) none (the author, 2026-12-22: "no big outer room without windows")"""
+    if tuple(round(v, 3) for v in r) in {tuple(round(v, 3) for v in c[0]) for c in _CELLS}:
+        return []
+    x0, y0, x1, y1 = r
+    pts = [(x0 + (x1 - x0) * u / 40, y) for u in range(41) for y in (y0, y1)] + \
+          [(x, y0 + (y1 - y0) * u / 40) for u in range(41) for x in (x0, x1)]
+    out = []
+    for wl in walls:
+        if not wl.outer or wl.pillar:
+            continue
+        ss = [sv for sv, d in (wl.project(q) for q in pts) if d <= wl.t / 2 + 3 and 0 <= sv <= wl.len]
+        if ss and bare_room(wl, min(ss), max(ss)):
+            out.append((wl, min(ss), max(ss)))
+    return out
+
+
+def bare_room(wl, s0, s1):
+    """the smallest window, off the wall's joints and fireplaces as starts() keeps it, fits between s0 and s1 of the
+    wall with no gap cut in it: a room that touches an outer wall by less is not an outer room (2026-12-22)"""
+    L, m = win_len(0.0, wl), wl.t + 3
+    lo = max(m, s0)
+    for c0, c1 in sorted(list(wl.blocked) + [(f[0], f[1]) for f in wl.fires]):
+        if min(c0 - m, s1) - L >= lo:
+            return True
+        lo = max(lo, c1 + m)
+    return min(wl.len - m, s1) - L >= lo
+
+
+def room_lit(spans):
+    """a window cut in one of the room's stretches of outer wall"""
+    return any(c[2] == "window" and c[0] < s1 and c[1] > s0 for wl, s0, s1 in spans for c in wl.cuts)
+
+
+def light_rooms(walls, rooms, rnd, room):
+    """after the gaps: a big room on an outer wall that the dice left without a window takes one in its stretch of
+    outer wall, a thin wall too, as WIN_WALLS_MIN's walls do (the author, 2026-12-22); none fits -- the plan is drawn
+    again (sheet.py, rooms_lit())"""
+    S = SIZE * _DK
+    for r in rooms:
+        spans = room_spans(walls, r)
+        if not spans or room_lit(spans):
+            continue
+        spans = [x for x in spans if win_fit(x[0])]
+        rnd.shuffle(spans)
+        done = False
+        for wl, s0, s1 in spans:
+            for j in range(2 * GAP_TRIES):  # the second half of the tries ever shorter, down to R79's least
+                L = win_len(gap_len(wl, rnd, S) * (0.8 ** max(0, j - GAP_TRIES)), wl)
+                if L > s1 - s0:
+                    continue
+                a = place(wl, L, rnd, room, False, within=(s0, s1))
+                if a is None:
+                    continue
+                cut = (a, a + L, "window", 0, 0)
+                wl.cuts = sorted(wl.cuts + [cut])
+                band = win_fit(wl)
+                if band and _sunk_room(wl, sorted(c[:2] for c in wl.cuts if c[2] == "window"), _WINLOOK, band):
+                    done = True
+                    break
+                wl.cuts.remove(cut)
+            if done:
+                break
+
+
 def pass_kind(c):
     """the kind a cut counts as among the passages (PASS_W), or None: a window, a gap not filled"""
     if c[2] == "empty":
@@ -403,6 +480,12 @@ def pass_len(kind, wl, rnd, S):
     if kind == "garage":
         return rnd.uniform(*GARAGE_LEN) * S
     return gap_len(wl, rnd, S)
+
+
+def gap_wide(kind, L, t):
+    """GAP_MIN: a gap of kind L long in a wall t thick (the drawing's px) no narrower than the real ones"""
+    k, px = GAP_MIN[kind]
+    return L >= k * t - 1e-9 and L * _TSCALE >= px - 1e-9
 
 
 def pass_fits(kind, wl, a, b, rnd, S):

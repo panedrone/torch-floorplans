@@ -1549,3 +1549,68 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   stand case `t1_bar_sq`.
 - 2026-12-21. Windows: the dark bar thinned to two line widths (the author: "do not draw wall-like middle lines"; was a
   third of the wall), its squares three of its widths.
+- 2026-12-21. R102 back for the swing and folding doors (the author): their label takes 3 px of the wall at each end
+  (`DOOR_GRIP`); the sliding doors, openings and windows keep the gap alone. Real test: v160's doors 0.94 of their
+  length, poly AP50 0.82 (v101.35) -> 0.59.
+- 2026-12-21. R102: a door's label never stops taking the wall (the author); one grip for every door alike, the
+  sliding doors included.
+- 2026-12-21. Windows: the plan's look one of the table's brushes by a fair coin, every brush alike, 20 brushes (the
+  author: "we do not play with the shares"); was the types by their shares (0.10, 0.3, 0.4, 0.15, 0.05, not the
+  author's) and their variants by theirs. Type 2 in a thin wall: two brushes more, the two lines a box out past both
+  faces or past one face alone, labelled face to face of the box (the author); stand cases `t2_wide`, `t2_wide1`;
+  the box closed by a frame, lines across its ends, in half of them (`P_WIN_ENDS`, the author's crop), `t2_wide_frame`.
+- 2026-12-21. R103 (a wall's frame kept at every gap, the author): a window's paper and a sliding door took the
+  frame across a grey-framed wall's end (92 of 111 windows, 81 of 276 sliders); put back in one place once the gaps
+  are drawn (`keep_frame()`), the subtype sheets too.
+- 2026-12-21. R103 widened (the author): the outline of the walls of every style kept at every gap, not the frame
+  alone -- a window's paper and a slider took the end pixel of solid and grey walls too; `keep_frame()` puts it back.
+- 2026-12-21. Windows (the author): the three lines with a bold middle (the bar, R01, R15) back from type 3 to type 1,
+  its small squares kept; labelled face to face as before. A window's label across runs from its first line to its
+  last (`wl.wext`): in types 1-3 the same as face to face to within a pixel.
+- 2026-12-21. Windows (the author): the band sunk into the gap with nothing across at the faces (type 1 and type 2, a
+  sunk band; the looks t4_* without the faces) suspended -- not drawn, the network left to decide on it by itself;
+  marked SUSPENDED in spec_simulator_windows_from_pictures, the brush table reckoned again.
+- 2026-12-21. Windows (the author): type 3 the three symmetric lines alone (the middle on the axis, its joints and
+  squares kept); four and five lines, the random steps, three lines off the axis (`t3_k3_free`, new), the box out of a
+  thin wall, the inner group and the band with the faces across moved to type 4; each type a quarter of the plans, the
+  brush within it by the coin (was: every brush alike).
+- 2026-12-22. Windows (the author): the three symmetric lines of type 3 hairs in a wall of any thickness, the cap of
+  docs/adr/0026 (paper at most three line widths) lifted for them; ten stand cases with three lines redrawn.
+- 2026-12-22. R46 withdrawn (the author): no sill drawn in a door gap -- window lines in a door gap are nonsense;
+  `P_DOOR_SILL` 0.0 (was 0.5); the stand cases doors/sill and double_doors/sill removed.
+- 2026-12-22. Windows (the author): types 2 and 3 in thick walls -- type 2 in a wall of any thickness (was under 6 px,
+  docs/adr/0041's "one answer a wall" dropped for it), both hairs with any paper (the cap of docs/adr/0026 lifted for
+  them); the table of window looks and the walls up to 46 px at the network's input, the thickest real window
+  measured on the real labels (`TS`, `OBJ_PX` wall; were 28 and 40); every wall of the table now holds a window.
+- 2026-12-22. Windows (the author): the paper between a window's lines measured on the real drawings -- two lines 15 px
+  at most (walls up to 23), three lines 17 px at most (walls up to 35); `WIN2_PAPER_MAX` 15, `WIN3_PAPER_MAX` 17: type 2
+  in walls up to about 17 px, three lines up to about 38, the table reckoned again.
+- 2026-12-22. Gaps (the author): no gap narrower than the real ones of its kind (`GAP_MIN`: window 1.25 thicknesses
+  and 12 px, door 2 and 14, sliding door 1.8 and 20, double door 3 and 22, opening 3 and 20, at the network's input;
+  the lowest hundredth of 3248 real gaps), checked in `door_ok`, `slide_ok`, `open_fits`, `win_len`
+  (spec_simulator_plan, How narrow a gap may be).
+- 2026-12-22. R46 back (the author): withdrawing it took every sill away, where only the window look in a door gap
+  was wrong -- a sill now a double line alone, two hair lines at the faces across the gap (`draw_sill`), 0.5 of the
+  plans, 0.6 of their swing doors' gaps; the stand's "sill" cases back with it.
+- 2026-12-22. Windows (the author): the three symmetric lines in walls of 5 and 6 px -- 2 px from line to line off the
+  pixels' grid there too (as a mush window's), on the grid the middle on a whole pixel (steps 2 and 3 in 6 px); the
+  table reckoned again (was from 7 px).
+- 2026-12-22. Windows (the author): a small square on the middle line a third of the paper between the outer lines at
+  most (was up to a px short of them: with hair lines in thick walls the squares filled the window), none where the
+  smallest does not fit.
+- 2026-12-22. Augmentation (the author): no camera in bad light on the smallest sheets, a long side of 256 px
+  (`LIGHT_SIDE_MIN`, docs/adr/0008).
+- 2026-12-22. Augmentation (the author): the camera in bad light and the grey paper keep the sheet's median grey at
+  205 at least, or no darker than it was (`PAPER_MEDIAN_MIN`, the darkest of 222 real sheets; docs/adr/0008).
+- 2026-12-22. Plan (the author): every big outer room has a window -- added where the dice left none, else the plan
+  drawn again (spec_simulator_plan, "Every big outer room has a window").
+- 2026-12-22. R46 (the author): the sill is the drawing's style -- one coin a plan (`P_DOOR_SILL` 0.5), then every swing
+  door, single and double, with a sill; `DOOR_SILL_GAPS` (0.6 of the gaps) removed.
+- 2026-12-22. R98 (the author): in half of the drawings (one coin) the floor fills and the colour zones leave the
+  empty gaps the paper's white (`FLOOR_GAPS_PAPER` 0.5).
+- 2026-12-22. Swing doors (the author): the leaf's angle even from 20 to 120 degrees (`DOOR_ANG`), every swing door,
+  single and double; past 90 the whole sweep and the label out to the leaf's tip; the hinge field's angle three digits
+  (arc mode x 100000, the paper between the leaves x 1000000). Stand: doors/past_90, double_doors/past_90.
+- 2026-12-22. Walls (the author): in half of the drawings (one coin) the inner walls 0.8-1.0 of the outer walls'
+  thickness (`P_IN_AS_OUT`); a plan whose small room's gap became a second empty passage in a wall is drawn again
+  (`EMPTY_A_WALL`, as the rooms without a window).

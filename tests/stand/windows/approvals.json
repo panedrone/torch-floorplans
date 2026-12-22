@@ -1,6 +1,6 @@
 {
- "date": "2026-12-21",
- "note": "2026-12-21: the bar two line widths, small squares on it, three of its widths (the author)",
+ "date": "2026-12-22",
+ "note": "2026-12-22: types 2 and 3 hair lines, the paper limited by the real windows (15 and 17 px); R46 sills withdrawn (the author)",
  "cases": [
   "balcony",
   "grey_wall",
@@ -10,6 +10,9 @@
   "t1_bar",
   "t1_bar_sq",
   "t2_thin",
+  "t2_wide",
+  "t2_wide1",
+  "t2_wide_frame",
   "t3_band_sill",
   "t3_band_sunk",
   "t3_ends",

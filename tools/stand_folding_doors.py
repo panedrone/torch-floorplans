@@ -26,8 +26,8 @@ CASES = {
     "other_side": (10, 110.0, 230.0, -1, "folded to the other side of the wall"),
     "apart": (10, 81.0, 281.0, 1, "the author's crop: a V at each jamb, two fifths of the gap empty between them"),
 }
-HINGE = {"apart": 2 + 100000 * 40}  # the hinge field where it is not the plain bi-fold 2 (door_apart(): the paper
-# between the leaves, per cent of the gap, x 100000)
+HINGE = {"apart": 2 + 1000000 * 40}  # the hinge field where it is not the plain bi-fold 2 (door_apart(): the paper
+# between the leaves, per cent of the gap, x 1000000)
 
 
 def draw_case(name):

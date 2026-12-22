@@ -23,7 +23,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 JSON = os.path.join(ROOT, "window_brushes.json")
-TS = range(4, 29)  # the wall's thickness at the network's input, whole px
+TS = range(4, 47)  # the wall's thickness at the network's input, whole px: up to the thickest real window, 46 px
+# (the author, 2026-12-22: measured on the real labels, a picture over 1024 shrunk to 1024; ~~28~~)
 HAIRS = tuple(round(0.9 + 0.1 * i, 1) for i in range(12))  # the hair at the network's input, 0.9-2.0 px: as
 # hair_of() makes it on the sheets of the grid (1.0 or 1.5 px) and on the turned ones (anything between)
 GRIDS = {"grid": 1.0, "free": 0.0}
@@ -45,8 +46,15 @@ def brushes(sp, every=False):
                                 knot=sp.WIN_THICK_KNOT_STEP[0]), None, None)
     out["t1_bar"] = (dict(type=1, k=3, thick=True, knots=False, dash=False), None, None)  # R01, R15 (2026-12-20)
     out["t2"] = (dict(type=2, k=2), None, None)
+    out["t2_wide"] = (dict(type=2, k=2), "wide", tuple(sp.WIN3_WIDE_T))  # a box out of a thin wall past both faces
+    out["t2_wide1"] = (dict(type=2, k=2, wside=1), "wide", tuple(sp.WIN3_WIDE_T))  # past one face (the author,
+    # 2026-12-21)
     for k in (3, 4, 5):
-        out[f"t3_k{k}"] = (dict(type=3, k=k), None, None)
+        out[f"t3_k{k}"] = (dict(type=3, k=k), None, None)  # k 3: the three symmetric lines, the middle on the axis
+        # (type 3 of the author, 2026-12-21); k 4, 5: the steps between the lines at random (his type 4)
+        if k == 3:
+            out["t3_k3_free"] = (dict(type=3, k=3, free=True), None, None)  # three lines, the middle off the axis at
+            # random: his type 4 (2026-12-21)
         out[f"t3_k{k}_wide"] = (dict(type=3, k=k), "wide", tuple(sp.WIN3_WIDE_T))
     for k in (3, 4):  # the cluster (spec_simulator_windows_from_pictures): 3 or 4 lines (2026-12-20)
         if every or sp.WIN_TYPES_W[4] > 0:
@@ -59,31 +67,35 @@ def brushes(sp, every=False):
                 # without them it is pressed to a face)
                 if rims and face == 0.0 and not sp.P_WIN_BOSS:
                     continue  # no frame blocks (the author, 2026-12-18): no band in the middle with the faces across
+                if not rims and not sp.WIN_SUNK_BAND and not every:
+                    continue  # the band sunk into the gap, nothing across at the faces: suspended (the author,
+                    # 2026-12-21), not drawn at all
                 boss = {"boss": True} if rims and face == 0.0 else {}
                 out[f"t4_k{k}_{fn}{'_rims' if rims else ''}"] = (dict(type=4, k=k, face=face, rims=rims, **boss),
                                                                   "inset", tuple(sp.WIN_INSET_W))
     return out
 
 
+def author_type(name):
+    """the author's type of a brush (2026-12-21): 1 the faces and a middle of another make (the bar, the cluster), 2 two
+    lines at the faces, 3 the three symmetric lines alone, 4 every other window of lines face to face -- four lines and
+    five, the steps at random, the box out of a thin wall, the inner group, the band with the faces across it"""
+    if name.startswith(("t1_", "t5_")):
+        return 1
+    if name.startswith("t2"):
+        return 2
+    return 3 if name == "t3_k3" else 4
+
+
 def weights(sp):
-    """name -> the share of the plans whose look window_look() throws as this one (the recipe's)"""
-    tw = dict(zip(sp.WIN_TYPES, sp.WIN_TYPES_W))
-    m = [tw[1] * x / sum(sp.WIN1_MID_W) for x in sp.WIN1_MID_W]  # bar, knots, ~~dash~~
-    w = {"t1_bar": m[0], "t1_knots": m[1] * (1 - sp.P_WIN1_KENDS), "t1_kends": m[1] * sp.P_WIN1_KENDS, "t2": tw[2]}
-    for k, kw in zip((3, 4), sp.WIN5_LINES_W):
-        w[f"t5_k{k}"] = tw[5] * kw  # ~~t1_dash~~ (2026-12-18)
-    for k, kw in zip((3, 4, 5), sp.WIN3_LINES_W):
-        w[f"t3_k{k}"] = tw[3] * (1 - sp.P_WIN3_UNEVEN) * kw * (1 - sp.P_WIN3_WIDE)
-        w[f"t3_k{k}_wide"] = tw[3] * (1 - sp.P_WIN3_UNEVEN) * kw * sp.P_WIN3_WIDE
-    for (k, kw3), kw4 in zip(zip((2, 3), sp.WIN3_INNER_W), sp.WIN4_LINES_W):
-        w[f"t3_uneven_k{k}"] = tw[3] * sp.P_WIN3_UNEVEN * kw3
-        pf, pb = sp.P_WIN_TO_FACE, sp.P_WIN_BOSS
-        for rims, rw in ((True, sp.P_WIN_RIMS), (False, 1 - sp.P_WIN_RIMS)):
-            # with the faces across, a band not pressed and without frame blocks is pressed after all (window_look())
-            mid = (1 - pf) * (pb if rims else 1.0)
-            for fn, fw in (("face", 1 - mid), ("middle", mid)):
-                w[f"t4_k{k}_{fn}{'_rims' if rims else ''}"] = tw[4] * kw4 * fw * rw
-    return {n: v for n, v in w.items() if v > 0}  # a look the recipe never throws is not in the table
+    """name -> the share of the plans whose look window_look() throws as this one: each of the author's four types a
+    quarter of the plans (2026-12-21: "the share of each type 25%"), within a type every brush alike by the coin (~~every
+    brush alike, the author, 2026-12-21: "we do not play with the shares, we trust the coin to the end"~~)"""
+    looks = brushes(sp)
+    groups = {}
+    for n in looks:
+        groups.setdefault(author_type(n), []).append(n)
+    return {n: 1.0 / len(groups) / len(ns) for ns in groups.values() for n in ns}
 
 
 def reads(sp, look, T, h, whole):
@@ -106,8 +118,8 @@ def clean(sp, T, name, key, rng, ok):
     recipe's range at least"""
     if key == "wide" and T >= sp.WIN_THIN_T:
         return False
-    if name == "t2" and T >= sp.WIN_THIN_T:
-        return False
+    # ~~two lines at the faces in thin walls only~~ (the author, 2026-12-22: types 2 and 3 in thick walls too -- the
+    # network never saw them there, and they are frequent)
     return key is None or ok[-1] - ok[0] >= RANGE_SHARE_MIN * (rng[1] - rng[0]) - 1e-9
 
 

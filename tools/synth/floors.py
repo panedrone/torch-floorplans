@@ -14,12 +14,30 @@ FLOOR_TONE = (185, 248)  # R98: the rooms' tones, from its dark and its light ha
 
 
 P_ZONES = 0.4
+FLOOR_GAPS_PAPER = 0.5  # plans with floors whose fill stops at the faces of the empty gaps, the gap left the paper's
+# own white: one coin a drawing, its style (the author, 2026-12-22: "their fill does not go into the empty gaps")
 
 
 # docs/adr/0006 R36: share of the clean white plans -- no floor tones, tiles, parquet or sheet in the air
 P_CLEAN = 0.5
 
 
+
+
+_GAPS_PAPER = [False]  # FLOOR_GAPS_PAPER thrown for the plan being drawn (render())
+
+
+def gaps_paper(walls):
+    """the empty gaps of the plan as a mask, where its coin left them the paper's white (FLOOR_GAPS_PAPER), else None:
+    the floor fills and the zones of colourize() alike"""
+    if not _GAPS_PAPER[0]:
+        return None
+    m = np.zeros((SIZE, SIZE), np.uint8)
+    for wl in walls:
+        for c in wl.cuts:
+            if c[2] == "empty":
+                cv2.fillPoly(m, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=c[0], b=c[1]))], 1, cv2.LINE_8)
+    return m
 
 
 def floor_fills(img, walls, rooms, poly, rnd):
@@ -46,11 +64,14 @@ def floor_fills(img, walls, rooms, poly, rnd):
         m &= plan
         img[m > 0] = rnd.randint(low, mid) if dark else rnd.randint(mid, t1)  # R98: the dark and the light half in turn
         dark = not dark
+    paper = gaps_paper(walls) is not None
+    if paper:  # the empty gaps the paper's white, the fill on either side ending at the wall's faces
+        img[gaps_paper(walls) > 0] = 255
     if rnd.random() < 0.3:  # threshold lines along the axis of door gaps
         ink = rnd.randint(90, 200)
         for wl in walls:
             for a, b, kind, side, hinge in wl.cuts:
-                gap = kind in ("door", "door2") or kind == "empty" and not wl.outer
+                gap = kind in ("door", "door2") or kind == "empty" and not wl.outer and not paper
                 if gap and rnd.random() < 0.6:
                     cv2.line(img, ipoly([at(wl.p0, wl.p1, a)])[0], ipoly([at(wl.p0, wl.p1, b)])[0], ink, lw_(1), cv2.LINE_AA)
                     _look("window")

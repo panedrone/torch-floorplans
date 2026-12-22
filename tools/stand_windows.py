@@ -36,6 +36,12 @@ CASES = {
     "t3_uneven3": (24, {"k": 3, "inset": 0.0, "uneven": True, "r": 1.5}, 3, 9, {},
                    "type 3: wide paper at the faces, three inner lines"),
     "t3_wide": (5, {"k": 3, "wide": 1.8}, 3, 10, {}, "type 3 wider than its thin wall: a box out past both faces"),
+    "t2_wide": (5, {"type": 2, "k": 2, "wide": 1.8}, 2, 33, {}, "type 2 wider than its thin wall: two lines out past "
+                "both faces, labelled face to face of the box (the author, 2026-12-21)"),
+    "t2_wide1": (5, {"type": 2, "k": 2, "wide": 1.8, "wside": 1}, 2, 34, {}, "type 2 wider than its thin wall: two "
+                 "lines out past one face alone, labelled face to face of the box (the author, 2026-12-21)"),
+    "t2_wide_frame": (5, {"type": 2, "k": 2, "wide": 1.8, "wside": 1, "ends": True}, 2, 35, {}, "type 2 wider than its "
+                      "thin wall, out past one face, closed by a frame: lines across its ends (the author, 2026-12-21)"),
     "posts_four": (10, {"k": 3}, 3, 13, {"posts": (4, 1.0)},
                    "windows through posts: four windows, posts as long as the wall is thick, each window apart"),
     "posts_short": (12, {"k": 4}, 3, 24, {"posts": (3, 0.4)},

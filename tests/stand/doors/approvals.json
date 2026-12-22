@@ -1,6 +1,6 @@
 {
- "date": "2026-12-21",
- "note": "2026-12-21: R102 struck, a gap's label the gap alone; a slider's along wall to wall, across its leaves (the author)",
+ "date": "2026-12-22",
+ "note": "past 90 degrees (115), the angle even 20-120; corner cases re-recorded (2026-12-22)",
  "cases": [
   "arc_free",
   "arc_swing",
@@ -16,6 +16,7 @@
   "partial_45",
   "partial_70",
   "partial_no_arc",
+  "past_90",
   "sill",
   "stair_landing",
   "stair_ring",

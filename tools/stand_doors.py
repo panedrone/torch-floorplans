@@ -18,7 +18,7 @@ IMAGES = "doors"
 W, H = 320, 120  # a case: a wall near the top, the swing below it (an entrance: room above for its mark)
 A, B = 130.0, 190.0
 
-# name: (wall thickness, the hinge field (door_code(): hinge side + angle x 100 + arc mode x 10000), seed, extra, what
+# name: (wall thickness, the hinge field (door_code(): hinge side + angle x 100 + arc mode x 100000), seed, extra, what
 # it is); extra: "sill" a sill in the gap, "jambs" the jambs as outlined white blocks, "text" a room label over the
 # swing ("block": the room's name, area and dimensions), "entry" the mark of an entrance ("door": at the door, "empty":
 # at an empty gap), "arc" an arc that is no door, "glued" a swing grown into the blank wall ("door" or "door2"),
@@ -28,10 +28,12 @@ CASES = {
     "open_right": (10, 1, 2, {}, "open, hinged right"),
     "partial_45": (10, 4500, 3, {}, "partly open, 45 degrees: a short arc at the leaf's tip"),
     "partial_70": (10, 7000, 4, {}, "partly open, 70 degrees: a short arc"),
-    "partial_no_arc": (10, 10000 + 3000 + 1, 5, {}, "partly open, 30 degrees, no arc: labelled as the whole arc would close"),
+    "past_90": (10, 11500, 3, {}, "open past the right angle, 115 degrees (the author, 2026-12-22): the whole sweep, the leaf's tip past the hinge, labelled out to it"),
+    "partial_no_arc": (10, 100000 + 3000 + 1, 5, {}, "partly open, 30 degrees, no arc: labelled as the whole arc would close"),
     "thin_wall": (5, 0, 6, {}, "in a thin wall"),
     "thick_wall": (20, 1, 7, {}, "in a thick wall"),
-    "sill": (12, 0, 8, {"sill": True}, "a sill in the gap, drawn as the plan's windows, under the leaf: still a door"),
+    "sill": (12, 0, 8, {"sill": True}, "a sill in the gap, a double line at the faces, under the leaf: still a door"),
+    # (R46, the author 2026-12-22: ~~drawn as the plan's windows~~)
     "jambs": (10, 0, 9, {"jambs": True}, "the jambs as outlined white blocks: the frame, not labelled"),
     "text_over": (10, 0, 12, {"text": "line"}, "a room label over the swing: the leaf and the arc drawn over it"),
     "text_block": (10, 0, 3, {"text": "block"}, "the room's name, area and dimensions over the swing: still a door"),
@@ -137,13 +139,8 @@ def draw_case(name):
             sp.label_doors(img, [wl], gap, plan, rnd)
         finally:
             sp.P_DOOR_TEXT, sp.DOOR_TEXT_EACH, sp.DOOR_TEXT_BLOCK = keep
-    if extra.get("sill"):
-        look = {"type": 3, "k": 3, "inset": None, "face": 0, "rims": True, "ends": False, "boss": False,
-                "bhollow": False, "sill": False, "sunk": False, "thick": False, "knots": False, "dash": False,
-                "wide": 0.0, "balcony": False}
-        band = sp.window_band(wl.t, look)
-        wl.win = {(A, B): band}
-        sp.draw_window(img, wl, A, B, 0, rnd, look, band)
+    if extra.get("sill"):  # R46: a double line at the faces (the author, 2026-12-22)
+        sp.draw_sill(img, wl, A, B, 0)
     if kind == "door":
         sp.draw_door(img, wl, A, B, "door", side, hinge, 0, 1)
     if extra.get("entry"):

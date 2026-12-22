@@ -23,7 +23,8 @@ LAST_PLAN = None  # the image _one_plan() drew last, as it is written: the pass 
 # docs/adr/0006 R28: the size of the objects at the network's input (2026-12-16; the sheet's pixels before), (min, max) of the plan's median:
 # the thickness of a wall, the width of a door (its longer side). The resolution is drawn inside the scales that keep
 # both, never blind to the detail
-OBJ_PX = {"wall": (3.0, 40.0), "door": (12.0, 240.0)}
+OBJ_PX = {"wall": (3.0, 46.0), "door": (12.0, 240.0)}  # the wall up to the thickest real window, 46 px at the network's
+# input (the author, 2026-12-22, measured on the real labels; ~~40~~)
 
 
 P_TURN = 0.5  # R91 (the author, 2026-12-10: any turn of a drawing is thrown at us): plans turned whole ...
@@ -125,7 +126,7 @@ def render(walls, rooms, poly, rnd):
     sills = bool(P_DOOR_SILL) and rnd.random() < P_DOOR_SILL  # R46; no random number drawn when off
     for wl in walls:
         wl.sill = {(c[0], c[1]) for c in wl.cuts
-                   if sills and c[2] in ("door", "door2") and rnd.random() < DOOR_SILL_GAPS}
+                   if sills and c[2] in ("door", "door2")}  # every swing door of the plan (the author, 2026-12-22)
     figure_gaps(walls, poly, win_look, rnd)  # R55
     for wl in walls:  # empty gaps: outer ones look like windows, inner ones like doors
         for c in wl.cuts:
@@ -170,6 +171,7 @@ def render(walls, rooms, poly, rnd):
         roles[snap != img] = ROLES.index(role)
         snap = img.copy()
 
+    _GAPS_PAPER[0] = random.Random(f"{_STRIPES}:gaps").random() < FLOOR_GAPS_PAPER  # own dice, one coin a drawing
     clean = rnd.random() < P_CLEAN  # R36
     if not clean and P_FLOOR and rnd.random() < P_FLOOR:
         floor_fills(img, walls, rooms, poly, rnd)
@@ -218,6 +220,7 @@ def render(walls, rooms, poly, rnd):
             draw_fireplace(img, wl, f, ink)
     mark("walls")
     roles[wall_mask > 0] = ROLES.index("walls")
+    frame, framed = wall_frame(img, parts)  # R103: the walls' outline as drawn, kept at every gap (keep_frame() below)
     # the window look is chosen at the start (R45); in 30% of the plans the windows are drawn lighter than the walls
     # (light grey thin lines in a dark wall)
     win_ink = ink  # R62 (2026-12-09): the walls' ink; the light windows' ink is withdrawn
@@ -282,17 +285,15 @@ def render(walls, rooms, poly, rnd):
                     cv2.fillPoly(img, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=n0, n1=n1))], ink,
                                  cv2.LINE_AA)
             else:
-                if (a, b) in wl.sill:  # R46: a sill drawn as the windows of the plan, under the leaf
-                    look_s = dict(win_look, sill=False, sunk=False, thick=False, wide=0.0)  # R46: the plan's lines alone under the leaf
-                    band_s = window_band(wl.t, look_s)
-                    if band_s:  # "One look a plan", 3: none where the wall cannot hold the look
-                        draw_window(img, wl, a, b, wd, rnd, look_s, band_s)
+                if (a, b) in wl.sill:  # R46: a sill under the leaf, a double line at the faces alone (the author,
+                    draw_sill(img, wl, a, b, win_ink)  # 2026-12-22; ~~drawn as the windows of the plan~~)
                 before = img.copy()
                 draw_door(img, wl, a, b, kind, side, hinge, ink, lw)
                 _GAPINK[img != before] = True
                 if win_look["balcony"] and wl.outer and rnd.random() < BALCONY_GAPS:  # R47: a door out to it
                     draw_balcony(img, wl, a, b, thin_ink(win_ink), rnd, poly, wall_mask,
                                  avoid=door_geom(wl, a, b, kind, side, hinge)[0], door=True)
+    keep_frame(img, frame, framed)  # R103: the walls' outline kept at every gap, every style, no exception
     if P_FACE_LINE and rnd.random() < P_FACE_LINE:  # R69; no random number drawn when off
         face_lines(img, walls, poly, win_ink, rnd)
     if P_WALL_PLANT and rnd.random() < P_WALL_PLANT:  # R73; no random number drawn when off
@@ -326,7 +327,7 @@ def render(walls, rooms, poly, rnd):
     elif rnd.random() < 0.5:
         img = cv2.GaussianBlur(img, (3, 3) if LW == 1 else (0, 0), rnd.uniform(0.3, 0.8) * LW)  # R94
     if P_COLOUR and rnd.random() < P_COLOUR:  # R30, the last step: the blur and the JPEG above stay grey
-        img = colourize(img, roles, rooms, poly, rnd)
+        img = colourize(img, roles, rooms, poly, rnd, gaps_paper(walls))
     return img
 
 
@@ -349,7 +350,7 @@ def _tint(g, d, sat):
     return g[..., None] + sat * room * d[None, None, :]
 
 
-def colourize(img, roles, rooms, poly, rnd):
+def colourize(img, roles, rooms, poly, rnd, gaps=None):
     """R30 (docs/adr/0010): the grey plan -> a colour plan of the same brightness. Every role of ROLES gets a hue and
     a saturation (none in a third of the cases); the paper a slight warm or cool cast; rooms painted by zone in P_ZONES
     of the plans: a light tint (215..245) on their empty floor, which is the one change of brightness, at the level of
@@ -364,7 +365,7 @@ def colourize(img, roles, rooms, poly, rnd):
         for k, (x0, y0, x1, y1) in enumerate(rooms):
             if rnd.random() < 0.8:
                 cv2.rectangle(zone, (int(round(x0)), int(round(y0))), (int(round(x1)), int(round(y1))), k + 1, -1)
-        zoned = empty & (zone > 0)
+        zoned = empty & (zone > 0) & (gaps is None or gaps == 0)  # FLOOR_GAPS_PAPER: no zone in the empty gaps
         for k in np.unique(zone[zoned]):
             g[zoned & (zone == k)] = rnd.randint(215, 245)
     out = np.empty(img.shape + (3,), np.float32)
@@ -555,6 +556,14 @@ def annotate(walls):
     return anns
 
 
+def draw_sill(img, wl, a, b, ink):
+    """R46 (the author, 2026-12-22): a door's sill -- two hair lines across the gap [a, b] at the wall's faces, never
+    the plan's window look"""
+    for q in (wl.t / 2 - 0.5, -(wl.t / 2 - 0.5)):
+        cv2.line(img, ipoly([at(wl.p0, wl.p1, a, q)])[0], ipoly([at(wl.p0, wl.p1, b, q)])[0], ink, _GAP_HAIR,
+                 cv2.LINE_AA)
+
+
 def label_gap(a):
     """R102: the gap of a stored label, no piece of wall in it (its "gap" field), what the audits measure in; the label
     itself where it has none (a wall, a fireplace, a label of a set before R102)"""
@@ -584,15 +593,40 @@ def scale_plan(walls, rooms, poly, k):
     return [tuple(v * k for v in r) for r in rooms], [(x * k, y * k) for x, y in poly]
 
 
+ROOM_WIN_TRIES = 40  # a plan whose big room on an outer wall holds no window is drawn again, with new dice, this many
+# times at most (the author, 2026-12-22: "no drawing without windows, never; no big outer room without windows")
+
+
+def rooms_lit(walls, rooms, look):
+    """every big room on an outer wall (room_spans()) has a window in a stretch of outer wall that the plan's look holds
+    (the author, 2026-12-22)"""
+    for r in rooms:
+        spans = [x for x in room_spans(walls, r) if window_in(x[0], look) is not None]
+        if room_spans(walls, r) and not room_lit(spans):
+            return False
+    return True
+
+
 def _one_plan(job):
     """plan i of the set of the given seed -> (image entry, labels without ids, tilted walls/windows). Every plan has
     its own random stream, seeded by (seed, i): the plans are drawn in any order and in any process, the set stays
-    the same"""
+    the same. A plan with a big outer room and no window there drawn again (rooms_lit(), ROOM_WIN_TRIES)"""
+    for n in range(ROOM_WIN_TRIES + 1):
+        got = _one_plan_try(job, n)
+        if got is not None:
+            return got
+    raise AssertionError("unreachable: the last try is always kept")
+
+
+def _one_plan_try(job, n):
+    """_one_plan()'s try n: its dice seeded by (seed, i) and n past the first -> its result, or None where a big room
+    on an outer wall holds no window (the last try kept whatever it holds)"""
     out, seed, i = job
+    key = f"{seed}:{i}" + (f":again{n}" if n else "")
     global PX, _DK, _CLUTTER, _GRAND, CW, CH, _HAIR, _GAP_HAIR, _TSCALE, _PALE_SHARE, _NET_CAP, _GX, _GY, _LT
-    rnd = random.Random(f"{seed}:{i}")
+    rnd = random.Random(key)
     global _STRIPES
-    _STRIPES = f"{seed}:{i}:stripes"  # R95: the stripes' own dice
+    _STRIPES = f"{key}:stripes"  # R95: the stripes' own dice
     global SIZE, LW
     SIZE, LW = NET_SIDE, 1.0  # R94: every plan starts on the frame of the network's input
     _HAIR = _GAP_HAIR = 1  # R63: every plan is built at the drawing's hair -- the one before leaves nothing (the bands of R45 read it)
@@ -604,7 +638,7 @@ def _one_plan(job):
     _WINLOOK = window_look(rnd)  # the windows' type first: type 4 has thick outer walls, never a dense plan
     four = _WINLOOK["type"] == 4
     # P_DENSE of all the plans, every one among those not of type 4; no random number drawn when off
-    dense = not four and bool(P_DENSE) and rnd.random() < P_DENSE / (1 - WIN_TYPES_W[3])
+    dense = not four and bool(P_DENSE) and rnd.random() < P_DENSE / (1 - type4_share())  # every brush alike (2026-12-21)
     _DK = rnd.uniform(0.45, 0.7) if dense else 1.0
     if dense:
         PX = _DK  # the absolute sizes (furniture, pillars, text) shrink with the rooms
@@ -615,9 +649,9 @@ def _one_plan(job):
     global _F
     _SLIDE_PICK.clear()  # ADR 0043: the plan's sliding doors, one slider brush a wall brush and place, thrown as met
     _OPEN_PICK.clear()  # ... and its openings, one opening brush a wall brush
-    od = random.Random(f"{seed}:{i}:open")  # the openings' dash and gap, one a drawing (2026-12-21), own dice
+    od = random.Random(f"{key}:open")  # the openings' dash and gap, one a drawing (2026-12-21), own dice
     _OPEN_DASH[:] = list(OB.throw(od))
-    tr = random.Random(f"{seed}:{i}:turn")  # R91: its own dice, the plan's stream untouched
+    tr = random.Random(f"{key}:turn")  # R91: its own dice, the plan's stream untouched
     turn = tr.uniform(*TURN_DEG) if tr.random() < P_TURN else 0.0
     co, si = abs(math.cos(math.radians(turn))), abs(math.sin(math.radians(turn)))
     LT = _LT = max(CW * co + CH * si, CW * si + CH * co)  # the long side of the turned drawing
@@ -673,7 +707,7 @@ def _one_plan(job):
     # get no window, as "One look a plan", 3 says)
     need = min(WIN_WALLS_MIN, sum(1 for wl in outer if wl.t * _TSCALE >= WIN_EDGES_T))
     if need and sum(1 for wl in outer if table_holds(wl, _WINLOOK)) < need:
-        wr = random.Random(f"{seed}:{i}:winlook")  # their own dice, the plan's stream untouched
+        wr = random.Random(f"{key}:winlook")  # their own dice, the plan's stream untouched
         want = table_look(outer, need, wr) or table_look(outer, 1, wr)
         if want:
             _WINLOOK = window_look(wr, want)
@@ -682,11 +716,16 @@ def _one_plan(job):
     if need and sum(1 for wl in outer if window_in(wl, _WINLOOK) is not None) < need:
         inks = ink_offsets(outer, _WINLOOK, need) or ink_offsets(outer, _WINLOOK, 1)
         if inks:
-            _WINLOOK = dict(_WINLOOK, ink=random.Random(f"{seed}:{i}:winink").choice(inks))
+            _WINLOOK = dict(_WINLOOK, ink=random.Random(f"{key}:winink").choice(inks))
     if rnd.random() < P_FIRE:  # step 3's last: the fireplaces take their wall and room before any gap
         add_fireplaces(walls, rooms, poly, rnd)
     loggia = bool(P_LOGGIA) and rnd.random() < P_LOGGIA  # R56; no random number drawn when off
     make_plan_gaps(walls, poly, rnd, room, loggia)  # step 4
+    light_rooms(walls, rooms, rnd, room)  # every big outer room a window (the author, 2026-12-22)
+    if n < ROOM_WIN_TRIES and not rooms_lit(walls, rooms, _WINLOOK):  # a big outer room without a window: again
+        return None
+    if n < ROOM_WIN_TRIES and any(sum(c[2] == "empty" for c in wl.cuts) > EMPTY_A_WALL for wl in walls):
+        return None  # a small room's gap no door fitted made a second empty passage in a wall (EMPTY_A_WALL): again
     big = f if f > 1 else 0.0
     if big:  # R94: laid out at 1024, then everything multiplied: drawn at the sheet's size, no resample
         rooms, poly = scale_plan(walls, rooms, poly, big)

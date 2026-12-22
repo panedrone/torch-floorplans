@@ -83,6 +83,32 @@ Withdrawn with it when the code lands: the empty passages balancing the labelled
 `gap_floor`), and the retreats at the sheet (`drop_tight_windows`, `thin_windows`, `thin_sliders`, `short_openings`,
 `dark_windows`): each becomes a choice of step 4 or 5.
 
+## Every big outer room has a window (the author, 2026-12-22)
+
+"No drawing without windows, never; no big outer room without windows." After the gaps, every room that touches an
+outer wall by enough wall for the smallest window (two thicknesses of the wall, or 12 px at the network's input, off the
+joints by a thickness and 3 px) and is not a small room (closet, bathroom, corridor cell) takes a window there if the
+dice left it none -- thin walls too, as the two outer walls of WIN_WALLS_MIN do (`light_rooms()`). Where no window fits
+(a door or a slider took the stretch, or the wall does not hold the plan's look of windows) the plan is drawn again with
+new dice, 40 times at most (`rooms_lit()`, `ROOM_WIN_TRIES`): 57 of 100 plans pass at once, 1.65 tries a plan on
+average.
+
+## How narrow a gap may be (the author, 2026-12-22)
+
+"The same reckoning for the gaps' widths against the walls' thicknesses -- for every kind of gap." No gap is cut
+narrower than the real ones of its kind: at least this many thicknesses of its wall and this many px long at the
+network's input (`GAP_MIN`), checked where every door, slider, opening and window gets its place:
+
+- a window 1.25 thicknesses (R79's 2 the stricter, kept) and 12 px;
+- a door 2 thicknesses and 14 px;
+- a sliding door 1.8 (its own 3, `SLIDE_MIN_T`, the stricter, kept) and 20 px;
+- a double door 3 thicknesses and 22 px;
+- an opening 3 thicknesses and 20 px.
+
+Measured on 3248 real gaps along the wall that goes on beside each (a picture over 1024 shrunk to 1024): the lowest
+hundredth of each kind, the last hundredth being label slips (a window drawn across a door's jamb). Half the gaps are
+5-8 thicknesses wide; in walls of 25-46 px no real gap is under 38 px. An empty passage was not measured (no class).
+
 ## What may cover an opening
 
 No furniture: in front of every opening and empty passage, on both faces of its wall, a clearance as long as the gap
@@ -117,7 +143,12 @@ R101. A wall holds five gaps at most, and many long walls none (the author, 2026
      (over a garage, between a garage and the rooms, the middle wall of the Kleinsiedlung). For `v101.5`.
 
 R102. **Struck 2026-12-21** (the author: "take the crutch of grabbing the wall out"; [0029](../../adr/0029-gap-labels-take-the-wall-ends.md)):
-     the label of everything in a gap is the gap alone, every class (`GAP_GRIP` 0); what follows is history.
+     the label of everything in a gap is the gap alone, ~~every class~~ (`GAP_GRIP` 0); what follows is history.
+     **The swing and folding doors take 3 px of the wall at each end again** (the author, 2026-12-21, `DOOR_GRIP`;
+     on the real test v160's doors came out 0.94 of their length, the real labels take the jambs: poly AP50 0.82 -> 0.59).
+     **A door's label never stops taking the wall** (the author, 2026-12-21): the grip is never to be taken out of
+     the doors' labels. One rule for every door alike -- swing, double, folding and sliding (the sliding doors are
+     doors too): the same `DOOR_GRIP` at each end.
      **Windows left out as a trial from v101.20** (the author, 2026-12-17: "very carefully, we try taking the
      windows' labels off the walls; the windows alone"): a window's label is its gap alone (`WIN_GROWN` off); every
      other class below as written. The label of everything that lives in a gap takes a piece of the wall at each end (the author, 2026-12-16,
@@ -283,7 +314,7 @@ failed on; the share is in the recipe.
 
 | rule | how the generator does it | state |
 |---|---|---|
-| R102 | **struck 2026-12-21: the gap alone, every class (`GAP_GRIP` 0).** ~~One function for every class in a gap (`gap_run()`): the gap's run [a, b] grown at each end by `GAP_GRIP` px at the network's input (over `_TSCALE` in the drawing), clipped by the wall's ends and the middles of the piers next to it; every label built on the grown run (`window_label()`, `slide_label()`, `opening_label()`, `door_label()`, the bay's windows in `annotate()`); each label also writes its gap with no wall (`gap`), what the audits measure in (`label_gap()`)~~ | done; micro-scene tests `tests/test_r102_gap_labels.py`; no data built by it |
+| R102 | **struck 2026-12-21: the gap alone, every class (`GAP_GRIP` 0); the swing and folding doors 3 px of the wall at each end again the same day (`DOOR_GRIP`, `door_label()`).** ~~One function for every class in a gap (`gap_run()`): the gap's run [a, b] grown at each end by `GAP_GRIP` px at the network's input (over `_TSCALE` in the drawing), clipped by the wall's ends and the middles of the piers next to it; every label built on the grown run (`window_label()`, `slide_label()`, `opening_label()`, `door_label()`, the bay's windows in `annotate()`); each label also writes its gap with no wall (`gap`), what the audits measure in (`label_gap()`)~~ | done; micro-scene tests `tests/test_r102_gap_labels.py`; no data built by it |
 | R70 | `add_jogs()` after `make_plan()`, before the garage front and the openings, in `P_JOG` of the plans (no random number drawn when off): `JOG_N` inner walls tried in a shuffled order; the cut in the last stretch past the last junction (1.5 thicknesses off it and off the end at least), the part moved by `JOG_OFF` thicknesses, its far end checked on the wall it joins (`JOG_END`), `inside()` the outline and not `_glued_pier()`; the piece across with `e0` = `e1` = half a thickness; the strip kept in `wl.jog`, its floor re-filled in `render()` after the floors | done; no data built by it |
 | R32 | `junction_piers()`, first in `place_openings()` after `block_junctions()`: junctions where an inner wall ends on an inner wall; 2 to all of their arms (the joining wall, the crossing wall's one or two runs on) get a passage of 0.035-0.13 of the frame, `opening` 0.75 / `empty` 0.25, starting the crossing wall's half thickness + 0.3-1.5 of its own thickness from the junction's axis; a junction where fewer than two fit is left as it was; the other openings go around these. The thick pier: a T with no other wall ending within two thicknesses, `JPIER_THICK` of them, all three arms open (else nothing is cut there), the stubs 0.3-1.5 pier thicknesses; `_thicken_pier()` splits the two walls at their passages (`_split_wall()`) and makes the two pier pieces `pillar` walls of `JPIER_THICK_T` times the thicker wall, the joining one reaching P/2 past the axis; a hollow or hollow-piers pillar is filled. The L: `JPIER_L` of the 3-arm junctions open one run of the crossing wall 1 px past the joining wall's face. The asymmetry: every stub `JPIER_STUB` or, in `JPIER_LONG` of them, `JPIER_LONG_STUB` thicknesses of its own piece past the face it starts from; the joining piece `JPIER_THICK_TJ` in half of the thick piers; each piece moved off its axis in `JPIER_SHIFT` of them (by up to half the difference of the pier's and the thin wall's thickness, half of the moves the whole of it), the joining one then reaching to the far face of the moved crossing piece. A thick pier whose piece would run along a parallel wall closer than R25 allows (`_glued_pier()`) is taken back whole. Measured on 300 plans: R32 passages in 123, 87 thick piers; the audit passed | done |
 | R54 | `passage_clearance()`: the clearance of every `door-s`, `opening` and `empty` cut, both faces; added to the zone of `furnish()` and to `_glued_forbid()` (R50, R51, R53); since 2026-12-14 an opening whose clearance meets another wall or a door's swing is taken back (`clear_sweeps()`, `clearance_free()`) | done; no data built by it |

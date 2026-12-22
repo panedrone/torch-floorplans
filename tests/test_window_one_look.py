@@ -50,8 +50,11 @@ class TestOneLook(unittest.TestCase):
                     self.assertGreaterEqual(b - a, sp.HAIR_SEEN - 1e-9, "a line under a hair")
                 for (a0, a1), (b0, b1) in zip(lines, lines[1:]):
                     self.assertGreaterEqual((b0 + b1) / 2 - (a0 + a1) / 2, sp.WIN_STEP_NET - 1e-9, "lines too close")
-                    if look["type"] != 5:  # the cluster: hair faces with wide paper to it, as its originals
-                        # (spec_simulator_windows_from_pictures, type 5; the author, 2026-12-20)
+                    sym = look["type"] == 2 or look["type"] == 3 and look["k"] == 3 and not look.get("spread") \
+                        and not look.get("wide") and not look.get("uneven")  # type 2 and the three symmetric lines:
+                    # hairs, any paper (the author, 2026-12-22)
+                    if look["type"] != 5 and not sym:  # the cluster: hair faces with wide paper to it, as its
+                        # originals (spec_simulator_windows_from_pictures, type 5; the author, 2026-12-20)
                         self.assertLessEqual(b0 - a1, sp.WIN_GAP_MAX * max(a1 - a0, b1 - b0) + 1e-9,
                                              "paper over 3 lines")
                     self.assertGreater(b0 - a1, 0.0, "no paper between two lines")
@@ -73,8 +76,9 @@ class TestOneLook(unittest.TestCase):
                               (3,) if look["type"] == 1 else (look["k"],))
 
     def test_no_window_where_the_look_does_not_fit(self):
-        """3: two lines never in a thick wall, type 4 never in a thin one, the knots never in a wall too thin"""
-        self.assertIsNone(sp.window_band(10.0, {"type": 2, "k": 2}))
+        """3: type 4 never in a thin wall, the knots never in a wall too thin; two lines in a wall of any thickness
+        (the author, 2026-12-22; ~~never in a thick wall~~)"""
+        self.assertIsNotNone(sp.window_band(10.0, {"type": 2, "k": 2}))
         self.assertIsNotNone(sp.window_band(5.0, {"type": 2, "k": 2}))
         four = {"type": 4, "k": 2, "inset": 0.3, "face": 0.0, "rims": False}
         self.assertIsNone(sp.window_band(5.0, four))

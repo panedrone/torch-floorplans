@@ -63,8 +63,11 @@ def in_wall(wl, pts):
 
 
 def run_along(wl, pts):
-    """where the label's part in the wall runs along it -> (from, to)"""
+    """where the label's part in the wall runs along it -> (from, to); a label wider than its thin wall (type 2's box,
+    2026-12-21) has no corner inside it: its own run"""
     p = in_wall(wl, pts)
+    if not len(p):
+        p = pts
     return float(p[:, 0].min()), float(p[:, 0].max())
 
 

@@ -18,8 +18,8 @@ IMAGES = "double_doors"
 W, H = 360, 130  # a case: a wall near the top, the swings below it (an entrance: room above for its mark)
 A, B = 110.0, 230.0
 
-# name: (wall thickness, the hinge field (door_code(): 2 bi-fold, else the angle x 100 + the arc mode x 10000 + the
-# paper between the leaves, per cent of the gap, x 100000 (door_apart())), seed,
+# name: (wall thickness, the hinge field (door_code(): 2 bi-fold, else the angle x 100 + the arc mode x 100000 + the
+# paper between the leaves, per cent of the gap, x 1000000 (door_apart())), seed,
 # extra, what it is); extra: "french" a second double door through a pier (its hinge field), "sidelights" narrow
 # windows at both jambs, "sill" a sill under the leaves, "text" a room label over the swings, "entry" the mark of an
 # entrance, "neg" a pair of single doors that is no double one ("joint" or "pier")
@@ -28,14 +28,16 @@ CASES = {
     "open_thin": (5, 0, 2, {}, "in a thin wall"),
     "open_thick": (20, 0, 3, {}, "in a thick wall"),
     "partial_short": (10, 4500, 4, {}, "partly open, 45 degrees: short arcs at the tips; labelled as the whole arcs close"),
-    "partial_no_arc": (10, 10000 + 3500, 5, {}, "partly open, 35 degrees, no arcs"),
-    "sweep_w": (10, 20000 + 4000, 6, {}, "partly open, the sweeps drawn back to the middle: a W touching the wall"),
-    "sweep_chord": (10, 30000 + 5000, 7, {}, "partly open, a straight line from each tip back to the middle"),
-    "apart": (10, 100000 * 20, 8, {}, "fully open, the leaves short of the middle: paper of a fifth of the gap between"),
-    "apart_partial": (10, 100000 * 40 + 20000 + 4500, 14, {}, "the author's crop: partly open, 45 degrees, the sweeps back to the wall, two fifths of the gap between the leaves"),
+    "past_90": (10, 12000, 4, {}, "open past the right angle, 120 degrees (the author, 2026-12-22): the whole sweeps, the tips past the hinges, labelled out to them"),
+    "partial_no_arc": (10, 100000 + 3500, 5, {}, "partly open, 35 degrees, no arcs"),
+    "sweep_w": (10, 200000 + 4000, 6, {}, "partly open, the sweeps drawn back to the middle: a W touching the wall"),
+    "sweep_chord": (10, 300000 + 5000, 7, {}, "partly open, a straight line from each tip back to the middle"),
+    "apart": (10, 1000000 * 20, 8, {}, "fully open, the leaves short of the middle: paper of a fifth of the gap between"),
+    "apart_partial": (10, 1000000 * 40 + 200000 + 4500, 14, {}, "the author's crop: partly open, 45 degrees, the sweeps back to the wall, two fifths of the gap between the leaves"),
     "french": (10, 0, 9, {"french": 100 * 40}, "French doors: a second double door through a pier, partly open: two"),
     "sidelights": (12, 0, 10, {"sidelights": True}, "sidelights: narrow windows at both jambs through a pier"),
-    "sill": (12, 0, 11, {"sill": True}, "a sill in the gap, drawn as the plan's windows, under the leaves"),
+    "sill": (12, 0, 11, {"sill": True}, "a sill in the gap, a double line at the faces, under the leaves"),
+    # (R46, the author 2026-12-22: ~~drawn as the plan's windows~~)
     "text_over": (10, 0, 12, {"text": True}, "a room label over the swings: the leaves and the arcs drawn over it"),
     "entry_at_door": (10, 0, 13, {"entry": True}, "the mark of an entrance at an outer double door"),
     "two_at_joint": (10, 0, 21, {"neg": "joint"}, "no double door: two single doors at a joining wall, two doors"),
@@ -85,8 +87,8 @@ def draw_case(name):
             sp.label_doors(img, [wl], gap, plan, rnd)
         finally:
             sp.P_DOOR_TEXT, sp.DOOR_TEXT_EACH, sp.DOOR_TEXT_BLOCK = keep
-    if extra.get("sill"):
-        _window(img, wl, A, B, rnd)
+    if extra.get("sill"):  # R46: a double line at the faces (the author, 2026-12-22)
+        sp.draw_sill(img, wl, A, B, 0)
     labels = []
     for a, b, kind, s, hg in wl.cuts:
         sp.draw_door(img, wl, a, b, kind, s, hg, 0, 1)

@@ -54,13 +54,13 @@ and dimensions, may lie over the swings, never in the gap, the leaves and the ar
 |---|---|
 | R57 (a double door one polygon, the two sectors meeting in the middle; a folding door the gap and its zigzag) | how it is labelled |
 | R68 (the entrance mark beside a door's swing read as two leaves) | what is not a double door |
-| R46 (a sill under the leaves) | what a double door is, as for every swing door |
+| R46 (a sill under the leaves, a double line at the faces; the author, 2026-12-22) | what a double door is, as for every swing door |
 | R71 (the leaf alone): single doors only since 2026-12-09 | what a double door is |
 
 ## As the generator draws them
 
 0.35 of the doors placed are double, 0.055-0.15 of the side wide (single 0.025-0.08); 0.25 of the double doors are
-bi-fold; half of the others partially open (20-70 degrees), half of those with the whole sweep back to the middle
+bi-fold; the others at an angle even from 20 to 120 degrees (the author, 2026-12-22; ~~half of the others partially open (20-70 degrees)~~), under 90 half of those with the whole sweep back to the middle
 (`P_DOOR2_SWEEP`); ~~0.25 of the swing ones~~ 0.3 of all, the folding ones too, with the leaves apart, ~~10-30%~~ ~~10-45%~~ 10-50% of the gap between (`P_DOOR2_APART`,
 `DOOR2_APART`, 2026-12-19); 0.4 of the double doors that are not bi-fold get a second one through a pier of 0.6-1.6
 thicknesses. These shares live in `place_openings()` and were never in a recipe table; they are named here, not

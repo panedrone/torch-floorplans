@@ -332,6 +332,19 @@ R95. Stripes in the grey walls, a subtype of the wall, not a class (the author, 
      wall. Drawn right after the walls are filled, so the windows' measure of their gap sees the stripes; the kind, the
      pitch and the depth by dice of their own, the plan's other dice untouched.
 
+R103. A wall's frame is kept at every gap, no exception (the author, 2026-12-21, on a type 2 window whose gap had
+     taken the dark end of its grey-framed wall: "if we draw the walls with a frame, it is kept at the gap, at every
+     gap without exception"). A window cleared its paper from end to end of the gap, and the end pixel, half in the
+     wall and half in the gap, went white: the frame across the wall's end gone at 92 of 111 windows, at 81 of 276
+     sliding doors (swing doors and openings never took it). Kept in one place, not by each kind of gap: the frame
+     as the walls drew it is put back once every gap is drawn (`keep_frame()`), wherever a gap left it lighter; a
+     gap's line over it, darker, stays. The frame sunk into a window's wall ends keeps the wall's frame too. The
+     labels do not change. ~~The frame of the grey-framed walls alone~~ (2026-12-21, the author: "we keep the style
+     of the walls the same along their runs and at the gaps' ends"): the outline of the walls of every style -- a
+     solid wall's ink, a grey wall's fill, the frame -- the end pixel was taken from them all (solid: 66 of 71
+     windows, 127 of 186 sliders; grey: 46 of 68, 16 of 186; grey-framed: 60 of 72, 133 of 186), now from none. Across
+     a frame sunk into the wall ends (R66) the wall's end is closed by its outline too (A12 shows it open).
+
 ## As drawn by the generator
 
 | rule | how the generator does it | state |
@@ -372,6 +385,7 @@ picture.
 |---|---|---|
 | plans over the whole frame; thick outer walls | 0.6; 0.2, and every plan of window type 4 (spec_simulator_windows, 2026-12-10) | v19 / v26; v24 |
 | inner walls in their own style | 0.4 | |
+| inner walls nearly as thick as the outer ones (`P_IN_AS_OUT`, `IN_AS_OUT`; the author, 2026-12-22, on a plan of four flats whose light grey-framed corners were lost: inner walls 0.25-0.8 of the outer ones only before) | 0.5 of the plans, one coin a drawing: 0.8-1.0 of the outer walls' thickness | |
 | wall styles | solid, grey, grey-framed in 0.68, 0.16, 0.16 of the plans (equally until 2026-12-10); the grey of a grey group 110-150 (the author, 2026-12-16: a wall with no frame is never pale; ~~up to 190~~), of a grey-framed group 110-210 (the author, 2026-12-16: its black frame holds it; a real plan, `trehetajnyj-mnogokvartirnyj-dom-plan-3`, fills its framed walls 204 on paper 251, and the run of that week finds them); no hatched wall (R43), no hollow and no hollow-piers wall (R42) | 0001, R42, R43; the 372 real plans of the labelled set: 68% solid walls, 32% grey |
 | figured gaps (R55) | 0.3 of the plans: 0.6 of the gaps of the walls 8 px thick or more (x PX); the narrow part 0.25-0.6 of the thickness, the niche 0.3-1.2 thicknesses wider a side, 0.5 of the thickness of solid wall kept around it; splayed in 0.5 of those plans, else stepped; a window's gap only in the plans whose windows are of type 4 (windows spec, 2026-12-10) | R55 |
 | framed outer walls (R49) | 0.0 of the plans (switched off by the author 2026-12-11; drawn in a tenth of the plans of this line by mistake until 2026-12-18) (a quarter until 2026-12-09): 0.6 of their outer walls of 8 px or more, drawn solid; a paper strip 0.5-0.75 of the thickness along the outer face, pairs of ribs every 2.0-5.0 thicknesses; on runs of 4.0 thicknesses or more, 2 thicknesses off gaps, junctions and ends; labelled wall | here |

@@ -19,7 +19,7 @@ Six training classes, labels 1..6 in this order:
 | # | class | what is drawn | label polygon |
 |---|---|---|---|
 | 1 | `wall` | a piece of wall between openings, in any fill the generator draws (solid, grey, grey-framed); pillars, stubs and piers are walls too | the wall piece |
-| 2 | `window` | 2-4 parallel lines in a wall gap, jamb to jamb (rarely one): flush with the faces or a thinner band inside the wall; lines across its ends or frame blocks at times (R45, [windows spec](../specs/simulator/spec_simulator_windows.md)) | the band of the lines plus 1 px a side, jamb to jamb; not the sill, not the reveal |
+| 2 | `window` | 2-4 parallel lines in a wall gap, jamb to jamb (rarely one): flush with the faces or a thinner band inside the wall; lines across its ends or frame blocks at times (R45, [windows spec](../specs/simulator/spec_simulator_windows_from_pictures.md)) | the band of the lines plus 1 px a side, jamb to jamb; not the sill, not the reveal |
 | 3 | `door` | one swing leaf from a jamb, fully or partially open, with an arc, a short arc or none | the gap plus the swing |
 | 4 | `door-s` | sliding / pocket door: thin leaves in the plane of the wall, staggered across its thickness | as its spec labels it ([sliding doors spec](../specs/simulator/spec_simulator_sliding_doors.md)) |
 | 5 | `door2` | two swing leaves from both jambs to the middle (open sectors, partially open leaves, a W touching the wall in the middle), and every folding door (a W, an accordion) | the gap plus the swing or the folds |

@@ -772,7 +772,7 @@ def run(argv=None):
                           # progress in images: people count pictures; the number of steps depends on the batch
                           f"img {step * a.batch}/{n_steps * a.batch} (batch {a.batch}) ", 90)
                       + wait
-                      + col(f"{step * a.batch / max(el, 1e-9):.1f} img/s "  # the author: images a second, as the generator
+                      + col(f"{step * a.batch / max(el, 1e-9):.0f} img/s "  # the author: images a second, as the generator
                           f"loss {loss_now:.4f} "
                           f"mask {sums['loss_mask'] / n:.4f} "
                           f"rpn_cls {sums['loss_objectness'] / n:.4f} rpn_box {sums['loss_rpn_box_reg'] / n:.4f} "

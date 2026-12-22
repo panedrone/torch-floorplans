@@ -47,10 +47,10 @@ import open_brushes as OB  # docs/adr/0043: the brushes of the openings, reckone
 WALL_OFF = (0.25, 1.0, 2.0)  # spec_simulator_openings: the wall beside a gap measured a thickness long, this many thicknesses off either jamb
 
 
-P_DOOR_SILL = 0.5  # docs/adr/0006 R46: plans with sills in door gaps, drawn as the plan's windows ...
-
-
-DOOR_SILL_GAPS = 0.6  # ... in this share of the gaps of their swing doors
+P_DOOR_SILL = 0.5  # docs/adr/0006 R46: plans with sills in door gaps, a double line at the faces (draw_sill) -- the
+# author, 2026-12-22: back as a double line alone (~~drawn as the plan's windows~~; off for v168); one coin a drawing,
+# its style: every swing door of the plan, single and double, with a sill or none (~~DOOR_SILL_GAPS 0.6 of the gaps~~,
+# the author, 2026-12-22)
 
 
 P_DOOR_TEXT = 0.6  # share of plans with room labels lying over door swings (each door then 0.35)
@@ -75,6 +75,8 @@ ENTRY_AT_DOOR = 0.4  # ... this share of the marks at an outer swing door (label
 P_DOOR2_SWEEP = 0.5  # share of partially open double doors drawn with the whole sweep back to the gap centre
 P_DOOR2_APART = 0.3  # 2026-12-19 (the author's crops): share of the double doors whose leaves do not meet, swing and
 # folding alike, whatever their opening (~~0.25 of the swing ones~~) ...
+DOOR_ANG = (20, 120)  # a swing door's leaf, degrees from closed, even between (the author, 2026-12-22: 120 at most;
+# none past 90 among 744 real doors, one plan of 155-160)
 DOOR2_APART = (10, 50)  # ... the paper between the leaves, per cent of the gap (~~10-30, 10-45~~)
 
 
@@ -243,6 +245,8 @@ def slide_room(wl, a, b, P):
 def slide_ok(wl, a, b, rnd):
     """step 5: a sliding door may fill the gap [a, b] of wl -- its wall brush has a slider brush for its place that
     fits it (the table, not a fitting while drawing); a pocket also its slot's room"""
+    if not gap_wide("door-s", b - a, wl.t):  # GAP_MIN (2026-12-22)
+        return False
     if not clip_ok(seg_rect(wl.p0, wl.p1, wl.t + 4, a=a, b=b)):  # R27: its label grows past the faces by its frames
         return False  # and margins; off the sheet it would be dropped and the slider left unlabelled (2026-12-19)
     name = slide_brush(wl, rnd)
@@ -471,7 +475,8 @@ def open_dash(rnd=None):
 def open_fits(L, t):
     """spec_simulator_openings: a gap L long in a wall t thick (the drawing's px) holds OB.DASHES dashes of the
     drawing's pitch at the network's input, and the wall holds the double line (2026-12-21: no single line)"""
-    return OB.dashes(L * _TSCALE, *open_dash()) is not None and OB.section("double", t * _TSCALE) is not None
+    return gap_wide("opening", L, t) and OB.dashes(L * _TSCALE, *open_dash()) is not None and \
+        OB.section("double", t * _TSCALE) is not None  # GAP_MIN (2026-12-22)
 
 
 def open_brush(wl, rnd):
@@ -569,14 +574,15 @@ def door_code(hinge):
     """hinge field -> (hinge side or door2 style, opening angle in degrees (90 = fully open), arc mode)
     arc mode: 0 short arc at the leaf tip (the whole sweep when fully open), 1 no arc, 2 the whole sweep back to the
     closed position (a partially open double door then looks like a W touching the wall in the middle), 3 a straight
-    line from the leaf tip back to the closed position"""
-    ang = (hinge % 10000) // 100
-    return hinge % 100, (ang or 90), (hinge // 10000) % 10
+    line from the leaf tip back to the closed position. The field: side + angle x 100 (three digits, 0 = 90; past 90
+    since 2026-12-22) + arc mode x 100000 + the paper between a double door's leaves x 1000000"""
+    ang = (hinge // 100) % 1000
+    return hinge % 100, (ang or 90), (hinge // 100000) % 10
 
 
 def door_apart(hinge):
     """hinge field -> the share of the gap between a double door's closed leaves (0: they meet in the middle)"""
-    return (hinge // 100000) / 100
+    return (hinge // 1000000) / 100
 
 
 def door_geom(wl, a, b, kind, side, hinge):
@@ -604,9 +610,12 @@ def door_geom(wl, a, b, kind, side, hinge):
         arc = [at(wl.p0, wl.p1, hs + (es - hs) * math.sin(f), side * (t / 2 + r * math.cos(f)))
                for f in np.linspace(math.pi / 2 - th, math.pi / 2, 24)]
         leaves.append((h, tip, arc))
-    depth = t / 2 + (L if kind == "door" else r2) * math.sin(th)
+    # past 90 degrees (the author, 2026-12-22) the arc runs through the leaf across the wall, as deep as the leaf is
+    # long, and the tip lies past the hinge: the box out to it along the wall
+    depth = t / 2 + (L if kind == "door" else r2) * (1.0 if ang >= 90 else math.sin(th))
     n0, n1 = (-t / 2, depth) if side > 0 else (-depth, t / 2)
-    poly = seg_rect(wl.p0, wl.p1, t, a=a, b=b, n0=n0, n1=n1)
+    tips = [hs + (es - hs) * math.cos(th) for hs, es in hinges]
+    poly = seg_rect(wl.p0, wl.p1, t, a=min([a] + tips), b=max([b] + tips), n0=n0, n1=n1)
     kp = {"gap": [at(wl.p0, wl.p1, a), at(wl.p0, wl.p1, b)],
           "hinge": [lf[0] for lf in leaves], "leaf_end": [lf[1] for lf in leaves]}
     return poly, kp, leaves
@@ -635,12 +644,14 @@ def fold_points(wl, a, b, side, hinge=2):
 def slide_label(wl, a, b, grow=True):
     """R67: the label of the sliding door cut [a, b] -- the band of its leaves (draw_sliding()'s, wl.slide) plus
     WIN_MARGIN a side, never past a face but where the leaves hang on it; the whole gap while nothing is drawn yet.
-    grow: R102, struck 2026-12-21 (GAP_GRIP 0): the leaves' run alone; False -- the gap alone"""
+    grow: R102, DOOR_GRIP of the wall at each end as every door (the author, 2026-12-21: "the sliding doors are doors
+    too"; ~~struck 2026-12-21 (GAP_GRIP 0): the leaves' run alone~~); False -- the gap alone"""
     sl = getattr(wl, "slide", {}).get((a, b))
+    ga, gb = gap_run(wl, a, b, DOOR_GRIP) if grow else (a, b)
     if sl is None:
-        ga, gb = gap_run(wl, a, b) if grow else (a, b)
         return seg_rect(wl.p0, wl.p1, wl.t, a=ga, b=gb)
     j0, j1, lo, hi = sl
+    j0, j1 = j0 - (a - ga), j1 + (gb - b)  # the grip at each end, as far as the gap's own (the next gap's half-pier)
     h_ = wl.t / 2
     n0 = lo - WIN_MARGIN * LW if lo < -h_ - 1e-6 else max(-h_, lo - WIN_MARGIN * LW)
     n1 = hi + WIN_MARGIN * LW if hi > h_ + 1e-6 else min(h_, hi + WIN_MARGIN * LW)
@@ -664,7 +675,8 @@ def door_label(wl, a, b, kind, side, hinge, grow=True):
     leaf to the hinge; the chord where the arc is drawn as a straight line, arc mode 3), or the zigzag of a folding
     door; not the box of them (door_geom()'s polygon, kept for every other use)"""
     t = wl.t
-    ga, gb = gap_run(wl, a, b) if grow else (a, b)  # R102; grow False -- the gap alone, what the audits measure
+    ga, gb = gap_run(wl, a, b, DOOR_GRIP) if grow else (a, b)  # R102 (DOOR_GRIP, back 2026-12-21); grow False -- the
+    # gap alone, what the audits measure
 
     def far(u):
         return at(wl.p0, wl.p1, u, -side * t / 2)
@@ -709,7 +721,7 @@ def draw_door(img, wl, a, b, kind, side, hinge, ink, lw):
         cv2.line(img, ipoly([h])[0], ipoly([tip])[0], ink, lw + 1, cv2.LINE_AA)
         if mode == 0:
             # a partially open leaf gets a short arc at its tip (as on real plans), not the whole sweep
-            cv2.polylines(img, [ipoly(arc if ang == 90 else arc[:max(4, len(arc) // 3)])], False, ink, lw,
+            cv2.polylines(img, [ipoly(arc if ang >= 90 else arc[:max(4, len(arc) // 3)])], False, ink, lw,
                           cv2.LINE_AA)
         elif mode == 2:
             cv2.polylines(img, [ipoly(arc)], False, ink, lw, cv2.LINE_AA)

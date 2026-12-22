@@ -9,7 +9,13 @@
   day (one line in a gap is the garage gate's). Built and shipped in v101.34 (real test poly AP50 of sliders 0.30, was
   0.20 in v101.32; 38 sliders in the test). Not closed: light grey walls no offset holds stay without windows (0.5-2%
   of the plans); walls under 5 px take no slider; one look a wall brush, decided below, withdrawn from the code with
-  the other line's window commits.
+  the other line's window commits. **2026-12-22: the table of window looks was reckoned by limits, not measured on
+  real drawings; none of these limits is the author's -- they were set in the code by the assistant's sessions** -- two lines only in walls under 6 px, the paper between lines at most three line widths (ADR 0026,
+  lines drawn heavy in thick walls), type 2 left out of a wall three lines fit (ADR 0041), the table's top at 28 px;
+  the scenes checked on 2026-12-20 were drawn inside the same limits, so thick walls without types 2 and 3 never
+  showed. Measured on the real windows that day (spec_simulator_windows_from_pictures, The looks by the wall's
+  thickness): the paper between two lines 15 px at most, between three 17 px, windows up to 46 px; the table reckoned
+  again by these, its top at 46 px.
 - Date: 2026-12-17
 
 ## Context

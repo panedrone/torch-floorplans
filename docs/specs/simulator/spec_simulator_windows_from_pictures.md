@@ -1,8 +1,8 @@
 # Windows, from the pictures
 
 Written anew on 2026-12-20. The author's word: it rests only on the general descriptions of the window subtypes and on
-the pictures of their tables. The rules read back from the code (`spec_simulator_windows.md`) are not taken over;
-that file stays as the record of what the generator draws today.
+the pictures of their tables. The rules read back from the code (~~`spec_simulator_windows.md`~~, deleted 2026-12-21 by the author) are not taken
+over.
 
 The scope is four types; type 5 brought back on 2026-12-20 and moved into type 1 the same day (its middle a cluster, below). Mush windows, pale windows and the dense windows of thin walls are left out; they will be
 decided later, at the level of the table of looks. Every item below has the author's yes.
@@ -10,7 +10,8 @@ decided later, at the level of the table of looks. Every item below has the auth
 A window's label runs along the wall from reveal to reveal: the reveal is the wall's end at the gap (the author,
 2026-12-20: "from reveal to reveal", not jamb to jamb -- jambs are a door's).
 
-The pictures are those of `spec_simulator_windows.md`, "The originals". "Author's crop" marks his own; the other
+The pictures are in `images/windows/` (~~those of `spec_simulator_windows.md`, "The originals"~~: that spec
+deleted 2026-12-21). "Author's crop" marks his own; the other
 letters mark crops of unknown choice, kept only by his word.
 
 ## Type 1: the faces and a middle of another make
@@ -19,21 +20,28 @@ letters mark crops of unknown choice, kept only by his word.
 |---|---|
 | ~~A6~~ | moved to type 3: no plain cluster in its middle (the author, 2026-12-20) |
 | ~~A9~~ | moved to type 3: its lines equal, its knots type 3's dots (the author, 2026-12-20) |
-| ~~R01~~ | moved to type 3: the bar between the faces no cluster, labelled face to face (the author, 2026-12-21) |
-| ~~R15~~ | moved to type 3, as R01 (the author, 2026-12-21) |
+| ![R01](images/windows/R01.png) | the faces, a dark bar in the middle; ~~moved to type 3: the bar between the faces no cluster, labelled face to face (the author, 2026-12-21)~~ back in type 1 the same day (the author: "three lines, the middle one bold, back from type 3 to type 1 where it was"), labelled face to face |
+| ![R15](images/windows/R15.png) | as R01, back in type 1 (the author, 2026-12-21) |
 
 - The two faces of the wall run across the gap as two thin lines, paper between them (2026-12-20).
 - One line in the middle of another make than the faces: ~~a hair line with knots -- at its ends by the reveals (A6)
   or frames along it (A9) --~~ (A6, A9 moved to type 3, 2026-12-20) ~~or a dark bar about a third of the wall thick
-  (R01, R15) (2026-12-20)~~ (moved to type 3, 2026-12-21); or a cluster (below, the author, 2026-12-20).
+  (R01, R15) (2026-12-20)~~ (moved to type 3, 2026-12-21); a dark bar (R01, R15: back from type 3 the same day, the
+  author); or a cluster (below, the author, 2026-12-20).
 - ~~One label from reveal to reveal and from face to face; the knots inside it (A9) (2026-12-20). The bar and the knots
   only: the cluster labels itself alone (below).~~ The label takes the middle alone, as the cluster: along from reveal
   to reveal, across the bar's thickness ~~or the height of the knots (A9)~~; the faces across the gap and the paper
   between outside it (2026-12-20, the author: "for type 1 only the cluster now"). (2026-12-21: the bar gone to type 3;
-  the clusters label themselves as below.)
+  the clusters label themselves as below.) The bar, back in type 1 (2026-12-21): from its first line to its last,
+  the faces drawn across the gap -- face to face, the paper between the faces and the bar inside.
+- The bar takes small squares on it, in the share of the plans of type 3's squares, centred on it (2026-12-21, the
+  author, his crop of a bar with knots along it; kept when the bar came back to type 1). Stand case `t1_bar_sq`.
+- **2026-12-21 (the author): "do not draw wall-like middle lines"** -- the bar two of the window's line widths thick
+  (`WIN1_BAR`), thicker and darker than the faces, never a wall brush (~~about a third of the wall~~); its squares
+  three of its widths (`WIN1_BAR_SQ`): small knots, as on his crop.
 - What makes type 1: the mass across the gap gathered as a bell -- a bar, a cluster, a band --, not
-  spread evenly or in periods (2026-12-20, the author); the faces across the gap may be drawn or not. ~~A bar~~
-  (2026-12-21, the author: "a single line is no cluster", to type 3). A sunk band of
+  spread evenly or in periods (2026-12-20, the author); the faces across the gap may be drawn or not. A bar
+  (~~2026-12-21, the author: "a single line is no cluster", to type 3~~; back the same day). A sunk band of
   three lines and more is type 1 (Type 1, a sunk band, below).
 
 ### Type 1, its middle a cluster (type 5 until 2026-12-20)
@@ -86,7 +94,10 @@ alone again, as type 3 (the author, 2026-12-20, later the same day; below).
   always mixed in", the half not from the author); a mush cluster draws no posts (the rule of 2026-12-16, no joint in
   a mush window), its gap lighter than the wall (Spoiling the windows, Mush).
 
-### Type 1, a sunk band (type 4 until 2026-12-20)
+### Type 1, a sunk band (type 4 until 2026-12-20) ![SUSPENDED](https://img.shields.io/badge/SUSPENDED-red)
+
+**Suspended (the author, 2026-12-21):** not drawn at all -- "we pretend we never guessed at such madness"; the network
+is not taught these extremes and decides on them by itself (`WIN_SUNK_BAND`). The rules below are kept as written.
 
 A band of three lines and more sunk into the gap, nothing across at the faces: the mass gathered as a bell, type 1
 (the author, 2026-12-20, type 4 dissolved). In the code it keeps the key 4 (`window_type()` 4, the looks t4_*);
@@ -118,6 +129,9 @@ its drawing and label as before. R17, G57 and G60: their lines lie under the old
 
 ## Type 2: two lines at the faces
 
+**2026-12-22 (the author):** its two lines hairs, the paper between them 15 px at most, as the real ones (The looks
+by the wall's thickness); ~~in a wall of any thickness~~ (the same day).
+
 | crop | what is seen |
 |---|---|
 | ![A10](images/windows/A10.png) | author's crop: a thin black wall; two dark lines at the faces, near-white paper between; short |
@@ -131,11 +145,18 @@ its drawing and label as before. R17, G57 and G60: their lines lie under the old
   pale -- a pale never as dark as the palest wall the plans may have (2026-12-20, the author: grey inside is avoided;
   on a grey sheet either white or a pale under every wall's tone).
 - The lines blurred or crisp, either (2026-12-20).
+- In a thin wall the two lines may stand wider than the wall, a box out past both faces alike or past one face alone,
+  the other flush; labelled face to face of the box (the author, 2026-12-21; brushes `t2_wide`, `t2_wide1`, stand
+  cases of the same names). The box closed by a frame, a line across at each end, in half of such plans (`P_WIN_ENDS`;
+  the author, his crop, the same day; stand case `t2_wide_frame`).
 - One label from reveal to reveal and from face to face (2026-12-20).
 - A sunk band of two lines is type 2 too, in a wall of any thickness, labelled as the band (Type 2, a sunk band of two
   lines, below; the author, 2026-12-20).
 
-### Type 2, a sunk band of two lines (type 4 until 2026-12-20)
+### Type 2, a sunk band of two lines (type 4 until 2026-12-20) ![SUSPENDED](https://img.shields.io/badge/SUSPENDED-red)
+
+**Suspended (the author, 2026-12-21):** not drawn at all -- "we pretend we never guessed at such madness"; the network
+is not taught these extremes and decides on them by itself (`WIN_SUNK_BAND`). The rules below are kept as written.
 
 A band of two lines sunk into the gap, in a wall of any thickness: "two lines go to their brothers in type 2",
 whose task is never to look like a wall in a frame (the author, 2026-12-20, type 4 dissolved). Drawn and labelled
@@ -152,6 +173,20 @@ as the sunk band of type 1 (above): the label the band only, reveal to reveal.
 
 ## Type 3: equal lines face to face
 
+**2026-12-22 (the author): three lines in thin walls too** -- his crop: three hair lines in a wall of 6 px, a pixel of
+paper between them. The three symmetric lines stand 2 px apart from line to line in a wall too thin for the usual 3
+px off the pixels' grid (as a mush window's), on the grid the middle on a whole pixel, the steps uneven by one (2 and
+3 in 6 px) where the paper beside it stays as wide as a line; so walls of 5 and 6 px hold them (~~from 7 px~~).
+
+**2026-12-21 (the author): "in type 3 leave only the three symmetric lines, move the rest to type 4"** -- the clear
+three lines had sunk into rare events, lost in type 3's random. Type 3 is now the three equal lines alone: two at the
+faces, the third on the axis (`t3_k3`); its joints across and its small squares on the middle line stay with it.
+**2026-12-22 (the author):** its lines hairs in a wall of any thickness, the paper between them as wide as the wall
+leaves -- the cap of docs/adr/0026 lifted for it (a real one in a thick wall: hairs with wide paper; ours were drawn as
+heavy black bars). Every other window keeps the cap.
+Everything else below goes to type 4 (next section). ~~Three, four and five lines, the steps at random, the box out of
+a thin wall, the inner group, the band with the faces across~~ (moved 2026-12-21).
+
 | crop | what is seen |
 |---|---|
 | ![R18](images/windows/R18.png) | three equal lines face to face, cut by lines across the whole width into three sections |
@@ -160,14 +195,11 @@ as the sunk band of type 1 (above): the label the band only, reveal to reveal.
 | ![G18](images/windows/G18.png) | the plain look (kept, the author) |
 | ![G51](images/windows/G51.png) | the plain look (kept, the author) |
 | ![A9](images/windows/A9.png) | author's crop: three equal lines face to face, three knots of frames along the middle -- type 3 with its dots; moved from type 1 (the author, 2026-12-20) |
-| ![R01](images/windows/R01.png) | the faces, a dark bar in the middle, about a third of the wall thick; moved from type 1, labelled face to face (the author, 2026-12-21: "we no longer count a line as a cluster, label from edge to edge, not the centre alone") |
-| ![R15](images/windows/R15.png) | as R01, moved from type 1 (the author, 2026-12-21) |
+| ~~R01~~ | ~~moved from type 1, labelled face to face (the author, 2026-12-21: "we no longer count a line as a cluster, label from edge to edge, not the centre alone")~~ back in type 1 the same day (the author) |
+| ~~R15~~ | ~~as R01~~ back in type 1 (the author, 2026-12-21) |
 
-- The bar (R01, R15) takes type 3's small squares too, in the same share of the plans ~~and of the same sizes~~,
-  centred on it (2026-12-21, the author, his crop of a bar with knots along it). Stand case `t1_bar_sq`.
-- **2026-12-21 (the author): "do not draw wall-like middle lines"** -- the bar two of the window's line widths thick
-  (`WIN1_BAR`), thicker and darker than the faces, never a wall brush (~~about a third of the wall~~); its squares
-  three of its widths (`WIN1_BAR_SQ`): small knots, as on his crop.
+- ~~The bar (R01, R15) takes type 3's small squares too ... Stand case `t1_bar_sq`. "Do not draw wall-like middle
+  lines" ... (2026-12-21)~~ -- the bar back in type 1 the same day, its squares and thickness with it (Type 1).
 | ![A6](images/windows/A6.png) | author's crop: three lines face to face, the middle a hair line with small dark knots at its ends; moved from type 1 (the author, 2026-12-20: no plain cluster in its middle) |
 | ![G61](images/windows/G61.png) | the plain look (kept, the author) |
 | ![R08](images/windows/R08.png) | the plain look, four lines (kept, the author) |
@@ -220,11 +252,44 @@ as the sunk band of type 1 (above): the label the band only, reveal to reveal.
 - Across, the label goes from face to face of the wall, never past them, even where the window's box is thicker than
   the wall (2026-12-20, the author on G63).
 
+## Type 4: every other window of lines face to face
+
+Since 2026-12-21 (the author), out of type 3: four and five equal lines (`t3_k4`, `t3_k5`), the steps between them at
+random; three lines with the middle off the axis at random (`t3_k3_free`); the box out of a thin wall of three, four
+or five lines (`t3_k*_wide`); the inner group with wide paper at the faces (`t3_uneven_k2`, `t3_uneven_k3`); the band
+with the faces drawn across it (`t4_k*_face_rims`). Drawn and labelled as they were in type 3; the crops are those of
+type 3 above. In the code the keys stay (`window_type()` 3 and 4); the author's type of a brush is
+`window_brushes.author_type()`.
+
 ## The looks by the wall's thickness
 
 Which look is drawn in a wall of which thickness, in px at the network's input. Taken from the code's table
 (`tools/window_brushes.json`), not from the pictures; accepted for now as a whole (2026-12-20, the author), to be
 checked scene by scene, each row kept or changed by his word: all eleven checked and kept (2026-12-20).
+
+**2026-12-22 (the author): types 2 and 3 in thick walls too** -- thrown out of the table for thick walls they were
+never drawn there and the network never saw them, while they are frequent. The limits were the code's: two lines only
+in walls under 6 px, three lines and type 2 drawn heavy by the cap of docs/adr/0026. Now type 2 stands in a wall of any
+thickness and both are hairs with the paper the wall leaves. The upper bound of the table is the thickest real window,
+measured on the real labels at the network's input (a picture over 1024 shrunk to 1024; rectangles only, an L, an arc
+or a bay overstate it): 46 px (half of the windows 10 px, nine in ten 17, 99 in a hundred 25; 23 of 3171 over 28,
+hair lines in thick walls among them). The walls drawn up to the same 46 px (`OBJ_PX`; ~~40~~); the real walls: half
+6 px, 99 in a hundred 23, the thickest strips about 34-36, blocks of 40-46 being columns and shafts. ~~The table
+up to 28 px~~. The rows below are those of 2026-12-20.
+
+**The paper between the lines, measured (the author, 2026-12-22: "first the thickest window and its wall, then the
+thickest wall and its window, for type 2 and type 3 apart; better, the widest paper between a window's lines over all
+the drawings").** On the real windows whose profile across shows two or three lines (527 and 683 of 3171), at the
+network's input:
+
+- two lines: the paper at most 15 px (99 in a hundred 15, half 3); the thickest window 19 px in a wall of 18; the
+  thickest wall 23 px, its window 19, its paper 15 -- white boxes in walls of 16-23 px, never thicker;
+- three lines: the paper between neighbours at most 17 px (99 in a hundred 13, half 3); the thickest window 36 px in a
+  wall of 35, its papers 7 and 13; among the widest many uneven, two lines by one face and the third apart.
+
+So type 2 stands where its paper is 15 px at most (`WIN2_PAPER_MAX`; hairs: walls up to about 17 px), three lines
+where theirs is 17 px at most (`WIN3_PAPER_MAX`; walls up to about 38 px), a random step of three lines drawn toward
+the even one until it fits. ~~Type 2 in a wall of any thickness~~ (the same day: a white box of 40 px is no real window).
 
 | look | type | wall, px |
 |---|---|---|
@@ -311,14 +376,57 @@ instruction for spoiling the windows of the tables; taken without a preview). Tw
 
 ## The shares
 
-- ~~The five types are drawn alike, 0.2 of the plans each (2026-12-20, the author: "every type equally, none
-  slighted").~~ Type 5 moved into type 1 and the exotic types drawn less (the author, 2026-12-20): type 1 0.15 of the
-  plans -- its bar and knots 0.10, its cluster 0.05 --, type 2 0.3, type 3 0.4, type 4 0.15 (the shares not from the
-  author). The sunk band (type 4) dissolved the same day: its 0.15 split by its lines, two to type 2 (about 0.1), three
-  to type 1 (about 0.05); type 1 0.2, type 2 0.4 in all.
+- **Each type a quarter of the plans** (the author, 2026-12-21: "the share of each type 25%"): types 1, 2, 3 and 4 by a
+  fair coin, then the brush within the type by a fair coin (`window_brushes.weights()`). ~~**Every brush of the table
+  of window looks alike** (the author, 2026-12-21: "we do not play with the shares, we trust the coin stubbornly and to
+  the end"): the plan's look is one of the table's brushes (`tools/window_brushes.py`) by a
+  fair coin, 20 of them -- the bar; two lines, and their box out of a thin wall past both faces or past one face alone;
+  three, four and five lines; the inner group with wide paper at the faces,
+  two or three lines; the sunk band of two or three lines, by a face or between them, with or without the faces across;
+  the cluster of three or four lines; the box out of a thin wall past both faces, of three, four or five lines.~~ (the
+  same day) ~~The five types are drawn alike, 0.2 of the plans each (2026-12-20, the author: "every type
+  equally, none slighted"). Type 5 moved into type 1 and the exotic types drawn less (the author, 2026-12-20): type 1
+  0.15 of the plans -- its bar and knots 0.10, its cluster 0.05 --, type 2 0.3, type 3 0.4, type 4 0.15 (the shares not
+  from the author). The sunk band (type 4) dissolved the same day: its 0.15 split by its lines, two to type 2 (about
+  0.1), three to type 1 (about 0.05); type 1 0.2, type 2 0.4 in all.~~ (2026-12-20 to 2026-12-21)
 - Type 3: small squares on the inner lines in a third of its plans (P_WIN3_SQ), about 1.5-2.5 wall thicknesses
   apart, 16 px at least (WIN3_SQ_STEP, WIN3_SQ_MIN); their size a uniform squared (2026-12-20, a share not from the author: the crops
-  show none).
+  show none). A square's side a third of the paper between the outer lines at most, as much white each side as the
+  square; no squares where the smallest (three line widths) does not fit (the author, 2026-12-22: squares filling the
+  whole window "do not exist"; ~~up to a px short of the outer lines~~).
 - Type 3: half of its plans draw joints across the windows (inside the one label, 2026-12-21), one to three a window, the sections about equal (each
   within a tenth of their mean, none shorter than the wall is thick); a line across or a pair of ticks, one kind a
   plan (2026-12-20, 10 random scenes taken by the author one by one).
+
+## The recipe
+
+Moved here word for word from the deleted `spec_simulator_windows.md` (2026-12-21): the numbers the code mirrors.
+The types named in its rows are those of the old spec; where they disagree with the sections above, the sections
+above rule.
+
+| what | share / value | from |
+|---|---|---|
+| window types (R45) | type 1, 2, 3, 4, 5 in 0.1, 0.3, 0.4, 0.15, 0.05 of the windows drawn (2026-12-20, the author: type 5, the cluster, moved into type 1 as its middle, and the exotic types, type 1 with its cluster and type 4, drawn less; the shares not from the author; ~~0.2 each~~, the author the same day: every type equally; the changelog keeps the shares before), the plans picked in the same shares and those of type 4 with thick outer walls (provisional, 2026-12-10: the 39 gallery windows the author sorted; that sample was picked for the review, not drawn at random); type 1's middle a bar, a hair line with knots, a dashed line in 1.0, 0.0, 0.0 (the knots out 2026-12-20, A9 moved to type 3, the author; 2026-12-20: the bar back, a third of the wall thick (R01, R15), ~~not drawn since 2026-12-10~~ (the knots had all of type 1); the dashed line out, the author, 2026-12-18; it had half of the plans of type 1), the knots at the ends only in 0.0 of those with knots (~~half, A6~~: A6 moved to type 3, the author, 2026-12-20; along the line, A9), the dashes (none drawn) 0.6 of the thickness long with gaps of 0.3; type 2 only in a wall under the thin limit of the row below, ~~else drawn as type 3~~ (2026-12-16: a thicker wall gets no window); type 3 of 3, 4, 5 lines in 0.56, 0.33, 0.11 (ten, six and two of its originals); type 4 a band of 2 or 3 lines in 0.65, 0.35, its width 0.2-0.6 of the thickness (its originals; was fifteen hundredths to the whole) (never past the room between the faces), pressed to a face in 0.4 of the plans, else anywhere between the faces, and pressed to a face where the faces go on and no frame blocks are drawn (the mirror of type 3 broken), a pressed band 5 px and 0.2 of the thickness wide at least, the faces across the gap in 0.75 of the plans (twenty-two of its thirty originals), lines across the ends in 0.5 of the plans of types 3 and 4, ~~frame blocks at the ends in 0.3, outlined boxes in 0.5 of those~~ (2026-12-18: frame blocks at the ends in 0.0, outlined boxes in 0.5 of those); type 3 with the wide paper at the faces (A25, G50) in 0.07 of ~~its windows~~ its plans (2026-12-16: one look a plan): 2 or 3 inner lines in 0.5, 0.5, the paper at each face 2.0-3.0 of their steps wide, labelled face to face; a type 4 band between drawn faces with its gaps within 1.5 of each other is type 3  (the author, 2026-12-15: the look called type 4 in this row draws a band between the faces drawn across the gap, which is type 3; its plans without the faces across the gap draw type 4, the window sunk into the gap) | the real windows, 2026-12-10 |
+| windows wider than their thin wall (R22, G63) | in 0.5 of the plans of type 3 the windows of their thin walls (under the thin limit of the row "windows by the thickness of their wall") are a box 1.5-2.2 of the thickness wide, out past both faces alike, labelled over the whole box | R22, G63, the author, 2026-12-14 |
+| windows with ends of their own (R52) | 0.25 of the windows of the outer walls flush with a joint at one end; 0.15 with a balcony door on one side through a post 0.15-0.6 thicknesses | R52 |
+| windows sunk into the wall (R66) | type 4: 0.15 of its plans (four of its thirty originals: A12, R24, R36, R39), the frame 0.5-1.0 of the thickness into each wall end, labelled with it | R66, the real windows, 2026-12-10 |
+| ~~windows with mullions (R48)~~ | ~~0.5 of the plans (13 of the 24 drawings with long windows): the joints by the length, a section of 4.0-10.0 wall thicknesses drawn per plan, as many joints as the window holds sections less one (none under one and a half sections); a small outlined box across the band in 0.5 of those plans, else two close lines (the filled box: none: withdrawn 2026-12-15, a post)~~ none: withdrawn 2026-12-17 (ADR 0035) | R48, the real windows, 2026-12-10 |
+| the paper between a window's lines | 3.0 times its thickest line at most (ADR 0026) | the author, 2026-12-15 |
+| mush windows | never type 2 (2026-12-18); never on crisp walls -- only where the outer walls carry the stripes (grey) or the faint pattern (black) (2026-12-18); made, never thrown (2026-12-20, the author): a window of type 3 or 5 in a grey wall whose lines stand 1 px of paper apart or closer at the network's input (spec_simulator_windows_from_pictures, Spoiling the windows), ~~one draw a plan after its walls: in half of the plans with grey or grey-framed walls among their walls, in a tenth of those with black walls alone (A7, A8); mush or not, every window of the plan alike,~~ each reckoned from its own wall (the grey's fill, the black's ink): the window drawn as its type, then made over by the degree of the draughtsman's madness, one a plan from 0 (light, M02) to 1 (heavy, M03), the light more often (a uniform squared: half the plans under 0.25) -- its strip blurred 0.3-1.2 px at the network's input (a third of the step of its lines at most) so that no edge stays sharp and the stripes stay, its lines ~~90-20 levels under the paper between them after the blur, by black walls 90 whatever the degree~~ 90 levels under the paper between them after the blur by any wall, whatever the degree, a wall too light for it (paper under 110 over its fill) drawing no mush (the author, 2026-12-18: two crops of pale strips with nothing seen in them on light grey walls) (M02: 115-156 on 160-230; M03: 163-175 on 185-205): some stripes always told apart by the eye, its lines never under the walls' fill; never a dark frame: no sill box, no frame sunk into the wall ends, nothing drawn past its gap and label, a band thicker than its wall made mush whole with its outline; one strip: no joint across the whole gap (a pier of the wall, the window read as two -- the author, 2026-12-16); the parts of the window itself stay, made mush with it: the frame blocks at its ends and the joints inside a band narrower than the wall (R30, A13), the gap 0.2-0.85 of the way from its walls' fill to the tone round it on average (0.6-0.85 by black walls), the tone round it the median of a ring of 4 px round its gap and label in the sheet before it, the wall left out (20 levels over its fill at least): the paper, or a toned floor; labelled as its type | the author, 2026-12-16; M01-M03; the first try (sharp lines in the walls' fill on a grey gap, no blur) withdrawn the same day: "no mush in it" |
+| window lines against their wall and paper (R78-R83) | a window only in a wall 4.0 px thick at least; the lines 120.0 levels under the paper of the gap at least (as drawn, deep enough that the dark windows are seen as the real ones); the gap 2.0 wall thicknesses long at least; ~~mullion sections 1.5 thicknesses at least (and 6 px), a mullion box at most 0.25 of its section~~ (withdrawn 2026-12-17, ADR 0035); the lines 2 hair widths apart; ~~the paper of the resample counted less 1.5 px of antialiasing at each side of a line;~~ (2026-12-16: no resample is measured, the lines are reckoned) a hair 0.9 px at the network's input at least (of the sheet until 2026-12-10) | R78-R83 |
+| window lengths (R84) | the small windows and those by a pier: thicknesses of the wall by the real deciles 2.0, 2.4, 3.1, 3.7, 4.2, 4.7, 5.3, 5.9, 8.0, 10.0, 20.0 | here |
+| rows of small windows (R86) | 0.4 of the windows followed by a pier go on to a row of 3 or 4 windows | here |
+| type 1's middle bar and knots (R75) | ~~the bar 0.25-0.4 of the thickness (R01, R15; was up to a third), its middle within 0.15 of it off the axis, on walls of 10 px and more (thinner: the dashed middle);~~ (2026-12-16: the bar is not drawn, its numbers are out of the code; the knotted line in walls of 10 px and more at the network's input, a thinner wall gets no window) the knots on a hair line, equal sections of 1.5-2.5 wall thicknesses (A9: four sections of about that, three knots; was up to eight, one knot in most windows) | R75, the real windows |
+| long windows (R76) | none: withdrawn 2026-12-10 (was a quarter of the plans), its last constant removed in v101.5 | here |
+| balconies (R47) | 0.3 of the plans: 0.5 of the windows and doors of their outer walls, a cross in 0.5 of the balconies, a double outline in 0.5; unlabelled; open at the wall, out of a window too (the author, 2026-12-18: its side along the face lay on the window's outer line in the full ink, a black stick by a pale window) | R47 |
+| thin lines at the edge of a gap (R56) | 0.35 of the plans: a loggia in 1-2 outer walls 7 px (x PX) thick or more, 0.4-0.9 of the longest free run; 0.3 of the other empty gaps of such walls; the edge on one face: a stick of 1-3 hair lines, unlabelled, or in 0.35 a solid stroke 0.25-0.5 of the thickness (4 px at least), labelled wall | R56 |
+| the lines a wall's windows take | the plan's look ("One look a plan", 1), none given up or added: a wall under 6.0 px at the network's input takes the two-line windows of type 2 alone, the other looks where their lines stand 2.0 px apart there at least on its pixels, 3.0 on no grid of pixels (2026-12-17; ~~the same everywhere~~ 2026-12-16); ~~edges counted, by the wall's thickness at the network's input: from 0.0, 6.0, 10.0, 13.0 px a third line and a fourth or more in 0.19 and 0.0, 0.66 and 0.14, 0.86 and 0.31, 0.9 and 0.43 of the walls; the third line is dealt (two lines on the rest) (2026-12-16: the lines are the plan's look, two only in a thin wall: "One look a plan"), the fourth is not: type 3's 3, 4 or 5 equal lines and type 4's band and faces, up to five lines, are their looks', the step of the dense windows permitting (the author, 2026-12-10: type 3 comes in four and five lines, type 4 in five; dealt as a cap over the looks, the fourth line was 1-3% of the windows against the real 14-43%, type 4 gave up its faces or fell to two flush lines) (the wall's own dice; the real windows by the width of their label, 2026-12-10: the monolith's shares, a third line from 6 px and a fourth only from 13 px, left the thin walls two-line boxes); a pale window (the row of pale windows below) is not capped~~ | the monolith's rule, back 2026-12-10 (the author: the lines as they were); the shares measured on the real windows 2026-12-10 (dense windows by the originals) |
+| windows by the thickness of their wall | in walls under 6.0 px 0.08 of the windows placed are kept; the lines 2.0 px from line to line at the network's input at least where they stand on its pixels (a white pixel between, as the stand draws them), 3.0 where they stand on no grid of pixels (a sheet drawn at a scale off the input's pixels) -- two px of paper between hair lines smeared over two pixels each, white as in every picture of this spec; a mush window as on the pixels, grey through by its own rule (M02), every window, pale ones too (the author, 2026-12-17: "not one picture of the spec has such black windows"; at ~~2.0~~ off the grid the one px of paper was greyed to 145 by the lines, the window a dark bar; the real dense windows had the 10th percentile of the step at 2 px in labels under 10 px, the median 3: 2026-12-10, the originals D01-D10); ~~the legs of a bay and the thick windows (R72, R75) keep 1.75 px of paper between their lines and 1.5 of antialiasing at each side~~ (2026-12-16: every line keeps the same measures, "One look a plan", 2) | the real windows, 2026-12-09, 2026-12-10 |
+| the background of a window | the sheet's paper, 255.0 levels, from face to face, whatever the lines | R83 |
+| the windows' lines against their wall (R78) | one of ten offsets a plan over the darkest of the wall, the deciles of the 372 real plans less the thin line's own loss: on solid walls 20.0 darker, then 0.0, 25.0, 40.0, 55.0, 65.0, 75.0, 95.0, 115.0, 145.0 lighter; on grey walls 30.0 and 10.0 darker, then 10.0, 25.0, 45.0, 55.0, 70.0, 75.0, 90.0, 105.0 lighter | the real plans, 2026-12-10 |
+| pale windows | 0.15 of the plans (fewer than the real, 59 of the 253 real plans with windows of lines: the author, 2026-12-15, "fewer pale plans" -- they come by whole plans and one plan swings a set past the audit of the windows paler than nature); ~~in such a plan a share of its windows picked from 0.12, 0.17, 0.36, 0.81, 1.0 (the real quartiles: most pale plans mix pale and dark windows), the wall's own dice;~~ (2026-12-16: every window of such a plan pale, "One look a plan", 1); any type and any count of lines, two included (a third of the real ones); the lines 40.0-80.0 levels under the paper of the gap as drawn (seen at the network's input a median of 52-58, the real 54), their step as every window's (the row of windows by the thickness of their wall) -- a light band with its lines barely seen is a pale window, as the originals L02, L05, L09 | the real windows, 2026-12-10 (The originals: pale windows) |
+| a sill off a face (R45) | type 4: 0.2 of its plans with the faces drawn (six of its thirty originals: A17, A19, R23, R21, G02, A14), a box of hair lines off the face into the room, never to the street (the author, 2026-12-18; was: off the face the band stands at), 0.2-0.6 of the thickness deep, past the jambs by up to 0.3 of the thickness a side; labelled with its window (since 2026-12-15) | R45, the real windows, 2026-12-10 |
+| a small picture blown up (R20) | 0.0 of the plans (withdrawn by R59; was a quarter) | R59 |
+| ~~bay windows (R72)~~ | withdrawn by the author, 2026-12-17; ~~0.4 of the plans (back 2026-12-15; off since 2026-12-10); 0.3 of the windows of their straight outer walls, one at least, 0.04 of the frame long or longer; the legs 0.25-0.6 of the gap length deep; a V, a trapezoid, an arc of 5-7 legs 0.4 / 0.3 / 0.3; only where the bay's box meets no other wall~~ | here |
+| windows through posts | 0.4 of the windows followed by a pier go on as a row through posts instead: 2-4 windows of one length, the posts 0.4-1.2 thicknesses long, 4.0 px at least (half that until 2026-12-15: unseen in a thin wall, three labels on what read as one pale window); each window labelled to its jamb, the posts wall | windows through posts, 2026-12-15 |
+| a line along the outer face; piers between windows (R69) | 0.3 of the plans, 1-2 outer walls with two windows or more, 1-2 hair lines 2-5 hair widths off the face; a pier after 0.5 of the windows, 0.5-3.0 thicknesses long | here |

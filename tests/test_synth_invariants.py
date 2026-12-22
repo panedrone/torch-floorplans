@@ -90,7 +90,8 @@ def setUpModule():
     origs = {
         # a plan drawn again (a thin leaf with no clean room taken back): its first drawing's records dropped
         "render": _wrap("render", lambda img, walls, rooms, poly, rnd: PLANS.append(
-            {"walls": walls, "rooms": rooms, "poly": poly, "look": dict(sp._WLOOK), "pieces": _MARK[0]}),
+            {"walls": walls, "rooms": rooms, "poly": poly, "look": dict(sp._WLOOK), "pieces": _MARK[0],
+             "tscale": sp._TSCALE, "cells": list(sp._CELLS), "winlook": sp._WINLOOK}),
                         before=again),
         # a stamp is made before the size check, a drawn symbol after it: both wait for _look("wall")
         "furniture_stamp": _wrap("furniture_stamp", lambda r, *a: made(("stamp", r[1], r[0], dict(sp._WLOOK)))),
@@ -160,7 +161,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "inner walls in their own style": lambda: [sp.MIX_STYLES],
         "a faint pattern in solid walls": lambda: [sp.P_FAINT_FILL],
         "balconies": lambda: [sp.P_WIN_BALCONY, sp.BALCONY_GAPS, sp.P_BALCONY_CROSS, sp.P_BALCONY_DOUBLE],
-        "sills in door gaps": lambda: [sp.P_DOOR_SILL, sp.DOOR_SILL_GAPS],
+        "sills in door gaps": lambda: [sp.P_DOOR_SILL],
         "passages kept clear": lambda: [sp.CLEAR_DEPTH, sp.CLEAR_MIN, sp.CLEAR_MAX],
         "anything right against a window": lambda: [sp.P_AT_WIN, sp.AT_WIN_TOILET, sp.AT_WIN_SMALL, sp.AT_WIN_TOILET_BIG, sp.AT_WIN_OUT, *sp.AT_WIN_OUT_ALONG,
                                                            sp.AT_WIN_FLUSH, *sp.AT_WIN_FLUSH_ALONG],  # 8 throws: a whole number
@@ -683,9 +684,13 @@ class TestWindowBand(unittest.TestCase):
                     # wall stay outside it; types 1 and 5 label their middle alone, the faces across the gap outside
                     self.assertFalse(((img < 200) & (lab == 0)).any(), "ink outside the label")
                 self.assertTrue((img < 200).any(), "nothing drawn")
-                if sp.wide_wall(t, look):  # R22, G63: a box wider than the thin wall, out past both faces alike
+                if sp.wide_wall(t, look):  # R22, G63: a box wider than the thin wall, out past both faces alike, or
+                    # past one face alone, the other flush (the author, 2026-12-21)
                     self.assertGreater(n1 - n0, t)
-                    self.assertAlmostEqual(n0, -n1, delta=1.0)
+                    if look.get("wside"):
+                        self.assertAlmostEqual(min(abs(n0 + t / 2), abs(n1 - t / 2)), 0.0, delta=1.0)
+                    else:
+                        self.assertAlmostEqual(n0, -n1, delta=1.0)
                 elif look["type"] not in (4, 5) and not look.get("uneven"):  # type 5: the cluster, a band
                     self.assertEqual((n0, n1), (-t / 2, t / 2), "a flush window is the whole gap")
                 elif (n0, n1) != (-t / 2, t / 2):  # a band between the faces: a reveal to each
@@ -720,11 +725,41 @@ class TestWindowBand(unittest.TestCase):
                     self.assertTrue(all(q in out for q in np.arange(lo, r)) or all(q in out for q in np.arange(r, hi)),
                                     f"row {r}: a line between a face and the band")
 
+    def test_no_gap_narrower_than_the_real_ones(self):
+        """GAP_MIN (the author, 2026-12-22): every gap of a kind measured on the real labels at least its share of the
+        wall's thickness and its px long at the network's input"""
+        bad, n = [], 0
+        for pl in PLANS:
+            for wl in pl["walls"]:
+                for c in wl.cuts:
+                    if c[2] not in sp.GAP_MIN:
+                        continue
+                    k, px = sp.GAP_MIN[c[2]]
+                    if c[2] == "window":
+                        k = max(k, sp.WIN_MIN_T)  # R79, the stricter
+                    n += 1
+                    L = c[1] - c[0]
+                    if L < k * wl.t - 1e-6 or L * pl["tscale"] < px - 1e-6:
+                        bad.append((c[2], round(L, 1), round(wl.t, 1), round(L * pl["tscale"], 1)))
+        self.assertGreater(n, 50)
+        self.assertEqual(bad, [], "gaps narrower than the real ones")
+
+    def test_every_big_outer_room_has_a_window(self):
+        """the author, 2026-12-22: "no big outer room without windows" -- every room with room for a window on an outer
+        wall (room_spans()) has one there, of the plan's look"""
+        cells = list(sp._CELLS)
+        try:
+            for k, pl in enumerate(PLANS):
+                sp._CELLS[:] = pl["cells"]
+                self.assertTrue(sp.rooms_lit(pl["walls"], pl["rooms"], pl["winlook"]), f"plan {k}: a big room unlit")
+                self.assertTrue(any(c[2] == "window" for wl in pl["walls"] for c in wl.cuts), f"plan {k}: no window")
+        finally:
+            sp._CELLS[:] = cells
+
     def test_sills_on_swing_doors_only(self):
-        """R46: a sill is flagged on swing doors only, and the set of the tests has some"""
+        """R46 (the author, 2026-12-22: back as a double line): sills only in the gaps of swing doors"""
         flagged = [sp.CATS[a["category_id"]] for a in COCO["annotations"] if a.get("sill")]
-        self.assertTrue(flagged, "no door with a sill in the set of the tests")
-        self.assertLessEqual(set(flagged), {"door", "door2", "door-f"})
+        self.assertTrue(set(flagged) <= {"door", "door2"}, f"a sill elsewhere: {set(flagged)}")
 
     def test_sill_outside_the_label(self):
         rnd = random.Random(6)

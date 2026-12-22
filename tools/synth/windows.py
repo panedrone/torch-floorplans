@@ -3,7 +3,7 @@
 
 Not a module of its own: tools/synth_plans.py runs every part of tools/synth/ in its own namespace, in the order of
 its PARTS, so the parts see one another's names as the single file did, and `synth_plans.NAME` is what each of them
-sees. What is drawn and how often is decided by docs/specs/simulator/spec_simulator_windows.md; every constant here
+sees. What is drawn and how often is decided by docs/specs/simulator/spec_simulator_windows_from_pictures.md; every constant here
 mirrors a number of that spec (its recipe, its Details), and nothing is drawn by a number the spec does not give:
 what the spec leaves open follows from the lines as reckoned (their width, their step, the band).
 
@@ -17,8 +17,8 @@ How a window comes to be ("One look a plan, reckoned before it is drawn"):
 # flake8: noqa: F821
 
 # ... the recipe: the look of a plan's windows ("window types (R45)") ......................................
-WIN_TYPES = (1, 2, 3, 4, 5)  # 1 the faces and a middle that differs (since 2026-12-21, the author: type 3, labelled face
-# to face; the key 1 kept in the code), 2 two lines at the faces, 3 lines flush with the
+WIN_TYPES = (1, 2, 3, 4, 5)  # 1 the faces and a middle that differs (the bar: ~~type 3 since 2026-12-21~~, back
+# in type 1 the same day, the author; labelled face to face), 2 two lines at the faces, 3 lines flush with the
 # gap or a band between the faces drawn across it, 4 a band sunk into the gap, 5 a cluster between the faces drawn
 # across it (spec_simulator_windows_from_pictures, back on 2026-12-20) ...
 WIN_TYPES_W = (0.10, 0.3, 0.4, 0.15, 0.05)  # ... the plans of each look; the cluster (the key 5) is type 1 with a
@@ -69,7 +69,10 @@ WIN_INSET_W = (0.2, 0.6)  # ... this share of the thickness wide, never past the
 P_WIN_TO_FACE = 0.4  # ... pressed to a face in this share of the plans, else anywhere between the faces ...
 WIN_FACE_MIN = (5.0, 0.2)  # ... a pressed band this wide at least: px at the network's input, share of the thickness ...
 P_WIN_RIMS = 0.75  # ... the faces drawn across the gap in this share of the plans (type 3; without them type 4)
-P_WIN_ENDS = 0.5  # types 3 and 4: lines across the ends
+P_WIN_ENDS = 0.5  # types 3 and 4, and type 2's box of a thin wall (2026-12-21): lines across the ends
+WIN_SUNK_BAND = False  # SUSPENDED (the author, 2026-12-21): a band sunk into the gap with nothing across at the faces
+# (type 1 and type 2, a sunk band; the looks t4_* without _rims) not drawn at all -- "we pretend we never guessed at such
+# madness"; the band with the faces drawn across it (type 3) and a frame sunk into the wall ends (R66) stay
 P_WIN_BOSS = 0.0  # the band look: frame blocks at the ends of the band ... (0.3 before; out, the author, 2026-12-18: blocks by the wall ends merge with the wall)
 WIN_BOSS_HOLLOW = 0.5  # ... outlined boxes, paper inside, in this share of those plans
 P_WIN3_UNEVEN = 0.07  # type 3 with the wide paper at the faces (A25, G50): this share of its plans ...
@@ -93,7 +96,13 @@ WIN_LIGHT_OVER = 40  # Details, "the whole opening lighter than the wall": its l
 WIN_MIN_T = 2.0  # ... its gap this many wall thicknesses long at least ...
 WIN_STEP = 2  # ... the lines this many hair widths apart (one of paper between) ...
 HAIR_SEEN = 0.9  # ... a hair this many px at the network's input at least
-WIN_GAP_MAX = 3.0  # "the paper between a window's lines" (docs/adr/0026): at most this many times its thickest line
+WIN2_PAPER_MAX = 15.0  # type 2: the paper between its two lines this many px at the network's input at most -- the widest
+# of 527 real windows of two lines, in walls up to 23 px (the author, 2026-12-22: measured on the real drawings, a
+# picture over 1024 shrunk to 1024); a wall that leaves more holds no type 2
+WIN3_PAPER_MAX = 17.0  # three lines (type 3, t3_k3, t3_k3_free): the paper between neighbours this many px at most --
+# the widest of 683 real windows of three lines, in walls up to 35 px (the author, 2026-12-22, as above)
+WIN_GAP_MAX = 3.0  # "the paper between a window's lines" (docs/adr/0026): at most this many times its thickest line;
+# not for the three symmetric lines of type 3 (the author, 2026-12-22: hairs, the paper as wide as the wall leaves)
 WIN_THIN_T = 6.0  # "windows by the thickness of their wall": a wall under this many px at the network's input is thin ...
 P_WIN_THIN = 0.08  # ... of the windows placed there this share is kept ...
 WIN_STEP_NET = 2.0  # ... the lines this many px from line to line at the network's input at least, on its pixels ...
@@ -200,8 +209,14 @@ def window_look(rnd, want=None):
     want: a look of the table of window looks (tools/window_brushes.py: its fixed keys, and its continuous key with
     the range to throw it in) -- the type and its lines taken from it, the plan's other dice thrown as always; None:
     everything thrown (the same dice, in the same order, as before the table)"""
-    fixed, ckey, rng = want or ({}, None, None)
-    typ = fixed["type"] if want else rnd.choices(WIN_TYPES, WIN_TYPES_W)[0]
+    if want is None:  # the author's four types a quarter each, within a type every brush alike (2026-12-21,
+        # WB.weights(); ~~every brush of the table alike~~, ~~the types by WIN_TYPES_W~~)
+        looks = _table()[0]
+        groups = sorted({WB.author_type(n) for n in looks})
+        g = rnd.choice(groups)
+        want = looks[rnd.choice(sorted(n for n in looks if WB.author_type(n) == g))]
+    fixed, ckey, rng = want
+    typ = fixed["type"]
     look = {"type": typ, "k": 3, "inset": None, "face": 0, "rims": True, "ends": False, "boss": False,
             "bhollow": False, "sill": False, "sill_d": 0.0, "sill_over": 0.0, "sunk": False, "sunk_d": 0.0,
             "thick": False, "knots": False, "dash": False, "knot": 0.0, "wide": 0.0,
@@ -212,8 +227,8 @@ def window_look(rnd, want=None):
         mid = ("knots" if fixed["knots"] else "bar" if fixed["thick"] else "dash") if want else rnd.choices(
             ("bar", "knots", "dash"), WIN1_MID_W)[0]
         look.update(thick=mid in ("knots", "bar"), knots=mid == "knots", dash=mid == "dash")
-        if mid == "bar":  # type 3 since 2026-12-21: type 3's small squares on the bar too (the author, his crop of a
-            # bar with knots along it), the same share and sizes
+        if mid == "bar":  # type 1 (~~type 3~~ 2026-12-21, back the same day): type 3's small squares on the bar
+            # too (the author, his crop of a bar with knots along it), the same share and sizes
             look["sq"] = rnd.uniform(*WIN3_SQ_STEP) if rnd.random() < P_WIN3_SQ else 0.0
             look["sqk"] = rnd.random() ** 2
         if mid == "knots":
@@ -221,6 +236,12 @@ def window_look(rnd, want=None):
             look["kends"] = fixed.get("kends", False) if want else rnd.random() < P_WIN1_KENDS
     elif typ == 2:  # the two faces alone
         look["k"] = 2
+        if ckey == "wide":  # in a thin wall a box wider than it, out past both faces alike or past one alone, either
+            # (the author, 2026-12-21)
+            look["wide"] = rnd.uniform(*rng)
+            look["wside"] = rnd.choice((-1, 1)) if fixed.get("wside") else 0
+            look["ends"] = rnd.random() < P_WIN_ENDS  # the box closed by a frame: a line across at each end (the
+            # author, 2026-12-21, his crop)
     elif typ == 3 and (fixed.get("uneven") if want else rnd.random() < P_WIN3_UNEVEN):  # the faces and an inner
         # group, wide paper at each face
         look.update(k=fixed["k"] if want else rnd.choices((2, 3), WIN3_INNER_W)[0],
@@ -262,7 +283,9 @@ def window_look(rnd, want=None):
             look["sq"] = rnd.uniform(*WIN3_SQ_STEP) if rnd.random() < P_WIN3_SQ else 0.0
             look["sqk"] = rnd.random() ** 2  # their size, 0 a dot three line widths on the middle of the inner lines to
             # 1 the largest (a px of paper left to the outer lines), the small more often (the author, 2026-12-20)
-            if not look.get("uneven"):  # the steps between the lines at random, no cluster (the author, 2026-12-21)
+            if not look.get("uneven") and (look["k"] != 3 or fixed.get("free") or not want):  # the steps between
+                # the lines at random, no cluster (the author, 2026-12-21); three lines symmetric, the middle on the
+                # axis (his type 3, 2026-12-21), but for t3_k3_free (his type 4)
                 look["spread"] = spread3(rnd, look["k"])
     return look
 
@@ -316,7 +339,7 @@ def wall_pair(x_out, x_in, hair, grid, look):
         if name not in r:
             return False
         v = r[name]
-        return not v or key is None or key == "wide" and T >= WIN_THIN_T or v[0] <= look[key] <= v[1]
+        return not v or key is None or key == "wide" and T >= WIN_THIN_T and look["type"] == 3 or v[0] <= look[key] <= v[1]
 
     top = max(WB.TS[-1], int(math.ceil(x_out)) + 1)
     cand = [T for T in range(WB.TS[0], top + 1) if holds(T)] or \
@@ -333,12 +356,22 @@ def look_name(look):
         return ("t1_kends" if look.get("kends") else "t1_knots") if look["knots"] else "t1_bar" if look[
             "thick"] else "t1_dash"
     if typ == 2:
-        return "t2"
+        return "t2" + (("_wide1" if look.get("wside") else "_wide") if look.get("wide") else "")
     if typ == 5:
         return f"t5_k{k}"
     if typ == 3:
-        return f"t3_uneven_k{k}" if look.get("uneven") else f"t3_k{k}_wide" if look.get("wide") else f"t3_k{k}"
+        if look.get("uneven"):
+            return f"t3_uneven_k{k}"
+        if look.get("wide"):
+            return f"t3_k{k}_wide"
+        return "t3_k3_free" if k == 3 and look.get("spread") else f"t3_k{k}"
     return f"t4_k{k}_{'face' if abs(look['face']) == 1 else 'middle'}{'_rims' if look['rims'] else ''}"
+
+
+def type4_share():
+    """the share of the plans whose look is a sunk band (the key 4): its brushes among all, every brush alike"""
+    looks, w = _table()
+    return sum(w[n] for n, (f, _, _) in looks.items() if f["type"] == 4)
 
 
 def _table():
@@ -370,7 +403,8 @@ def table_holds(wl, look):
         return False
     key = _table()[0][name][1]
     if key == "wide" and wl.t * (_TSCALE or 1.0) >= WIN_THIN_T:
-        return True  # a thick wall draws the plan's box as plain type 3 (wide_wall())
+        return look["type"] == 3  # a thick wall draws the plan's box as plain type 3 (wide_wall()); type 2's box: none
+        # there, as type 2 (2026-12-21)
     return not rng or key is None or rng[0] <= look[key] <= rng[1]
 
 
@@ -482,20 +516,26 @@ def _widen(w, whole):
     return math.ceil(w / whole - 1e-9) * whole if whole else w
 
 
-def _equal(x0, x1, k, h, whole, spread=None):
+def _equal(x0, x1, k, h, whole, spread=None, cap=True):
     """k equal lines at an equal step over [x0, x1], the outer edges of the outer two on x0 and x1: hair lines, or
     where that leaves more paper than WIN_GAP_MAX of a line, lines of the least width that keeps it -- a quarter of
     their step, a line on a face thickened inward (docs/adr/0026) -> ([(x, w)], the step). spread: the k - 1 steps'
-    shares of the whole (type 3, WIN3_SPREAD_MIN), the widest step keeping WIN_GAP_MAX; the step returned the even one"""
+    shares of the whole (type 3, WIN3_SPREAD_MIN), the widest step keeping WIN_GAP_MAX; the step returned the even one.
+    cap False: hair lines whatever the paper (the three symmetric lines of type 3, the author, 2026-12-22)"""
     sh = list(spread) if spread and len(spread) == k - 1 else [1.0 / (k - 1)] * (k - 1)
     top = max(sh)
     w = h
-    if (x1 - x0 - w) * top - w > WIN_GAP_MAX * w:
+    if cap and (x1 - x0 - w) * top - w > WIN_GAP_MAX * w:
         w = _widen((x1 - x0) * top / (1 + WIN_GAP_MAX + top), whole)
     run, xs = x1 - x0 - w, [x0]
     for f in sh:
         xs.append(xs[-1] + run * f)
     return [(x, w) for x in xs], run / (k - 1)
+
+
+def _paper(ls):
+    """the widest paper between two neighbouring lines [(x, w)], px at the network's input"""
+    return max((y - (x + w) for (x, w), (y, _) in zip(ls, ls[1:])), default=0.0)
 
 
 def spread3(rnd, k):
@@ -542,6 +582,17 @@ def _apart(lines, h, whole=1.0, mush=False):
                for (x, w, _), (y, v, _) in zip(lines, lines[1:]))
 
 
+def _win_box(look, T, Tn):
+    """R22, G63: the edges of the lines' box across a gap T px (Tn at the network's input): the faces, or in a thin wall
+    of a look that draws it a box wider than the wall, out past both faces alike, or for type 2 past one face alone,
+    the other flush (look["wside"], the author, 2026-12-21)"""
+    if not (look.get("wide") and Tn < WIN_THIN_T):
+        return 0.0, T
+    bw = look["wide"] * Tn
+    side = look.get("wside", 0)
+    return ((T - bw) / 2, (T + bw) / 2) if side == 0 else (T - bw, T) if side < 0 else (0.0, bw)
+
+
 def _reckon(look, T, Tn, h, whole):
     """"One look a plan", 2: the lines of the look across a gap, in px at the network's input from one face of the gap
     as drawn (0) to the other (T), in a wall Tn px thick there; h: a hair; whole: the cell of the pixels the lines
@@ -554,12 +605,14 @@ def _reckon(look, T, Tn, h, whole):
     if Tn < WIN_EDGES_T:
         return None
     step = max(WIN_STEP_NET_FREE if not whole and not look.get("mush") else WIN_STEP_NET, WIN_STEP * h)  # _apart()'s
-    if typ == 2:  # two lines at the faces: in a thin wall alone, or in one where three flush lines cannot stand apart
-        if Tn >= WIN_THIN_T and _reckon({"type": 3, "k": 3}, Tn, Tn, h, 0.0) is not None:  # one answer a wall (the author, 2026-12-17,
-            # docs/adr/0041: no wall left that no look holds)
+    if typ == 2:  # two lines at the faces, in a wall of any thickness (the author, 2026-12-22: types 2 and 3 in thick
+        # walls too; ~~in a thin wall alone, or where three flush lines cannot stand apart, docs/adr/0041~~); hair
+        # lines, the paper between them as wide as the wall leaves (no cap of docs/adr/0026, as type 3's three lines)
+        x0, x1 = _win_box(look, T, Tn)
+        ls, s = _equal(x0, x1, 2, h, whole, cap=False)
+        if _paper(ls) > WIN2_PAPER_MAX + 1e-9:  # wider than any real one (the author, 2026-12-22)
             return None
-        ls, s = _equal(0.0, T, 2, h, whole)
-        lines, band = [(x, w, "line") for x, w in ls], (0.0, T, 2)
+        lines, band = [(x, w, "line") for x, w in ls], (x0, x1, 2)
     elif typ == 1:  # the faces and a middle on the axis; the knotted line in a wall thick enough for it (R75)
         if _mid(look) in ("knots", "bar") and Tn < WIN_THICK_T:
             return None
@@ -573,15 +626,31 @@ def _reckon(look, T, Tn, h, whole):
         if T - 2 * x0 < WIN_BAND_MIN:
             return None
     elif typ == 3:  # equal lines flush with the gap; in a thin wall of a plan that draws it, over a box wider than it
-        x0 = (T - look["wide"] * Tn) / 2 if look.get("wide") and Tn < WIN_THIN_T else 0.0  # R22, G63
+        x0, x1 = _win_box(look, T, Tn)  # R22, G63
         sh = look.get("spread") if look.get("spread") and len(look["spread"]) == k - 1 else None
+        # the three symmetric lines (the author's type 3): hair lines, the paper between them as wide as the wall
+        # leaves -- no cap of docs/adr/0026 (the author, 2026-12-22: the real ones in thick walls are hairs with wide
+        # paper, ours were drawn as heavy black bars)
+        cap = not (k == 3 and not sh and not look.get("wide"))
         for g in ((1.0, 0.75, 0.5, 0.25, 0.0) if sh else (0.0,)):  # the random steps drawn toward the even one as far
             # as the wall asks: a line never wider than the paper beside it, the lines apart (the author, 2026-12-21)
-            ls, s = _equal(x0, T - x0, k, h, whole, [1 / (k - 1) + g * (f - 1 / (k - 1)) for f in sh] if g else None)
+            ls, s = _equal(x0, x1, k, h, whole, [1 / (k - 1) + g * (f - 1 / (k - 1)) for f in sh] if g else None,
+                           cap)
             if g == 0.0 or (_apart([(x, w, "line") for x, w in ls], h, whole, look.get("mush", False))
+                            and (k != 3 or _paper(ls) <= WIN3_PAPER_MAX + 1e-9)
                             and all(y - (x + w) >= w - 1e-9 for (x, w), (y, _) in zip(ls, ls[1:]))):
                 break
-        lines, band = [(x, w, "line") for x, w in ls], (x0, T - x0, k)
+        if k == 3 and _paper(ls) > WIN3_PAPER_MAX + 1e-9:  # wider than any real one (the author, 2026-12-22)
+            return None
+        if not cap and whole and s < WIN_STEP_NET_FREE - 1e-9:  # the three symmetric lines in a thin wall: the middle
+            # on a whole pixel, the steps uneven by one (2 and 3 in a wall of 6 px; the author, 2026-12-22, his crop
+            # of three hair lines in a wall of 6 px)
+            m = x0 + math.floor((ls[1][0] - x0) / whole + 1e-9) * whole
+            snap = [ls[0], (m, ls[1][1]), ls[2]]
+            if all(y - (x + w) >= w - 1e-9 for (x, w), (y, _) in zip(snap, snap[1:])):  # where the paper beside it
+                ls = snap  # stays as wide as a line at least
+        lines, band = [(x, w, "line") for x, w in ls], (x0, x1, k)
+        look = dict(look, tight=not cap)
     else:  # a band narrower than the wall, a reveal of one step at least to each face: never in a thin wall
         if Tn < WIN_THIN_T:
             return None
@@ -619,7 +688,8 @@ def _reckon(look, T, Tn, h, whole):
             if max(gaps) <= WIN4_EQUAL * min(gaps):  # all within WIN4_EQUAL of each other: read as equal lines flush
                 ls, s = _equal(0.0, T, k + 2, h, whole)
                 lines, band = [(x, w, "line") for x, w in ls], (0.0, T, k + 2)
-    if not _apart(lines, h, whole, look.get("mush", False)):
+    if not _apart(lines, h, whole, look.get("mush", False) or look.get("tight", False)):  # the three symmetric
+        # lines 2 px apart off the pixels' grid too, as a mush window's (the author, 2026-12-22: three lines in 6 px)
         return None
     if any(y - (x + w) < max(w, v) - 1e-9 for (x, w, _), (y, v, _) in zip(lines, lines[1:])):  # a line never wider
         # than the paper beside it (the author, 2026-12-18: slits between heavy lines, the outer ones merged with the
@@ -817,7 +887,8 @@ def window_scale(t, look, most):
 def wide_wall(t, look):
     """R22, G63: whether the windows of a wall t px thick are a box wider than it -- a plan of type 3 that draws them
     so, and a thin wall"""
-    return look.get("type") == 3 and not look.get("uneven") and look.get("wide", 0.0) > 0 and t * _TSCALE < WIN_THIN_T
+    return look.get("type") in (2, 3) and not look.get("uneven") and look.get("wide", 0.0) > 0 and \
+        t * _TSCALE < WIN_THIN_T  # type 2 too (the author, 2026-12-21)
 
 
 def window_type(t, look, band):
@@ -848,6 +919,7 @@ def plan_windows(walls, look):
             del wl.win[ab]
         wl.cuts = [c for c in wl.cuts if c[2] != "window" or c[:2] in keep]
         wl.wfull = bool(look.get("uneven"))  # the image entry: an inner group labelled face to face is no band
+        wl.wbox = look.get("type") == 2  # type 2's box of a thin wall labelled face to face of the box (2026-12-21)
         wl.bare, wl.pale, wl.thick, wl.sunk, wl.sillbox, wl.wlw = set(), set(), {}, {}, {}, {}
         wl.mid = {}
 
@@ -975,7 +1047,7 @@ def _parts(look, lay, T, t, L, q, whole, h):
     rows = [(*span(x, w), role) for x, w, role in lay["lines"]]
     x0, x1, _ = lay["band"]
     b0, b1 = edge(x0), edge(x1)
-    flush, box = x0 <= 0.0 and x1 >= T, x0 < 0.0
+    flush, box = x0 <= 0.0 and x1 >= T, x0 < 0.0 or x1 > T  # box: out past a face, one or both (2026-12-21)
     narrow = _narrow(look) and not flush
     lw = next(q1 - q0 for q0, q1, role in rows if role != "face")
     e = look["sunk_d"] * t if narrow and look.get("sunk") else 0.0
@@ -1019,7 +1091,7 @@ def _parts(look, lay, T, t, L, q, whole, h):
                 rects.append((s0, s0 + b1 - b0, b0, b1))
     glass = (b0 + lw, b1 - lw) if look.get("glass") and narrow and b1 - b0 > 2 * lw else None
     inner = [r for r in rows if r[2] != "face"][1:-1] if window_type(t, look, (0, 0, 0)) == 3 else []
-    if not inner and _mid(look) == "bar" and mid:  # the bar, type 3 since 2026-12-21: its squares on it (the author)
+    if not inner and _mid(look) == "bar" and mid:  # the bar (type 1, back from type 3 2026-12-21): its squares on it
         inner = [(mid[0], mid[1], "mid")]
     if look.get("sq") and inner:  # small squares across the inner lines, short of the outer two by half the paper
         # between (the author, 2026-12-20): a frame's knots, no joint -- the sections and the label as without them
@@ -1030,11 +1102,15 @@ def _parts(look, lay, T, t, L, q, whole, h):
         g0, g1 = max(0.0, (inner[0][0] - outer[0][1] - px) / 2), max(0.0, (outer[-1][0] - inner[-1][1] - px) / 2)
         m0, m1 = inner[0][0] - g0, inner[-1][1] + g1  # the largest
         cm, big = (m0 + m1) / 2, (m1 - m0) / 2
+        bar = inner[0][2] == "mid"  # the bar's squares by their own rule (WIN1_BAR_SQ, the author, 2026-12-21)
+        big = big if bar else min(big, (outer[-1][0] - outer[0][1]) / 6)  # type 3: a side a third of the paper between the outer lines at
+        # most: as much white each side as the square (the author, 2026-12-22: squares filling the whole window)
         half = min(big, 1.5 * lw + (big - 1.5 * lw) * look.get("sqk", 1.0))
         if inner[0][2] == "mid":  # the bar's squares: WIN1_BAR_SQ of its widths, small (the author, 2026-12-21)
             half = min(big, WIN1_BAR_SQ * (inner[0][1] - inner[0][0]) / 2)
         q0, q1 = cm - half, cm + half
-        bounds = [0.0] + sorted(look.get("jpos", ())) + [L] if big > lw / 2 + 1e-6 else [0.0]
+        bounds = [0.0] + sorted(look.get("jpos", ())) + [L] if big >= (lw / 2 if bar else 1.5 * lw) - 1e-6 else [0.0]  # no room for the
+        # smallest square: none (the author, 2026-12-22; ~~half a line~~)
         for u, v in zip(bounds, bounds[1:]):
             n = max(1, int(round((v - u) / max(look["sq"] * t, WIN3_SQ_MIN / (_TSCALE or 1.0)))) - 1)
             for j in range(n):
@@ -1074,6 +1150,7 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None, room=None):
                       ("wlw", dict)):
         if not hasattr(wl, name):
             setattr(wl, name, new())
+    wl.wbox = look.get("type") == 2  # type 2's box labelled face to face of the box (2026-12-21)
     wl.sillbox.pop((a, b), None)
     fig = getattr(wl, "fig", {}).get((a, b))
     qa, qb = -t / 2, t / 2
@@ -1127,11 +1204,18 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None, room=None):
         wl.bare.add((a, b))  # type 4: nothing across the gap at the wall's level; type 5 (the author, 2026-12-20): the
         # cluster alone labelled, as type 3 -- the faces across the gap and the sill box are no window
     wl.win[(a, b)] = (qa, qb, k) if flush and not box else (b0 + 0.5, b1 - 0.5, k)
+    # the label across: from the window's first line to its last (the author, 2026-12-21: "not the gap, the window from
+    # the first line to the last") -- the paper between them the window's, the paper outside them not; the faces drawn
+    # across the gap of types 4 and 5 no line of the window (wl.bare)
+    own = [r for r in rows if not ((a, b) in wl.bare and r[2] == "face")] or rows
+    if not hasattr(wl, "wext"):
+        wl.wext = {}
+    wl.wext[(a, b)] = (min(r[0] for r in own) + 0.5, max(r[1] for r in own) - 0.5)
     if not hasattr(wl, "mid"):
         wl.mid = {}
     wl.mid.pop((a, b), None)
     # ~~type 1: the middle alone labelled, as the cluster (the author, 2026-12-20)~~ -- 2026-12-21, the author: the bar
-    # between the faces (R01, R15) is type 3, no cluster: one label face to face (wl.mid stays empty)
+    # between the faces (R01, R15) no cluster: one label face to face (wl.mid stays empty)
     wl.wlw[(a, b)] = max(q1 - q0 for q0, q1, _ in rows)  # the thickest line
     e, fl = p["sunk"]  # R66: the frame runs this far into each wall end, its box at the far end
     if e:
@@ -1186,15 +1270,21 @@ def _label_span(wl, a, b, grow):
     if band is None:  # no band chosen yet (before render())
         return ga, gb, lo, hi
     n0, n1, _ = band
-    if n1 - n0 > wl.t + 1e-6:  # the box wider than its thin wall (G63): face to face of the wall, not the box
-        return ga, gb, lo, hi
+    if n1 - n0 > wl.t + 1e-6:  # the box wider than its thin wall (G63): face to face of the wall, not the box; type 2's
+        # face to face of the box (the author, 2026-12-21)
+        return (ga, gb, n0, n1) if getattr(wl, "wbox", False) else (ga, gb, lo, hi)
     es = getattr(wl, "sunk", {}).get((a, b), 0.0)
     s0, s1 = min(ga, a - es), max(gb, b + es)  # to the widest white: a frame sunk into the wall ends the window's
-    if (a, b) in getattr(wl, "bare", set()):  # types 4 and 5: across, the band alone, never the empty paper of the gap
+    ext = getattr(wl, "wext", {}).get((a, b))
+    if ext:  # every type: from the first line to the last (the author, 2026-12-21), never the paper outside them;
+        # ~~types 4 and 5 the band alone, the rest face to face of the wall~~
+        # a line on a face's pixel is at the face: never a label thinner than its wall by the snap to the pixels
+        lo, hi = (ext[0] if ext[0] - lo >= 1.0 else lo), (ext[1] if hi - ext[1] >= 1.0 else hi)
+    elif (a, b) in getattr(wl, "bare", set()):  # types 4 and 5: across, the band alone, never the empty paper of the gap
         # nor the faces drawn across it
         return s0, s1, n0, n1
     m = getattr(wl, "mid", {}).get((a, b))
-    if m:  # ~~type 1: across, its middle alone~~ (none since 2026-12-21: the bar is type 3, face to face)
+    if m:  # ~~type 1: across, its middle alone~~ (none since 2026-12-21: the bar face to face)
         return s0, s1, m[0], m[1]
     f = getattr(wl, "fig", {}).get((a, b))
     if f:  # a figured gap (R55): its narrow part

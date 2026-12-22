@@ -67,7 +67,7 @@ def progress(i, n, t0, what, skipped=0):
     per = dt / max(made, 1)
     left = per * (n - k)
     tail = f"elapsed {hm(dt)}" + ("" if k == n or dt < 2 else f"  ETA {hm(left)}")  # ETA: the time left
-    line = f"{what} {k}/{n} {100 * k / n:3.0f}%  {made / max(dt, 1e-9):.1f}/s  {tail}{cpu_load()}"
+    line = f"{what} {k}/{n} {100 * k / n:3.0f}%  {made / max(dt, 1e-9):.0f}/s  {tail}{cpu_load()}"
     if tty:
         sys.stderr.write("\r" + line + ("\n" if k == n else ""))
     else:

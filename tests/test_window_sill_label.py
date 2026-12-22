@@ -15,7 +15,7 @@ class TestSillLabel(unittest.TestCase):
     def test_rectangle_reveal_to_reveal_face_to_face(self):
         rnd = random.Random(4)
         seen = 0
-        for i in range(1200):  # type 4 a fifth of the looks since 2026-12-20 (800 until 2026-12-21: the squares on the bar shifted the dice)
+        for i in range(5000):  # the band with the faces across 0.05 of the looks since 2026-12-21 (the types a quarter each; 1200, 800 before)
             look = sp.window_look(rnd)
             if look["type"] != 4:
                 continue
