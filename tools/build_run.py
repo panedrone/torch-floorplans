@@ -12,8 +12,9 @@ The pools and the loaders of the steps start their own workers, as when a script
 First the stand of every class (tools/stand_check.py: tests/test_stand_<class>.py, tools/stand.py): a case that no
 longer draws its approved picture stops the build before anything is drawn. Then the steps, each skipped when its result is already there (so a
 stopped build goes on from where it stopped):
-  AUDIT (off by default, the author 2026-12-16): the audits below, and the training plans kept for them; off, the pass
-  writes no clean plan (its scenes made from the plan in memory) and nothing is audited.
+  AUDIT (off by default, the author 2026-12-16): the audits below, and the training plans kept for them; off, nothing
+  is audited and step 2 is not made: the training draws the plans and their scenes in its loaders, no file written
+  (the author, 2026-12-23; train.py --draw, data.PlanScenes: the same scenes as the pass, byte for byte).
   1. data/synth_val_VER (300 plans, seed 2) by tools/synth_plans.py, checked by tools/audit_synth.py (failed: its
      failed plans dropped by tools/drop_failed.py and the set audited again, the author's of 2026-12-16; a failed audit
      stops the build), and data/val_VER from it by tools/mix_sets.py;
@@ -48,6 +49,9 @@ EPOCHS, STEPS = 200, 318  # the author, 2026-12-18, v101.35: 10K plans, the slid
 PLANS, VAL_PLANS = 30000, 300  # docs/adr/0022: the author, 2026-12-23, v178: 30K (60K of v177 gave nothing; v178: the window tables by the size of the picture, on 960 px and more the paper between window lines 9 px at most, no window in a wall over 19 px); v177: 60K (the augmentation richer; v159 60K gave no gain); 2026-12-22, v169-v176: 10K, 200 epochs (v177: openings drawn as v101, no sunk band, no slider at the sheet's edge, the drawing turned whole, the picture the box round it, augmented then shrunk as at inference, a slight rhombus and perspective, no turn in the augmentation; v176: the grid 640-1024 in steps of 64, no mush, pale window lines 90-120 under the paper; v175: the sheet square with the plan in the middle, every gap cut out of the floors, the big rooms' windows first, a door from the street, windows on the big sheets, no closed room, leaves at 90 by a coin, the sunk band back; v174: the sheet grid 640-1280 in steps of 128, big sheets drawn big again; v173: sills a drawing, paper gaps, leaves to 120, thick inner walls; v169 stopped half-drawn: the squares; v170 too: bad light on 256; v171: dark sheets, windowless rooms; 20K v168, 10K v165-v167, 20K v160-v164, 60K v159, every scene augmented, no gain; 20K v154-v158, 10K v101.35-v153, 25K v101.34, every in-wall kind alike; 10K v101.29-v101.33; 20K v101.28, stopped at e033; 5K v101.27: undertrained, its loss still falling at e200; 10K v101.24-v101.26, 20K v101.21-v101.23, 10K v101.20, 5K v101.18-19, 10K v101.16-17, 21 200 v101.15, 42 400 v101.5-v101.14)
 WALLS = False  # the switch (the author, 2026-12-23: "we keep all this work in git, but switch to 178 by a switch: without the switch the default is 178, with the switches the experiments of drawing with no files"): off, the plans as v178 (v186 e120 1.29 at best against v178 e110 1.28, unsteady: 1.29-1.52); on, v186: no gap on another gap's zone or sweep; v185: a house's branches straight, their points drawn at random until they run out; v184: the three passes (the outline's snake, walls to a wall, the statistics), 8 loaders; v183: houses only, a closed outline and branches to a wall (walls_gen.house()); v182: the windows' look thrown among the brushes the window walls hold, the types alike (walls_brush._held_look()); v181: the plan generator's render() whole (tools/walls_brush.py); v180: the real brushes (tools/walls_brush.py); v179: the walls of tools/walls_gen.py drawn on the fly in the loader, no set on
 # disk (ADR "walls, not plans"); the validation drawings by tools/walls_val.py
+DRAW_WORKERS = os.cpu_count() or 8  # the scene workers drawing the plans, one a core (the author, 2026-12-23): no torch in
+# them (tools/scene_worker.py), so they fit the memory -- a torch loader committed ~1 GB asleep and 12 of them did not;
+# below the trainer's priority, their scenes cached as far as the memory goes (train.py --draw)
 AUDIT = False  # the author, 2026-12-16: the audits of the sets, and the clean training plans kept for it, only when on
 AUGMENT = "runs/augment_v101.json"  # docs/adr/0008, 0022: v68 with no orientations (v68-v100: augment_v68)
 TRAIN_FLAGS = ["--amp", "--ema", "0.999", "--batch", "4", "--gpu-mem", "11", "--val-every", "10", "--say", "10",
@@ -98,6 +102,14 @@ def main():
         step("train", f"runs/r50v2_1024_{v}", "--walls", "1", "--augment", AUGMENT, "--val", f"data/val_{v}",
              "--epochs", str(EPOCHS), "--steps", str(STEPS), *TRAIN_FLAGS, "--val-unaudited",
              "--workers", "8")  # every scene drawn on the fly: 336 ms, 6 loaders ~18 a second against 17 trained
+        finished()
+        return
+    if not AUDIT:  # the author, 2026-12-23: "what we have just run (v178), made with no files, on the fly" -- the
+        # plans drawn and augmented in the loader, the same scenes as the pass below wrote (data.PlanScenes); the set
+        # and the pass on disk only for the audit
+        step("train", f"runs/r50v2_1024_{v}", "--draw", "1", "--plans", str(PLANS), "--augment", AUGMENT,
+             "--val", f"data/val_{v}", "--epochs", str(EPOCHS), "--steps", str(STEPS), *TRAIN_FLAGS,
+             "--val-unaudited", "--workers", str(DRAW_WORKERS))
         finished()
         return
     if not done(f"data/aug_{v}/pass.json") and done(f"data/synth_{v}/instances_synth.json"):

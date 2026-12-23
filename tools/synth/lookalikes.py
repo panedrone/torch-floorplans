@@ -268,25 +268,36 @@ def doors_without_opening(img, walls, poly, ink, lw, rnd):
         m_ = wl.t + 3
         if any(not (a + L + m_ <= c[0] or a >= c[1] + m_) for c in wl.cuts):
             continue
-        foot = np.zeros(img.shape, np.uint8)
-        cv2.fillPoly(foot, [ipoly(door_geom(wl, a, a + L, kind, side, hinge)[0])], 1)
-        own = np.zeros(img.shape, np.uint8)
-        cv2.fillPoly(own, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 1)
+        # every mask in a window round the door, 4 px past its box (the 7 px dilation below reaches 3): the same
+        # pixels as on the whole sheet, a full sheet's masks a try were most of the plan's time (2026-12-23)
+        fp = ipoly(door_geom(wl, a, a + L, kind, side, hinge)[0])
+        x0, y0 = max(int(fp[:, 0].min()) - 4, 0), max(int(fp[:, 1].min()) - 4, 0)
+        x1, y1 = min(int(fp[:, 0].max()) + 4, img.shape[1] - 1), min(int(fp[:, 1].max()) + 4, img.shape[0] - 1)
+        if x0 > x1 or y0 > y1:
+            continue  # off the sheet: nothing of the sweep on it
+        o = np.int32([x0, y0])
+        foot = np.zeros((y1 - y0 + 1, x1 - x0 + 1), np.uint8)
+        cv2.fillPoly(foot, [fp - o], 1)
+        own = np.zeros_like(foot)
+        cv2.fillPoly(own, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1)) - o], 1)
         out = (foot > 0) & (own == 0)  # the sweep, off its own wall
         if not out.any():
             continue
-        if (out & (cv2.dilate(wall_px * (own == 0), np.ones((3, 3), np.uint8)) > 0)).any():
+        win = (slice(y0, y1 + 1), slice(x0, x1 + 1))
+        if (out & (cv2.dilate(wall_px[win] * (own == 0), np.ones((3, 3), np.uint8)) > 0)).any():
             continue  # the sweep would cross another wall (or the wall goes on through a junction)
-        if ((foot > 0) & lab).any() or in_passage(cv2.dilate(foot, np.ones((7, 7), np.uint8))) or (img[out] < np.median(img[out]) - 40).mean() > 0.01:  # its gap too: no label
+        v = img[win][out]
+        if ((foot > 0) & lab[win]).any() or in_passage((cv2.dilate(foot, np.ones((7, 7), np.uint8)), x0, y0)) or (v < np.median(v) - 40).mean() > 0.01:  # its gap too: no label
             continue
         ys, xs = np.nonzero(out)
+        ys, xs = ys + y0, xs + x0
         corners = ((xs.min(), ys.min()), (xs.max(), ys.min()), (xs.min(), ys.max()), (xs.max(), ys.max()))
         if not all(inside(poly, c, 2 * PX) for c in corners):
             continue
         draw_door(img, wl, a, a + L, kind, side, hinge, ink, lw)
         _look(kind)
         _NOGAP.append((kind, np.array(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=a + L), np.float32)))
-        lab |= out
+        lab[win] |= out
         done += 1
 
 
@@ -395,12 +406,22 @@ def _glued_place(img, forbid, wl, a, L, sgn, d, start=2.0):
                           n1=max(sgn * h, sgn * (h + d))))
     if rect.min() < 2 or rect[:, 0].max() > CW - 3 or rect[:, 1].max() > CH - 3:
         return None
-    m = np.zeros_like(forbid)
     q0, q1 = sorted((sgn * (h + start), sgn * (h + d + 1)))
-    cv2.fillPoly(m, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a - 1, b=a + L + 1, n0=q0, n1=q1))], 1, cv2.LINE_8)
-    v = img[m > 0]
-    if (m & forbid).any() or v.size == 0 or int(v.max()) - int(v.min()) > 25:
+    pp = ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a - 1, b=a + L + 1, n0=q0, n1=q1))
+    # checked in the window of the strip's box, the same pixels as on the whole sheet (2026-12-23: a sheet's mask a
+    # try); the whole sheet's mask made only for a place that is free
+    x0, y0 = max(int(pp[:, 0].min()), 0), max(int(pp[:, 1].min()), 0)
+    x1, y1 = min(int(pp[:, 0].max()), forbid.shape[1] - 1), min(int(pp[:, 1].max()), forbid.shape[0] - 1)
+    if x0 > x1 or y0 > y1:
+        return None  # nothing of it on the sheet: no pixel to judge (v.size == 0)
+    win = (slice(y0, y1 + 1), slice(x0, x1 + 1))
+    w = np.zeros((y1 - y0 + 1, x1 - x0 + 1), forbid.dtype)
+    cv2.fillPoly(w, [pp - np.int32([x0, y0])], 1, cv2.LINE_8)
+    v = img[win][w > 0]
+    if (w & forbid[win]).any() or v.size == 0 or int(v.max()) - int(v.min()) > 25:
         return None
+    m = np.zeros_like(forbid)
+    m[win] = w
     return m
 
 

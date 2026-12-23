@@ -126,6 +126,31 @@ class PreScenes(torch.utils.data.Dataset):
         return torch.from_numpy(np.ascontiguousarray(img.transpose(2, 0, 1))), target
 
 
+class PlanScenes(torch.utils.data.Dataset):
+    """tools/plan_scene.py's scenes as a torch dataset (train.py --draw without --cache; the test of the same bytes as
+    the pass): item i is scene i of the run"""
+
+    def __init__(self, draw, plans, epochs, steps, aug_json, size=1024, seed=0, classes=CLASSES, mem_floor=0.0,
+                 gpu_floor=0.0):
+        import plan_scene
+        self.plans = plan_scene.Plans(draw, plans, steps, aug_json, size, seed, classes)
+        self.mem_floor, self.gpu_floor = mem_floor, gpu_floor
+        self.n_items = epochs * steps
+        self.items = range(self.n_items)  # for the count train.py prints
+        self.colour = False
+
+    def __len__(self):
+        return self.n_items
+
+    def __getitem__(self, i):
+        if short_of_memory(self.mem_floor, self.gpu_floor):
+            time.sleep(scenes.SKIP_SLEEP)
+            return None
+        img, t = self.plans.scene(i)
+        return torch.from_numpy(np.ascontiguousarray(img.transpose(2, 0, 1))), {
+            k: (torch.from_numpy(v) if isinstance(v, np.ndarray) else v) for k, v in t.items()}
+
+
 class WallScenes(torch.utils.data.Dataset):
     """the author's ADR of 2026-12-23 (walls, not plans): every scene drawn on the fly by tools/walls_gen.py and
     augmented here, in the order of the run -- item i is scene i % steps of epoch i // steps + 1, drawn from the seed
@@ -209,12 +234,14 @@ class ScenePool:
     for a draw a worker skipped. A finished scene waits in a queue of n until the cache takes it; with the queue full
     the workers wait with one finished scene each. No scene is dropped; the number of workers is fixed."""
 
-    def __init__(self, n, data_dir, classes, aug_json=AUG_JSON, up_to=None, mem_floor=0.0, gpu_floor=0.0):
+    def __init__(self, n, data_dir, classes, aug_json=AUG_JSON, up_to=None, mem_floor=0.0, gpu_floor=0.0, plans=None):
+        """plans: the plans drawn by the workers themselves (tools/plan_scene.py: draw, plans, steps, aug_json, size,
+        seed, classes, order = run_order()'s arguments), worker k of n making scenes k, k + n, ... of the run"""
         self.q, self.closed, self.failed, self.started = queue.Queue(maxsize=n), False, False, False
         key = os.urandom(16)
         self.listener = Listener(authkey=key)
         cfg = {"src": (f"{data_dir}/instances_synth.json", f"{data_dir}/images", classes), "aug_json": aug_json,
-               "up_to": up_to, "mem_floor": mem_floor, "gpu_floor": gpu_floor}
+               "up_to": up_to, "mem_floor": mem_floor, "gpu_floor": gpu_floor, "plans": plans, "n": n}
         seed = int.from_bytes(os.urandom(4), "little")
         worker = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scene_worker.py")
         env, exe = dict(os.environ, FP_SCENE_KEY=key.hex()), sys.executable
@@ -222,14 +249,20 @@ class ScenePool:
             # a venv's python.exe is a stub that starts the real one as its child: twice the processes, and stopping
             # the stub leaves the child. Start the real interpreter the way multiprocessing does
             env["__PYVENV_LAUNCHER__"], exe = exe, sys._base_executable
-        self.procs = [subprocess.Popen([exe, worker, self.listener.address], env=env) for _ in range(n)]
+        low = {}  # the plans drawn by the workers: below the trainer (the author, 2026-12-23), the system giving the
+        # processor to the training first and the rest to them -- no threshold of the processor's load
+        if plans and os.name == "nt":
+            low = {"creationflags": subprocess.BELOW_NORMAL_PRIORITY_CLASS}
+        elif plans:
+            low = {"preexec_fn": lambda: os.nice(10)}
+        self.procs = [subprocess.Popen([exe, worker, self.listener.address], env=env, **low) for _ in range(n)]
         atexit.register(self.close)
         threading.Thread(target=self._start_watch, args=(key,), daemon=True).start()
         for i in range(n):
             conn = self.listener.accept()
             if self.failed:
                 raise RuntimeError("a scene worker stopped before it connected (its error is above)")
-            conn.send(dict(cfg, seed=(seed + i) % 2 ** 32))
+            conn.send(dict(cfg, seed=(seed + i) % 2 ** 32, k=i))
             threading.Thread(target=self._pump, args=(conn,), daemon=True).start()
         self.started = True
 

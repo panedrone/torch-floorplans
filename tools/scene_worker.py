@@ -7,6 +7,10 @@ no scene is made: it sleeps scenes.SKIP_SLEEP and looks again. Asleep it holds n
 before. A scene that was made is always sent: nothing is thrown away. When the cache is full the send simply waits.
 The number of workers never changes for memory (docs/adr/0011).
 
+With "plans" in what it is told (train.py --draw --cache, the author 2026-12-23) it draws the plans of
+tools/synth_plans.py itself and makes their scenes (tools/plan_scene.py): worker k of n takes scenes k, k + n, ... of
+the run's order, each once; when its share is done it waits.
+
     python tools/scene_worker.py ADDRESS        # the key of the connection: environment variable FP_SCENE_KEY
 """
 import os
@@ -30,6 +34,8 @@ def main():
     cfg = conn.recv()  # what to make: the set, the classes, the augmentation, the floors of the guard, the seed
     np.random.seed(cfg["seed"])
     cv2.setNumThreads(1)
+    if cfg.get("plans"):
+        return plans(conn, cfg)
     items = scenes.read_coco(*cfg["src"])
     aug = augment.Augment.from_json(cfg["aug_json"])
     while True:
@@ -46,6 +52,30 @@ def main():
             continue
         conn.send(s)
         del s
+
+
+def plans(conn, cfg):
+    """the plans drawn here: scenes k, k + n, ... of the run, each once (tools/plan_scene.py)"""
+    import itertools
+
+    import plan_scene
+    p = cfg["plans"]
+    maker = plan_scene.Plans(p["draw"], p["plans"], p["steps"], p["aug_json"], p["size"], p["seed"], p["classes"])
+    todo = itertools.islice(plan_scene.run_order(*p["order"]), cfg["k"], None, cfg["n"])
+    for i in todo:
+        while scenes.short_of_memory(cfg["mem_floor"], cfg["gpu_floor"]):
+            time.sleep(scenes.SKIP_SLEEP)
+            conn.send(None)  # "skipped": the trainer counts it (LOW in its step line); the scene is made after
+        try:
+            s = maker.scene(i)
+        except MemoryError:  # the guard said yes and the memory went meanwhile: the same scene again after a sleep
+            time.sleep(scenes.SKIP_SLEEP)
+            conn.send(None)
+            s = maker.scene(i)
+        conn.send(s)
+        del s
+    while True:  # its share done: the run ends before long
+        time.sleep(60)
 
 
 if __name__ == "__main__":

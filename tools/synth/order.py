@@ -66,7 +66,7 @@ class Room:
         got = self._bbs.get(key)
         if got is None or got[0] is not pp:
             p = np.float32(pp).reshape(-1, 2)
-            got = self._bbs[key] = (pp, p, (p[:, 0].min(), p[:, 1].min(), p[:, 0].max(), p[:, 1].max()))
+            got = self._bbs[key] = (pp, p, _pts_box(p))
         return got[1], got[2]
 
     def _wall_pts(self, o):
@@ -74,7 +74,7 @@ class Room:
         got = self._bbs.get(key)
         if got is None or got[0] is not o:
             p = np.float32(seg_rect(o.p0, o.p1, o.t, o.e0, o.e1)).reshape(-1, 2)
-            got = self._bbs[key] = (o, p, (p[:, 0].min(), p[:, 1].min(), p[:, 0].max(), p[:, 1].max()))
+            got = self._bbs[key] = (o, p, _pts_box(p))
         return got[1], got[2]
 
     @staticmethod
@@ -98,6 +98,7 @@ class Room:
         """-> (pixels of box over walls joined to own, over walls apart from it, over swings, clearances of other
         gaps than skip and fireplaces -- the box grown by grow px for these, its ink's width) -- own's body left out"""
         off, shape, bb = self._local(box, 1 + grow)
+        bx0, by0, bx1, by1 = (int(v) for v in bb)  # plain numbers: a numpy scalar compares many times slower
         m, own_m = np.zeros(shape, np.uint8), np.zeros(shape, np.uint8)
         cv2.fillPoly(m, [np.round(np.float32(box).reshape(-1, 2) - off).astype(np.int32)], 1)
         mg = cv2.dilate(m, np.ones((2 * grow + 1, 2 * grow + 1), np.uint8)) if grow else m
@@ -108,17 +109,22 @@ class Room:
         for o in self.walls:
             if o is own:
                 continue
-            r, rb = self._wall_pts(o)
-            if self._over(bb, rb):
+            r, (x0, y0, x1, y1) = self._wall_pts(o)
+            if not (x1 < bx0 or x0 > bx1 or y1 < by0 or y0 > by1):  # _over(), inline: it runs a million times a set
                 cv2.fillPoly(joined if _joined(own, o) else apart, [np.round(r - off).astype(np.int32)], 1)
         others = [(("s", id(pp)), pp) for pp in self.swings + self.fires] + \
                  [(("c", k), c) for k, c in self.clears.items() if k != skip]
         for key, pp in others:
-            p, pb = self._pts(key, pp)
-            if self._over(bb, pb):
+            p, (x0, y0, x1, y1) = self._pts(key, pp)
+            if not (x1 < bx0 or x0 > bx1 or y1 < by0 or y0 > by1):
                 cv2.fillPoly(taken, [np.round(p - off).astype(np.int32)], 1)
-        return int((free & (joined > 0)).sum()), int((free & (apart > 0)).sum()), \
-            int(((mg > 0) & (own_m == 0) & (taken > 0)).sum()), int(m.sum())
+        return int(np.count_nonzero(free & (joined > 0))), int(np.count_nonzero(free & (apart > 0))), \
+            int(np.count_nonzero((mg > 0) & (own_m == 0) & (taken > 0))), int(np.count_nonzero(m))
+
+
+def _pts_box(p):
+    """the box of points p (float32) as plain floats, exactly their values (hits() compares them by the million)"""
+    return (float(p[:, 0].min()), float(p[:, 1].min()), float(p[:, 0].max()), float(p[:, 1].max()))
 
 
 def clear_box(wl, a, b):
@@ -427,13 +433,18 @@ def room_spans(walls, r):
     x0, y0, x1, y1 = r
     pts = [(x0 + (x1 - x0) * u / 40, y) for u in range(41) for y in (y0, y1)] + \
           [(x, y0 + (y1 - y0) * u / 40) for u in range(41) for x in (x0, x1)]
+    X, Y = np.array([q[0] for q in pts], np.float64), np.array([q[1] for q in pts], np.float64)
     out = []
     for wl in walls:
         if not wl.outer or wl.pillar:
             continue
-        ss = [sv for sv, d in (wl.project(q) for q in pts) if d <= wl.t / 2 + 3 and 0 <= sv <= wl.len]
-        if ss and bare_room(wl, min(ss), max(ss)):
-            out.append((wl, min(ss), max(ss)))
+        # wl.project() of every point at once: the same operations in the same order, so the same numbers
+        u = unit((wl.p1[0] - wl.p0[0], wl.p1[1] - wl.p0[1]))
+        dx, dy = X - wl.p0[0], Y - wl.p0[1]
+        sv, d = dx * u[0] + dy * u[1], np.abs((-dx) * u[1] + dy * u[0])
+        ss = sv[(d <= wl.t / 2 + 3) & (0 <= sv) & (sv <= wl.len)]
+        if ss.size and bare_room(wl, float(ss.min()), float(ss.max())):
+            out.append((wl, float(ss.min()), float(ss.max())))
     return out
 
 

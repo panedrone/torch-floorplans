@@ -57,7 +57,7 @@ import clean_runs  # noqa: E402
 import ship  # noqa: E402
 from banner import banner, finished  # noqa: E402
 from progress import cpu_load, hm  # noqa: E402  (the processor's load, h:mm:ss)
-from data import (AUG_JSON, TRAIN_CLASSES, WALL_STYLE_CLASSES, PlanDataset, PreScenes, ScenePool, WallScenes,  # noqa: E402
+from data import (AUG_JSON, TRAIN_CLASSES, WALL_STYLE_CLASSES, PlanDataset, PlanScenes, PreScenes, ScenePool, WallScenes,  # noqa: E402
                   collate, gpu_free_gb, ram_gb, unpack)
 
 # docs/adr/0015: no 'all' stage (80:4+, 200:all:1e-4 before); docs/adr/0019: the heads alone to epoch 40 (20 before)
@@ -384,9 +384,12 @@ class SceneCache(threading.Thread):
     with a sleep, counted here as `n_low`). A scene that was made always goes in; what the cache holds is always
     there for the trainer."""
 
-    def __init__(self, loader, size, show_mem=False):
+    def __init__(self, loader, size, show_mem=False, again=True):
+        """again False (the plans drawn on the fly, the author 2026-12-23: the cache only so that the card does not
+        wait for the processor): every scene taken once, the trainer waits when no fresh one is there. size None: no
+        bound of its own -- it grows as long as the workers' guard finds the memory free (data.short_of_memory())"""
         super().__init__(daemon=True)
-        self.loader, self.size, self.show_mem = loader, size, show_mem
+        self.loader, self.size, self.show_mem, self.again = loader, size, show_mem, again
         self.n_low = 0
         self.fresh, self.used = collections.deque(), collections.deque(maxlen=size)
         self.cv = threading.Condition()
@@ -405,7 +408,7 @@ class SceneCache(threading.Thread):
                         continue
                     while True:  # the scene is made: it goes in, waiting only while the cache is full
                         with self.cv:
-                            if len(self.fresh) < self.size:
+                            if self.size is None or len(self.fresh) < self.size:  # None: the memory is the limit
                                 self.fresh.append((xs[0], ts[0]))
                                 self.cv.notify_all()
                                 break
@@ -424,12 +427,13 @@ class SceneCache(threading.Thread):
                 raise RuntimeError("the scene producers stopped") from self.error
             if self.fresh:
                 s = self.fresh.popleft()
-                self.used.append(s)
+                if self.again:
+                    self.used.append(s)
                 self.n_fresh += 1
                 self.t_fresh += 1
                 self.cv.notify_all()
                 return s
-            if not self.used:  # the very first scenes
+            if not self.used:  # the very first scenes, or no repeats at all
                 self.cv.wait_for(lambda: bool(self.fresh) or self.error is not None)
                 return self.take()
             self.n_again += 1
@@ -476,6 +480,11 @@ def run(argv=None):
     ap.add_argument("--walls", type=int, default=None, metavar="SEED",
                     help="draw every scene on the fly by tools/walls_gen.py, seed SEED (the author's ADR of "
                          "2026-12-23: walls, not plans), augmented by --augment; not with --data or --pre")
+    ap.add_argument("--draw", type=int, default=None, metavar="SEED",
+                    help="draw the plans of tools/synth_plans.py on the fly, seed SEED, no file written (the author, "
+                         "2026-12-23): the scenes of the pass augment_set.py --draw SEED --plans PLANS --seed 0 --cpu, "
+                         "byte for byte (data.PlanScenes); not with --data, --pre or --walls")
+    ap.add_argument("--plans", type=int, default=30000, help="with --draw: the plans, scene s made from plan s mod PLANS")
     ap.add_argument("--augment", default=None,
                     help="augmentation JSON instead of tools/augment.json (an ablation run keeps its own copy)")
     ap.add_argument("--cubic-up", action="store_true",
@@ -530,9 +539,9 @@ def run(argv=None):
     ap.add_argument("--device", default="cuda")
     a = ap.parse_args(argv)
     a.run_dir = a.run_dir or paths.value("FP_RUN")
-    if (a.data is not None) + (a.pre is not None) + (a.walls is not None) != 1:
-        ap.error("give --data (scenes made during the training), --pre (a pass of tools/augment_set.py) or --walls "
-                 "(walls drawn on the fly)")
+    if (a.data is not None) + (a.pre is not None) + (a.walls is not None) + (a.draw is not None) != 1:
+        ap.error("give --data (scenes made during the training), --pre (a pass of tools/augment_set.py), --walls "
+                 "(walls drawn on the fly) or --draw (plans drawn on the fly)")
     workers_given = a.workers is not None
     hardware_profile(a)
     if a.walls is not None and a.cache:
@@ -544,7 +553,8 @@ def run(argv=None):
         if a.cache:
             print("--pre: no scene cache (--cache ignored)", flush=True)
             a.cache = 0
-    src = a.pre or a.data or f"walls drawn on the fly, seed {a.walls}"
+    src = a.pre or a.data or (f"plans drawn on the fly, seed {a.draw}, {a.plans} plans" if a.draw is not None else
+                              f"walls drawn on the fly, seed {a.walls}")
     banner("training", f"{a.run_dir}: {a.epochs} epochs", f"scenes {src}, validation {a.val}")
     if a.schedule is None:
         a.schedule = scaled_schedule(DEFAULT_SCHEDULE, a.epochs)
@@ -561,10 +571,10 @@ def run(argv=None):
                  "docs/adr/0016), one level down")
     # docs/adr/0014: a pass made with small sheets kept as they are trains the model with the black square
     pass_json = json.load(open(os.path.join(a.pre, "pass.json"))) if a.pre else {}
-    pad = bool(pass_json.get("pad")) or a.walls is not None  # the walls' scenes are never blown up either
+    pad = bool(pass_json.get("pad")) or a.walls is not None or a.draw is not None  # never blown up either
     # before anything is written or cleaned, and before the card is touched: a failed audit leaves the GPU alone
     sets = list(filter(None, [pass_json.get("data") or a.data] + ([] if a.val_unaudited else [a.val])))
-    if sets:  # --walls with --val-unaudited: no set on disk to audit
+    if sets:  # --walls / --draw with --val-unaudited: no set on disk to audit
         audit_sets.run(sets)
     os.makedirs(a.run_dir, exist_ok=True)
     dev = torch.device(a.device)
@@ -574,9 +584,13 @@ def run(argv=None):
     # docs/adr/0016: the run says its synthetic set; every other run loses its checkpoints
     run_json = os.path.join(a.run_dir, "run.json")
     info = json.load(open(run_json, encoding="utf-8")) if os.path.exists(run_json) else {}
-    info.setdefault("data", (pass_json.get("data") or a.data or "tools/walls_gen.py").replace("\\", "/"))
+    info.setdefault("data", (pass_json.get("data") or a.data or ("tools/synth_plans.py" if a.draw is not None else
+                                                                 "tools/walls_gen.py")).replace("\\", "/"))
     if a.walls is not None:
         info.setdefault("walls", a.walls)
+    if a.draw is not None:
+        info.setdefault("draw", a.draw)
+        info.setdefault("plans", a.plans)
     if a.pre:
         info.setdefault("pre", a.pre.replace("\\", "/"))
     with open(run_json, "w", encoding="utf-8") as fh:
@@ -628,14 +642,29 @@ def run(argv=None):
               "gpu_floor": a.gpu_floor if a.workers and dev.type == "cuda" else 0.0}
     aug = {"aug_json": a.augment} if a.augment else {}
     pre = None
-    if a.walls is not None:  # every scene drawn and augmented in the loader, nothing on disk
+    if a.walls is not None or a.draw is not None:  # every scene drawn and augmented in the loader, nothing on disk
         recipe = a.augment or AUG_JSON
-        pre = {"size": a.size, "steps": n_steps * a.batch, "epochs": a.epochs, "data": "tools/walls_gen.py",
-               "augment": recipe}
-        train_ds = WallScenes(a.walls, a.epochs, pre["steps"], recipe, size=a.size, classes=classes, **floors)
+        if a.draw is not None:  # the pass's epochs of --steps scenes, the batches of an epoch taken of them
+            pre = {"size": a.size, "steps": a.steps, "epochs": a.epochs, "data": "tools/synth_plans.py",
+                   "augment": recipe}
+            train_ds = PlanScenes(a.draw, a.plans, a.epochs, a.steps, recipe, size=a.size, classes=classes, **floors)
+            print(f"plans drawn on the fly, seed {a.draw}, {a.plans} plans: {a.epochs} epochs of {a.steps} scenes, "
+                  f"recipe {recipe}", flush=True)
+        else:
+            pre = {"size": a.size, "steps": n_steps * a.batch, "epochs": a.epochs, "data": "tools/walls_gen.py",
+                   "augment": recipe}
+            train_ds = WallScenes(a.walls, a.epochs, pre["steps"], recipe, size=a.size, classes=classes, **floors)
+            print(f"walls drawn on the fly, seed {a.walls}: {a.epochs} epochs of {pre['steps']} scenes, recipe "
+                  f"{recipe}", flush=True)
         sampler = RunSlices(len(train_ds), pre["steps"], n_steps * a.batch, start, a.epochs)
-        print(f"walls drawn on the fly, seed {a.walls}: {a.epochs} epochs of {pre['steps']} scenes, recipe {recipe}",
-              flush=True)
+    if a.draw is not None:  # the author, 2026-12-23: the plans drawn on the fly by scene workers of their own, no
+        # torch in them (tools/scene_worker.py, one a core, below the trainer's priority), into the scene cache only so
+        # that the card does not wait for the processor: every scene once, no repeats, no bound but the memory (a
+        # worker short of memory sleeps)
+        train = ScenePool(a.workers, None, classes, mem_floor=floors["mem_floor"], plans={  # no card in them: no floor of it
+            "draw": a.draw, "plans": a.plans, "steps": a.steps, "aug_json": recipe, "size": a.size, "seed": 0,
+            "classes": list(classes), "order": (len(train_ds), a.steps, n_steps * a.batch, start, a.epochs)})
+    elif a.walls is not None or a.draw is not None:
         train = torch.utils.data.DataLoader(
             train_ds, batch_size=a.batch, sampler=sampler, num_workers=a.workers, collate_fn=collate,
             worker_init_fn=worker_init, prefetch_factor=a.prefetch if a.workers else None, pin_memory=False)
@@ -672,7 +701,10 @@ def run(argv=None):
             train_ds, batch_size=1 if a.cache else a.batch, shuffle=False,
             num_workers=a.workers, collate_fn=collate, worker_init_fn=worker_init, persistent_workers=a.workers > 0,
             prefetch_factor=(1 if a.cache else a.prefetch) if a.workers else None)
-    cache = SceneCache(train, a.cache, bool(a.mem_floor or a.gpu_floor)) if a.cache else None
+    if a.draw is not None:
+        cache = SceneCache(train, None, bool(a.mem_floor or a.gpu_floor), again=False)
+    else:
+        cache = SceneCache(train, a.cache, bool(a.mem_floor or a.gpu_floor)) if a.cache else None
     # with --pre the validation is loaded at --size too, as the inference does (plan_io.prepare)
     val_ds = PlanDataset(a.val, train=False, classes=classes, up_to=None if pad else a.size if pre else up_to,
                          down_to=a.size if pre else None, **aug)
@@ -733,8 +765,8 @@ def run(argv=None):
         mdl.freeze_bn(net)
         t0, sums, n, n_gpu_wait = time.time(), {}, 0, 0
         t_wait, t_mark = 0.0, time.time()  # time spent waiting for the loader (the GPU has nothing to do then)
-        batches = (itertools.islice(pre_batches, n_steps) if pre else train if cache is None
-                   else cache.batches(a.batch, n_steps))
+        batches = (cache.batches(a.batch, n_steps) if cache is not None else itertools.islice(pre_batches, n_steps)
+                   if pre else train)
         for step, (imgs, tgts) in enumerate(batches, 1):
             t_wait += time.time() - t_mark
             # GPU memory (2026-12-04, the author): the scenes of a batch are there for the trainer always and
@@ -790,7 +822,9 @@ def run(argv=None):
                 cs = f" cache {cache.stats()}" if cache else ""
                 # the lines inside an epoch are grey, all of them (the author): the colour belongs to the EPOCH
                 # summary. One exception, what needs attention: the cache running LOW stays bold yellow
-                cs = col(cs, "1;33" if "LOW" in cs else 90)
+                # (not with --draw: there the cache is meant to grow to the memory's floor, its workers sleeping
+                # there all the time -- grey too, the author 2026-12-23: "no need to scare with yellow")
+                cs = col(cs, "1;33" if "LOW" in cs and a.draw is None else 90)
                 if n_gpu_wait:  # pauses this epoch for want of GPU memory: needs attention as well
                     cs += col(f" GPU-MEM waits {n_gpu_wait}", "1;33")
                 # the wait for data only when there was one, in olive (the author, 2026-12-15)
@@ -838,7 +872,13 @@ def run(argv=None):
             again0 = (f1, a1)
         spent = time.time() - t_run
         left = spent / (epoch - start + 1) * (a.epochs - epoch)  # the mean epoch of this process, the epochs left
-        if TTY:  # the summary of the epoch, the words that matter in colour; the whole record goes to epochs.jsonl
+        if not n:  # every scene of the epoch skipped by the loaders for want of memory (v187 e045, 2026-12-23: the
+            # summary below fell on the missing loss and took the build down): said loudly, the run goes on
+            gpu = gpu_free_gb() if dev.type == "cuda" else None
+            print(col(f"EPOCH {epoch}/{a.epochs}: no step -- every scene skipped for want of memory (free: RAM "
+                      f"{ram_gb()[0]:.1f} GB, card " + ("?" if gpu is None else f"{gpu:.1f}") + " GB)", "1;33"),
+                  flush=True)
+        elif TTY:  # the summary of the epoch, the words that matter in colour; the whole record goes to epochs.jsonl
             d = rec["loss"] - prev_loss if prev_loss is not None else 0.0
             saved = epoch in keep_epochs or epoch % a.keep_every == 0
             print(col(f"EPOCH {epoch}/{a.epochs}", "1;36") + f"  {rec['sec']:.0f}s  "
@@ -853,10 +893,10 @@ def run(argv=None):
                   + col(f"  elapsed {hm(spent)}" + ("" if epoch == a.epochs else f"  ETA {hm(left)}"), 2), flush=True)
         else:
             print(f"EPOCH {json.dumps(rec)}", flush=True)
-        prev_loss = rec["loss"]
+        prev_loss = rec.get("loss", prev_loss)
         if do_val:
             prev_val = rec["val_loss"]
-        if a.say and (epoch % a.say == 0 or epoch == a.epochs):
+        if a.say and n and (epoch % a.say == 0 or epoch == a.epochs):
             say(f"Epoch {epoch} of {a.epochs}. Loss {rec['loss']:.2f}."
                 + (f" Validation {rec['val_loss']:.2f}." if do_val else "")
                 + (" Training finished." if epoch == a.epochs else ""))
