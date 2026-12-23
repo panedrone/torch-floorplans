@@ -635,8 +635,9 @@ def _one_plan_try(job, n):
     key = f"{seed}:{i}" + (f":again{n}" if n else "")
     global PX, _DK, _CLUTTER, _GRAND, CW, CH, _HAIR, _GAP_HAIR, _TSCALE, _PALE_SHARE, _NET_CAP, _GX, _GY, _LT, _AL, _NET_LONG
     rnd = random.Random(key)
-    global _STRIPES
+    global _STRIPES, _DOOR_W
     _STRIPES = f"{key}:stripes"  # R95: the stripes' own dice
+    _DOOR_W = random.Random(f"{key}:door").uniform(*DOOR_LEN)  # one single door's width a plan, its own dice
     global SIZE, LW
     SIZE, LW = NET_SIDE, 1.0  # R94: every plan starts on the frame of the network's input
     _HAIR = _GAP_HAIR = 1  # R63: every plan is built at the drawing's hair -- the one before leaves nothing (the bands of R45 read it)

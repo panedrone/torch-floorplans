@@ -51,8 +51,8 @@ class TestOneLook(unittest.TestCase):
                 for (a0, a1), (b0, b1) in zip(lines, lines[1:]):
                     self.assertGreaterEqual((b0 + b1) / 2 - (a0 + a1) / 2, sp.WIN_STEP_NET - 1e-9, "lines too close")
                     sym = look["type"] == 2 or look["type"] == 3 and look["k"] == 3 and not look.get("spread") \
-                        and not look.get("wide") and not look.get("uneven")  # type 2 and the three symmetric lines:
-                    # hairs, any paper (the author, 2026-12-22)
+                        and not look.get("wide") and not look.get("uneven") or look.get("step")  # type 2, the three
+                    # symmetric lines and the step: hairs, any paper (the author, 2026-12-22; the step 2026-12-23)
                     if look["type"] != 5 and not sym:  # the cluster: hair faces with wide paper to it, as its
                         # originals (spec_simulator_windows_from_pictures, type 5; the author, 2026-12-20)
                         self.assertLessEqual(b0 - a1, sp.WIN_GAP_MAX * max(a1 - a0, b1 - b0) + 1e-9,

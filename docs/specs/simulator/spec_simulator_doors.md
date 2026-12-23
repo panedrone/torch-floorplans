@@ -170,6 +170,7 @@ and a build does not start when one is not drawn as approved.
 
 | what | share / value | from |
 |---|---|---|
+| the width of a single door | one a plan (the author, 2026-12-23: "the width of a single door is one a drawing"), thrown in `DOOR_LEN` 0.025-0.08 of the sheet by its own dice; a gap of another length holds no door; a double door two single ones (the author: "the same rules for the double ones"); a door stands in a thick wall too, laid on its face, swinging out of the gap (`GAP_MIN` of the doors no longer in thicknesses; no sunk door, none swinging into its gap: the author's crops) | here |
 | room labels over door swings | 0.5 of the doors of the plans with text over doors (was about a third; the plans: the row "text" of the text spec); a block of the name, the area and the dimensions in 0.5 of the labels, else one line | here, 2026-12-15 (from the main line's spec of 2026-12-11) |
 | sills in door gaps (R46) | 0.5 of the plans, one coin a drawing: every swing door of the plan, single and double (the author, 2026-12-22; ~~0.6 of the gaps of their swing doors~~), a double line at the faces (the author, 2026-12-22; ~~drawn as the plan's windows~~) | R46 |
 | door jambs as outlined white blocks | 0.3 | Plan features |

@@ -56,6 +56,8 @@ def brushes(sp, every=False):
             out["t3_k3_free"] = (dict(type=3, k=3, free=True), None, None)  # three lines, the middle off the axis at
             # random: his type 4 (2026-12-21)
         out[f"t3_k{k}_wide"] = (dict(type=3, k=k), "wide", tuple(sp.WIN3_WIDE_T))
+    out["t3_step"] = (dict(type=3, k=4, step=True), None, None)  # the middle line a step, in its frame (the author,
+    # 2026-12-23, his crops): reckoned as four equal lines -- the faces and the two halves of the middle
     for k in (3, 4):  # the cluster (spec_simulator_windows_from_pictures): 3 or 4 lines (2026-12-20)
         if every or sp.WIN_TYPES_W[4] > 0:
             out[f"t5_k{k}"] = (dict(type=5, k=k, face=0.0, rims=True, inset=0.0), None, None)
@@ -84,7 +86,7 @@ def author_type(name):
         return 1
     if name.startswith("t2"):
         return 2
-    return 3 if name == "t3_k3" else 4
+    return 3 if name in ("t3_k3", "t3_step") else 4  # the step: a brush of type 3 (the author, 2026-12-23)
 
 
 def weights(sp):
@@ -117,6 +119,8 @@ def clean(sp, T, name, key, rng, ok):
     hollow wall to the eye; seen on the table's sheets, 2026-12-18); a continuous key over RANGE_SHARE_MIN of the
     recipe's range at least"""
     if key == "wide" and T >= sp.WIN_THIN_T:
+        return False
+    if name == "t3_step" and T > sp.WIN3_STEP_T_MAX:  # never in a thick wall (the author, 2026-12-23)
         return False
     # ~~two lines at the faces in thin walls only~~ (the author, 2026-12-22: types 2 and 3 in thick walls too -- the
     # network never saw them there, and they are frequent)

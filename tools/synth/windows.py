@@ -61,6 +61,14 @@ WIN1_BAR = 2.0  # ... the bar this many of the window's line widths thick (the a
 WIN1_BAR_SQ = 3.0  # ... its squares this many of its widths (the author, 2026-12-21, his crop: small knots)
 WIN_DASH = (0.6, 0.3)  # type 1: a dash and the gap after it, shares of the thickness (G14)
 WIN3_LINES_W = (0.56, 0.33, 0.11)  # type 3: 3, 4 or 5 ~~equal~~ lines
+# type 3's step (the author, 2026-12-23, his crops of a narrow window and of a toilet's): always in its frame, the two
+# faces drawn across the gap; the middle line no line but a step -- one half of the gap by a third of the wall from
+# one face, the other half by a third from the other, a small dark square where they meet across, a block of the
+# same at each jamb between its half and the face it keeps to ...
+WIN3_STEP_LEN = (lambda door: door, lambda door: 2 * door)  # ... the gap one of two lengths, of the plan's one single
+# door's (_DOOR_W): one door, two doors -- no other window of the plan ...
+WIN3_STEP_T_MAX = 12  # ... and never in a thick wall: this many px at the network's input at most (not the author's
+# number: the walls of his crops thin, the thick outer walls of P_THICK from 14 px up)
 WIN3_SPREAD_MIN = 0.5  # type 3 flush: the paper between its lines at random, one draw a plan (the author, 2026-12-21:
 # "full random of the distances between the inner lines, but no clusters") -- each step this share of the even step
 # at least, so that no two lines press together into a cluster
@@ -293,7 +301,9 @@ def window_look(rnd, want=None):
             look["sq"] = rnd.uniform(*WIN3_SQ_STEP) if rnd.random() < P_WIN3_SQ else 0.0
             look["sqk"] = rnd.random() ** 2  # their size, 0 a dot three line widths on the middle of the inner lines to
             # 1 the largest (a px of paper left to the outer lines), the small more often (the author, 2026-12-20)
-            if not look.get("uneven") and (look["k"] != 3 or fixed.get("free") or not want):  # the steps between
+            if fixed.get("step"):  # the step (2026-12-23): its frame and its own marks alone
+                look.update(step=True, ends=False, joints=0, sq=0.0, flip=rnd.random() < 0.5)
+            elif not look.get("uneven") and (look["k"] != 3 or fixed.get("free") or not want):  # the steps between
                 # the lines at random, no cluster (the author, 2026-12-21); three lines symmetric, the middle on the
                 # axis (his type 3, 2026-12-21), but for t3_k3_free (his type 4)
                 look["spread"] = spread3(rnd, look["k"])
@@ -418,6 +428,8 @@ def look_name(look):
     if typ == 5:
         return f"t5_k{k}"
     if typ == 3:
+        if look.get("step"):
+            return "t3_step"
         if look.get("uneven"):
             return f"t3_uneven_k{k}"
         if look.get("wide"):
@@ -692,7 +704,7 @@ def _reckon(look, T, Tn, h, whole):
         # the three symmetric lines (the author's type 3): hair lines, the paper between them as wide as the wall
         # leaves -- no cap of docs/adr/0026 (the author, 2026-12-22: the real ones in thick walls are hairs with wide
         # paper, ours were drawn as heavy black bars)
-        cap = not (k == 3 and not sh and not look.get("wide"))
+        cap = not ((k == 3 or look.get("step")) and not sh and not look.get("wide"))  # the step: hairs as well
         for g in ((1.0, 0.75, 0.5, 0.25, 0.0) if sh else (0.0,)):  # the random steps drawn toward the even one as far
             # as the wall asks: a line never wider than the paper beside it, the lines apart (the author, 2026-12-21)
             ls, s = _equal(x0, x1, k, h, whole, [1 / (k - 1) + g * (f - 1 / (k - 1)) for f in sh] if g else None,
@@ -701,9 +713,10 @@ def _reckon(look, T, Tn, h, whole):
                             and (k != 3 or _paper(ls) <= WIN3_PAPER_MAX + 1e-9)
                             and all(y - (x + w) >= w - 1e-9 for (x, w), (y, _) in zip(ls, ls[1:]))):
                 break
-        if k == 3 and _paper(ls) > WIN3_PAPER_MAX + 1e-9:  # wider than any real one (the author, 2026-12-22)
+        if (k == 3 or look.get("step")) and _paper(ls) > WIN3_PAPER_MAX + 1e-9:  # wider than any real one (the
+            # author, 2026-12-22)
             return None
-        if not cap and whole and s < WIN_STEP_NET_FREE - 1e-9:  # the three symmetric lines in a thin wall: the middle
+        if not cap and k == 3 and whole and s < WIN_STEP_NET_FREE - 1e-9:  # the three symmetric lines in a thin wall: the middle
             # on a whole pixel, the steps uneven by one (2 and 3 in a wall of 6 px; the author, 2026-12-22, his crop
             # of three hair lines in a wall of 6 px)
             m = x0 + math.floor((ls[1][0] - x0) / whole + 1e-9) * whole
@@ -988,11 +1001,27 @@ def plan_windows(walls, look):
         for ab in [ab for ab in wl.win if not clip_ok(window_label(wl, *ab))]:  # R27: a label past the frame (a wide box
             keep.discard(ab)  # of a thin wall at the sheet's edge) would be dropped and its gap left unlabelled: no gap
             del wl.win[ab]
+        if look.get("step"):  # the step: a gap of one door or two, no other (WIN3_STEP_LEN)
+            keep = {ab for ab in keep if step_len(ab[1] - ab[0])}
+            wl.win = {ab: v for ab, v in wl.win.items() if ab in keep}
         wl.cuts = [c for c in wl.cuts if c[2] != "window" or c[:2] in keep]
         wl.wfull = bool(look.get("uneven"))  # the image entry: an inner group labelled face to face is no band
         wl.wbox = look.get("type") == 2  # type 2's box of a thin wall labelled face to face of the box (2026-12-21)
         wl.bare, wl.pale, wl.thick, wl.sunk, wl.sillbox, wl.wlw = set(), set(), {}, {}, {}, {}
         wl.mid = {}
+
+
+def step_lens():
+    """the step's two lengths (WIN3_STEP_LEN) in px of the drawing: of the plan's one single door, [] with none"""
+    if globals().get("_DOOR_W") is None:
+        return []
+    d = _DOOR_W * SIZE * _DK
+    return [f(d) for f in WIN3_STEP_LEN]
+
+
+def step_len(L):
+    """a gap L long is one of the step's two lengths"""
+    return any(abs(L - v) <= 1e-6 * max(v, 1.0) + 1e-6 for v in step_lens())
 
 
 def _sunk_room(wl, wins, look, band):
@@ -1128,7 +1157,12 @@ def _parts(look, lay, T, t, L, q, whole, h):
     def outline(s0, s1, q0, q1):  # a box of lines lw wide, inside it
         rects.extend(((s0, s1, q0, q0 + lw), (s0, s1, q1 - lw, q1), (s0, s0 + lw, q0, q1), (s1 - lw, s1, q0, q1)))
 
-    for q0, q1, role in rows:
+    step = look.get("step") and len(rows) == 4
+    for j, (q0, q1, role) in enumerate(rows):
+        if step and j in (1, 2):  # the step: each half of the middle along its half of the gap (2026-12-23)
+            first = (j == 1) != bool(look.get("flip"))
+            rects.append((0.0, L / 2, q0, q1) if first else (L / 2, L, q0, q1))
+            continue
         if role == "mid" and _mid(look) == "dash":  # G14: dashes of WIN_DASH, the pattern about the middle of the gap
             dl, gl = WIN_DASH[0] * t, WIN_DASH[1] * t
             n = max(1, int((L + gl) // (dl + gl)))
@@ -1151,6 +1185,16 @@ def _parts(look, lay, T, t, L, q, whole, h):
             mid = (q0 - w, q1 + w)
         elif role == "mid":
             mid = (q0, q1)
+    if step:  # the square where the halves meet, across from one to the other; a block as wide at each jamb, between
+        # its half and the face it keeps to, short: a nub (the author's crops)
+        a_, b_ = (rows[1], rows[2]) if not look.get("flip") else (rows[2], rows[1])
+        w = rows[2][1] - rows[1][0]
+        rects.append((L / 2 - w / 2, L / 2 + w / 2, rows[1][0], rows[2][1]))
+        for s0, (r, f) in ((0.0, (a_, rows[0] if a_ is rows[1] else rows[3])),
+                           (L, (b_, rows[3] if b_ is rows[2] else rows[0]))):
+            c0_, c1_ = min(r[0], f[0]), max(r[1], f[1])
+            u = min(c1_ - c0_, 2.5 * lw, L / 6)  # a small nub, as in the crops
+            rects.append((s0, s0 + u, c0_, c1_) if s0 == 0.0 else (s0 - u, s0, c0_, c1_))
     c0, c1 = (b0, b1) if narrow else (rows[0][0], rows[-1][1])  # what a line across spans: the band, or every line
     if look.get("ends"):  # G20, R19: a line across at each end
         rects += [(0.0, lw, c0, c1), (L - lw, L, c0, c1)]

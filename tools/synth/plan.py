@@ -264,7 +264,11 @@ def gap_len(wl, rnd, S):
 
 def win_len(L, wl):
     """R79: a window's gap at least WIN_MIN_T thicknesses of its wall long, and GAP_MIN's px (2026-12-22)"""
-    return max(L, WIN_MIN_T * wl.t, GAP_MIN["window"][1] / max(_TSCALE, 1e-6))
+    least = max(WIN_MIN_T * wl.t, GAP_MIN["window"][1] / max(_TSCALE, 1e-6))
+    if _WINLOOK and _WINLOOK.get("step") and step_lens():  # type 3's step: one door or two, the nearer that is long
+        ok = [v for v in step_lens() if v >= least - 1e-9]  # enough (2026-12-23); none: the longer, dropped after
+        return min(ok, key=lambda v: abs(v - L)) if ok else step_lens()[-1]  # (plan_windows())
+    return max(L, least)
 
 
 def flush_window(wl, L, rnd):

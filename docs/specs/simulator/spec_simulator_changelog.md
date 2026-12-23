@@ -1677,3 +1677,7 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
 - 2026-12-23. Windows (the author): the window tables in Python -- `WINDOW_TABLES`, an array by the size of the picture,
   each size a table of the walls' thicknesses to brush functions (`JSON` as the JSON, `P9` and `NO` with the
   limits of 960 px and more); `WIN_LIMITS` folded into them.
+- 2026-12-23. Doors (the author): the width of a single door one a plan, a double door two of it, doors in thick walls
+  too (`GAP_MIN` of the doors only in px); no sunk doors, none swinging into the gap.
+- 2026-12-23. Windows (the author): the step, a second brush of type 3 (`t3_step`, A26, A27): the middle line a step
+  in its frame, one door or two long (`WIN3_STEP_LEN`), never in a wall over 12 px at the input (`WIN3_STEP_T_MAX`).

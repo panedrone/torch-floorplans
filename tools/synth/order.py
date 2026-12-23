@@ -41,8 +41,11 @@ FIRE_CLEAR = 0.6  # the clearance before a fireplace: this share of its width de
 FIRE_CLEAR_T = 1.6  # ... this many thicknesses of its wall at least (the author, 2026-12-15)
 DOOR_LEN = (0.025, 0.08)  # a door's gap, a share of the sheet ...
 DOOR2_LEN = (0.055, 0.15)  # ... a double door's
-GAP_MIN = {"window": (1.25, 12.0), "door": (2.0, 14.0), "door-s": (1.8, 20.0), "door2": (3.0, 22.0),
-           "opening": (3.0, 20.0)}  # a gap of each kind at least this many thicknesses of its wall and this many px
+_DOOR_W = None  # the plan's one width of a single door, a share of the sheet in DOOR_LEN, thrown once a plan by
+# _one_plan() (the author, 2026-12-23: "the width of a single door is one a drawing"); None: each door its own
+GAP_MIN = {"window": (1.25, 12.0), "door": (0.0, 14.0), "door-s": (1.8, 20.0), "door2": (0.0, 22.0),
+           "opening": (3.0, 20.0)}  # ~~door 2.0, door2 3.0 thicknesses~~ (the author, 2026-12-23, his crops: a door
+# stands in a thick wall too, its width the plan's one)  # a gap of each kind at least this many thicknesses of its wall and this many px
 # long at the network's input -- the real labels' narrowest (the lowest hundredth of 3248 gaps measured along the wall
 # that goes on beside them, a picture over 1024 shrunk to 1024; the author, 2026-12-22: no gap narrower than its wall)
 DOOR_INK = 2  # px a door's lines reach past its box (the leaf's width, the anti-aliasing): kept off the others too
@@ -350,7 +353,7 @@ def put_window(wl, rnd, room, S):
                 n += 1
         elif wl.outer and cap_ok(wl) and P_WIN_DOOR and rnd.random() < P_WIN_DOOR:  # R52: a balcony door
             post = max(1.5, rnd.uniform(*WIN_DOOR_POST) * wl.t)
-            Ld = rnd.uniform(*DOOR_LEN) * S
+            Ld = door_w(rnd, S)
             for sgn in rnd.sample([-1, 1], 2):
                 s0 = a - post - Ld if sgn < 0 else a + L + post
                 if wl.free_edges(s0, s0 + Ld, wl.t + 3, gap=post * 0.9):
@@ -515,11 +518,18 @@ def coin(kinds, tally, rnd):
     return out
 
 
+def door_w(rnd, S):
+    """a single door's gap: the plan's one width (_DOOR_W), else thrown in DOOR_LEN"""
+    return _DOOR_W * S if _DOOR_W is not None else rnd.uniform(*DOOR_LEN) * S
+
+
 def pass_len(kind, wl, rnd, S):
     """a passage's length: a door's and a double door's by their laws, the garage gate's by its own, the rest by
     R100's one law"""
-    if kind in ("door", "door2"):
-        return rnd.uniform(*(DOOR_LEN if kind == "door" else DOOR2_LEN)) * S
+    if kind == "door":
+        return door_w(rnd, S)
+    if kind == "door2":  # two single doors (the author, 2026-12-23: "the same rules for the double ones")
+        return 2 * _DOOR_W * S if _DOOR_W is not None else rnd.uniform(*DOOR2_LEN) * S
     if kind == "garage":
         return rnd.uniform(*GARAGE_LEN) * S
     return gap_len(wl, rnd, S)
@@ -535,10 +545,10 @@ def pass_fits(kind, wl, a, b, rnd, S):
     """the gap [a, b] holds kind: its length, a slider three thicknesses of its wall long and a brush for it (ADR
     0043), an opening's dashes, one empty passage a wall (EMPTY_A_WALL), the garage gate on a wall thick enough"""
     L = b - a
-    if kind == "door":
-        return DOOR_LEN[0] * S <= L <= DOOR_LEN[1] * S
+    if kind == "door":  # the plan's one width: a gap of another length (pressed into a corner) holds no door
+        return abs(L - _DOOR_W * S) <= 1e-6 if _DOOR_W is not None else DOOR_LEN[0] * S <= L <= DOOR_LEN[1] * S
     if kind == "door2":
-        return DOOR2_LEN[0] * S <= L <= DOOR2_LEN[1] * S
+        return abs(L - 2 * _DOOR_W * S) <= 1e-6 if _DOOR_W is not None else DOOR2_LEN[0] * S <= L <= DOOR2_LEN[1] * S
     if kind == "door-s":
         return GAP_SLIDE_LEN[0] * S <= L <= GAP_SLIDE_LEN[1] * S and L >= SLIDE_MIN_T * wl.t and slide_ok(wl, a, b, rnd)
     if kind == "opening":

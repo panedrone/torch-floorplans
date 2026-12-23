@@ -194,11 +194,22 @@ faces, the third on the axis (`t3_k3`); its joints across and its small squares 
 **2026-12-22 (the author):** its lines hairs in a wall of any thickness, the paper between them as wide as the wall
 leaves -- the cap of docs/adr/0026 lifted for it (a real one in a thick wall: hairs with wide paper; ours were drawn as
 heavy black bars). Every other window keeps the cap.
+**2026-12-23 (the author): the step, a second brush of type 3** (`t3_step`, A26, A27) -- always in its frame, the
+two faces drawn across the gap; the middle line is no line but a step: one half of the gap a third of the wall from
+one face, the other half a third from the other, a small dark square where they meet, a small nub at each jamb
+between its half and the face it keeps to (which face the first half keeps to: a coin a plan). The gap is one of two
+lengths only, in the plan's one width of a single door (`WIN3_STEP_LEN`, lambdas of it): one door or two; a plan of
+this brush has no window of another length. Never in a thick wall: walls up to `WIN3_STEP_T_MAX` 12 px at the input
+(the number not the author's: his crops are thin walls, the thick outer walls start at 14 px). Its lines hairs, the
+paper as wide as the wall leaves, as the three symmetric lines'; no joints, no small squares, no lines across the ends.
+Type 3's half of the plans split between its two brushes by the coin.
 Everything else below goes to type 4 (next section). ~~Three, four and five lines, the steps at random, the box out of
 a thin wall, the inner group, the band with the faces across~~ (moved 2026-12-21).
 
 | crop | what is seen |
 |---|---|
+| ![A26](images/windows/A26.png) | author's crop (2026-12-23): the step -- a narrow window in its frame, the middle line one half by one face, the other half by the other, a dark square between them, nubs at the jambs |
+| ![A27](images/windows/A27.png) | author's crop (2026-12-23): the step in a thin wall of a toilet |
 | ![R18](images/windows/R18.png) | three equal lines face to face, cut by lines across the whole width into three sections |
 | ![R42](images/windows/R42.png) | as R18, three sections |
 | ![G04](images/windows/G04.png) | the plain look: 3-4 equal lines, nothing across (kept, the author) |

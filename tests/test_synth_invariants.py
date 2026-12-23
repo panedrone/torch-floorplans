@@ -91,7 +91,8 @@ def setUpModule():
         # a plan drawn again (a thin leaf with no clean room taken back): its first drawing's records dropped
         "render": _wrap("render", lambda img, walls, rooms, poly, rnd: PLANS.append(
             {"walls": walls, "rooms": rooms, "poly": poly, "look": dict(sp._WLOOK), "pieces": _MARK[0],
-             "tscale": sp._TSCALE, "cells": list(sp._CELLS), "winlook": sp._WINLOOK}),
+             "tscale": sp._TSCALE, "cells": list(sp._CELLS), "winlook": sp._WINLOOK,
+             "door": (sp._DOOR_W, sp.SIZE, sp._DK, sp._WINLOOK)}),
                         before=again),
         # a stamp is made before the size check, a drawn symbol after it: both wait for _look("wall")
         "furniture_stamp": _wrap("furniture_stamp", lambda r, *a: made(("stamp", r[1], r[0], dict(sp._WLOOK)))),
@@ -756,14 +757,17 @@ class TestWindowBand(unittest.TestCase):
     def test_every_big_outer_room_has_a_window(self):
         """the author, 2026-12-22: "no big outer room without windows" -- every room with room for a window on an outer
         wall (room_spans()) has one there, of the plan's look"""
-        cells = list(sp._CELLS)
+        cells, door = list(sp._CELLS), (sp._DOOR_W, sp.SIZE, sp._DK, sp._WINLOOK)
         try:
             for k, pl in enumerate(PLANS):
                 sp._CELLS[:] = pl["cells"]
+                sp._DOOR_W, sp.SIZE, sp._DK, sp._WINLOOK = pl["door"]  # the plan's one door and look: type 3's step
+                # is one or two of its doors long, the least window of the plan (win_len()) by it
                 self.assertTrue(sp.rooms_lit(pl["walls"], pl["rooms"], pl["winlook"]), f"plan {k}: a big room unlit")
                 self.assertTrue(any(c[2] == "window" for wl in pl["walls"] for c in wl.cuts), f"plan {k}: no window")
         finally:
             sp._CELLS[:] = cells
+            sp._DOOR_W, sp.SIZE, sp._DK, sp._WINLOOK = door
 
     def test_every_room_reached(self):
         """the author, 2026-12-22: "no room without an entrance, ever" -- every room reached from the outside through
