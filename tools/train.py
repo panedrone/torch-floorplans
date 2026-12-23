@@ -563,7 +563,9 @@ def run(argv=None):
     pass_json = json.load(open(os.path.join(a.pre, "pass.json"))) if a.pre else {}
     pad = bool(pass_json.get("pad")) or a.walls is not None  # the walls' scenes are never blown up either
     # before anything is written or cleaned, and before the card is touched: a failed audit leaves the GPU alone
-    audit_sets.run(list(filter(None, [pass_json.get("data") or a.data] + ([] if a.val_unaudited else [a.val]))))
+    sets = list(filter(None, [pass_json.get("data") or a.data] + ([] if a.val_unaudited else [a.val])))
+    if sets:  # --walls with --val-unaudited: no set on disk to audit
+        audit_sets.run(sets)
     os.makedirs(a.run_dir, exist_ok=True)
     dev = torch.device(a.device)
     classes = WALL_STYLE_CLASSES if a.wall_styles else TRAIN_CLASSES
@@ -614,8 +616,8 @@ def run(argv=None):
     # EMA of all floating state (parameters + frozen-BN buffers); starts from the current weights
     ema, ema_n, ema_lists = None, 0, None
     if a.ema > 0:
-        src = ema_state["sd"] if ema_state else net.state_dict()
-        ema = {k: v.detach().to(dev).clone() for k, v in src.items()}
+        start_sd = ema_state["sd"] if ema_state else net.state_dict()
+        ema = {k: v.detach().to(dev).clone() for k, v in start_sd.items()}
         ema_lists = ema_pairs(net, ema)
         ema_n = ema_state["n"] if ema_state else 0
         print(f"EMA decay {a.ema} ({'resumed' if ema_state else 'from the start weights'})", flush=True)

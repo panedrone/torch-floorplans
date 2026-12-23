@@ -154,7 +154,9 @@ class WallScenes(torch.utils.data.Dataset):
         import cv2
         import walls_gen
         s = self.seed * 10 ** 9 + int(i)
-        grey, objs = walls_gen.draw(s)
+        if getattr(self, "stats", None) is None:  # one a loader's worker: what its drawings came out as so far
+            self.stats = walls_gen.Stats()
+        grey, objs = walls_gen.draw(s, self.stats)
         objs = [(self.classes.index(c) + 1, rings) for c, rings in objs if c in self.classes]
         rgb = cv2.cvtColor(grey, cv2.COLOR_GRAY2RGB)
         aug = augment.Augment({**self.cfg, "seed": s})

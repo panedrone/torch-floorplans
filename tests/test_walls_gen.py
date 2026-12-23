@@ -14,6 +14,36 @@ import data  # noqa: E402
 import walls_gen as G  # noqa: E402
 from scenes import TRAIN_CLASSES  # noqa: E402
 
+_SAVED = {}
+
+
+def _plain(v):
+    return not (callable(v) or isinstance(v, type(sys)))
+
+
+def setUpModule():
+    """the plan generator's per-drawing state, which tools/walls_brush.py sets as _one_plan_try() does, kept to be put
+    back after: the tests of the plans that run later see it as they would alone"""
+    import synth_plans  # noqa: F401
+    for name, m in list(sys.modules.items()):
+        if name == "synth_plans" or name == "synth" or name.startswith("synth."):
+            _SAVED[name] = {k: (v, type(v)(v) if isinstance(v, (list, dict, set)) else v) for k, v in vars(m).items()
+                            if not k.startswith("__") and _plain(v)}
+
+
+def tearDownModule():
+    for name, saved in _SAVED.items():
+        m = sys.modules[name]
+        for k in [k for k, v in vars(m).items() if not k.startswith("__") and _plain(v) and k not in saved]:
+            delattr(m, k)
+        for k, (obj, snap) in saved.items():
+            if isinstance(obj, list):
+                obj[:] = snap
+            elif isinstance(obj, (dict, set)):
+                obj.clear()
+                obj.update(snap)
+            setattr(m, k, obj)
+
 
 class TestWallsGen(unittest.TestCase):
     def test_same_seed_same_drawing(self):
@@ -58,8 +88,9 @@ class TestWallScenes(unittest.TestCase):
         n = len(t["labels"])
         self.assertEqual(t["boxes"].shape, (n, 4))
         self.assertEqual(t["masks"].shape[0], n)
-        x2, t2 = ds[3]
-        self.assertTrue(bool((x == x2).all()))  # a run started again gets the same scenes
+        x2, t2 = data.WallScenes(1, 2, 8, os.path.join(ROOT, "runs", "augment_v101.json"))[3]
+        self.assertTrue(bool((x == x2).all()))  # a loader started again gets the same first scenes (the statistics
+        # of the drawings before a scene weigh its coins: walls_gen.Stats)
 
 
 if __name__ == "__main__":

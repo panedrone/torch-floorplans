@@ -6,7 +6,8 @@ are added to it by tools/mix_sets.py, as for the builds before.
 
     python tools/walls_val.py OUT [--n 300] [--seed 2]
 
-Drawing j is walls_gen.draw(SEED * 10**9 + j); the training draws from its own seed (train.py --walls).
+Drawing j is walls_gen.draw(SEED * 10**9 + j, stats), the statistics of the drawings before it in the set
+(walls_gen.Stats); the training draws from its own seed (train.py --walls).
 """
 import argparse
 import json
@@ -29,8 +30,9 @@ def run(argv=None):
     os.makedirs(os.path.join(a.out, "images"), exist_ok=True)
     cats = {c: k for k, c in enumerate(CLASSES)}
     images, anns = [], []
+    stats = walls_gen.Stats()  # the set's own statistics, drawn in order: the same set every time
     for j in range(a.n):
-        img, objs = walls_gen.draw(a.seed * 10 ** 9 + j)
+        img, objs = walls_gen.draw(a.seed * 10 ** 9 + j, stats)
         name = f"walls_{a.seed}_{j:05d}.png"
         cv2.imwrite(os.path.join(a.out, "images", name), img)
         images.append({"id": j, "file_name": name, "width": img.shape[1], "height": img.shape[0]})
