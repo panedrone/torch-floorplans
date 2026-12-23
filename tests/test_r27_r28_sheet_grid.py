@@ -1,7 +1,7 @@
 """spec_simulator_sheet R27 and R28 (docs/adr/0033) on micro-scenes (docs/adr/0030): the sheet is a cell of a fixed
-grid -- both sides 256-1024 in steps of 256, at most 3:1, 14 cells --, one die names the cell, every cell alike; the
+grid -- both sides in steps of 64, at most 3:1, the long side 640-1024 (2026-12-22; 256-1024 in steps of 256, then 640-1280 in steps of 128 before), 123 cells --, one die names the cell, every cell alike; the
 cell gives the frame's aspect (R27) and the sheet's long side (R28); the object limits may still move the factor,
-never past the network's input."""
+never past the network's input where they raise it."""
 import collections
 import os
 import random
@@ -11,7 +11,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from micro import sp  # noqa: E402
 
-STEPS = (256, 512, 768, 1024)
+STEPS = tuple(range(64, 1025, 64))
 
 
 class TestR28Grid(unittest.TestCase):
@@ -20,21 +20,23 @@ class TestR28Grid(unittest.TestCase):
         self.addCleanup(lambda: (setattr(sp, "_CELL", keep[0]), setattr(sp, "_LT", keep[1])))
 
     def test_r28_the_cells(self):
-        """every pair of the steps of at most 3:1, and nothing else: 14 cells, none over the network's input"""
-        want = {(w, h) for w in STEPS for h in STEPS if max(w, h) <= 3 * min(w, h)}
+        """every pair of the steps of at most 3:1 whose long side is 640-1024, and nothing else: 123 cells"""
+        want = {(w, h) for w in STEPS for h in STEPS if max(w, h) <= 3 * min(w, h) and 640 <= max(w, h) <= 1024}
         self.assertEqual(set(sp.SHEET_CELLS), want)
-        self.assertEqual(len(sp.SHEET_CELLS), 14)
-        self.assertNotIn((256, 1024), sp.SHEET_CELLS)
-        self.assertNotIn((1024, 256), sp.SHEET_CELLS)
-        self.assertEqual(sp.SHEET_LONG, (256, sp.NET_SIDE))
+        self.assertEqual(len(sp.SHEET_CELLS), 123)
+        self.assertIn((640, 640), sp.SHEET_CELLS)
+        self.assertIn((1024, 960), sp.SHEET_CELLS)
+        self.assertNotIn((512, 512), sp.SHEET_CELLS)
+        self.assertNotIn((1024, 320), sp.SHEET_CELLS)
+        self.assertEqual(sp.SHEET_LONG, (640, 1024))
 
     def test_r28_the_die_every_cell_alike(self):
         rnd = random.Random(5)
-        n = 14000
+        n = 123000
         got = collections.Counter(sp.sheet_cell(rnd) for _ in range(n))
         self.assertEqual(set(got), set(sp.SHEET_CELLS))
         for cell, k in got.items():
-            self.assertLess(abs(k - n / 14), 0.15 * n / 14, cell)
+            self.assertLess(abs(k - n / 123), 0.15 * n / 123, cell)
 
     def test_r28_the_long_side_of_the_cell(self):
         """with no object limit to keep, the sheet's long side is the cell's, upright or turned"""
@@ -46,9 +48,9 @@ class TestR28Grid(unittest.TestCase):
 
     def test_r28_the_limits_move_it(self):
         """a door that would be under its least size at the network's input raises the sheet, never past it"""
-        sp._CELL, sp._LT = (256, 256), 1024.0
-        f = sp.sheet_scale([], random.Random(0), door=10.0)  # 2.5 px at a 256 sheet, under OBJ_PX's 12
-        self.assertGreater(f * sp._LT, 256)
+        sp._CELL, sp._LT = (640, 256), 1024.0
+        f = sp.sheet_scale([], random.Random(0), door=15.0)  # 9.4 px at a 640 sheet, under OBJ_PX's 12
+        self.assertGreater(f * sp._LT, 640)
         self.assertLessEqual(f * sp._LT, sp.NET_SIDE + 1e-6)
 
 

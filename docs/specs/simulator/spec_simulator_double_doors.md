@@ -60,7 +60,7 @@ and dimensions, may lie over the swings, never in the gap, the leaves and the ar
 ## As the generator draws them
 
 0.35 of the doors placed are double, 0.055-0.15 of the side wide (single 0.025-0.08); 0.25 of the double doors are
-bi-fold; the others at an angle even from 20 to 120 degrees (the author, 2026-12-22; ~~half of the others partially open (20-70 degrees)~~), under 90 half of those with the whole sweep back to the middle
+bi-fold; the others at 90 degrees by a coin, half of them (`P_DOOR_90`, the author, 2026-12-22, later: the double doors lost at the real test when 90 was one in a hundred), the rest ~~the others~~ at an angle even from 20 to 120 degrees (the author, 2026-12-22; ~~half of the others partially open (20-70 degrees)~~), under 90 half of those with the whole sweep back to the middle
 (`P_DOOR2_SWEEP`); ~~0.25 of the swing ones~~ 0.3 of all, the folding ones too, with the leaves apart, ~~10-30%~~ ~~10-45%~~ 10-50% of the gap between (`P_DOOR2_APART`,
 `DOOR2_APART`, 2026-12-19); 0.4 of the double doors that are not bi-fold get a second one through a pier of 0.6-1.6
 thicknesses. These shares live in `place_openings()` and were never in a recipe table; they are named here, not

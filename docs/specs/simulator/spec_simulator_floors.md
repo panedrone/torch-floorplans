@@ -20,7 +20,16 @@ R98. Floors of many tones (the author, 2026-12-14, on a pool plan whose rooms ar
      2026-12-22 (the author, on the same plan, a window found where two rooms of different floors meet in an empty
      gap: "their fill does not go into the empty gaps, do as they do"): one coin a drawing, half of the plans -- the
      floor fills and the zones of a colour plan stop at the faces of every empty gap, the gap left the paper's white
-     (`FLOOR_GAPS_PAPER`); door gaps as before.
+     (`FLOOR_GAPS_PAPER`); ~~door gaps as before~~.
+
+     2026-12-22 (the author, a fill on a v175 scene running to the wall's middle under a double door: "all, so all"):
+     in those drawings every gap is left the paper's white, its fill stopping at the faces -- doors, double doors,
+     sliders, openings, windows alike.
+
+     2026-12-22 (the author: "as soon as the walls are drawn, fill at random, the gaps cut after will do the rest"):
+     ~~one coin a drawing, half of the plans~~ every drawing -- the floors filled, then every gap cut out of them, the
+     paper's colour (the grey paper, a colour plan's cast and the sheet in the air colour it with the paper); the
+     zones of a colour plan keep out of the gaps too.
 
 ![R98 measured: the pool plan of rooms filled each in its own colour and the prediction beside it, every door found (the author's screenshot, 2026-12-14)](images/floors/R98_v127_e150.png)
 

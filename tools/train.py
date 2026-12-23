@@ -57,8 +57,8 @@ import clean_runs  # noqa: E402
 import ship  # noqa: E402
 from banner import banner, finished  # noqa: E402
 from progress import cpu_load, hm  # noqa: E402  (the processor's load, h:mm:ss)
-from data import (TRAIN_CLASSES, WALL_STYLE_CLASSES, PlanDataset, PreScenes, ScenePool, collate,  # noqa: E402
-                  gpu_free_gb, ram_gb, unpack)
+from data import (AUG_JSON, TRAIN_CLASSES, WALL_STYLE_CLASSES, PlanDataset, PreScenes, ScenePool, WallScenes,  # noqa: E402
+                  collate, gpu_free_gb, ram_gb, unpack)
 
 # docs/adr/0015: no 'all' stage (80:4+, 200:all:1e-4 before); docs/adr/0019: the heads alone to epoch 40 (20 before)
 DEFAULT_SCHEDULE = "40:heads:1e-3,200:4+:1e-3"
@@ -473,6 +473,9 @@ def run(argv=None):
     ap.add_argument("--pre", default=None,
                     help="a pass of tools/augment_set.py (docs/adr/0012): the scenes are read from it in order, "
                          "epoch e takes the e-th part; no augmentation, no scene cache, no scene workers here")
+    ap.add_argument("--walls", type=int, default=None, metavar="SEED",
+                    help="draw every scene on the fly by tools/walls_gen.py, seed SEED (the author's ADR of "
+                         "2026-12-23: walls, not plans), augmented by --augment; not with --data or --pre")
     ap.add_argument("--augment", default=None,
                     help="augmentation JSON instead of tools/augment.json (an ablation run keeps its own copy)")
     ap.add_argument("--cubic-up", action="store_true",
@@ -527,17 +530,22 @@ def run(argv=None):
     ap.add_argument("--device", default="cuda")
     a = ap.parse_args(argv)
     a.run_dir = a.run_dir or paths.value("FP_RUN")
-    if bool(a.data) == bool(a.pre):
-        ap.error("give --data (scenes made during the training) or --pre (a pass of tools/augment_set.py)")
+    if (a.data is not None) + (a.pre is not None) + (a.walls is not None) != 1:
+        ap.error("give --data (scenes made during the training), --pre (a pass of tools/augment_set.py) or --walls "
+                 "(walls drawn on the fly)")
     workers_given = a.workers is not None
     hardware_profile(a)
+    if a.walls is not None and a.cache:
+        print("--walls: no scene cache (--cache ignored)", flush=True)
+        a.cache = 0
     if a.pre:
         if not workers_given:  # reading a PNG and filling polygons: a few loaders keep the card busy
             a.workers = min(a.workers, PRE_WORKERS)
         if a.cache:
             print("--pre: no scene cache (--cache ignored)", flush=True)
             a.cache = 0
-    banner("training", f"{a.run_dir}: {a.epochs} epochs", f"scenes {a.pre or a.data}, validation {a.val}")
+    src = a.pre or a.data or f"walls drawn on the fly, seed {a.walls}"
+    banner("training", f"{a.run_dir}: {a.epochs} epochs", f"scenes {src}, validation {a.val}")
     if a.schedule is None:
         a.schedule = scaled_schedule(DEFAULT_SCHEDULE, a.epochs)
     if a.lr_drop_epoch is None:
@@ -553,7 +561,7 @@ def run(argv=None):
                  "docs/adr/0016), one level down")
     # docs/adr/0014: a pass made with small sheets kept as they are trains the model with the black square
     pass_json = json.load(open(os.path.join(a.pre, "pass.json"))) if a.pre else {}
-    pad = bool(pass_json.get("pad"))
+    pad = bool(pass_json.get("pad")) or a.walls is not None  # the walls' scenes are never blown up either
     # before anything is written or cleaned, and before the card is touched: a failed audit leaves the GPU alone
     audit_sets.run(list(filter(None, [pass_json.get("data") or a.data] + ([] if a.val_unaudited else [a.val]))))
     os.makedirs(a.run_dir, exist_ok=True)
@@ -564,7 +572,9 @@ def run(argv=None):
     # docs/adr/0016: the run says its synthetic set; every other run loses its checkpoints
     run_json = os.path.join(a.run_dir, "run.json")
     info = json.load(open(run_json, encoding="utf-8")) if os.path.exists(run_json) else {}
-    info.setdefault("data", (pass_json.get("data") or a.data).replace("\\", "/"))
+    info.setdefault("data", (pass_json.get("data") or a.data or "tools/walls_gen.py").replace("\\", "/"))
+    if a.walls is not None:
+        info.setdefault("walls", a.walls)
     if a.pre:
         info.setdefault("pre", a.pre.replace("\\", "/"))
     with open(run_json, "w", encoding="utf-8") as fh:
@@ -616,7 +626,21 @@ def run(argv=None):
               "gpu_floor": a.gpu_floor if a.workers and dev.type == "cuda" else 0.0}
     aug = {"aug_json": a.augment} if a.augment else {}
     pre = None
-    if a.pre:  # docs/adr/0012: the scenes were made before, at --size; read in the order of the run
+    if a.walls is not None:  # every scene drawn and augmented in the loader, nothing on disk
+        recipe = a.augment or AUG_JSON
+        pre = {"size": a.size, "steps": n_steps * a.batch, "epochs": a.epochs, "data": "tools/walls_gen.py",
+               "augment": recipe}
+        train_ds = WallScenes(a.walls, a.epochs, pre["steps"], recipe, size=a.size, classes=classes, **floors)
+        sampler = RunSlices(len(train_ds), pre["steps"], n_steps * a.batch, start, a.epochs)
+        print(f"walls drawn on the fly, seed {a.walls}: {a.epochs} epochs of {pre['steps']} scenes, recipe {recipe}",
+              flush=True)
+        train = torch.utils.data.DataLoader(
+            train_ds, batch_size=a.batch, sampler=sampler, num_workers=a.workers, collate_fn=collate,
+            worker_init_fn=worker_init, prefetch_factor=a.prefetch if a.workers else None, pin_memory=False)
+        pre_batches = iter(train)
+        if dev.type == "cuda":
+            pre_batches = pinned_ahead(pre_batches, PIN_DEPTH)
+    elif a.pre:  # docs/adr/0012: the scenes were made before, at --size; read in the order of the run
         pre = json.load(open(os.path.join(a.pre, "pass.json")))
         if pre["size"] != a.size:
             raise SystemExit(f"{a.pre} was made at {pre['size']} px, the model takes {a.size}")
@@ -653,7 +677,8 @@ def run(argv=None):
     if train_ds.colour:
         print("colour input (the augmentation keeps colour, docs/adr/0010)", flush=True)
     what = "scenes" if pre else "plans"
-    print(f"train {a.pre or a.data} ({len(train_ds.items)} {what}), validation {a.val} ({len(val_ds)} plans, "
+    print(f"train {src} ({len(train_ds.items)} {what}), validation {a.val} "
+          f"({len(val_ds)} plans, "
           f"{a.val_n} per epoch)", flush=True)
     real = [i for i, (im, _, _) in enumerate(val_ds.items) if "${" in im["file_name"]]  # real plans (mix_sets --real)
     synth = [i for i in range(len(val_ds)) if i not in set(real)]

@@ -1614,3 +1614,66 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
 - 2026-12-22. Walls (the author): in half of the drawings (one coin) the inner walls 0.8-1.0 of the outer walls'
   thickness (`P_IN_AS_OUT`); a plan whose small room's gap became a second empty passage in a wall is drawn again
   (`EMPTY_A_WALL`, as the rooms without a window).
+- 2026-12-22. Sheet, R28 (the author: "remove these sizes", then "build the grid from 640 to 1024" and "two more
+  steps of 128, bringing back our trick of the resize down"): the long side of a cell 640-1280 (`SHEET_LONG_MIN`,
+  `SHEET_LONG_MAX`), both sides in steps of 128 (`SHEET_STEP`, 256 before), 62 cells (14 before); a cell over 1024
+  drawn big and shrunk by the loader (R94 used again). The sheets of 256 and 512 were a quarter of the plans; among
+  the 83 real drawings of the galleries one has a long side under 560 px.
+- 2026-12-22. Windows (the author: "yes, lift it"): the band sunk into the gap with nothing across at the faces (type 1
+  and type 2, a sunk band; the looks t4_* without the faces) drawn again (`WIN_SUNK_BAND` on), the SUSPENDED marks
+  of spec_simulator_windows_from_pictures struck. The case: trehetajnyj, the band in the middle of a 40 px wall with
+  nothing at the faces, read by v174 e200 as a sliding door (0.90) and, the picture turned by 90 degrees, as a
+  window (0.97). The brush table reckoned again.
+- 2026-12-22. Swing doors, single and double (the author: "yes, do it"): the leaf at 90 degrees on half of the doors,
+  a coin a door (`P_DOOR_90`), the others even from 20 to 120 (`DOOR_ANG`); the look-alikes the same. With every
+  angle alike (v173, v174) a door at 90 fell to one in a hundred, against half of the double doors and 0.65 of the
+  single ones before, and the double doors of the real test fell from 0.39 (v172) to 0.20 (v173).
+- 2026-12-22. Plan (the author: "no room without an entrance, ever"; any gap but a window is an entrance): a plan
+  with a room no passage fitted into is drawn again (`rooms_reached()`); on 80 plans 1.9 tries a plan, none kept at
+  the last. Seen on a v174 scene: a closet in a corner closed on four sides.
+- 2026-12-22. Big sheets (R94, back with the grid 640-1280): 34 of 108 had no window at all -- the look and the walls
+  were reckoned at the drawing's hair and grid, the big sheet drawn at a thicker hair on no grid, its windows then
+  read nowhere. The big sheet's hair and grid taken before the walls; its windows reckoned again as drawn, a plan
+  with a big outer room unlit or no window drawn again. On 300 plans: no plan without a window.
+- 2026-12-22. Sheet (the author): always square, the side the cell's long side, the plan's frame in the middle, the
+  rest paper (`SQUARE_SHEET`); seen on a v175 scene, a 1280 x 512 sheet turned by 90 became a strip 410 x 1024.
+- 2026-12-22. R98 (the author, "all, so all"): in the drawings of `FLOOR_GAPS_PAPER` the fill stops at the faces of
+  every gap, not only the empty ones -- doors, double doors, sliders, openings, windows; the gap the paper's white.
+- 2026-12-22. R98 (the author): the floors filled first, every gap cut out of them after -- on every drawing, the
+  coin `FLOOR_GAPS_PAPER` removed; the gaps the paper's colour, the fill stopping at the faces.
+- 2026-12-22. Plan (the author): every big outer room takes its window before the doors and passages
+  (`light_rooms()` at the start of step 4; cut after them, it found its stretch taken in 2 of 3 cases); a room left
+  closed is tried again `PASS_ROUNDS` (3) rounds, any kind, one gap past the wall's count of R101, a solid wall's too
+  (`PASS_OVER`). On 40 plans the drawings a plan 1.98 -> 1.3.
+- 2026-12-22. Plan (the author): at least one door into the house from the street -- a door, a double door or a
+  sliding door in an outer wall (`street_door()`), cut past the wall's count where none came, else the plan drawn again.
+- 2026-12-22. Windows (the author): no window made mush (`WIN_MUSH_MADE` off, `P_WIN5_MUSH` 0.5 -> 0); pale windows'
+  lines 90-120 levels under the paper (was 40-80), at the network's input 38 at least (`WIN_LINES_SEEN`, the palest
+  real windows whose lines are still seen).
+- 2026-12-22. Sheet (the author): the sheets over 1024 rolled back -- the grid's long side 640-1024, both sides in steps
+  of 64, 123 cells (was 640-1280 in steps of 128, 62 cells, the big ones drawn big and shrunk by the loader).
+- 2026-12-23. Sheet (the author): the square sheet withdrawn; the drawing area sized by the grid, turned whole (R91)
+  without a corner cut, the picture the box round it (up to the area's diagonal, the corners the paper's colour, was
+  white); augmented at that size, then shrunk to the network's side as at inference (was shrunk first); the
+  augmentation turns nothing (`orient` false, `p_affine` 0 written out in runs/augment_v101.json -- with the keys gone
+  the defaults had turned it back on).
+- 2026-12-23. Augmentation (the author, ADR 0008 S2b): a slight rhombus back -- half of the spoiled scenes sheared
+  along one axis by up to 4 degrees, the picture grown so that nothing is cut, the corners the paper's colour.
+- 2026-12-23. Augmentation (the author, ADR 0008 S2c): a slight perspective, as a phone photo -- a third of the spoiled
+  scenes, each corner moved by up to 4% of the side, the picture grown so that nothing is cut.
+- 2026-12-23. Sliding doors (the author): none at the sheet's edge -- a gap whose slider could reach past the frame goes
+  to another kind; one past it all the same draws the plan again (its label was cut at the frame since 2026-12-20).
+- 2026-12-23. Windows (the author): the sunk band (types 1 and 2, nothing across at the faces) suspended again,
+  `WIN_SUNK_BAND` off (back since 2026-12-22).
+- 2026-12-23. Openings (the author: v101 drew them well): a plan's openings drawn as v101 drew them -- each its own
+  dash 3-7 and gap 2-4 times the pixel scale and the gap's hair, one dashed line on the axis in 0.4, else one on each
+  face (`OPEN_V101`); the table of their brushes and the one dash a drawing off for the plans, the stand as before; the
+  label and the placement unchanged.
+- 2026-12-23. Windows (the author): limits by the size of the picture, measured on 22 real drawings of 1024-1430 px --
+  on a picture 960 px and more long at the network's input, no window of three lines and more with paper wider than
+  9 px between neighbours, no outer wall thicker than 19 px (`WIN_LIMITS`); ours had 12 px on walls of 29-36 px.
+- 2026-12-23. Principles (the author): "Drawing the unreal is never harmless" set first -- a labelled object no real
+  drawing has teaches the class where it is not and blurs the features of the real objects.
+- 2026-12-23. Windows (the author): the window tables in Python -- `WINDOW_TABLES`, an array by the size of the picture,
+  each size a table of the walls' thicknesses to brush functions (`JSON` as the JSON, `P9` and `NO` with the
+  limits of 960 px and more); `WIN_LIMITS` folded into them.

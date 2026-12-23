@@ -1,6 +1,6 @@
 # 0022. One fresh plan a scene: as many synthetic plans as the run takes scenes, each augmented once
 
-- Status: accepted, implemented (`tools/build_run.py` `PLANS`, `tools/augment_set.py --draw`: drawn and augmented in one pass; no orientations in the recipe, [0008](0008-augmentation-recipe.md) S2). Amended 2026-12-15: 21 200 plans, three scenes a plan (the author: "run the build at 21K"); ~~not closed: 21 200 against 63 600 on the real test set not compared (`v101.4` is the first build of it).~~ Closed 2026-12-21 by the author's word: going up to 60K plans does not raise the accuracy (see the last amendment).
+- Status: accepted, implemented (`tools/build_run.py` `PLANS`, `tools/augment_set.py --draw`: drawn and augmented in one pass; no orientations in the recipe, [0008](0008-augmentation-recipe.md) S2). Amended 2026-12-15: 21 200 plans, three scenes a plan (the author: "run the build at 21K"); ~~not closed: 21 200 against 63 600 on the real test set not compared (`v101.4` is the first build of it).~~ ~~Closed 2026-12-21 by the author's word: going up to 60K plans does not raise the accuracy (see the last amendment).~~ Reopened 2026-12-23 (the author): v177 at 60K plans on the new making of the scene (0061); not closed: v177 against v175 / v176 on the real test set not compared.
 - Date: 2026-12-10
 
 ## Context
@@ -84,3 +84,15 @@ accuracy -- the number of fresh plans is not where the quality is; more plans on
 training (about three times that of 20K).
 
 **Amended 2026-12-21, later (the author), v160:** back to 20 000 plans, 318 scenes an epoch, 200 epochs (60K in v159).
+
+**Amended 2026-12-23 (the author), v177:** 60 000 plans, 318 scenes an epoch, 200 epochs (20K and 10K in v160-v176).
+The conclusion of v159 does not carry over: then the augmentation was a plain one, and now the scene is made as the
+picture inference receives -- turned whole, warped by a rhombus and a perspective, spoiled at its own size and only
+then shrunk ([0061](0061-the-input-picture-as-inference-sees-it.md)) -- so a plan gives far more kinds of scene. And a
+fault in the generator is not outvoted by more scenes: drawn 60K times it is taught six times as often. The number of
+scenes is worth raising only on a generator taken to be right; v159's "no rise" said nothing about the plans' faults,
+it measured a set whose faults were the same at 20K and at 60K.
+
+**Amended 2026-12-23, later (the author), v178:** 30 000 plans, 318 scenes an epoch, 200 epochs. The author: 60K
+"gives nothing after all" -- v177 at 60K, on the richer augmentation, gave no gain the author saw over the builds of
+10K-20K either.

@@ -1,6 +1,12 @@
 {
-  "comment": "run v101 (docs/adr/0008, 0022): runs/augment_v68.json with orient off and p_affine 0 -- no turn by 90, 180, 270, no mirror, no tilt, no shift; the rest as v68; 2026-12-12: the keys of the withdrawn steps removed (orient, p_affine, rot_any_share, gray, p_rescale), the same augmentation",
+  "comment": "run v101 (docs/adr/0008, 0022): runs/augment_v68.json with orient off and p_affine 0 -- no turn by 90, 180, 270, no mirror, no tilt, no shift; the rest as v68; 2026-12-12: the keys of the withdrawn steps removed (orient, p_affine, rot_any_share, gray, p_rescale), the same augmentation; 2026-12-23 (the author): orient false and p_affine 0 written out -- with the keys gone the defaults (on) had come back; the turn is the generator's own (R91), the augmentation turns nothing; 2026-12-23 (the author): a slight rhombus back, p_shear 0.5 by up to shear_deg 4, the picture grown so nothing is cut; 2026-12-23 (the author): a slight perspective, p_persp 0.33, each corner by up to persp 0.04 of the side",
   "p_clean": 0.4,
+  "orient": false,
+  "p_affine": 0.0,
+  "p_shear": 0.5,
+  "shear_deg": 4.0,
+  "p_persp": 0.33,
+  "persp": 0.04,
   "p_light": 0.15,
   "p_paper": 0.1,
   "min_area_px": 16,

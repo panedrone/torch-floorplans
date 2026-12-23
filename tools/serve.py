@@ -1,9 +1,14 @@
 """
-=== panedrone: the inference server (FastAPI): one model, two APIs. Loads a checkpoint once and answers
-  - the viewer in web/ (port PORT): the COCO JSON of tools/predict.py (plan_io.coco); serves web/dist when it is built;
-  - the .NET (WinForms) viewer (port WINFORMS_PORT, its base_url = http://localhost:9003/api/): only the routes that
-    client calls, with the responses it expects (COCO JSON, category_id = index in its own 23-name class list).
-Both ports answer both APIs; API docs at /docs. A hot reload from the .NET viewer changes the model for both.
+=== panedrone: the inference server (FastAPI): one model, two APIs, on one port (PORT, 9003; ~~8000 for the viewer
+in web/ besides~~, the author 2026-12-23: one port a server). Loads a checkpoint once and answers
+  - the viewer in web/ (http://localhost:9003): the COCO JSON of tools/predict.py (plan_io.coco); serves web/dist when
+    it is built;
+  - the .NET (WinForms) viewer (its base_url = http://localhost:9003/api/): only the routes that client calls, with the
+    responses it expects (COCO JSON, category_id = index in its own 23-name class list).
+API docs at /docs. A hot reload from the .NET viewer changes the model for both.
+/prod/ (the author, 2026-12-23): both APIs again, /prod/api/... (the .NET viewer's base_url
+http://localhost:9003/prod/api/), on the weights GitHub has -- weights/r50v2_1024.pt of origin/main as this clone
+last fetched it, read from git, never from the working tree; a hot reload there changes nothing.
 
     python tools/serve.py          on the CPU (the GPU is left to a training that may be running)
     python tools/serve.py --gpu    on the GPU (CUDA); the other settings are the constants below
@@ -46,6 +51,7 @@ import json
 import os
 import re
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -79,8 +85,10 @@ SHAPES = ",".join(plan_io.POLY_CLASSES) + "-" + ",".join(plan_io.OFF_CLASSES)  #
 # "localhost" listens on 127.0.0.1 and ::1 alike: the .NET client may try ::1 first, and on Windows a refused
 # connection is retried for seconds before it falls back; 0.0.0.0 in the container (docker/serve.Dockerfile)
 HOST = os.environ.get("FP_HOST", "localhost")
-PORT = 8000  # the viewer in web/ (web/nginx.conf, web/vite.config.js)
-WINFORMS_PORT = 9003  # the .NET viewer: its base_url
+PORT = 9003  # both viewers (web/nginx.conf, web/vite.config.js, the .NET viewer's base_url); ~~8000 the viewer in
+# web/, 9003 the .NET one~~ (the author, 2026-12-23: one port a server)
+PROD_REF = "origin/main"  # /prod/: the weights GitHub has, as this clone last fetched them
+PROD_DIR = os.path.join(WEIGHTS, "prod")  # where they are written out of git (*.pt: git-ignored)
 CONF = 0.7  # (0.5 until 2026-12-19, 0.6 until 2026-12-21, the author) what the .NET viewer gets (coco_json()); the viewer in web/ gets everything from LOW and hides by its slider
 LOW = 0.05  # the network's own threshold (the author, 2026-12-19: a slider of the confidence in the viewer, to see what
 # the empty places hold and what with); the objects at CONF and above are the same as with CONF as the threshold
@@ -226,6 +234,22 @@ def create_app(engine, gallery_dirs):
             return RedirectResponse("/dev/")  # the viewer's relative api/ calls need the slash
 
         app.mount("/dev", dev, name="dev")
+    pw = prod_weights()
+    if pw:  # /prod/: the weights GitHub has, both APIs
+        prod = FastAPI()
+        prod_engine = Engine(engine.device)
+        prod_engine.load(pw)
+        add_web_api(prod, prod_engine, gallery_dirs)
+        add_winforms_api(prod, prod_engine, fixed=True)
+        prod.add_exception_handler(Exception, on_error)
+        if os.path.isdir(WEB_DIST):
+            prod.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
+
+        @app.get("/prod", include_in_schema=False)
+        def prod_root():
+            return RedirectResponse("/prod/")
+
+        app.mount("/prod", prod, name="prod")
     if os.path.isdir(WEB_DIST):  # last: it takes every path the routes above leave
         app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
     return app
@@ -445,7 +469,27 @@ def coco_json(h, w, objects, model_name):
     }
 
 
-def add_winforms_api(app, engine):
+def prod_weights():
+    """/prod/: weights/r50v2_1024.pt of PROD_REF out of git into PROD_DIR, named by its blob (written once) -> the
+    path, or None when the clone has no such ref"""
+    git = ["git", "-C", ROOT]
+    try:
+        blob = subprocess.run(git + ["rev-parse", f"{PROD_REF}:weights/r50v2_1024.pt"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError) as err:
+        print(f"/prod/: no weights of {PROD_REF} ({err})")
+        return None
+    path = os.path.join(PROD_DIR, f"r50v2_1024_{blob[:12]}.pt")
+    if not os.path.isfile(path):
+        os.makedirs(PROD_DIR, exist_ok=True)
+        with open(path + ".part", "wb") as fh:
+            subprocess.run(git + ["cat-file", "blob", blob], stdout=fh, check=True)
+        os.replace(path + ".part", path)
+    return path
+
+
+def add_winforms_api(app, engine, fixed=False):
+    """fixed: /prod/ -- the hot reload lists only the model held and loads nothing"""
     tags = [".NET viewer"]
 
     @app.get("/api/dnn/current-model-path", tags=tags)
@@ -454,10 +498,12 @@ def add_winforms_api(app, engine):
 
     @app.get("/api/dnn/hot-reload", tags=tags)
     def list_checkpoints():
-        return [to_rel(p) for p in checkpoints()]
+        return [to_rel(engine.path)] if fixed else [to_rel(p) for p in checkpoints()]
 
     @app.post("/api/dnn/hot-reload", tags=tags)
     def hot_reload(h5_path: str):  # parameter name kept for the client
+        if fixed:
+            return engine.winforms_name
         listed = checkpoints()
         if not listed:
             raise HTTPException(404, "no checkpoints")
@@ -544,8 +590,9 @@ def main():
     engine = Engine("cuda" if args.gpu else "cpu")
     engine.load(CKPT)
     app = create_app(engine, GALLERY)
-    print(f"the viewer in web/: http://{HOST}:{PORT}, the .NET viewer: http://{HOST}:{WINFORMS_PORT}/api/")
-    uvicorn.Server(uvicorn.Config(app)).run(sockets=listen(HOST, (PORT, WINFORMS_PORT)))
+    print(f"the viewer in web/: http://{HOST}:{PORT}, the .NET viewer: http://{HOST}:{PORT}/api/, "
+          f"GitHub's weights: /prod/")
+    uvicorn.Server(uvicorn.Config(app)).run(sockets=listen(HOST, (PORT,)))
 
 
 if __name__ == "__main__":

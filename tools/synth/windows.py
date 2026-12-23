@@ -28,7 +28,7 @@ WIN_TYPES_W = (0.10, 0.3, 0.4, 0.15, 0.05)  # ... the plans of each look; the cl
 WIN5_LINES_W = (0.5, 0.5)  # type 5: a cluster of 3 or 4 lines (the author, 2026-12-20: its outline and the glass inside;
 # ~~2 or 3 in 0.7, 0.3~~ -- two lines are no cluster and teach the network harm, spec_simulator_harmful; the halves not
 # from the author)
-P_WIN5_MUSH = 0.5  # ... made mush in any wall, this share of the clusters of a plan (the author, 2026-12-20: "mush always
+P_WIN5_MUSH = 0.0  # ~~0.5~~ (2026-12-22, the author: no forced grey fill in a window at all) # ... made mush in any wall, this share of the clusters of a plan (the author, 2026-12-20: "mush always
 # mixed in"; the share not from the author)
 WIN5_STEP = 3.0  # ... from line to line at most at the network's input: two plainly separate lines are never a cluster
 WIN5_PAPER = 0.4  # ... the cluster this share of its wall's thickness wide at most: much thinner than a thick wall
@@ -70,7 +70,8 @@ P_WIN_TO_FACE = 0.4  # ... pressed to a face in this share of the plans, else an
 WIN_FACE_MIN = (5.0, 0.2)  # ... a pressed band this wide at least: px at the network's input, share of the thickness ...
 P_WIN_RIMS = 0.75  # ... the faces drawn across the gap in this share of the plans (type 3; without them type 4)
 P_WIN_ENDS = 0.5  # types 3 and 4, and type 2's box of a thin wall (2026-12-21): lines across the ends
-WIN_SUNK_BAND = False  # SUSPENDED (the author, 2026-12-21): a band sunk into the gap with nothing across at the faces
+WIN_SUNK_BAND = False  # off again (the author, 2026-12-23: the back of 2026-12-22 was a crutch) -- ~~True, back (the author, 2026-12-22: a band in the middle of a 40 px wall, nothing at the faces, read as
+# a slider in a vertical wall, as a window turned)~~ -- ~~False, SUSPENDED (the author, 2026-12-21)~~: a band sunk into the gap with nothing across at the faces
 # (type 1 and type 2, a sunk band; the looks t4_* without _rims) not drawn at all -- "we pretend we never guessed at such
 # madness"; the band with the faces drawn across it (type 3) and a frame sunk into the wall ends (R66) stay
 P_WIN_BOSS = 0.0  # the band look: frame blocks at the ends of the band ... (0.3 before; out, the author, 2026-12-18: blocks by the wall ends merge with the wall)
@@ -105,6 +106,9 @@ WIN_GAP_MAX = 3.0  # "the paper between a window's lines" (docs/adr/0026): at mo
 # not for the three symmetric lines of type 3 (the author, 2026-12-22: hairs, the paper as wide as the wall leaves)
 WIN_THIN_T = 6.0  # "windows by the thickness of their wall": a wall under this many px at the network's input is thin ...
 P_WIN_THIN = 0.08  # ... of the windows placed there this share is kept ...
+_NET_LONG = 0.0  # the picture's long side at the network's input, set by _one_plan() before the walls (WINDOW_TABLES)
+
+
 WIN_STEP_NET = 2.0  # ... the lines this many px from line to line at the network's input at least, on its pixels ...
 WIN_STEP_NET_FREE = 3.0  # ... and this many where they stand on no grid of pixels: two px of paper that stay white
 # between hair lines smeared over two pixels each, as in every picture of the spec (the author, 2026-12-17,
@@ -115,7 +119,13 @@ WIN_PAPER_TONE = 255.0  # "the background of a window": the sheet's paper from f
 WIN_INK_SOLID = (-20, 0, 25, 40, 55, 65, 75, 95, 115, 145)  # "the windows' lines against their wall (R78)": one of ten
 WIN_INK_GREY = (-30, -10, 10, 25, 45, 55, 70, 75, 90, 105)  # offsets a plan over the darkest of a solid / a grey wall
 P_WIN_PALE = 0.15  # "pale windows": plans whose windows, every one, are pale ...
-WIN_PALE_UNDER = (40.0, 80.0)  # ... their lines this many levels under the paper of the gap, one depth a plan
+WIN_PALE_UNDER = (90.0, 120.0)  # ~~(40.0, 80.0)~~ ... their lines this many levels under the paper of the gap, one
+# depth a plan (the author, 2026-12-22: 90-120; at 40-80 after the blur of the sheet 38 of 141 windows' lines stood
+# under WIN_LINES_SEEN, at 90 14, at 120 8 -- as many as the plain windows) ...
+WIN_LINES_SEEN = 38.0  # ... and at the network's input never less (a hair line thinner than a px is greyed by its
+# share): the palest real windows whose lines are still seen (the 47 windows of the real test set, 2026-12-22: under
+# ~38 levels between a line and the paper by it the window is a flat grey band; the author: "the sign of a window is
+# its structure")
 WIN_MUSH_TIGHT = 1.0  # "mush windows" (the author, 2026-12-20: not thrown, made): a window of type 3 or 5 in a grey
 # wall whose lines stand so close that this many px of paper at the network's input or less is left between two of
 # them -- ~~P_WIN_MUSH 0.5 of the plans with grey walls, P_WIN_MUSH_SOLID 0.1 with black walls alone~~ ...
@@ -292,6 +302,54 @@ def window_look(rnd, want=None):
 
 import window_brushes as WB  # docs/adr/0043: the window looks each wall holds, reckoned at design time
 _WB_TABLE = WB.load()
+
+# The window tables (the author, 2026-12-23: "the power of Python", not the JSON's numbers alone): an array indexed by
+# the size of the picture at the network's input (SIZE_FROM[i]: its long side from this many px), each size a table
+# {the wall's thickness at the input, whole px: its brush function}; a function (T, hair, grid) -> {"looks": the row
+# of window looks the wall holds -- name: [] or the continuous key's range --, "paper": the widest paper between two
+# neighbouring lines of a window of three lines and more, px at the input, or None}. A function owns its constants,
+# dice and limits and may serve many cells and sizes. What a look draws is checked after it all the same (_reckon():
+# a window that does not read is never drawn). Every cell is a line of spec_simulator_windows_from_pictures ("By the
+# size of the picture") with the real drawings it was set by.
+
+
+# the brushes: (T, hair, grid) -> {"looks", "paper"}
+JSON = lambda T, h, g: {"looks": _WB_TABLE.get(f"{T}|{h:g}|{g}", {}), "paper": None}  # window_brushes.json as it is
+P9 = lambda T, h, g: dict(JSON(T, h, g), paper=9.0)  # the JSON, the paper between neighbours 9 px at most
+NO = lambda T, h, g: {"looks": {}, "paper": None}  # no window
+
+SIZE_FROM = (0, 960)  # the picture's long side at the input from so many px: the index into WINDOW_TABLES
+WINDOW_TABLES = [
+    {  # 0: under 960 px -- as the JSON (not measured; the real labelled set is all 640 px)
+        4: JSON, 5: JSON, 6: JSON, 7: JSON, 8: JSON, 9: JSON, 10: JSON, 11: JSON,
+        12: JSON, 13: JSON, 14: JSON, 15: JSON, 16: JSON, 17: JSON, 18: JSON, 19: JSON,
+        20: JSON, 21: JSON, 22: JSON, 23: JSON, 24: JSON, 25: JSON, 26: JSON, 27: JSON,
+        28: JSON, 29: JSON, 30: JSON, 31: JSON, 32: JSON, 33: JSON, 34: JSON, 35: JSON,
+        36: JSON, 37: JSON, 38: JSON, 39: JSON, 40: JSON, 41: JSON, 42: JSON, 43: JSON,
+        44: JSON, 45: JSON, 46: JSON,
+    },
+    {  # 1: 960 px and more -- 22 real drawings of 1024-1430 px, 161 windows (the author, 2026-12-23)
+        4: P9, 5: P9, 6: P9, 7: P9, 8: P9, 9: P9, 10: P9, 11: P9,
+        12: P9, 13: P9, 14: P9, 15: P9, 16: P9, 17: P9, 18: P9, 19: P9,
+        20: NO, 21: NO, 22: NO, 23: NO, 24: NO, 25: NO, 26: NO, 27: NO,
+        28: NO, 29: NO, 30: NO, 31: NO, 32: NO, 33: NO, 34: NO, 35: NO,
+        36: NO, 37: NO, 38: NO, 39: NO, 40: NO, 41: NO, 42: NO, 43: NO,
+        44: NO, 45: NO, 46: NO,
+    },
+]
+
+
+def size_no():
+    """the index of the plan's picture in WINDOW_TABLES"""
+    return max(i for i, lo in enumerate(SIZE_FROM) if _NET_LONG >= lo)
+
+
+def brush_cell(T, hair, grid):
+    """the cell of the plan's size for a wall T px thick at the input (past the table's last, its last)"""
+    T = min(max(int(T), WB.TS[0]), WB.TS[-1])
+    return WINDOW_TABLES[size_no()][T](T, hair, grid)
+
+
 _WB_LOOKS = None  # name -> (fixed keys, continuous key, range), filled at first use (needs this module's constants)
 _WB_W = None  # name -> the recipe's share of the plans
 
@@ -321,7 +379,7 @@ def wall_rows(hair, grid):
                  min(max(round(math.ceil(hair * 10 - 1e-6) / 10, 1), 0.9), 2.0)})
     out = {}
     for T in WB.TS:
-        rows = [_WB_TABLE.get(f"{T}|{h:g}|{grid}", {}) for h in hs]
+        rows = [brush_cell(T, h, grid)["looks"] for h in hs]
         out[T] = {n: v for n, v in rows[0].items() if all(n in r for r in rows[1:])}
     return out
 
@@ -385,7 +443,7 @@ def _table():
 def held_range(wl, name):
     """the table's word on the look `name` in the wall wl: None -- not held; [] -- held, no continuous key; [lo, hi]
     -- held over this range, at every key round the wall"""
-    rows = [_WB_TABLE.get(k, {}) for k in wall_wkeys(wl)]
+    rows = [brush_cell(int(T), float(h), g)["looks"] for T, h, g in (k.split("|") for k in wall_wkeys(wl))]
     if not rows or any(name not in r for r in rows):
         return None
     v = [r[name] for r in rows]
@@ -437,6 +495,8 @@ def mush_look(look):
     # of the wall, the window read as two -- the author, 2026-12-16)
 
 
+WIN_MUSH_MADE = False  # the author, 2026-12-22: "no forced grey fill in windows at all; mush comes only of thin lines
+# drawn close, and they are never so pale that drawn close the eye loses the structure" (WIN_LINES_SEEN)
 _MUSH_OK = False  # the plan's walls take mush windows (mush_plan()), set by dress_walls()
 
 
@@ -447,6 +507,7 @@ def mush_plan(wlook):
     tones, faint = wlook["tones"], wlook["faint"]
     stripes = random.Random(_STRIPES).choices(STRIPE_KINDS, STRIPE_KIND_W)[0] != "none"
     ok = (tones[0] is not None and stripes) or (tones[0] is None and faint[0] is not None)
+    ok = ok and WIN_MUSH_MADE  # 2026-12-22: no mush made at all
     return ok and mush_room(tones[0] if tones[0] is not None else wlook["ink"])
 
 
@@ -708,6 +769,9 @@ def _reckon(look, T, Tn, h, whole):
         pair = [(sill[0], h, "sill"), (x, w, "line")] if side < 0 else [(x, w, "line"), (sill[0], h, "sill")]
         if not _apart(pair, h):
             return None
+    paper_max = brush_cell(round(Tn), h, "free")["paper"]  # WINDOW_TABLES: the size's widest paper between lines
+    if paper_max is not None and len(lines) >= 3 and _paper([ln[:2] for ln in lines]) > paper_max + 1e-9:
+        return None
     return {"lines": lines, "band": band, "step": s, "sill": sill}
 
 
@@ -769,13 +833,20 @@ def thin_ink(ink):
     """one manner a plan (the author, 2026-12-18: "usually every line of a drawing is in one style"): the tone of its
     thin lines -- the windows, their sills, the balconies, the furniture -- the pale windows' in a pale plan, else
     `ink`, the walls'"""
-    return int(WIN_PAPER_TONE - _WINLOOK["pale"]) if pale_wall(0) else int(ink)
+    return int(WIN_PAPER_TONE - pale_depth(_WINLOOK)) if pale_wall(0) else int(ink)
 
 
 def _drawn_ink(look, ink):
     """the tone a window's lines are drawn in: `ink` under the gap's paper by WIN_BG_OVER at least; in a pale plan the
     look's depth under the paper"""
-    return int(WIN_PAPER_TONE - look["pale"]) if pale_wall(0) else int(min(ink, WIN_PAPER_TONE - WIN_BG_OVER))
+    return int(WIN_PAPER_TONE - pale_depth(look)) if pale_wall(0) else int(min(ink, WIN_PAPER_TONE - WIN_BG_OVER))
+
+
+def pale_depth(look):
+    """a pale plan's lines under the paper as drawn: the look's depth, deeper where a hair line comes to the network's
+    input thinner than a px and would be seen less than WIN_LINES_SEEN (the author, 2026-12-22)"""
+    net = min(1.0, max(1e-3, _HAIR * _TSCALE))
+    return min(WIN_PAPER_TONE, max(look["pale"], WIN_LINES_SEEN / net))
 
 
 def _levels(profile):

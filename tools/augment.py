@@ -11,7 +11,10 @@ Order (Augment.augment):
        rotate +-5, translate +-4%     (slightly tilted scan / photo)
      no scale, the shift in whole pixels (2026-12-10: a scale or a sub-pixel shift resamples every pixel and blurs the
      miniatures); no shear, no x / y stretching (docs/adr/0014: the variety of scale comes from the generator)
-     image bilinear, white corners; masks nearest. Tiny leftovers (area < min_area_px or a bbox side < min_side_px)
+     image bilinear, white corners; masks nearest. S2b (augment_polys() only, the author 2026-12-23): with p_shear
+     a slight rhombus, sheared along one axis by up to shear_deg, the canvas grown so nothing is cut (shear_polys()); S2c with p_persp a
+     slight perspective, each corner moved by up to persp of the side, the same way (persp_polys()).
+     Tiny leftovers (area < min_area_px or a bbox side < min_side_px)
      are dropped and the boxes are recomputed from the masks;
   3. RESCALE round trip (p_rescale, off in the recipe since docs/adr/0014): down to a random longest side with a random interpolation (AREA / LINEAR /
      CUBIC / LANCZOS4 / NEAREST) and back -- thin dashes and hatching get the aliasing that real downscaled
@@ -32,6 +35,7 @@ by a JSON file (tools/augment.json). What the steps do and the recipe are decide
 document); this file and tools/augment.json reproduce it -- the ADR is changed first.
 """
 import json
+import math
 
 import cv2
 import numpy as np
@@ -43,6 +47,14 @@ DEFAULTS = {
     # share of the affine draws that turn the whole plan by an arbitrary angle (1/3 up to v24; real plans are
     # drawn along the axes, so v25 keeps it small)
     "rot_any_share": 1 / 3,
+    # S2b (the author, 2026-12-23): a slight rhombus -- the picture sheared along one axis by up to shear_deg, made
+    # wider so that nothing is cut, the new corners the paper's colour; the picture is then the box round it
+    "p_shear": 0.0,
+    "shear_deg": 4.0,
+    # S2c (the author, 2026-12-23: photos from a phone are taken): a slight perspective -- each corner of the picture
+    # moved by up to persp of its side either way, the canvas grown to the box round it, the new corners the paper's
+    "p_persp": 0.0,
+    "persp": 0.04,
     "min_area_px": 16,  # drop leftovers after geometry
     "min_side_px": 2,
     "p_light": 0.4,  # camera in bad light
@@ -319,6 +331,48 @@ def geometry(img, masks, rng, cfg):
                              borderValue=(255, 255, 255))
         masks = _warp_masks(masks, m, w, h)
     return img, masks
+
+
+def shear_polys(img, polys, rng, cfg):
+    """S2b (the author, 2026-12-23): img sheared along x or y (a coin) by an angle uniform in +-shear_deg, the canvas
+    grown to the box round the sheared picture (no corner cut), the new corners the colour of the paper (the median of
+    the picture's edge); the points of every ring moved the same way -> (img, polys)"""
+    h, w = img.shape[:2]
+    t = math.tan(math.radians(rng.uniform(-cfg["shear_deg"], cfg["shear_deg"])))
+    m = np.float64([[1, t, 0], [0, 1, 0]]) if rng.random() < 0.5 else np.float64([[1, 0, 0], [t, 1, 0]])
+    cs = np.float64([[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]]) @ m[:, :2].T
+    m[:, 2] = -cs.min(0)
+    W, H = (int(math.ceil(v)) + 1 for v in cs.max(0) - cs.min(0))
+    edge = np.concatenate([img[0], img[-1], img[:, 0], img[:, -1]])
+    paper = tuple(float(v) for v in np.atleast_1d(np.median(edge, 0)))
+    img = cv2.warpAffine(img, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
+                         borderValue=paper if len(paper) > 1 else paper[0])
+    a, b = m[:, :2], m[:, 2]
+    return img, [[r @ a.T + b for r in rings] for rings in polys]
+
+
+def persp_polys(img, polys, rng, cfg):
+    """S2c (the author, 2026-12-23): a phone held at a slight angle -- each corner of img moved by up to persp of
+    the picture's width (x) and height (y) either way, the canvas grown to the box round the warped picture (no
+    corner cut), the new corners the colour of the paper (the median of the picture's edge); every ring's points warped
+    the same way (a straight edge stays straight) -> (img, polys)"""
+    h, w = img.shape[:2]
+    src = np.float32([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]])
+    dst = src + np.float32([[rng.uniform(-1, 1) * cfg["persp"] * w, rng.uniform(-1, 1) * cfg["persp"] * h]
+                            for _ in range(4)])
+    dst -= dst.min(0)
+    W, H = (int(math.ceil(v)) + 1 for v in dst.max(0))
+    m = cv2.getPerspectiveTransform(src, dst)
+    edge = np.concatenate([img[0], img[-1], img[:, 0], img[:, -1]])
+    paper = tuple(float(v) for v in np.atleast_1d(np.median(edge, 0)))
+    img = cv2.warpPerspective(img, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
+                              borderValue=paper if len(paper) > 1 else paper[0])
+
+    def warp(r):
+        q = np.c_[r, np.ones(len(r))] @ m.T
+        return q[:, :2] / q[:, 2:3]
+
+    return img, [[warp(r) for r in rings] for rings in polys]
 
 
 def _turn_points(p, k, flip, h, w):
@@ -803,6 +857,12 @@ class Augment:
         if self.clean:
             keep, boxes, area = boxes_from_polys(polys, h, w, 0, 0)
             return np.ascontiguousarray(img, np.uint8), [polys[i] for i in keep], keep, boxes, area
+        # a spoiled scene none of whose steps fired stays as it came out, no dice again (the author, 2026-12-23)
+        return self._spoil_polys(img, polys, n_in, rng, cfg)
+
+    def _spoil_polys(self, img, polys, n_in, rng, cfg):
+        """augment_polys()'s steps after the clean coin, once"""
+        h, w = img.shape[:2]
         for attempt in range(4):
             img2, p2 = geometry_polys(img, polys, rng, cfg)
             h2, w2 = img2.shape[:2]
@@ -813,6 +873,16 @@ class Augment:
             img2, p2, (h2, w2) = img, polys, (h, w)
             keep, boxes, area = boxes_from_polys(p2, h2, w2, 0, 0)
         p2 = [p2[i] for i in keep]
+        if cfg["p_shear"] and rng.random() < cfg["p_shear"]:  # S2b; no random number drawn when off
+            img2, p2 = shear_polys(img2, p2, rng, cfg)
+            h2, w2 = img2.shape[:2]
+            k2, boxes, area = boxes_from_polys(p2, h2, w2, cfg["min_area_px"], cfg["min_side_px"])
+            p2, keep = [p2[int(j)] for j in k2], np.asarray(keep)[k2]
+        if cfg["p_persp"] and rng.random() < cfg["p_persp"]:  # S2c; no random number drawn when off
+            img2, p2 = persp_polys(img2, p2, rng, cfg)
+            h2, w2 = img2.shape[:2]
+            k2, boxes, area = boxes_from_polys(p2, h2, w2, cfg["min_area_px"], cfg["min_side_px"])
+            p2, keep = [p2[int(j)] for j in k2], np.asarray(keep)[k2]
         occupied = occupied_by(p2, h2, w2)
         if rng.random() < cfg["p_badge"]:
             img2 = badges(img2, occupied, rng)

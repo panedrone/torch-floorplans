@@ -33,7 +33,14 @@ order, each placing only into what the steps before left free, nothing taken bac
 5. **The passages, from the rooms** (the author, 2026-12-18): the rooms are the inside split by the walls drawn
    whole; every stretch of wall between two rooms, or a room and the outside, may take a passage. In a random order
    of the stretches a passage is cut where the two sides are not yet reached one from the other -- so every room is
-   reached from every other and from outside, by construction (no closed room is opened afterwards); then one more
+   reached from every other and from outside, by construction (no closed room is opened afterwards; a room no passage
+   fits into is not left closed: the plan is drawn again -- `rooms_reached()`, the author, 2026-12-22: "no room
+   without an entrance, ever"; an entrance is any gap but a window: a door, a double door, a sliding door, an
+   opening, an empty passage; first a room still closed is tried again PASS_ROUNDS rounds, any kind its wall's table
+   allows, one gap past the wall's count of R101 allowed, a solid wall's too -- `PASS_OVER`, the author, 2026-12-22;
+   every big outer room took its window before this step, `light_rooms()`; at least one door into the house from the
+   street -- a door, a double door or a sliding door in an outer wall, cut past the count as above where none came,
+   the plan drawn again where none fits, `street_door()`, the author, 2026-12-22); then one more
    passage between a pair in 0.5 of the pairs, 0.3 out of the house. What goes into a passage: a coin that falls the
    more often on a kind the fewer of it the plan holds (its weight 1 / (1 + its count)^2), so that over the set every
    kind in a wall comes out alike -- the windows apart: a door, a double door, a sliding door, an opening, an empty

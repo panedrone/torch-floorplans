@@ -24,6 +24,12 @@ PASS_KINDS = {"outer": ("door", "door2", "door-s"),  # no opening outside; an em
               "inner": ("door", "door2", "door-s", "opening", "empty"),
               "tilted": ("door", "door-s", "opening", "empty"),
               "small": ("door", "door2", "door-s")}  # a small room's one gap (the author: strictly one)
+# the author, 2026-12-22: a room left closed is tried again, any kind its wall's table allows ("anything goes": every
+# gap is an entrance), this many rounds more; the plan drawn again only when none fits even so (rooms_reached())
+PASS_ROUNDS = 3
+# the author, 2026-12-22: those rounds may go one gap past a wall's count (R101), a solid wall's too -- in the closed
+# rooms half the stretches lay in walls whose count was spent, a solid wall by them in most
+PASS_OVER = 1
 PASS_W = {"door": 1.0, "door2": 1.0, "door-s": 1.0, "opening": 1.0, "empty": 1.0, "garage": 1.0}  # the kinds' base
 # weights (the same: the coin alone evens them out within a plan, the base what never fits as often)
 PASS_PULL = 2  # the coin: a kind's weight its base over (1 + as many of it on the plan) to this power
@@ -53,6 +59,23 @@ class Room:
 
     def __init__(self, walls):
         self.walls, self.swings, self.clears, self.fires = walls, [], {}, []
+        self._bbs = {}  # a polygon's points and box, reckoned once (hits() runs thousands of times a plan)
+
+    def _pts(self, key, pp):
+        """-> (points float32, (x0, y0, x1, y1)) of pp, kept under key with pp itself (an id reused is not mistaken)"""
+        got = self._bbs.get(key)
+        if got is None or got[0] is not pp:
+            p = np.float32(pp).reshape(-1, 2)
+            got = self._bbs[key] = (pp, p, (p[:, 0].min(), p[:, 1].min(), p[:, 0].max(), p[:, 1].max()))
+        return got[1], got[2]
+
+    def _wall_pts(self, o):
+        key = ("wall", id(o), o.p0, o.p1, o.t, o.e0, o.e1)
+        got = self._bbs.get(key)
+        if got is None or got[0] is not o:
+            p = np.float32(seg_rect(o.p0, o.p1, o.t, o.e0, o.e1)).reshape(-1, 2)
+            got = self._bbs[key] = (o, p, (p[:, 0].min(), p[:, 1].min(), p[:, 0].max(), p[:, 1].max()))
+        return got[1], got[2]
 
     @staticmethod
     def _local(box, pad=1):
@@ -65,6 +88,11 @@ class Room:
     def _meets(bb, pp):
         p = np.float32(pp).reshape(-1, 2)
         return not (p[:, 0].max() < bb[0] or p[:, 0].min() > bb[2] or p[:, 1].max() < bb[1] or p[:, 1].min() > bb[3])
+
+    @staticmethod
+    def _over(bb, b):
+        """_meets() by the two boxes"""
+        return not (b[2] < bb[0] or b[0] > bb[2] or b[3] < bb[1] or b[1] > bb[3])
 
     def hits(self, box, own, skip=None, grow=0):
         """-> (pixels of box over walls joined to own, over walls apart from it, over swings, clearances of other
@@ -80,12 +108,15 @@ class Room:
         for o in self.walls:
             if o is own:
                 continue
-            r = seg_rect(o.p0, o.p1, o.t, o.e0, o.e1)
-            if self._meets(bb, r):
-                cv2.fillPoly(joined if _joined(own, o) else apart, [np.round(np.float32(r) - off).astype(np.int32)], 1)
-        for pp in self.swings + self.fires + [c for k, c in self.clears.items() if k != skip]:
-            if self._meets(bb, pp):
-                cv2.fillPoly(taken, [np.round(np.float32(pp).reshape(-1, 2) - off).astype(np.int32)], 1)
+            r, rb = self._wall_pts(o)
+            if self._over(bb, rb):
+                cv2.fillPoly(joined if _joined(own, o) else apart, [np.round(r - off).astype(np.int32)], 1)
+        others = [(("s", id(pp)), pp) for pp in self.swings + self.fires] + \
+                 [(("c", k), c) for k, c in self.clears.items() if k != skip]
+        for key, pp in others:
+            p, pb = self._pts(key, pp)
+            if self._over(bb, pb):
+                cv2.fillPoly(taken, [np.round(p - off).astype(np.int32)], 1)
         return int((free & (joined > 0)).sum()), int((free & (apart > 0)).sum()), \
             int(((mg > 0) & (own_m == 0) & (taken > 0)).sum()), int(m.sum())
 
@@ -133,10 +164,11 @@ def door_look(rnd, double):
         hinge = 2 if rnd.random() < 0.25 else 0
     else:
         hinge = rnd.choice([0, 1])
-    if hinge != 2:  # the leaf's angle even from DOOR_ANG's least to its most (the author, 2026-12-22; ~~0.35 of the
+    if hinge != 2:  # the leaf at 90 by the coin P_DOOR_90, else even from DOOR_ANG's least to its most (the author,
+        # 2026-12-22; ~~0.35 of the
         # single doors and 0.5 of the double ones 20-70 degrees, the rest 90~~); the arc as before: a part open one may
         # have none, a double one the sweeps back to the middle; from 90 on the whole sweep
-        ang = rnd.randint(*DOOR_ANG)
+        ang = 90 if rnd.random() < P_DOOR_90 else rnd.randint(*DOOR_ANG)  # a coin, then even (2026-12-22)
         mode = 0
         if ang < 90:
             mode = 1 if rnd.random() < 0.3 else 0
@@ -571,12 +603,39 @@ def sides(wl, s, lab, out_, sizes):
     return tuple(res)
 
 
-def stretches(walls, lab, out_, sizes):
+def street_door(walls):
+    """a door into the house from the street: a door, a double door or a sliding door in an outer wall (the author,
+    2026-12-22: "at least one door into the house from the street"); none -- the plan drawn again (_one_plan_try())"""
+    return any(c[2] in ("door", "door2", "door-s") for wl in walls if wl.outer for c in wl.cuts)
+
+
+def rooms_reached(walls):
+    """every room reached from the outside through the gaps that are not windows (the author, 2026-12-22: "no room
+    without an entrance, ever"): make_passages() cuts a passage where it fits, a room none fits stays closed -- the
+    plan is then drawn again (_one_plan_try())"""
+    lab, out_, sizes = room_map(walls)
+    parent = {}
+
+    def find(x):
+        while parent.get(x, x) != x:
+            x = parent[x]
+        return x
+
+    for wl in walls:
+        for c in wl.cuts:
+            if c[2] != "window":
+                l, r = sides(wl, (c[0] + c[1]) / 2, lab, out_, sizes)
+                if l is not None and r is not None:
+                    parent[find(l)] = find(r)
+    return all(find(v) == find(out_) for v in range(1, len(sizes)) if v != out_ and sizes[v] > 400)
+
+
+def stretches(walls, lab, out_, sizes, solid=False):
     """every stretch of a wall between two rooms, or a room and the outside, two thicknesses long at least ->
-    [(wl, s0, s1, (ra, rb))]"""
+    [(wl, s0, s1, (ra, rb))]; solid: R101's solid walls too (PASS_OVER)"""
     out, step = [], 2.0
     for wl in walls:
-        if wl.pillar or wl.small or not wl.nmax:  # a small room's front: its cells' gaps only; R101's solid walls
+        if wl.pillar or wl.small or not (wl.nmax or solid):  # a small room's front: its cells' gaps only; R101's solid walls
             continue
         run = None
         for x in [i * step for i in range(int(wl.len / step) + 1)] + [None]:
@@ -641,6 +700,31 @@ def make_passages(walls, cells, rnd, room):
         group = "outer" if wl.outer else "tilted" if is_tilted(wl.p0, wl.p1) else "inner"
         if find(ra) != find(rb) and try_pass(wl, s0, s1, group, rnd, room, tally):
             parent[find(ra)] = find(rb)
+    every = stretches(walls, lab, out_, sizes, solid=True)
+    for _ in range(PASS_ROUNDS):  # a room still closed: tried again, any kind, past the wall's count (PASS_OVER)
+        left = [ln for ln in every if find(ln[3][0]) != find(ln[3][1])]
+        if not left:
+            break
+        rnd.shuffle(left)
+        for wl, s0, s1, (ra, rb) in left:
+            if find(ra) == find(rb):
+                continue
+            group = "outer" if wl.outer else "tilted" if is_tilted(wl.p0, wl.p1) else "inner"
+            nmax = wl.nmax
+            wl.nmax = max(nmax, min(len(wl.cuts) + 1, max(nmax, 0) + PASS_OVER))
+            if try_pass(wl, s0, s1, group, rnd, room, tally):
+                parent[find(ra)] = find(rb)
+            else:
+                wl.nmax = nmax
+    outs = [ln for ln in every if ln[0].outer and out_ in ln[3]]
+    rnd.shuffle(outs)
+    for wl, s0, s1, _ in outs:  # a door from the street (the author, 2026-12-22), past the count as above
+        if street_door(walls):
+            break
+        nmax = wl.nmax
+        wl.nmax = max(nmax, min(len(wl.cuts) + 1, max(nmax, 0) + PASS_OVER))
+        if not try_pass(wl, s0, s1, "outer", rnd, room, tally):
+            wl.nmax = nmax
     pairs = {}
     for ln in links:
         pairs.setdefault(ln[3], []).append(ln)
@@ -732,7 +816,7 @@ def cell_gaps(walls, rnd, room):
     return out
 
 
-def make_plan_gaps(walls, poly, rnd, room, loggia):
+def make_plan_gaps(walls, poly, rnd, room, loggia, rooms=()):
     """step 4 and step 5 of a plan: the joints and the small rooms blocked, every wall's count dealt (R101), the shapes
     that come whole (a corridor's passage, a garage front, loggias, lone piers at junctions, two doors at a joint or
     through a pier), the other gaps, then what fills them"""
@@ -751,6 +835,8 @@ def make_plan_gaps(walls, poly, rnd, room, loggia):
         if id(wl) in fronts:
             wl.nmax, wl.small = sum(1 for c in _CELLS if c[1] is wl), True
     cells = cell_gaps(walls, rnd, room)
+    light_rooms(walls, rooms, rnd, room)  # every big outer room its window first, the doors and passages round it
+    # (the author, 2026-12-22: cut after the gaps it found its stretch taken in 2 of 3 cases, the plan drawn again)
     S = SIZE * _DK
     if P_HALL and rnd.random() < P_HALL:
         add_hall_passage(walls, poly, rnd)

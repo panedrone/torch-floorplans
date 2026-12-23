@@ -58,6 +58,12 @@ the band of the leaves plus the margin, never the squares, the jamb lines, the d
 for their sake. The leaf slid past a jamb: to its end; the pocket: from its leaf's free end to the slot's end, the
 box at the other jamb left out. [ADR 0029](../../adr/0029-gap-labels-take-the-wall-ends.md) struck the same day.
 
+**Never at the sheet's edge** (the author, 2026-12-23: a label cut at the frame teaches a piece of a door as a door).
+A gap whose slider's label could reach past the frame -- across, a leaf run out along a face, 10 px at the network's
+input a side past the faces; along, the slid leaf or the pocket's slot at the most -- takes no slider, the gap goes to
+another kind (`slide_ok()`). One past the frame all the same draws the plan again (~~its label cut at the frame,
+2026-12-20~~); only on the last try is it still cut.
+
 **What may cover it.** No furniture: in front of a sliding door, the wardrobe sliders too, on both faces of its wall,
 a clearance as long as the gap and 0.6 of its length deep (1.6 thicknesses of the wall at least) is kept free of
 furniture, the pieces at windows and the look-alikes, and no other wall or door's swing reaches into it (a sliding door

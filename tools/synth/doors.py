@@ -75,7 +75,9 @@ ENTRY_AT_DOOR = 0.4  # ... this share of the marks at an outer swing door (label
 P_DOOR2_SWEEP = 0.5  # share of partially open double doors drawn with the whole sweep back to the gap centre
 P_DOOR2_APART = 0.3  # 2026-12-19 (the author's crops): share of the double doors whose leaves do not meet, swing and
 # folding alike, whatever their opening (~~0.25 of the swing ones~~) ...
-DOOR_ANG = (20, 120)  # a swing door's leaf, degrees from closed, even between (the author, 2026-12-22: 120 at most;
+P_DOOR_90 = 0.5  # a swing door's leaf at the right angle on this share of the doors, a coin a door (the author,
+# 2026-12-22: v173 lost the double doors, 0.39 -> 0.20 on the real test, when 90 fell to one door in a hundred) ...
+DOOR_ANG = (20, 120)  # ... the others' leaf, degrees from closed, even between (the author, 2026-12-22: 120 at most;
 # none past 90 among 744 real doors, one plan of 155-160)
 DOOR2_APART = (10, 50)  # ... the paper between the leaves, per cent of the gap (~~10-30, 10-45~~)
 
@@ -247,9 +249,16 @@ def slide_ok(wl, a, b, rnd):
     fits it (the table, not a fitting while drawing); a pocket also its slot's room"""
     if not gap_wide("door-s", b - a, wl.t):  # GAP_MIN (2026-12-22)
         return False
-    if not clip_ok(seg_rect(wl.p0, wl.p1, wl.t + 4, a=a, b=b)):  # R27: its label grows past the faces by its frames
-        return False  # and margins; off the sheet it would be dropped and the slider left unlabelled (2026-12-19)
+    # ~~if not clip_ok(seg_rect(wl.p0, wl.p1, wl.t + 4, a=a, b=b)): return False~~ (2026-12-19; past the frame by a
+    # fraction of a px all the same, its label then cut at the frame)
     name = slide_brush(wl, rnd)
+    # the author, 2026-12-23: no slider whose leaves may reach past the frame -- the gap goes to another kind. Its label
+    # at the most: across, a leaf run out along a face (SB.FACE_OFF, the leaf, its outline: 10 px at the network's
+    # input a side); along, the slid leaf past a jamb (SB.SLID_OUT) or the pocket's slot (SLIDE_POCKET)
+    u, L = 1.0 / max(_TSCALE, 1e-6), b - a
+    out = SB.SLID_OUT[1] * L if name == "slid" else SLIDE_POCKET[1] * L if name == "pocket" else 0.0
+    if not clip_ok(seg_rect(wl.p0, wl.p1, wl.t + 20 * u, a=a - out, b=b + out)):
+        return False
     if name == "pocket":
         return bool(slide_room(wl, a, b, SLIDE_POCKET[0] * (b - a)))
     return name is not None
@@ -493,6 +502,11 @@ def open_brush(wl, rnd):
     return name if name and OB.section(name, wb[3]) is not None else None
 
 
+OPEN_V101 = True  # the author, 2026-12-23: "v101 drew the openings well, today's draws them poorly" -- for now the
+# openings of a plan drawn as v101 drew them, the table of their brushes and the one dash a drawing off; the stand's
+# forced brushes (sub) as before; the label and where the openings go unchanged
+
+
 def draw_opening(img, wl, a, b, ink, rnd, sub=None):
     """spec_simulator_openings, "The brushes" (ADR 0043): a doorless passage, dashed lines across the gap from jamb to
     jamb by its brush (open_brush(); sub the stand's, forced) -- "double" one line on each face (~~"face" one line on a
@@ -502,6 +516,27 @@ def draw_opening(img, wl, a, b, ink, rnd, sub=None):
     the line the drawing's thin line (_GAP_HAIR; ~~1 px, 2 px from a wall of 9 px~~), never shortened, five at least; in a grey wall in its grey, else the ink (R62: darker than the paper of the gap); no solid line
     (a window's), no hatching, no end ticks, no cross"""
     t, L = wl.t, b - a
+    if OPEN_V101 and sub is None:  # v101 (88c2868, doors.py draw_opening): each opening its own dice -- a dash 3-7, a
+        # gap 2-4 times PX and the gap's hair (R63: the gaps survive the shrink); one dashed line on the axis in 0.4,
+        # else one on each face; the line the gap's hair, anti-aliased
+        tones = getattr(wl, "tones", None)
+        grey = tones[2] if tones and tones[0] != "solid" and tones[2] is not None else None
+        ink = seen_ink(img, wl, a, b, ink if grey is None else min(grey, 200))
+        dash, gap = rnd.uniform(3, 7) * PX * _GAP_HAIR, rnd.uniform(2, 4) * PX * _GAP_HAIR
+        for q in ([0.0] if rnd.random() < 0.4 else [-t / 2, t / 2]):
+            s = a + rnd.uniform(0, gap)
+            while s < b:
+                e = min(s + dash, b)
+                cv2.line(img, ipoly([at(wl.p0, wl.p1, s, q)])[0], ipoly([at(wl.p0, wl.p1, e, q)])[0], ink, _GAP_HAIR,
+                         cv2.LINE_AA)
+                s = e + gap
+        if not hasattr(wl, "oband"):
+            wl.oband = {}
+        wl.oband[(a, b)] = (-t / 2, t / 2)
+        if not hasattr(wl, "osub"):
+            wl.osub = {}
+        wl.osub[(a, b)] = "v101"
+        return
     T, u = t * _TSCALE, 1.0 / max(_TSCALE, 1e-6)
     sub = sub or open_brush(wl, rnd) or "double"
     bands = OB.section(sub, T) or [(0.0, 1.0), (T - 1.0, T)]  # open_fits() keeps such a wall out

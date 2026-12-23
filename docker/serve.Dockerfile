@@ -10,5 +10,5 @@ WORKDIR /app
 COPY tools/ tools/
 COPY weights/r50v2_1024.pt weights/r50v2_1024.pt
 
-EXPOSE 8000
+EXPOSE 9003
 CMD ["python", "tools/serve.py"]

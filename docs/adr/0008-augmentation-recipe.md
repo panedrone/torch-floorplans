@@ -39,7 +39,16 @@ In this order (`Augment.augment_polys`); every step but S0 and S1 is drawn indep
   ([0022](0022-one-fresh-plan-a-scene.md)), the generator draws its gaps, doors and pieces in every orientation, a
   mirror writes mirrored text and a turn by 90 lays the titles on their side; the real labelled plans stand along the
   axes (all of 282 within 0.1 degree), and a turn by an angle resamples a sheet whose dense windows are 2-3 px apart.
-  A turned sheet is drawn by the generator (R91, `spec_simulator_sheet`). What the step keeps: in a spoiled scene an
+  A turned sheet is drawn by the generator (R91, `spec_simulator_sheet`).
+- **S2b. Rhombus** (`p_shear`, `shear_deg`; the author, 2026-12-23): the picture sheared along x or y (a coin) by an
+  angle uniform in +-`shear_deg`, the canvas grown to the box round the sheared picture so that no corner is cut, the
+  new corners the paper's colour, every label moved with it. Since 2026-12-23 the pass augments the picture the
+  generator gives at its own size and only then shrinks it to the network's side by INTER_AREA, as inference does
+  (`tools/augment_set.py`; it was shrunk first).
+- **S2c. Perspective** (`p_persp`, `persp`; the author, 2026-12-23: photos from a phone are taken): each corner of the
+  picture moved by up to `persp` of its width and height either way, as a phone held at a slight angle; the canvas
+  grown to the box round it, no corner cut, the new corners the paper's colour, every label warped with it.
+  What S2 keeps: in a spoiled scene an
   object of under `min_area_px` pixels or under `min_side_px` on a side is not labelled; a plan whose every object is
   that small keeps them all. The boxes are those of the masks the polygons draw.
 - **S3. Marks over the plan, not annotated:**
@@ -86,6 +95,10 @@ they are not keys of the recipe.
 | `gray` | `true` | S1, S6: every scene is grey |
 | `orient` | `false` | S2: no orientations, one fresh plan a scene (0022) |
 | `p_affine` | `0.0` | S2: no turn by an angle, no shift |
+| `p_shear` | `0.5` | S2b: half of the spoiled scenes a slight rhombus (2026-12-23) |
+| `shear_deg` | `4.0` | S2b: up to 4 degrees either way |
+| `p_persp` | `0.33` | S2c: a third of the spoiled scenes a slight perspective (2026-12-23) |
+| `persp` | `0.04` | S2c: each corner by up to 4% of the side |
 | `rot_any_share` | `0.06` | S2: the share of the affine draws turned by any angle |
 | `min_area_px` | `16` | S2, the small objects of a spoiled scene |
 | `min_side_px` | `2` | S2, the small objects of a spoiled scene |

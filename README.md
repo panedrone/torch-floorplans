@@ -54,7 +54,7 @@ Linux / macOS:
 git clone https://github.com/panedrone/torch-floorplans.git && cd torch-floorplans
 python -m venv venv && . venv/bin/activate
 pip install -r requirements.txt     # CPU only? first: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-python tools/serve.py               # open http://127.0.0.1:8000
+python tools/serve.py               # open http://127.0.0.1:9003
 ```
 
 Windows (PowerShell or cmd):
@@ -114,7 +114,7 @@ already reads COCO, so a prediction needs no converter.
 - `info.description` is the checkpoint that made the prediction.
 
 The server answers with the same file (`GET /api/inference/by-gallery`, `POST /api/inference/by-uploaded`,
-`GET /api/inference/by-url`); its schema and the interactive docs are at `http://127.0.0.1:8000/docs`.
+`GET /api/inference/by-url`); its schema and the interactive docs are at `http://127.0.0.1:9003/docs`.
 
 | class | what is drawn | colour in the overlay |
 |---|---|---|

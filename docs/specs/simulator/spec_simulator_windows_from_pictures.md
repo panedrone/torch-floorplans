@@ -94,10 +94,15 @@ alone again, as type 3 (the author, 2026-12-20, later the same day; below).
   always mixed in", the half not from the author); a mush cluster draws no posts (the rule of 2026-12-16, no joint in
   a mush window), its gap lighter than the wall (Spoiling the windows, Mush).
 
-### Type 1, a sunk band (type 4 until 2026-12-20) ![SUSPENDED](https://img.shields.io/badge/SUSPENDED-red)
+### Type 1, a sunk band (type 4 until 2026-12-20)
 
-**Suspended (the author, 2026-12-21):** not drawn at all -- "we pretend we never guessed at such madness"; the network
-is not taught these extremes and decides on them by itself (`WIN_SUNK_BAND`). The rules below are kept as written.
+~~**Suspended (the author, 2026-12-21):** not drawn at all -- "we pretend we never guessed at such madness"; the network
+is not taught these extremes and decides on them by itself (`WIN_SUNK_BAND`).~~ ~~**Drawn again (the author, 2026-12-22):**
+left to itself the network read such a window (trehetajnyj, the band in the middle of a 40 px wall, nothing at the
+faces) as a sliding door in a vertical wall and as a window in the same picture turned by 90 degrees (`WIN_SUNK_BAND`
+on). The rules below as written.~~ **Suspended again (the author, 2026-12-23):** the return of 2026-12-22 was a
+crutch; the same plan's sliders are taken to come from the sliding doors cut at the sheet's edge
+(spec_simulator_sliding_doors, "Never at the sheet's edge"). `WIN_SUNK_BAND` off, the rules below not drawn.
 
 A band of three lines and more sunk into the gap, nothing across at the faces: the mass gathered as a bell, type 1
 (the author, 2026-12-20, type 4 dissolved). In the code it keeps the key 4 (`window_type()` 4, the looks t4_*);
@@ -153,10 +158,15 @@ by the wall's thickness); ~~in a wall of any thickness~~ (the same day).
 - A sunk band of two lines is type 2 too, in a wall of any thickness, labelled as the band (Type 2, a sunk band of two
   lines, below; the author, 2026-12-20).
 
-### Type 2, a sunk band of two lines (type 4 until 2026-12-20) ![SUSPENDED](https://img.shields.io/badge/SUSPENDED-red)
+### Type 2, a sunk band of two lines (type 4 until 2026-12-20)
 
-**Suspended (the author, 2026-12-21):** not drawn at all -- "we pretend we never guessed at such madness"; the network
-is not taught these extremes and decides on them by itself (`WIN_SUNK_BAND`). The rules below are kept as written.
+~~**Suspended (the author, 2026-12-21):** not drawn at all -- "we pretend we never guessed at such madness"; the network
+is not taught these extremes and decides on them by itself (`WIN_SUNK_BAND`).~~ ~~**Drawn again (the author, 2026-12-22):**
+left to itself the network read such a window (trehetajnyj, the band in the middle of a 40 px wall, nothing at the
+faces) as a sliding door in a vertical wall and as a window in the same picture turned by 90 degrees (`WIN_SUNK_BAND`
+on). The rules below as written.~~ **Suspended again (the author, 2026-12-23):** the return of 2026-12-22 was a
+crutch; the same plan's sliders are taken to come from the sliding doors cut at the sheet's edge
+(spec_simulator_sliding_doors, "Never at the sheet's edge"). `WIN_SUNK_BAND` off, the rules below not drawn.
 
 A band of two lines sunk into the gap, in a wall of any thickness: "two lines go to their brothers in type 2",
 whose task is never to look like a wall in a frame (the author, 2026-12-20, type 4 dissolved). Drawn and labelled
@@ -267,6 +277,29 @@ Which look is drawn in a wall of which thickness, in px at the network's input. 
 (`tools/window_brushes.json`), not from the pictures; accepted for now as a whole (2026-12-20, the author), to be
 checked scene by scene, each row kept or changed by his word: all eleven checked and kept (2026-12-20).
 
+**By the size of the picture (the author, 2026-12-23).** On a sheet of 1200 px (1024 at the network's input) the
+network took the three far lines of a watermark for a window: the training had drawn such windows on sheets of that
+size. Measured on 22 real drawings of 1024-1430 px (161 windows, found by the network at 0.7 and looked at): the widest
+paper between two neighbouring lines of a window of three lines and more is 9 px at the network's input (6 in nine of
+ten), the thickest wall with a window 19 px; the watermark's lines stood 16-17 px apart, ours on walls of 29-36 px
+12 px. Since then, on a picture whose long side at the network's input is 960 px and more (`WINDOW_TABLES`, below), no window
+of three lines and more has wider paper between neighbours than 9 px, and no outer wall is thicker than 19 px; a
+smaller picture keeps the table as it is (not measured: the real labelled set is all 640 px).
+
+**The window tables (the author, 2026-12-23).** The knowledge of the windows lives in Python, not in the JSON's numbers
+alone: `WINDOW_TABLES` is an array indexed by the size of the picture at the network's input (`SIZE_FROM`: its long
+side from so many px), each size a table {the wall's thickness at the input: its brush function}. A function owns its
+constants, dice and limits and may serve many cells and sizes; what a look draws is checked after it all the same (a
+window that does not read is never drawn). The cells now:
+
+- under 960 px, walls 4-46 px: `JSON` -- the row of `tools/window_brushes.json`, no limit of its own (the table
+  as before; not measured);
+- 960 px and more, walls 4-19 px: `P9` -- the JSON's row, the paper between neighbours 9 px at most
+  (22 real drawings of 1024-1430 px, 161 windows);
+- 960 px and more, walls 20-46 px: `NO` -- no window (the same drawings: no wall with a window over 19 px).
+
+Each new cell is a size or a thickness measured on its own real drawings, with a line here.
+
 **2026-12-22 (the author): types 2 and 3 in thick walls too** -- thrown out of the table for thick walls they were
 never drawn there and the network never saw them, while they are frequent. The limits were the code's: two lines only
 in walls under 6 px, three lines and type 2 drawn heavy by the cap of docs/adr/0026. Now type 2 stands in a wall of any
@@ -320,6 +353,11 @@ instruction for spoiling the windows of the tables; taken without a preview). Tw
 
 ### Mush
 
+**Withdrawn (the author, 2026-12-22): "no forced grey fill in windows at all; mush comes only of thin lines drawn
+close, and they are never so pale that drawn close the eye loses the structure; and even dark lines are never drawn so
+close that the stripes vanish" -- no window is made mush (`WIN_MUSH_MADE` off, `P_WIN5_MUSH` 0); the lines keep their
+step (two px line to line on the pixels' grid, three off it). The rules below are kept as a record.**
+
 - Made, never thrown: a window of type 3 or 5 in a grey wall turns to mush where two of its lines stand WIN_MUSH_TIGHT
   (1 px) of paper apart or closer at the network's input -- the grey lines come so close that they merge
   (2026-12-20, the author; ~~one draw a plan, 0.5 of the plans with grey walls, 0.1 with black walls alone~~).
@@ -357,6 +395,10 @@ instruction for spoiling the windows of the tables; taken without a preview). Tw
   else keeps the rules of its type (2026-12-10).
 - Whole plans: every window of such a plan pale; their share and depth as before (the recipe's row "pale windows" of
   spec_simulator_windows).
+- 2026-12-22 (the author: "the sign of a window is its structure"): a pale window's lines stand 90-120 levels under the
+  paper (~~40-80~~), and at the network's input never less than `WIN_LINES_SEEN` = 38 -- the palest of the 47 real
+  windows of the test set whose lines are still seen (under it a flat grey band). At 40-80, after the sheet's blur, 53
+  of 141 windows fell under it; at 90-120 12 (the plain windows 7).
 - Labelled as its type.
 
 | crop | wall | lines | depth | details | label | why pale |
@@ -424,7 +466,7 @@ above rule.
 | windows by the thickness of their wall | in walls under 6.0 px 0.08 of the windows placed are kept; the lines 2.0 px from line to line at the network's input at least where they stand on its pixels (a white pixel between, as the stand draws them), 3.0 where they stand on no grid of pixels (a sheet drawn at a scale off the input's pixels) -- two px of paper between hair lines smeared over two pixels each, white as in every picture of this spec; a mush window as on the pixels, grey through by its own rule (M02), every window, pale ones too (the author, 2026-12-17: "not one picture of the spec has such black windows"; at ~~2.0~~ off the grid the one px of paper was greyed to 145 by the lines, the window a dark bar; the real dense windows had the 10th percentile of the step at 2 px in labels under 10 px, the median 3: 2026-12-10, the originals D01-D10); ~~the legs of a bay and the thick windows (R72, R75) keep 1.75 px of paper between their lines and 1.5 of antialiasing at each side~~ (2026-12-16: every line keeps the same measures, "One look a plan", 2) | the real windows, 2026-12-09, 2026-12-10 |
 | the background of a window | the sheet's paper, 255.0 levels, from face to face, whatever the lines | R83 |
 | the windows' lines against their wall (R78) | one of ten offsets a plan over the darkest of the wall, the deciles of the 372 real plans less the thin line's own loss: on solid walls 20.0 darker, then 0.0, 25.0, 40.0, 55.0, 65.0, 75.0, 95.0, 115.0, 145.0 lighter; on grey walls 30.0 and 10.0 darker, then 10.0, 25.0, 45.0, 55.0, 70.0, 75.0, 90.0, 105.0 lighter | the real plans, 2026-12-10 |
-| pale windows | 0.15 of the plans (fewer than the real, 59 of the 253 real plans with windows of lines: the author, 2026-12-15, "fewer pale plans" -- they come by whole plans and one plan swings a set past the audit of the windows paler than nature); ~~in such a plan a share of its windows picked from 0.12, 0.17, 0.36, 0.81, 1.0 (the real quartiles: most pale plans mix pale and dark windows), the wall's own dice;~~ (2026-12-16: every window of such a plan pale, "One look a plan", 1); any type and any count of lines, two included (a third of the real ones); the lines 40.0-80.0 levels under the paper of the gap as drawn (seen at the network's input a median of 52-58, the real 54), their step as every window's (the row of windows by the thickness of their wall) -- a light band with its lines barely seen is a pale window, as the originals L02, L05, L09 | the real windows, 2026-12-10 (The originals: pale windows) |
+| pale windows | 0.15 of the plans (fewer than the real, 59 of the 253 real plans with windows of lines: the author, 2026-12-15, "fewer pale plans" -- they come by whole plans and one plan swings a set past the audit of the windows paler than nature); ~~in such a plan a share of its windows picked from 0.12, 0.17, 0.36, 0.81, 1.0 (the real quartiles: most pale plans mix pale and dark windows), the wall's own dice;~~ (2026-12-16: every window of such a plan pale, "One look a plan", 1); any type and any count of lines, two included (a third of the real ones); the lines 90.0-120.0 levels under the paper of the gap as drawn (~~40-80, seen at the network's input a median of 52-58, the real 54~~; the author, 2026-12-22: the structure seen, 38 at least at the input), their step as every window's (the row of windows by the thickness of their wall) -- a light band with its lines barely seen is a pale window, as the originals L02, L05, L09 | the real windows, 2026-12-10 (The originals: pale windows) |
 | a sill off a face (R45) | type 4: 0.2 of its plans with the faces drawn (six of its thirty originals: A17, A19, R23, R21, G02, A14), a box of hair lines off the face into the room, never to the street (the author, 2026-12-18; was: off the face the band stands at), 0.2-0.6 of the thickness deep, past the jambs by up to 0.3 of the thickness a side; labelled with its window (since 2026-12-15) | R45, the real windows, 2026-12-10 |
 | a small picture blown up (R20) | 0.0 of the plans (withdrawn by R59; was a quarter) | R59 |
 | ~~bay windows (R72)~~ | withdrawn by the author, 2026-12-17; ~~0.4 of the plans (back 2026-12-15; off since 2026-12-10); 0.3 of the windows of their straight outer walls, one at least, 0.04 of the frame long or longer; the legs 0.25-0.6 of the gap length deep; a V, a trapezoid, an arc of 5-7 legs 0.4 / 0.3 / 0.3; only where the bay's box meets no other wall~~ | here |

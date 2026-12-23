@@ -114,10 +114,20 @@ def _scene(r, e, k, img_id, im, anns, path, img=None, clean_ok=True):
     """scene k of epoch e (its dice r) from the plan im (its labels anns, its image at path, or img when it is in
     memory) -> (the objects kept, whether it came out clean); clean_ok False: never clean (its plan has a clean scene
     already, docs/adr/0040)"""
-    _, rgb, polys, _ = scenes.load_image_polys(path, im, anns, _W["size"], img)
+    # ~~the sheet shrunk to the network's side first, then augmented~~ (the author, 2026-12-23: augmented as the
+    # picture the generator gave, then shrunk to the side by INTER_AREA, as plan_io.prepare() does at inference)
+    _, rgb, polys, _ = scenes.load_image_polys(path, im, anns, 1 << 30, img)
     aug = augment.Augment({**_W["aug"].cfg, "seed": r.randrange(2 ** 63), **({} if clean_ok else {"p_clean": 0.0})})
     img, kept, keep, boxes, area = aug.augment_polys(rgb, polys)
     h, w = img.shape[:2]
+    f = min(1.0, _W["size"] / max(h, w))
+    if f < 1.0:
+        h, w = round(h * f), round(w * f)
+        img = cv2.resize(img, (w, h), interpolation=cv2.INTER_AREA)
+        kept = [[ring * f for ring in rings] for rings in kept]
+        lo = (0, 0) if getattr(aug, "clean", False) else (aug.cfg["min_area_px"], aug.cfg["min_side_px"])
+        k2, boxes, area = augment.boxes_from_polys(kept, h, w, *lo)  # a sliver at the network's side dropped
+        kept, keep = [kept[int(j)] for j in k2], np.asarray(keep)[k2]
     name = f"e{e:03d}_{k:04d}.png"
     cv2.imwrite(os.path.join(_W["out"], "images", name), img[:, :, 0] if aug.cfg["gray"] else img[:, :, ::-1])
     out = []

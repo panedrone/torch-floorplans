@@ -66,12 +66,16 @@ P_GRAND = 0.15
 
 
 # docs/adr/0006 R27, R28 (the author, 2026-12-16): the sheet is a cell of a fixed grid, both sides in steps of
-# SHEET_STEP from SHEET_STEP to NET_SIDE, an aspect of at most SHEET_ASPECT_MAX; one die names the cell, every cell
+# SHEET_STEP, the long side SHEET_LONG_MIN to SHEET_LONG_MAX, an aspect of at most SHEET_ASPECT_MAX; one die names the cell, every cell
 # alike. The cell gives the sheet's aspect (R27) and its long side (R28); the steps after it are as they were
-SHEET_STEP = 256
+SHEET_STEP = 64  # ~~256~~ ~~128~~ (the author, 2026-12-22: 640 is a frequent size and must be in the grid; then 64)
 SHEET_ASPECT_MAX = 3
-SHEET_CELLS = tuple((w, h) for w in range(SHEET_STEP, NET_SIDE + 1, SHEET_STEP)
-                    for h in range(SHEET_STEP, NET_SIDE + 1, SHEET_STEP) if max(w, h) <= SHEET_ASPECT_MAX * min(w, h))
+SHEET_LONG_MIN = 640  # the cell's long side 640-1280 (the author, 2026-12-22): ~~256-1024~~ -- the sheets with a long
+SHEET_LONG_MAX = 1024  # ~~1280~~ (the author, 2026-12-22: the sheets over 1024 rolled back) # side of 256 and 512 were a quarter of the plans, on the real drawings of the galleries about
+# one in a hundred; the cells over the network's input drawn big and shrunk to it by the loader (R94 back)
+SHEET_CELLS = tuple((w, h) for w in range(SHEET_STEP, SHEET_LONG_MAX + 1, SHEET_STEP)
+                    for h in range(SHEET_STEP, SHEET_LONG_MAX + 1, SHEET_STEP)
+                    if max(w, h) <= SHEET_ASPECT_MAX * min(w, h) and SHEET_LONG_MIN <= max(w, h) <= SHEET_LONG_MAX)
 
 
 GRAND_PX = (1.8, 2.6)

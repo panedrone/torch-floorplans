@@ -63,7 +63,10 @@ another wall is not drawn. Only text may lie over a door: room names and dimensi
   half bathroom and a laundry under "Half Bathroom / 25.00 sq ft / 5' x 5'" not found): a block of two or three
   lines -- the name in title case, the area, the dimensions -- lying in the swing from the gap's line on, the leaf
   and the arc drawn over it.
-- The leaf of every swing door at an angle even from 20 to 120 degrees (the author, 2026-12-22, on a commercial plan of
+- Amended 2026-12-22, later (the author: "yes, do it"): the leaf at 90 degrees on half of the swing doors, a coin a
+  door (`P_DOOR_90`), the others even from 20 to 120 -- with every angle alike a door at 90 fell to one in a hundred,
+  and the double doors of the real test fell from 0.39 (v172) to 0.20 (v173).
+- ~~The leaf of every swing door at an angle even from 20 to 120 degrees~~ (the author, 2026-12-22, on a commercial plan of
   double doors open past the right angle; none past 90 among 744 real doors checked by eye, the most 120 by his word;
   ~~0.35 of the doors partially open at 20-70 degrees, the rest at 90~~): past 90 the leaf's tip lies past the hinge,
   the whole sweep drawn, the label out to the tip (stand: doors/past_90, double_doors/past_90). Under 90 a third of

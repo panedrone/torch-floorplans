@@ -126,6 +126,61 @@ class PreScenes(torch.utils.data.Dataset):
         return torch.from_numpy(np.ascontiguousarray(img.transpose(2, 0, 1))), target
 
 
+class WallScenes(torch.utils.data.Dataset):
+    """the author's ADR of 2026-12-23 (walls, not plans): every scene drawn on the fly by tools/walls_gen.py and
+    augmented here, in the order of the run -- item i is scene i % steps of epoch i // steps + 1, drawn from the seed
+    seed * 10**9 + i, so a run started again gets the same scenes. The picture augmented at its own size, then shrunk
+    to the model's side by INTER_AREA, as tools/augment_set.py and the inference do (docs/adr/0061); grey, compact as
+    PreScenes"""
+
+    def __init__(self, seed, epochs, steps, aug_json, size=1024, classes=CLASSES, mem_floor=0.0, gpu_floor=0.0):
+        self.seed, self.size, self.classes = seed, size, classes
+        self.mem_floor, self.gpu_floor = mem_floor, gpu_floor
+        self.cfg = augment.load_config(aug_json)
+        self.n_items = epochs * steps
+        self.items = range(self.n_items)  # for the count train.py prints
+        self.colour = False
+
+    def __len__(self):
+        return self.n_items
+
+    def __getitem__(self, i):
+        if short_of_memory(self.mem_floor, self.gpu_floor):
+            time.sleep(scenes.SKIP_SLEEP)
+            return None
+        return self.make(i)
+
+    def make(self, i):
+        import cv2
+        import walls_gen
+        s = self.seed * 10 ** 9 + int(i)
+        grey, objs = walls_gen.draw(s)
+        objs = [(self.classes.index(c) + 1, rings) for c, rings in objs if c in self.classes]
+        rgb = cv2.cvtColor(grey, cv2.COLOR_GRAY2RGB)
+        aug = augment.Augment({**self.cfg, "seed": s})
+        img, kept, keep, boxes, area = aug.augment_polys(rgb, [rings for _, rings in objs])
+        h, w = img.shape[:2]
+        f = min(1.0, self.size / max(h, w))
+        if f < 1.0:
+            h, w = round(h * f), round(w * f)
+            img = cv2.resize(img, (w, h), interpolation=cv2.INTER_AREA)
+            kept = [[ring * f for ring in rings] for rings in kept]
+            lo = (0, 0) if getattr(aug, "clean", False) else (aug.cfg["min_area_px"], aug.cfg["min_side_px"])
+            k2, boxes, area = augment.boxes_from_polys(kept, h, w, *lo)  # a sliver at the network's side dropped
+            kept, keep = [kept[int(j)] for j in k2], np.asarray(keep)[k2]
+        labels = np.array([objs[int(j)][0] for j in keep], np.int64)
+        m = np.zeros((len(kept), h, w), np.uint8)
+        for k, rings in enumerate(kept):  # the masks by ann_mask()'s rule
+            for ring in rings:
+                cv2.fillPoly(m[k], [np.round(np.asarray(ring, np.float64).reshape(-1, 2)).astype(np.int32)], 1)
+        bx = np.asarray(boxes, np.float32).reshape(-1, 4)[:, [1, 0, 3, 2]] * np.array([w, h, w, h], np.float32)
+        img = gray3(img)
+        target = {"boxes": torch.from_numpy(bx), "labels": torch.from_numpy(labels),
+                  "masks": torch.from_numpy(np.packbits(m > 0, axis=-1)), "mask_w": int(w),
+                  "image_id": int(i), "area": torch.from_numpy(np.asarray(area, np.float32))}
+        return torch.from_numpy(np.ascontiguousarray(img.transpose(2, 0, 1))), target
+
+
 def unpack(x, target, dev):
     """a compact scene (PlanDataset(compact=True)) -> float image and uint8 masks on the device"""
     t = {k: (v.to(dev, non_blocking=True) if torch.is_tensor(v) else v) for k, v in target.items()}

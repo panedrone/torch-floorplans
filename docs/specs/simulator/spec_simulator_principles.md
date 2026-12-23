@@ -21,6 +21,28 @@ The specs by class:
 - [Floors and textures](spec_simulator_floors.md)
 - [The change log](spec_simulator_changelog.md)
 
+## Drawing the unreal is never harmless (the author, 2026-12-23)
+
+The first principle, above every other rule of these specs. Whatever the generator draws and labels as a class, it
+states to the network: "this is what that class looks like". A labelled object no real drawing has is not extra
+variety nor robustness for free; it does harm twice:
+
+1. **The network learns to see the class where no real drawing has it.** At inference it finds the class in what
+   happens to look like the unreal drawing -- a watermark, letters, hatching, a frame of a title block (2026-12-23:
+   three far lines inside a watermark found as a window on a sheet of 1200 px, because windows with lines that far
+   apart had been drawn on sheets of that size).
+2. **It blurs the features of the real objects.** A feature tells a class only while the class keeps it: when the
+   unreal objects share the feature with something else, the network stops leaning on it, and the real objects of the
+   class are found worse, not only the false ones are found more.
+
+Hence: every labelled object is drawn within what the real drawings of its kind and of its size of picture show,
+measured at the network's input (Every rule from its real drawings, below); a variant not seen on real drawings is
+not drawn until it is; where it is unsure what is real, nothing is drawn. More scenes do not outvote a fault of the
+drawing -- they teach it more often ([ADR 0022](../../adr/0022-one-fresh-plan-a-scene.md), 2026-12-23). The same
+holds for what is labelled at all: a piece of an object cut at an edge, or a label over an empty place, is an unreal
+object too ([ADR 0061](../../adr/0061-the-input-picture-as-inference-sees-it.md); the sliding doors' spec, "Never at
+the sheet's edge").
+
 ## The specs are the generator's only source (the author, 2026-12-10)
 
 "We need to get rid of the ADRs that act on the synthetic generator, simply forget them, and generate the code of

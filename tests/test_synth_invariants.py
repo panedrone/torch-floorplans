@@ -108,10 +108,11 @@ def setUpModule():
     try:
         sheet_long, sp.SHEET_LONG = sp.SHEET_LONG, None  # the rules are checked in the drawing's pixels (R28 off)
         turn, sp.P_TURN = sp.P_TURN, 0.0  # ... and its axes (R91 off; TestSheetResolution draws turned sheets)
+        square, sp.SQUARE_SHEET = sp.SQUARE_SHEET, False  # ... and its frame (the square sheet off)
         try:
             sp.generate(OUT, N_PLANS, SEED)
         finally:
-            sp.SHEET_LONG, sp.P_TURN = sheet_long, turn
+            sp.SHEET_LONG, sp.P_TURN, sp.SQUARE_SHEET = sheet_long, turn, square
     finally:
         for name, f in origs.items():
             setattr(sp, name, f)
@@ -278,8 +279,8 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         o = sp.OBJ_PX
         self.assertEqual(nums, [*sp.SHEET_LONG, sp.SHEET_STEP, sp.SHEET_ASPECT_MAX, 1, len(sp.SHEET_CELLS), 33,
                                 *o["wall"], *o["door"]])
-        self.assertEqual(sp.SHEET_LONG, (sp.SHEET_STEP, sp.NET_SIDE))
-        self.assertEqual(len(sp.SHEET_CELLS), 14)
+        self.assertEqual(sp.SHEET_LONG, (sp.SHEET_LONG_MIN, sp.SHEET_LONG_MAX))
+        self.assertEqual(len(sp.SHEET_CELLS), 123)
 
     def test_canvas_and_wall_styles(self):
         self.assertIn(f"{sp.SIZE} px", self._cell("canvas"))
@@ -310,8 +311,16 @@ class TestSheetResolution(unittest.TestCase):
                 w, h = im["width"], im["height"]
                 g = cv2.imread(os.path.join(out, "images", im["file_name"]), cv2.IMREAD_UNCHANGED)
                 self.assertEqual(g.shape[:2], (h, w))
-                self.assertTrue(sp.SHEET_LONG[0] - 1 <= max(w, h) <= sp.SHEET_LONG[1] + 1, (w, h))
-                self.assertNotIn("big", im)  # 0033: no sheet over the network's input
+                # a turned sheet: the box round the turned drawing area, up to its diagonal (2026-12-23), shrunk to
+                # the network's side only after the augmentation (tools/augment_set.py)
+                top = sp.SHEET_LONG[1] * (math.sqrt(2) if im.get("turn") else 1)
+                self.assertTrue(sp.SHEET_LONG[0] - 1 <= max(w, h) <= top + 1, (w, h))
+                # drawn big (R94, back 2026-12-22) only a sheet over the network's input (a turned one may also be
+                # a turned drawing shrunk to it)
+                self.assertTrue("big" not in im or max(w, h) > sp.NET_SIDE + 1, (w, h))
+                # a window on every sheet, the big ones too (2026-12-22: 34 of 108 big sheets had none)
+                self.assertTrue(any(a["image_id"] == im["id"] and sp.CATS[a["category_id"]] == "window"
+                                    for a in coco["annotations"]), (im["file_name"], w, h, "no window"))
                 walls = []
                 for a in coco["annotations"]:
                     if a["image_id"] == im["id"]:
@@ -755,6 +764,18 @@ class TestWindowBand(unittest.TestCase):
                 self.assertTrue(any(c[2] == "window" for wl in pl["walls"] for c in wl.cuts), f"plan {k}: no window")
         finally:
             sp._CELLS[:] = cells
+
+    def test_every_room_reached(self):
+        """the author, 2026-12-22: "no room without an entrance, ever" -- every room reached from the outside through
+        the gaps that are not windows"""
+        for k, pl in enumerate(PLANS):
+            self.assertTrue(sp.rooms_reached(pl["walls"]), f"plan {k}: a closed room")
+
+    def test_a_door_from_the_street(self):
+        """the author, 2026-12-22: at least one door into the house from the street -- a door, a double door or a
+        sliding door in an outer wall"""
+        for k, pl in enumerate(PLANS):
+            self.assertTrue(sp.street_door(pl["walls"]), f"plan {k}: no door from the street")
 
     def test_sills_on_swing_doors_only(self):
         """R46 (the author, 2026-12-22: back as a double line): sills only in the gaps of swing doors"""

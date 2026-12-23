@@ -63,7 +63,11 @@ The author's crops, 2026-12-13. O4 is cut from a whole plan the author sent the 
 
 ~~One dashed line across the gap, along a face of the wall or along its axis (the author, 2026-12-13: "both
 positions").~~ **Withdrawn 2026-12-21 (the author): "we throw out drawing and labelling openings with a single dashed
-line".** Not drawn; a wall too thin for the double line takes an empty passage.
+line".** ~~Not drawn; a wall too thin for the double line takes an empty passage.~~ **Back 2026-12-23 (the author:
+"v101 drew the openings well, today's draws them poorly"; for now, not by the tables):** a plan's openings are drawn as
+v101 drew them -- one dashed line on the axis in 0.4 of them, else one on each face, each opening its own dash 3-7 and
+gap 2-4 times the pixel scale and the gap's hair (`OPEN_V101`); the brushes below stand for the stand only. Where they
+go is unchanged.
 
 ![single: the generator, on the axis and at a face; plain | labelled](images/openings/gen_single.png)
 
