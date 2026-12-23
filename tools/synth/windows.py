@@ -177,6 +177,10 @@ AT_WIN_KINDS = ["table", "sofa", "armchair", "plant", "counter", "stairs", "coff
 AT_WIN_FLUSH = 0.3  # ... besides (the author, 2026-12-17): of the windows of the outer walls, on each side apart, inside
 # and outside, this share a piece of any furniture right against the face, no paper between ...
 AT_WIN_FLUSH_ALONG = (0.9, 1.4)  # ... this many window lengths long ...
+AT_WIN_CLOSET = 0.25  # ... and of the windows, inside, this share built-in cabinets in a row along the face, a few px
+# off it (ADR 0063, the author's drawing: a column of cabinets by the window, 2026-12-24; not the author's number) ...
+AT_WIN_CLOSET_ALONG = (1.0, 1.6)  # ... this many window lengths long ...
+AT_WIN_CLOSET_DEPTH = (0.35, 0.8)  # ... this many of the plan's single doors deep
 AT_WIN_FLUSH_TRIES = 8  # ... thrown again, a new piece, length and place, this many times at most where it finds no room
 
 # ... not the windows' own: read by the doors (tools/synth/doors.py) ......................................................
@@ -1575,6 +1579,12 @@ def pieces_at_windows(img, walls, gap_mask, poly, rnd):
                 pieces.append((out[0], rnd.choice(AT_WIN_KINDS), along, max(8.0, along * rnd.uniform(0.3, 0.8)),
                                rnd.choice([0, 0, 1, 2, 3, 4]) + (WIN_STEP - 1) * _HAIR,
                                mid - along / 2 + rnd.uniform(-0.2, 0.2) * (b - a)))
+            if rnd.random() < AT_WIN_CLOSET:  # built-in cabinets inside, along the window (ADR 0063)
+                door = (_DOOR_W if globals().get("_DOOR_W") is not None else sum(DOOR_LEN) / 2) * SIZE * _DK
+                along = (b - a) * rnd.uniform(*AT_WIN_CLOSET_ALONG)
+                pieces.append((-out[0], "closet", along, max(8.0, door * rnd.uniform(*AT_WIN_CLOSET_DEPTH)),
+                               rnd.choice([0, 1, 2, 3]) + (WIN_STEP - 1) * _HAIR,
+                               mid - along / 2 + rnd.uniform(-0.15, 0.15) * (b - a)))
             for sgn, what, along, depth, gap, s0 in pieces:
                 drawn += _piece_at(img, forbid, wl, mid, h, sgn, what, along, depth, gap, s0, ink, rnd)
             for sgn in (-out[0], out[0]):  # besides: right against the face, inside and outside apart

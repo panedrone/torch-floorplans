@@ -187,6 +187,8 @@ def render(walls, rooms, poly, rnd):
         x, y = int(round(sx)), int(round(sy))
         if 0 <= x < SIZE and 0 <= y < SIZE:
             cv2.fillPoly(img, [ipoly(pts)], int(img[y, x]), cv2.LINE_8)
+    if not clean:  # the small rooms tiled up to the faces (ADR 0063), by their own dice
+        tile_floors(img, rooms, poly, random.Random(f"{_STRIPES}:tiles"))
     img[gaps_paper(walls) > 0] = 255  # the floors filled, then the gaps cut out of them: the paper, every drawing
     mark("floor")
     floor = img.copy()  # R37: the marks keep off what is drawn on the floor, not off the floor's own pattern

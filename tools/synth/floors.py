@@ -18,10 +18,56 @@ P_ZONES = 0.4
 # of them after -- every gap of every drawing the paper's colour, the fill stopping at the faces; no coin)
 
 
+# tiles (the author, 2026-12-24, ADR 0063: the real windows of a toilet with its tiles run up to them were missed): of
+# the plans that are not clean, this share draw the small rooms' floors as a grid of thin lines, square tiles, the grid
+# run to the walls' faces and to the windows' inner lines (the gaps cut out after, render()); unlabelled
+P_TILES = 0.3  # not the author's number
+TILE_ROOMS = 0.6  # ... of the small rooms of such a plan, this share tiled (not the author's number)
+TILE_ROOM_MAX = 0.02  # ... a room of this share of the sheet's area at most is small, the small rooms of the plan too
+TILE_DOORS = (2.5, 4.5)  # ... a tile this many times narrower than the plan's single door (the real ones: about 3.5)
+TILE_INK = (110, 190)  # ... its lines this grey, one tone a plan
+
+
 # docs/adr/0006 R36: share of the clean white plans -- no floor tones, tiles, parquet or sheet in the air
 P_CLEAN = 0.5
 
 
+
+
+def tile_floors(img, rooms, poly, rnd):
+    """P_TILES: the small rooms' floors as a grid of thin lines (square tiles of one size a plan, from the plan's door),
+    each room's grid from a corner of its own; drawn over the floor tones, under everything else -> rooms tiled"""
+    if not (P_TILES and rnd.random() < P_TILES):
+        return 0
+    door = (_DOOR_W if globals().get("_DOOR_W") is not None else sum(DOOR_LEN) / 2) * SIZE * _DK
+    step = max(4.0, door / rnd.uniform(*TILE_DOORS))
+    ink = rnd.randint(*TILE_INK)
+    small = {tuple(round(v, 3) for v in c[0]) for c in _CELLS}
+    plan = np.zeros_like(img)
+    cv2.fillPoly(plan, [ipoly(poly)], 1)
+    n = 0
+    for r in rooms:
+        x0, y0, x1, y1 = r
+        if tuple(round(v, 3) for v in r) not in small and (x1 - x0) * (y1 - y0) > TILE_ROOM_MAX * SIZE * SIZE:
+            continue
+        if rnd.random() >= TILE_ROOMS:
+            continue
+        m = np.full(img.shape, 255, np.uint8)
+        ox, oy = rnd.uniform(0, step), rnd.uniform(0, step)
+        x = x0 + ox
+        while x < x1:
+            cv2.line(m, (int(round(x)), int(round(y0))), (int(round(x)), int(round(y1))), ink, lw_(1), cv2.LINE_AA)
+            x += step
+        y = y0 + oy
+        while y < y1:
+            cv2.line(m, (int(round(x0)), int(round(y))), (int(round(x1)), int(round(y))), ink, lw_(1), cv2.LINE_AA)
+            y += step
+        box = np.zeros_like(img)
+        cv2.rectangle(box, (int(round(x0)), int(round(y0))), (int(round(x1)), int(round(y1))), 1, -1)
+        keep = (box > 0) & (plan > 0)
+        img[keep] = np.minimum(img[keep], m[keep])
+        n += 1
+    return n
 
 
 def gaps_paper(walls):

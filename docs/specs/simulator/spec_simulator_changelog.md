@@ -1681,3 +1681,5 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   too (`GAP_MIN` of the doors only in px); no sunk doors, none swinging into the gap.
 - 2026-12-23. Windows (the author): the step, a second brush of type 3 (`t3_step`, A26, A27): the middle line a step
   in its frame, one door or two long (`WIN3_STEP_LEN`), never in a wall over 12 px at the input (`WIN3_STEP_T_MAX`).
+- 2026-12-24. Floors and furniture (the author, ADR 0063): tiles in the small rooms run up to the faces and the
+  windows (`P_TILES` 0.3), built-in cabinets in a row along a window inside (`AT_WIN_CLOSET` 0.25).

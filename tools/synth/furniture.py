@@ -224,7 +224,16 @@ def _symbol(kind, w, h, ink, rnd):
     def Ln(x0, y0, x1, y1):
         cv2.line(P, (int(x0), int(y0)), (int(x1), int(y1)), ink, lw, cv2.LINE_AA)
 
-    if kind == "bath":
+    if kind == "closet":  # built-in cabinets in a row along a wall (ADR 0063, the author's drawing: by a window),
+        # 2-4 modules, each its own box, an inner line in half of the rows
+        n = rnd.randint(2, 4)
+        inner = rnd.random() < 0.5
+        for k in range(n):
+            a, b = w * k / n, w * (k + 1) / n - 1
+            R(a, 0, b, h - 1)
+            if inner:
+                R(a + 0.15 * h, 0.15 * h, b - 0.15 * h, h - 1 - 0.15 * h)
+    elif kind == "bath":
         R(0, 0, w - 1, h - 1)
         i = rnd.uniform(*RIM_IN) if rnd.random() < P_RIM else 0.12 * min(w, h)  # R89: a narrow rim in half
         if rnd.random() < 0.5:
