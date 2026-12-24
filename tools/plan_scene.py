@@ -20,8 +20,9 @@ from scenes import CLASSES, class_name
 
 
 class Plans:
-    def __init__(self, draw, plans, steps, aug_json, size=1024, seed=0, classes=CLASSES):
+    def __init__(self, draw, plans, steps, aug_json, size=1024, seed=0, classes=CLASSES, neg=False):
         self.draw, self.plans, self.steps, self.size, self.seed, self.classes = draw, plans, steps, size, seed, classes
+        self.neg = neg  # docs/adr/0065: the network sees the negative, the scene's picture turned over
         self.cfg = augment.Augment.from_json(aug_json).cfg
 
     def _aug_seed(self, s):
@@ -72,7 +73,7 @@ class Plans:
             c = class_name(sp.CATS[a["category_id"]], b, self.classes)
             if c in self.classes:
                 out.append((self.classes.index(c) + 1, b))
-        return _packed(i, rgb2, out, h, w)
+        return _packed(i, 255 - rgb2 if self.neg else rgb2, out, h, w)
 
 
 def _packed(i, rgb, out, h, w):

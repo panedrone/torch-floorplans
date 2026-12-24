@@ -30,7 +30,12 @@ def list_images(paths):
     return out
 
 
-def prepare(bgr, size, colour=False, up=True):
+def prepare(bgr, size, colour=False, up=True, neg=False):
+    g, s = _prepare(bgr, size, colour, up)
+    return (255 - g if neg else g), s  # docs/adr/0065: a checkpoint trained on the negative (net.neg) gets it
+
+
+def _prepare(bgr, size, colour=False, up=True):
     """-> grey image (HxW uint8), or with colour the RGB image (HxWx3, docs/adr/0010), with the longest side == size,
     and the scale applied. Down: INTER_AREA (other
     interpolations eat thin dashes (openings) and hatching when a big drawing is downscaled). Up: INTER_CUBIC, here

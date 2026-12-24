@@ -1,8 +1,9 @@
 # 0062. The gap widths of the instances
 
-- Status: proposed by the author, 2026-12-23; measured the same day (below). Not closed: nothing in the code; the
-  step of the grid and how the door follows from the pier wait for the author -- the measure finds no grid and only a
-  weak tie of the door to the pier.
+- Status: proposed by the author, 2026-12-23; measured the same day (below). Not closed: the grid of the gaps in door
+  widths not in the code; the step of the grid a quarter of a door (the author, 2026-12-24). The door from the walls
+  (the multiplier 6, v193-v195) withdrawn by the author, 2026-12-24, after v195 (below): the single door's width one a
+  plan again, thrown in `DOOR_LEN` whatever the walls.
 - Date: 2026-12-23
 
 ## Context
@@ -52,9 +53,27 @@ drawing's door; the shares at 5%, 50% and 95%.
 
 ## Open questions
 
-- The step of the grid: a whole door, half a door, or what the real ratios bunch at.
+- ~~The step of the grid: a whole door, half a door, or what the real ratios bunch at.~~ Closed 2026-12-24 by the
+  author: a quarter of a door.
 - The pier: which piece of wall is measured (between two gaps, from a corner to a gap) and how the door follows from
   it -- a ratio measured, or a range.
+  2026-12-24, the author: the door follows from the pier, not thrown on its own (against the weak tie measured, 0.39;
+  the objection raised once). ~~Which piece is the pier and the ratio still open.~~ Closed the same day by the
+  author: "pier" is not a settled word; the measure of the door is the secondary (inner) walls. On the real drawings
+  every single door's edge along its wall is divided by the thickness of that wall, outer or inner alike, and all of
+  it averaged into one constant, global multiplier; on our plans the single door's gap is the plan's inner wall
+  thickness times that multiplier. Measured the same day: 1879 doors whose wall is found (a wall's box ending at the
+  door's box, within 3 px), 348 drawings; edge / thickness p5 2.67, p25 4.22, median 5.71, p75 7.83, p95 11.67,
+  mean 6.36, geometric mean 5.71; the drawings' own medians p5 3.06, median 5.78, p95 10.57. ~~The multiplier: 5.7.~~
+  The author, the same day: not the box's edge but the gap under the door -- between the ends of its wall on either
+  side (two boxes of one wall line, ending within a third of the door's span of its box's sides). 1062 doors with both
+  ends found, 317 drawings: gap / thickness p5 2.74, p25 4.47, median 6.00, p75 8.00, p95 11.6, mean 6.54, geometric
+  mean 5.92; the drawings' own medians p5 2.99, median 6.06, p95 11.05; the gap to the box's edge 0.89, 1.00, 1.08.
+  The multiplier: 6. ~~In the code 2026-12-24 (`DOOR_T`, v193-v195).~~ Withdrawn by the author, 2026-12-24, after
+  v195 in the viewer: "tying the door's size to the wall's thickness failed -- big doors in thin walls all over, and
+  the other way round". The spread measured above says the same: the gap under a door is 2.7 to 11.6 thicknesses
+  (p5-p95), one multiplier draws a door the network sees in a thin wall at a sixth of its real width at worst. v193
+  e200 on the real test: single doors missed 29 of 240, v195 e200 (the same doors, the leaves as v101.35) 42.
 - A real drawing with doors of more than one width (an entrance wider than the rooms' doors): which is the drawing's
   door when the ratios are measured.
 - What stays smooth after this: the wall's thickness alone, or the inner walls too.

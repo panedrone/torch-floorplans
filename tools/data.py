@@ -28,7 +28,8 @@ class PlanDataset(torch.utils.data.Dataset):
     grey, no augmentation (validation)."""
 
     def __init__(self, data_dir, train, aug_json=AUG_JSON, steps_per_epoch=None, classes=CLASSES, compact=False,
-                 up_to=None, mem_floor=0.0, gpu_floor=0.0, down_to=None):
+                 up_to=None, mem_floor=0.0, gpu_floor=0.0, down_to=None, neg=False):
+        self.neg = neg  # docs/adr/0065: the picture turned over (the validation of a run on the negative)
         # mem_floor / gpu_floor: GB of system memory (commit) / of the card's memory below which a draw is not made
         # at all -- the worker asks the guard (short_of_memory()) before the scene, sleeps a moment and gives back
         # None (collate() drops it). The guard is asked here and nowhere else: the cache does not think, a scene
@@ -74,6 +75,8 @@ class PlanDataset(torch.utils.data.Dataset):
     def prepare(self, im, rgb, masks, labels):
         img, boxes, labels, m, image_id, area = scenes.scene(im, rgb, masks, labels, self.aug if self.train else None,
                                                                     colour=self.colour)
+        if self.neg:
+            img = 255 - img
         target = {"boxes": torch.from_numpy(boxes), "labels": torch.from_numpy(labels),
                   "masks": torch.from_numpy(m.astype(np.uint8)), "image_id": image_id,
                   "area": torch.from_numpy(area)}
@@ -131,9 +134,9 @@ class PlanScenes(torch.utils.data.Dataset):
     the pass): item i is scene i of the run"""
 
     def __init__(self, draw, plans, epochs, steps, aug_json, size=1024, seed=0, classes=CLASSES, mem_floor=0.0,
-                 gpu_floor=0.0):
+                 gpu_floor=0.0, neg=False):
         import plan_scene
-        self.plans = plan_scene.Plans(draw, plans, steps, aug_json, size, seed, classes)
+        self.plans = plan_scene.Plans(draw, plans, steps, aug_json, size, seed, classes, neg)
         self.mem_floor, self.gpu_floor = mem_floor, gpu_floor
         self.n_items = epochs * steps
         self.items = range(self.n_items)  # for the count train.py prints

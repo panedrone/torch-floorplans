@@ -19,7 +19,8 @@ def slim(src, dst):
            "epoch": ck.get("epoch"), "input_size": ck.get("input_size", 1024), "source": os.path.basename(src),
            **({"classes": ck["classes"]} if ck.get("classes") else {}),
            **({"colour": True} if ck.get("colour") else {}),
-           **({"pad": True} if ck.get("pad") else {})}  # docs/adr/0014: the black square
+           **({"pad": True} if ck.get("pad") else {}),  # docs/adr/0014: the black square
+           **({"neg": True} if ck.get("neg") else {})}  # docs/adr/0065: the negative
     os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
     tmp = dst + ".tmp"  # the file the server and git see is never half-written
     torch.save(out, tmp)

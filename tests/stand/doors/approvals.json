@@ -1,6 +1,6 @@
 {
- "date": "2026-12-22",
- "note": "2026-12-22: the leaf at 90 by a coin (P_DOOR_90): corner_swing and corner_thin drawn again, approved by the author",
+ "date": "2026-12-24",
+ "note": "the author, 2026-12-24: the doors as v101.35 (sill: a window of type 2; corner_swing: the leaf angle of v101.35)",
  "cases": [
   "arc_free",
   "arc_swing",

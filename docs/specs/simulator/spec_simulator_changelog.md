@@ -1683,3 +1683,34 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   in its frame, one door or two long (`WIN3_STEP_LEN`), never in a wall over 12 px at the input (`WIN3_STEP_T_MAX`).
 - 2026-12-24. Floors and furniture (the author, ADR 0063): tiles in the small rooms run up to the faces and the
   windows (`P_TILES` 0.3), built-in cabinets in a row along a window inside (`AT_WIN_CLOSET` 0.25).
+- 2026-12-24. Doors as v178 again behind a switch (`DOOR_ONE_A_PLAN` off, v192): each door its own width, at least 2
+  (door) / 3 (double door) thicknesses of its wall. The test: v190 e200 and v191 e110 / e200 gave real poly AP50 0.516,
+  0.513 / 0.506 against v178 e110's 0.544 -- not the epochs; the one door width a plan is the suspect.
+  The test's answer (v192, the doors as v178): real poly AP50 0.503 at e110, 0.501 at e200 -- no better than v191's
+  0.513 / 0.506: the one door width a plan did not cost it; the loss against v178's 0.544 lies elsewhere.
+- 2026-12-24. The single door's gap 6 thicknesses of the plan's inner walls (`DOOR_T`, docs/adr/0062: the gap under
+  the real single doors over their walls' thickness, one global multiplier); one width a plan again (`DOOR_ONE_A_PLAN`
+  on), a double door two of it.
+- 2026-12-24. No joints across windows (`P_WIN_JOINTS` 0, the author: single windows with no fancies, the grilles
+  left to the inference).
+- 2026-12-24. The windows' lines one tone a plan of six alike, 0, 32, 64, 96, 128, 160, whatever the wall
+  (`WIN_INK_TONES`, the author: 160 is well seen on white, the lightest; ~~0, 60, 120~~), `WIN_BG_OVER` 95 (~~120~~); only
+  the tones darker than the darkest floor (`win_inks()`, the author); no pale plans (`P_WIN_PALE` 0); the audit's `window_dark_lines` gone with the offsets.
+- 2026-12-24. The network sees the negative (docs/adr/0065, the author; v194): the picture turned over, 255 less every
+  level, before it becomes a tensor -- the scene of the training (plan_scene.Plans), the validation, the inference
+  (plan_io.prepare); the generator draws as before.
+- 2026-12-24. The negative withdrawn by the author after v194 (docs/adr/0065): NEG off, the pictures as they are; the
+  code kept for v194's checkpoints.
+- 2026-12-24. The swing doors as v101.35 (the author; `DOORS_V101` in doors.py; v193 e200 against v101.35 on the real
+  test: door2 0.24 against 0.49, windows 0.61 against 0.72): the leaf at 90 on 0.65 of the single doors and 0.5 of the
+  double ones, the others 20-70 degrees (`door_v101()`, the look-alikes' swings too); a double door's leaves always
+  meet; the sill in a third of the plans, at every swing door of such a plan, drawn as a window of type 2
+  (`sill_window()`). The widths as they are (the author: "the sizes cannot touch the quality at all"). Stand: doors
+  sill and corner_swing drawn anew.
+- 2026-12-24. The single door's width one a plan, thrown in DOOR_LEN by its own dice whatever the walls, as v190-v191
+  (the author, after v195: "tying the door's size to the wall's thickness failed -- big doors in thin walls all over,
+  and the other way round"; DOOR_T withdrawn, docs/adr/0062); a double door two of it; the doors as v101.35 kept.
+- 2026-12-24. No door to the street needed (the author: "a plan may be a second floor or a half-basement"):
+  street_door() and the outer pass cut for it removed, the plan no longer drawn again for want of it; rooms_reached()
+  asks every room one entrance, a gap that is not a window into another room or outside, and nothing more (the author:
+  "the rooms need not be linked to one another"; ~~every room reached from the outside~~).

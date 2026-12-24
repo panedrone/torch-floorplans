@@ -41,11 +41,21 @@ FIRE_CLEAR = 0.6  # the clearance before a fireplace: this share of its width de
 FIRE_CLEAR_T = 1.6  # ... this many thicknesses of its wall at least (the author, 2026-12-15)
 DOOR_LEN = (0.025, 0.08)  # a door's gap, a share of the sheet ...
 DOOR2_LEN = (0.055, 0.15)  # ... a double door's
-_DOOR_W = None  # the plan's one width of a single door, a share of the sheet in DOOR_LEN, thrown once a plan by
-# _one_plan() (the author, 2026-12-23: "the width of a single door is one a drawing"); None: each door its own
-GAP_MIN = {"window": (1.25, 12.0), "door": (0.0, 14.0), "door-s": (1.8, 20.0), "door2": (0.0, 22.0),
-           "opening": (3.0, 20.0)}  # ~~door 2.0, door2 3.0 thicknesses~~ (the author, 2026-12-23, his crops: a door
-# stands in a thick wall too, its width the plan's one)  # a gap of each kind at least this many thicknesses of its wall and this many px
+_DOOR_W = None  # the plan's one width of a single door, a share of SIZE * _DK, set once a plan by _one_plan() (the
+# author, 2026-12-23: "the width of a single door is one a drawing"): thrown in DOOR_LEN by its own dice, whatever
+# the walls (the author, 2026-12-24, after v195: "tying the door's size to the wall's thickness failed -- big doors in
+# thin walls all over, and the other way round"; ~~DOOR_T thicknesses of its inner walls~~, v193-v195, docs/adr/0062);
+# None: each door its own
+DOOR_ONE_A_PLAN = True  # True: every door of a plan _DOOR_W wide, a double door two of it, doors in thick walls too
+# (v190-v191, v193-); ~~False (v192, 2026-12-24): each door thrown in DOOR_LEN / DOOR2_LEN, at least 2 / 3 thicknesses
+# of its wall, as v178 -- the test whether the one width cost v190 and v191 their real poly AP50 (0.516 and 0.506
+# against v178's 0.544)~~; the step windows, the tiles and the cabinets measure by _DOOR_W either way
+# ~~DOOR_T = 6.0: the single door's gap, this many thicknesses of the plan's inner walls (docs/adr/0062: 1062 doors of
+# 317 drawings, median 6.00)~~ withdrawn by the author, 2026-12-24, after v195 (above)
+GAP_MIN = {"window": (1.25, 12.0), "door": (0.0 if DOOR_ONE_A_PLAN else 2.0, 14.0), "door-s": (1.8, 20.0),
+           "door2": (0.0 if DOOR_ONE_A_PLAN else 3.0, 22.0),
+           "opening": (3.0, 20.0)}  # door 0.0 / door2 0.0 thicknesses under DOOR_ONE_A_PLAN (the author, 2026-12-23,
+# his crops: a door stands in a thick wall too, its width the plan's one)  # a gap of each kind at least this many thicknesses of its wall and this many px
 # long at the network's input -- the real labels' narrowest (the lowest hundredth of 3248 gaps measured along the wall
 # that goes on beside them, a picture over 1024 shrunk to 1024; the author, 2026-12-22: no gap narrower than its wall)
 DOOR_INK = 2  # px a door's lines reach past its box (the leaf's width, the anti-aliasing): kept off the others too
@@ -173,6 +183,8 @@ def door_look(rnd, double):
         hinge = 2 if rnd.random() < 0.25 else 0
     else:
         hinge = rnd.choice([0, 1])
+    if DOORS_V101:  # the author, 2026-12-24
+        return door_v101(rnd, double, hinge)
     if hinge != 2:  # the leaf at 90 by the coin P_DOOR_90, else even from DOOR_ANG's least to its most (the author,
         # 2026-12-22; ~~0.35 of the
         # single doors and 0.5 of the double ones 20-70 degrees, the rest 90~~); the arc as before: a part open one may
@@ -520,7 +532,7 @@ def coin(kinds, tally, rnd):
 
 def door_w(rnd, S):
     """a single door's gap: the plan's one width (_DOOR_W), else thrown in DOOR_LEN"""
-    return _DOOR_W * S if _DOOR_W is not None else rnd.uniform(*DOOR_LEN) * S
+    return _DOOR_W * S if DOOR_ONE_A_PLAN and _DOOR_W is not None else rnd.uniform(*DOOR_LEN) * S
 
 
 def pass_len(kind, wl, rnd, S):
@@ -529,7 +541,7 @@ def pass_len(kind, wl, rnd, S):
     if kind == "door":
         return door_w(rnd, S)
     if kind == "door2":  # two single doors (the author, 2026-12-23: "the same rules for the double ones")
-        return 2 * _DOOR_W * S if _DOOR_W is not None else rnd.uniform(*DOOR2_LEN) * S
+        return 2 * _DOOR_W * S if DOOR_ONE_A_PLAN and _DOOR_W is not None else rnd.uniform(*DOOR2_LEN) * S
     if kind == "garage":
         return rnd.uniform(*GARAGE_LEN) * S
     return gap_len(wl, rnd, S)
@@ -546,9 +558,9 @@ def pass_fits(kind, wl, a, b, rnd, S):
     0043), an opening's dashes, one empty passage a wall (EMPTY_A_WALL), the garage gate on a wall thick enough"""
     L = b - a
     if kind == "door":  # the plan's one width: a gap of another length (pressed into a corner) holds no door
-        return abs(L - _DOOR_W * S) <= 1e-6 if _DOOR_W is not None else DOOR_LEN[0] * S <= L <= DOOR_LEN[1] * S
+        return abs(L - _DOOR_W * S) <= 1e-6 if DOOR_ONE_A_PLAN and _DOOR_W is not None else DOOR_LEN[0] * S <= L <= DOOR_LEN[1] * S
     if kind == "door2":
-        return abs(L - 2 * _DOOR_W * S) <= 1e-6 if _DOOR_W is not None else DOOR2_LEN[0] * S <= L <= DOOR2_LEN[1] * S
+        return abs(L - 2 * _DOOR_W * S) <= 1e-6 if DOOR_ONE_A_PLAN and _DOOR_W is not None else DOOR2_LEN[0] * S <= L <= DOOR2_LEN[1] * S
     if kind == "door-s":
         return GAP_SLIDE_LEN[0] * S <= L <= GAP_SLIDE_LEN[1] * S and L >= SLIDE_MIN_T * wl.t and slide_ok(wl, a, b, rnd)
     if kind == "opening":
@@ -624,32 +636,19 @@ def sides(wl, s, lab, out_, sizes):
     return tuple(res)
 
 
-def street_door(walls):
-    """a door into the house from the street: a door, a double door or a sliding door in an outer wall (the author,
-    2026-12-22: "at least one door into the house from the street"); none -- the plan drawn again (_one_plan_try())"""
-    return any(c[2] in ("door", "door2", "door-s") for wl in walls if wl.outer for c in wl.cuts)
-
-
 def rooms_reached(walls):
-    """every room reached from the outside through the gaps that are not windows (the author, 2026-12-22: "no room
-    without an entrance, ever"): make_passages() cuts a passage where it fits, a room none fits stays closed -- the
-    plan is then drawn again (_one_plan_try())"""
+    """every room has an entrance: a gap that is not a window on its edge, into another room or outside, whatever
+    (the author, 2026-12-22: "no room without an entrance, ever"; 2026-12-24: "the rooms need not be linked to one
+    another, a room must have at least one entrance, and that is all" -- ~~every room reached from the outside~~, no
+    door to the street needed, a plan may be a second floor or a half-basement): make_passages() cuts a passage where
+    it fits, a room none fits stays closed -- the plan is then drawn again (_one_plan_try())"""
     lab, out_, sizes = room_map(walls)
-    parent = {}
-
-    def find(x):
-        while parent.get(x, x) != x:
-            x = parent[x]
-        return x
-
+    entered = set()
     for wl in walls:
         for c in wl.cuts:
             if c[2] != "window":
-                l, r = sides(wl, (c[0] + c[1]) / 2, lab, out_, sizes)
-                if l is not None and r is not None:
-                    parent[find(l)] = find(r)
-    return all(find(v) == find(out_) for v in range(1, len(sizes)) if v != out_ and sizes[v] > 400)
-
+                entered.update(sides(wl, (c[0] + c[1]) / 2, lab, out_, sizes))
+    return all(v in entered for v in range(1, len(sizes)) if v != out_ and sizes[v] > 400)
 
 def stretches(walls, lab, out_, sizes, solid=False):
     """every stretch of a wall between two rooms, or a room and the outside, two thicknesses long at least ->
@@ -737,15 +736,8 @@ def make_passages(walls, cells, rnd, room):
                 parent[find(ra)] = find(rb)
             else:
                 wl.nmax = nmax
-    outs = [ln for ln in every if ln[0].outer and out_ in ln[3]]
-    rnd.shuffle(outs)
-    for wl, s0, s1, _ in outs:  # a door from the street (the author, 2026-12-22), past the count as above
-        if street_door(walls):
-            break
-        nmax = wl.nmax
-        wl.nmax = max(nmax, min(len(wl.cuts) + 1, max(nmax, 0) + PASS_OVER))
-        if not try_pass(wl, s0, s1, "outer", rnd, room, tally):
-            wl.nmax = nmax
+    # ~~a door from the street, past the count (the author, 2026-12-22)~~ withdrawn by the author, 2026-12-24: "a plan
+    # may be a second floor or a half-basement"
     pairs = {}
     for ln in links:
         pairs.setdefault(ln[3], []).append(ln)

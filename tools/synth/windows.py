@@ -33,7 +33,9 @@ P_WIN5_MUSH = 0.0  # ~~0.5~~ (2026-12-22, the author: no forced grey fill in a w
 WIN5_STEP = 3.0  # ... from line to line at most at the network's input: two plainly separate lines are never a cluster
 WIN5_PAPER = 0.4  # ... the cluster this share of its wall's thickness wide at most: much thinner than a thick wall
 P_WIN5_BOSS = 0.5  # ... frame blocks at its ends by the reveals (R06, G24, G02; the author, 2026-12-20: back for type 5)
-P_WIN_JOINTS = 0.5  # types 3 and 4: joints across the window (R18, R42, A24, R24, G26; A17, A18, R03, R13; the author,
+P_WIN_JOINTS = 0.0  # ~~0.5~~ (the author, 2026-12-24: "stop drawing these grilles as brushes -- ours is to draw
+# single windows with no fancies; the inference, meeting such a grille in reality, decides whether to label it")
+# types 3 and 4: joints across the window (R18, R42, A24, R24, G26; A17, A18, R03, R13; the author,
 # 2026-12-20) in this share of their plans, ~~cutting it into sections, each labelled on its own~~ (the author,
 # 2026-12-21: "the sections inside a span do not work, always label the whole span as one section") ...
 WIN_JOINTS = (1, 3)  # ... this many a window, at random places: sections of any widths ...
@@ -100,7 +102,8 @@ WIN_THICK_KNOT_STEP = (1.5, 2.5)  # ... its knots: equal sections this many wall
 
 # ... the recipe: the lines against their wall, the paper and the network's input ...........................
 WIN_EDGES_T = 4.0  # "window lines against their wall and paper": a window only in a wall this many px thick at least ...
-WIN_BG_OVER = 120  # ... its lines this many levels under the paper of the gap at least, as drawn ...
+WIN_BG_OVER = 95  # ~~120~~ (the author, 2026-12-24: a line of 160 is well seen on white) ... its lines this many levels
+# under the paper of the gap at least, as drawn ...
 WIN_LIGHT_OVER = 40  # Details, "the whole opening lighter than the wall": its light part this many levels over the wall's
 WIN_MIN_T = 2.0  # ... its gap this many wall thicknesses long at least ...
 WIN_STEP = 2  # ... the lines this many hair widths apart (one of paper between) ...
@@ -124,9 +127,12 @@ WIN_STEP_NET_FREE = 3.0  # ... and this many where they stand on no grid of pixe
 # keeps WIN_STEP_NET, grey through by its own rule, M02)
 WIN_BAND_MIN = 3.0  # Details: a narrow band is this many px wide at least (two lines pressed together read as one)
 WIN_PAPER_TONE = 255.0  # "the background of a window": the sheet's paper from face to face
-WIN_INK_SOLID = (-20, 0, 25, 40, 55, 65, 75, 95, 115, 145)  # "the windows' lines against their wall (R78)": one of ten
-WIN_INK_GREY = (-30, -10, 10, 25, 45, 55, 70, 75, 90, 105)  # offsets a plan over the darkest of a solid / a grey wall
-P_WIN_PALE = 0.15  # "pale windows": plans whose windows, every one, are pale ...
+WIN_INK_TONES = (0.0, 32.0, 64.0, 96.0, 128.0, 160.0)  # "the windows' lines against their wall (R78)": the tone of a
+# plan's window lines, one of six alike by the coin, 160 the lightest (the author, 2026-12-24: "160 is well seen on
+# white, the most; a step of 32 from 0 to 160"; ~~0, 60, 120~~; ~~one of ten offsets a plan over the darkest
+# of a solid / a grey wall, WIN_INK_SOLID -20..145, WIN_INK_GREY -30..105~~)
+P_WIN_PALE = 0.0  # ~~0.15~~ (the author, 2026-12-24: no line lighter than 120, WIN_INK_TONES) "pale windows": plans whose
+# windows, every one, are pale ...
 WIN_PALE_UNDER = (90.0, 120.0)  # ~~(40.0, 80.0)~~ ... their lines this many levels under the paper of the gap, one
 # depth a plan (the author, 2026-12-22: 90-120; at 40-80 after the blur of the sheet 38 of 141 windows' lines stood
 # under WIN_LINES_SEEN, at 90 14, at 120 8 -- as many as the plain windows) ...
@@ -243,7 +249,7 @@ def window_look(rnd, want=None):
             "bhollow": False, "sill": False, "sill_d": 0.0, "sill_over": 0.0, "sunk": False, "sunk_d": 0.0,
             "thick": False, "knots": False, "dash": False, "knot": 0.0, "wide": 0.0,
             "pale": rnd.uniform(*WIN_PALE_UNDER), "balcony": rnd.random() < P_WIN_BALCONY,  # R47
-            "ink": rnd.randrange(len(WIN_INK_SOLID))}  # R78: which of the ten offsets over the darkest of the wall
+            "ink": rnd.randrange(len(win_inks()))}  # R78: which of the tones (2026-12-24)
     if typ == 1:  # the faces and a middle of another make: a dark bar (R01, R15), a hair line with knots along it (A9)
         # or at its ends (A6) (spec_simulator_windows_from_pictures, 2026-12-20)
         mid = ("knots" if fixed["knots"] else "bar" if fixed["thick"] else "dash") if want else rnd.choices(
@@ -837,13 +843,17 @@ def window_band(t, look):
     return x0 / g - t / 2, x1 / g - t / 2 - 1.0, k
 
 
+def win_inks():
+    """the tones a plan's window lines are thrown from: WIN_INK_TONES darker than the darkest floor (FLOOR_TONE), so
+    that a window's line never melts into a room's floor beside it (the author, 2026-12-24)"""
+    return tuple(t for t in WIN_INK_TONES if t < FLOOR_TONE[0])
+
+
 def window_ink(look, style, ink, tone):
-    """the recipe's "the windows' lines against their wall" (R78): the tone of the look's lines in a wall of this style
-    (its ink; its grey, None: none) -- the look's offset over the darkest of the wall (a frame is ink), under the gap's
-    paper by WIN_BG_OVER at least"""
-    dark = max(ink, tone) if style == "grey" and tone is not None else ink
-    over = (WIN_INK_SOLID if style == "solid" else WIN_INK_GREY)[look["ink"]]
-    return int(min(max(0, dark + over), WIN_PAPER_TONE - WIN_BG_OVER))
+    """the recipe's "the windows' lines against their wall" (R78): the tone of the look's lines, one of WIN_INK_TONES
+    whatever the wall (the author, 2026-12-24; ~~the look's offset over the darkest of the wall of this style, its ink
+    and its grey~~), under the gap's paper by WIN_BG_OVER at least"""
+    return int(min(win_inks()[look["ink"]], WIN_PAPER_TONE - WIN_BG_OVER))
 
 
 def thin_ink(ink):
@@ -855,8 +865,12 @@ def thin_ink(ink):
 
 def _drawn_ink(look, ink):
     """the tone a window's lines are drawn in: `ink` under the gap's paper by WIN_BG_OVER at least; in a pale plan the
-    look's depth under the paper"""
-    return int(WIN_PAPER_TONE - pale_depth(look)) if pale_wall(0) else int(min(ink, WIN_PAPER_TONE - WIN_BG_OVER))
+    look's depth under the paper; a hair line coming to the network's input thinner than a px darker, so that it is
+    seen there WIN_LINES_SEEN under the paper at least (the author, 2026-12-24: kept with the three tones)"""
+    if pale_wall(0):
+        return int(WIN_PAPER_TONE - pale_depth(look))
+    net = min(1.0, max(1e-3, _HAIR * _TSCALE))
+    return int(max(0.0, min(ink, WIN_PAPER_TONE - WIN_BG_OVER, WIN_PAPER_TONE - WIN_LINES_SEEN / net)))
 
 
 def pale_depth(look):
@@ -957,7 +971,7 @@ def ink_offsets(walls, look, need):
     """R78 by the walls' tones (the author, 2026-12-18: no fitting at run time, the tones too): the offsets of the ten
     a plan throws its windows' lines by over the darkest of the wall, kept where the whole opening stays lighter than
     the wall (Details) in `need` of the walls at least -> their indices; the look itself is not changed"""
-    return [k for k in range(len(WIN_INK_SOLID))
+    return [k for k in range(len(win_inks()))
             if sum(1 for wl in walls if window_in(wl, dict(look, ink=k)) is not None) >= need]
 
 

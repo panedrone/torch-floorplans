@@ -38,9 +38,12 @@ order, each placing only into what the steps before left free, nothing taken bac
    without an entrance, ever"; an entrance is any gap but a window: a door, a double door, a sliding door, an
    opening, an empty passage; first a room still closed is tried again PASS_ROUNDS rounds, any kind its wall's table
    allows, one gap past the wall's count of R101 allowed, a solid wall's too -- `PASS_OVER`, the author, 2026-12-22;
-   every big outer room took its window before this step, `light_rooms()`; at least one door into the house from the
+   every big outer room took its window before this step, `light_rooms()`; ~~at least one door into the house from the
    street -- a door, a double door or a sliding door in an outer wall, cut past the count as above where none came,
-   the plan drawn again where none fits, `street_door()`, the author, 2026-12-22); then one more
+   the plan drawn again where none fits, `street_door()`, the author, 2026-12-22~~ withdrawn by the author,
+   2026-12-24: "a plan may be a second floor or a half-basement" -- no door to the street needed; a room needs one
+   entrance and that is all, into another room or outside, the rooms need not be linked to one another,
+   `rooms_reached()`); then one more
    passage between a pair in 0.5 of the pairs, 0.3 out of the house. What goes into a passage: a coin that falls the
    more often on a kind the fewer of it the plan holds (its weight 1 / (1 + its count)^2), so that over the set every
    kind in a wall comes out alike -- the windows apart: a door, a double door, a sliding door, an opening, an empty

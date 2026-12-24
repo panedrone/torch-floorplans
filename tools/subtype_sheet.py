@@ -76,9 +76,7 @@ def type3(rnd):
     L = rnd.uniform(max(sp.WIN_MIN_T * t, 40.0), 200.0)
     a = (W - L) / 2
     img, wl, style, pen, fill = wall_scene(rnd, t, a, L)
-    over = (sp.WIN_INK_SOLID if style == "solid" else sp.WIN_INK_GREY)[rnd.randrange(len(sp.WIN_INK_SOLID))]
-    dark = max(pen, fill) if style == "grey" else pen  # R78: a frame is ink
-    ink = int(min(max(0, dark + over), sp.WIN_PAPER_TONE - sp.WIN_BG_OVER))
+    ink = sp.window_ink(look, style, pen, fill)  # R78: one of the three tones
     wl.win = {(a, a + L): band}
     sp.draw_window(img, wl, a, a + L, ink, rnd, look, band)
     sp.keep_frame(img, *wl.frame)

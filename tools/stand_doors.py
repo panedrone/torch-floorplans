@@ -32,7 +32,7 @@ CASES = {
     "partial_no_arc": (10, 100000 + 3000 + 1, 5, {}, "partly open, 30 degrees, no arc: labelled as the whole arc would close"),
     "thin_wall": (5, 0, 6, {}, "in a thin wall"),
     "thick_wall": (20, 1, 7, {}, "in a thick wall"),
-    "sill": (12, 0, 8, {"sill": True}, "a sill in the gap, a double line at the faces, under the leaf: still a door"),
+    "sill": (12, 0, 8, {"sill": True}, "a sill in the gap, drawn as a window of type 2 (the faces alone), under the leaf: still a door"),
     # (R46, the author 2026-12-22: ~~drawn as the plan's windows~~)
     "jambs": (10, 0, 9, {"jambs": True}, "the jambs as outlined white blocks: the frame, not labelled"),
     "text_over": (10, 0, 12, {"text": "line"}, "a room label over the swing: the leaf and the arc drawn over it"),
@@ -139,7 +139,14 @@ def draw_case(name):
             sp.label_doors(img, [wl], gap, plan, rnd)
         finally:
             sp.P_DOOR_TEXT, sp.DOOR_TEXT_EACH, sp.DOOR_TEXT_BLOCK = keep
-    if extra.get("sill"):  # R46: a double line at the faces (the author, 2026-12-22)
+    if extra.get("sill") and sp.DOORS_V101:  # R46 as v101.35: a window of type 2 (the author, 2026-12-24)
+        wl.tones = ("solid", 0, None)
+        keep = sp._WB_LOOKS, sp._WB_W  # the window table read here is put back: the stand leaves the generator as
+        try:  # it found it (build_run's check)
+            sp.sill_window(img, wl, A, B, sp.window_look(rnd, want=sp._table()[0]["t2"]), rnd)
+        finally:
+            sp._WB_LOOKS, sp._WB_W = keep
+    elif extra.get("sill"):  # R46: a double line at the faces (the author, 2026-12-22)
         sp.draw_sill(img, wl, A, B, 0)
     if kind == "door":
         sp.draw_door(img, wl, A, B, "door", side, hinge, 0, 1)

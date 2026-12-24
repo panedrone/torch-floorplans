@@ -65,7 +65,7 @@ def mask_of(seg, shape):
 
 
 def predict(net, size, img, device, thr):
-    g, s = plan_io.prepare(img, size, net.colour, up=not net.pad)
+    g, s = plan_io.prepare(img, size, net.colour, up=not net.pad, neg=net.neg)
     with torch.no_grad():
         r = net([torch.from_numpy(plan_io.chw(g)).to(device)])[0]
     out = []

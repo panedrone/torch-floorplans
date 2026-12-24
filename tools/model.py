@@ -59,9 +59,11 @@ class PadTransform(GeneralizedRCNNTransform):
         return out
 
 
-def build(coco=True, score_thresh=0.05, num_classes=None, size=1024, pad=False):
+def build(coco=True, score_thresh=0.05, num_classes=None, size=1024, pad=False, neg=False):
     """size == model input side (min_size = max_size). num_classes (with background) overrides NUM_CLASSES.
-    pad: the black square of docs/adr/0014 instead of torchvision's stretch."""
+    pad: the black square of docs/adr/0014 instead of torchvision's stretch; neg: only remembered (net.neg), the
+    picture is turned over before it becomes a tensor (docs/adr/0065: plan_scene.Plans, data.PlanDataset in the
+    training, plan_io.prepare at inference)."""
     num_classes = num_classes or NUM_CLASSES
     m = torchvision.models.detection.maskrcnn_resnet50_fpn_v2(
         weights=None, weights_backbone=None, num_classes=91,
@@ -89,7 +91,7 @@ def build(coco=True, score_thresh=0.05, num_classes=None, size=1024, pad=False):
             pool.scales = [0.25, 0.125, 0.0625, 0.03125]
             pool.map_levels = initLevelMapper(2, 5, canonical_scale=pool.canonical_scale,
                                               canonical_level=pool.canonical_level)
-    m.pad = pad
+    m.pad, m.neg = pad, neg
     return m
 
 
@@ -118,10 +120,12 @@ def ckpt_size(ck):
 def load(path, device="cpu", score_thresh=0.05):
     """checkpoint -> (model in eval mode, input side, epoch); net.class_names = the labels 1..n of the checkpoint
     (stored since the wall subclasses, docs/adr/0001; older checkpoints: CLASSES); net.colour: the checkpoint takes
-    RGB (docs/adr/0010), grey without the key; net.pad: the black square of docs/adr/0014 (the key "pad")"""
+    RGB (docs/adr/0010), grey without the key; net.pad: the black square of docs/adr/0014 (the key "pad"); the
+    negative of docs/adr/0065 (the key "neg")"""
     ck = torch.load(path, map_location="cpu", weights_only=False)
     n = ck["model"]["roi_heads.box_predictor.cls_score.weight"].shape[0]
-    net = build(coco=False, score_thresh=score_thresh, num_classes=n, size=ckpt_size(ck), pad=bool(ck.get("pad")))
+    net = build(coco=False, score_thresh=score_thresh, num_classes=n, size=ckpt_size(ck), pad=bool(ck.get("pad")),
+                neg=bool(ck.get("neg")))
     net.load_state_dict(ck["model"])
     net.class_names = list(ck.get("classes") or CLASSES[:n - 1])
     net.colour = bool(ck.get("colour"))

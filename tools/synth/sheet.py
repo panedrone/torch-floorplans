@@ -132,7 +132,10 @@ def render(walls, rooms, poly, rnd):
     plan_windows(walls, win_look)  # "One look a plan", 3: every window its band, before anything is drawn
     for wl in walls:
         wl.ssub = {}  # the subtypes of the sliding doors as drawn
-    sills = bool(P_DOOR_SILL) and rnd.random() < P_DOOR_SILL  # R46; no random number drawn when off
+    p_sill = P_DOOR_SILL_V101 if DOORS_V101 else P_DOOR_SILL
+    sills = bool(p_sill) and rnd.random() < p_sill  # R46; no random number drawn when off
+    sill_look = window_look(rnd, want=_table()[0]["t2"]) if sills and DOORS_V101 else None  # a window of type 2,
+    # the faces alone, one a plan (the author, 2026-12-24)
     for wl in walls:
         wl.sill = {(c[0], c[1]) for c in wl.cuts
                    if sills and c[2] in ("door", "door2")}  # every swing door of the plan (the author, 2026-12-22)
@@ -296,7 +299,9 @@ def render(walls, rooms, poly, rnd):
                     cv2.fillPoly(img, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b, n0=n0, n1=n1))], ink,
                                  cv2.LINE_AA)
             else:
-                if (a, b) in wl.sill:  # R46: a sill under the leaf, a double line at the faces alone (the author,
+                if (a, b) in wl.sill and sill_look is not None:  # R46 as v101.35: drawn as a window, type 2
+                    sill_window(img, wl, a, b, sill_look, rnd)  # alone (the author, 2026-12-24)
+                elif (a, b) in wl.sill:  # R46: a sill under the leaf, a double line at the faces alone (the author,
                     draw_sill(img, wl, a, b, win_ink)  # 2026-12-22; ~~drawn as the windows of the plan~~)
                 before = img.copy()
                 draw_door(img, wl, a, b, kind, side, hinge, ink, lw)
@@ -568,6 +573,24 @@ def annotate(walls):
     return anns
 
 
+def sill_window(img, wl, a, b, look, rnd):
+    """R46 as v101.35 (the author, 2026-12-24): a door's sill drawn as a window of type 2 (look: the plan's one,
+    window_look()'s "t2") in its ink over the wall, where the wall holds it (window_band(); none where it does not);
+    what draw_window() records for a window's label put back, so that the door gap stays a door's"""
+    band = window_band(wl.t, look)
+    if not band:
+        return
+    names = ("win", "bare", "pale", "thick", "sunk", "sillbox", "wlw", "wext", "mid", "wbox")
+    keep = {n: (getattr(wl, n).copy() if hasattr(getattr(wl, n), "copy") else getattr(wl, n))
+            for n in names if hasattr(wl, n)}
+    draw_window(img, wl, a, b, window_ink(look, *wl.tones), rnd, dict(look, balcony=False), band)
+    for n in names:
+        if n in keep:
+            setattr(wl, n, keep[n])
+        elif hasattr(wl, n):
+            delattr(wl, n)
+
+
 def draw_sill(img, wl, a, b, ink):
     """R46 (the author, 2026-12-22): a door's sill -- two hair lines across the gap [a, b] at the wall's faces, never
     the plan's window look"""
@@ -639,7 +662,8 @@ def _one_plan_try(job, n):
     rnd = random.Random(key)
     global _STRIPES, _DOOR_W
     _STRIPES = f"{key}:stripes"  # R95: the stripes' own dice
-    _DOOR_W = random.Random(f"{key}:door").uniform(*DOOR_LEN)  # one single door's width a plan, its own dice
+    _DOOR_W = random.Random(f"{key}:door").uniform(*DOOR_LEN)  # one single door's width a plan, its own dice,
+    # whatever the walls (the author, 2026-12-24; ~~DOOR_T thicknesses of its inner walls~~, v193-v195)
     global SIZE, LW
     SIZE, LW = NET_SIDE, 1.0  # R94: every plan starts on the frame of the network's input
     _HAIR = _GAP_HAIR = 1  # R63: every plan is built at the drawing's hair -- the one before leaves nothing (the bands of R45 read it)
@@ -752,8 +776,8 @@ def _one_plan_try(job, n):
         return None  # a small room's gap no door fitted made a second empty passage in a wall (EMPTY_A_WALL): again
     if n < ROOM_WIN_TRIES and not rooms_reached(walls):
         return None  # a room no passage fitted into, closed: again (the author, 2026-12-22: no room without an entrance)
-    if n < ROOM_WIN_TRIES and not street_door(walls):
-        return None  # no door from the street: again (the author, 2026-12-22)
+    # ~~no door from the street: again (the author, 2026-12-22)~~ withdrawn by the author, 2026-12-24: a second floor
+    # or a half-basement has none
     big = f if f > 1 else 0.0
     if big:  # R94: laid out at 1024, then everything multiplied: drawn at the sheet's size, no resample
         rooms, poly = scale_plan(walls, rooms, poly, big)

@@ -42,7 +42,9 @@ another wall is not drawn. Only text may lie over a door: room names and dimensi
   with a leaf from its centre where no wall has a gap (R23).
 - A door whose box would cover another wall beyond its jambs (more than 4 px and a twentieth of the box) is not drawn,
   the wall stays whole (R31).
-- **R46 (the author, 2026-12-22): a sill in a door gap is a double line alone -- two hair lines across the gap at the wall's faces, under the leaf**; ~~withdrawn the same morning (no sill at all)~~. ~~A sill in a door gap is drawn as the plan's windows of lines are (lines, band, end lines, frame blocks; never a thick
+- **R46 as v101.35 (the author, 2026-12-24, `DOORS_V101`): a sill in a door gap is drawn as a window of type 2, the
+  faces alone (`sill_window()`), under the leaf, in a third of the plans (`P_DOOR_SILL_V101`) at every swing door of
+  such a plan, single and double; none where the wall cannot hold the look.** ~~R46 (the author, 2026-12-22): a sill in a door gap is a double line alone -- two hair lines across the gap at the wall's faces, under the leaf**; ~~withdrawn the same morning (no sill at all)~~. ~~A sill in a door gap is drawn as the plan's windows of lines are (lines, band, end lines, frame blocks; never a thick
   window of R75), under the leaf, only
   in swing doors; never in an empty gap or an opening, where nothing but the lines would tell it from a window; the
   single threshold line of the floor fills stays as it is (R46).~~
@@ -63,7 +65,9 @@ another wall is not drawn. Only text may lie over a door: room names and dimensi
   half bathroom and a laundry under "Half Bathroom / 25.00 sq ft / 5' x 5'" not found): a block of two or three
   lines -- the name in title case, the area, the dimensions -- lying in the swing from the gap's line on, the leaf
   and the arc drawn over it.
-- Amended 2026-12-22, later (the author: "yes, do it"): the leaf at 90 degrees on half of the swing doors, a coin a
+- Amended 2026-12-24 (the author: the doors as v101.35; `DOORS_V101`, `door_v101()`): the leaf at 90 degrees on 0.65
+  of the single doors and 0.5 of the double ones, the others 20-70 degrees, as v101.35 drew them (v193 e200 against
+  v101.35 on the real test: the double doors 0.24 against 0.49). ~~Amended 2026-12-22, later (the author: "yes, do it"): the leaf at 90 degrees on half of the swing doors, a coin a
   door (`P_DOOR_90`), the others even from 20 to 120 -- with every angle alike a door at 90 fell to one in a hundred,
   and the double doors of the real test fell from 0.39 (v172) to 0.20 (v173).
 - ~~The leaf of every swing door at an angle even from 20 to 120 degrees~~ (the author, 2026-12-22, on a commercial plan of
@@ -170,9 +174,9 @@ and a build does not start when one is not drawn as approved.
 
 | what | share / value | from |
 |---|---|---|
-| the width of a single door | one a plan (the author, 2026-12-23: "the width of a single door is one a drawing"), thrown in `DOOR_LEN` 0.025-0.08 of the sheet by its own dice; a gap of another length holds no door; a double door two single ones (the author: "the same rules for the double ones"); a door stands in a thick wall too, laid on its face, swinging out of the gap (`GAP_MIN` of the doors no longer in thicknesses; no sunk door, none swinging into its gap: the author's crops) | here |
+| the width of a single door | one a plan (the author, 2026-12-23: "the width of a single door is one a drawing"), thrown in `DOOR_LEN` 0.025-0.08 of the sheet by its own dice, whatever the walls (the author, 2026-12-24, after v195: "big doors in thin walls all over, and the other way round"; ~~`DOOR_T` 6 thicknesses of the plan's inner walls~~, v193-v195, docs/adr/0062); a gap of another length holds no door; a double door two single ones (the author: "the same rules for the double ones"); a door stands in a thick wall too, laid on its face, swinging out of the gap (`GAP_MIN` of the doors no longer in thicknesses; no sunk door, none swinging into its gap: the author's crops) | here |
 | room labels over door swings | 0.5 of the doors of the plans with text over doors (was about a third; the plans: the row "text" of the text spec); a block of the name, the area and the dimensions in 0.5 of the labels, else one line | here, 2026-12-15 (from the main line's spec of 2026-12-11) |
-| sills in door gaps (R46) | 0.5 of the plans, one coin a drawing: every swing door of the plan, single and double (the author, 2026-12-22; ~~0.6 of the gaps of their swing doors~~), a double line at the faces (the author, 2026-12-22; ~~drawn as the plan's windows~~) | R46 |
+| sills in door gaps (R46) | 0.33 of the plans, a third (`P_DOOR_SILL_V101`, the author, 2026-12-24: "for symmetry"), one coin a drawing: every swing door of the plan, single and double, a window of type 2 (the author, 2026-12-24; ~~0.5 of the plans, a double line at the faces~~, 2026-12-22; ~~0.6 of the gaps of their swing doors, drawn as the plan's windows~~) | R46 |
 | door jambs as outlined white blocks | 0.3 | Plan features |
 | sidelights; the whole sweep of a double door | 0.3; 0.5 | |
 | the mark of an entrance (R68) | 0.5 of the plans; two marks in 0.3 of them; the step 1.0-1.6 gap lengths along, 0.3-0.8 deep; 0.4 of the marks at an outer swing door, the rest at an empty outer gap (measured: 21 marks drawn on 40 plans that all tried, the rest of the outsides taken) | here |

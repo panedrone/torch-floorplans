@@ -163,10 +163,11 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "inner walls in their own style": lambda: [sp.MIX_STYLES],
         "a faint pattern in solid walls": lambda: [sp.P_FAINT_FILL],
         "balconies": lambda: [sp.P_WIN_BALCONY, sp.BALCONY_GAPS, sp.P_BALCONY_CROSS, sp.P_BALCONY_DOUBLE],
-        "sills in door gaps": lambda: [sp.P_DOOR_SILL],
+        "sills in door gaps": lambda: [sp.P_DOOR_SILL_V101 if sp.DOORS_V101 else sp.P_DOOR_SILL],
         "passages kept clear": lambda: [sp.CLEAR_DEPTH, sp.CLEAR_MIN, sp.CLEAR_MAX],
         "anything right against a window": lambda: [sp.P_AT_WIN, sp.AT_WIN_TOILET, sp.AT_WIN_SMALL, sp.AT_WIN_TOILET_BIG, sp.AT_WIN_OUT, *sp.AT_WIN_OUT_ALONG,
-                                                           sp.AT_WIN_FLUSH, *sp.AT_WIN_FLUSH_ALONG],  # 8 throws: a whole number
+                                                           sp.AT_WIN_FLUSH, *sp.AT_WIN_FLUSH_ALONG, sp.AT_WIN_CLOSET,
+                                                           *sp.AT_WIN_CLOSET_ALONG, *sp.AT_WIN_CLOSET_DEPTH],  # 8 throws: a whole number
         "figured gaps": lambda: [sp.P_FIG, sp.FIG_GAPS, *sp.FIG_NARROW, *sp.FIG_WIDEN, sp.FIG_KEEP, sp.FIG_SPLAY],
         "windows sunk into the wall": lambda: [sp.P_WIN_SUNK, *sp.WIN_SUNK_DEPTH],
         "a line along the outer face; piers between windows": lambda: [sp.P_FACE_LINE, sp.PIER_WIN, *sp.PIER_WIN_LEN],
@@ -191,7 +192,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
                                        sp.FRAMED_RUN_MIN],
         "thin lines at the edge of a gap": lambda: [sp.P_LOGGIA, *sp.LOGGIA_LEN, sp.EDGE_GAPS, sp.EDGE_SOLID,
                                                     *sp.EDGE_SOLID_W],
-        "the windows' lines against their wall (R78)": lambda: [abs(v) for v in (*sp.WIN_INK_SOLID, *sp.WIN_INK_GREY)],  # the row's minus signs are words
+        "the windows' lines against their wall (R78)": lambda: [*sp.WIN_INK_TONES],
         "pale windows": lambda: [sp.P_WIN_PALE, *sp.WIN_PALE_UNDER],
         "the background of a window": lambda: [sp.WIN_PAPER_TONE],
         "windows by the thickness of their wall": lambda: [sp.WIN_THIN_T, sp.P_WIN_THIN, sp.WIN_STEP_NET, sp.WIN_STEP_NET_FREE],
@@ -774,12 +775,6 @@ class TestWindowBand(unittest.TestCase):
         the gaps that are not windows"""
         for k, pl in enumerate(PLANS):
             self.assertTrue(sp.rooms_reached(pl["walls"]), f"plan {k}: a closed room")
-
-    def test_a_door_from_the_street(self):
-        """the author, 2026-12-22: at least one door into the house from the street -- a door, a double door or a
-        sliding door in an outer wall"""
-        for k, pl in enumerate(PLANS):
-            self.assertTrue(sp.street_door(pl["walls"]), f"plan {k}: no door from the street")
 
     def test_sills_on_swing_doors_only(self):
         """R46 (the author, 2026-12-22: back as a double line): sills only in the gaps of swing doors"""

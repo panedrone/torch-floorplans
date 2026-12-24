@@ -2,8 +2,9 @@
 
 - Status: raised by the author, 2026-12-24; measured the same day (below): no lean to the horizontal; the missed
   windows are those with something pressed to their side. Decided by the author the same day: tiles run up to the
-  windows and built-in cabinets along them, in the generator (spec of the floors and of the furniture). Not closed: no
-  build trained on it; the real test set's windows by direction not counted.
+  windows and built-in cabinets along them, in the generator (spec of the floors and of the furniture). Trained in
+  v191 (below, "Result"): the author's check on a drawing of type 3's step windows passed. Not closed: the real test
+  set's windows by direction not counted.
 - Date: 2026-12-24
 
 ## Context
@@ -52,6 +53,14 @@ test) and 17.5% of 257 drawn (80 plans). What the generator lacked is what stand
 - built-in cabinets: a row of boxes inside along a window, a few px off it (`AT_WIN_CLOSET`, spec_simulator_furniture).
 
 Both unlabelled; the shares not the author's.
+
+## Result (v191 e200, 2026-12-24)
+
+The author's check in the viewer (CPU, score 0.7): `looking-for-feedback-on-this-floor-plan-v0-x58vmixxeneh1`
+(1080 x 1214), its windows drawn as type 3's step (the brush `t3_step` of v190, crops A26 and A27), 15 windows found,
+the vertical ones along the deck, the balcony, the master suite and the guest bedroom among them; by the author's eye
+every window of the drawing found, none missed (2026-12-24). On the 41 real test drawings v191 gives windows poly
+AP50 0.71 at e110 and 0.69 at e200 against v178 e110's 0.70: the gain is this drawing's, not yet the test set's.
 
 ## Alternatives
 

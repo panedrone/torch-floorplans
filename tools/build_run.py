@@ -54,8 +54,9 @@ DRAW_WORKERS = os.cpu_count() or 8  # the scene workers drawing the plans, one a
 # below the trainer's priority, their scenes cached as far as the memory goes (train.py --draw)
 AUDIT = False  # the author, 2026-12-16: the audits of the sets, and the clean training plans kept for it, only when on
 AUGMENT = "runs/augment_v101.json"  # docs/adr/0008, 0022: v68 with no orientations (v68-v100: augment_v68)
+NEG = False  # docs/adr/0065: the network sees the negative; on in v194 alone -- withdrawn by the author, 2026-12-24 ("it does not work better -- the negatives are cancelled"); the code kept for the checkpoints with the key "neg"
 TRAIN_FLAGS = ["--amp", "--ema", "0.999", "--batch", "4", "--gpu-mem", "11", "--val-every", "10", "--say", "10",
-               "--workers", "6", "--resume"]
+               "--workers", "6", "--resume", *(["--neg"] if NEG else [])]
 
 
 def step(module, *argv):

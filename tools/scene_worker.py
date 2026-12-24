@@ -60,7 +60,8 @@ def plans(conn, cfg):
 
     import plan_scene
     p = cfg["plans"]
-    maker = plan_scene.Plans(p["draw"], p["plans"], p["steps"], p["aug_json"], p["size"], p["seed"], p["classes"])
+    maker = plan_scene.Plans(p["draw"], p["plans"], p["steps"], p["aug_json"], p["size"], p["seed"], p["classes"],
+                              p.get("neg", False))
     todo = itertools.islice(plan_scene.run_order(*p["order"]), cfg["k"], None, cfg["n"])
     for i in todo:
         while scenes.short_of_memory(cfg["mem_floor"], cfg["gpu_floor"]):

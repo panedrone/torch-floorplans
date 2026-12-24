@@ -53,6 +53,25 @@ P_DOOR_SILL = 0.5  # docs/adr/0006 R46: plans with sills in door gaps, a double 
 # the author, 2026-12-22)
 
 
+DOORS_V101 = True  # the author, 2026-12-24: the swing doors as v101.35 drew them (48dad69; v193 e200 against v101.35 on
+# the real test: door2 0.24 against 0.49) -- the leaf at 90 on 0.65 of the single doors and 0.5 of the double ones, the
+# others 20-70 degrees (door_v101()); a double door's leaves always meet (no P_DOOR2_APART); the sill in P_DOOR_SILL_V101
+# of the plans, at every swing door of such a plan, drawn as a window of type 2 (the faces alone, SILL_LOOK). The widths,
+# where the doors go, the sliders and the openings as they are ("the sizes cannot touch the quality at all")
+P_DOOR_SILL_V101 = 0.33  # a third of the plans: the author, 2026-12-24: "a third of the plans, for symmetry"
+
+
+def door_v101(rnd, double, hinge):
+    """v101.35's leaf (48dad69 order.door_look): a part open on 0.5 of the double doors and 0.35 of the single ones,
+    20-70 degrees, its arc mode; the rest at 90 -> the hinge field"""
+    if hinge != 2 and rnd.random() < (0.5 if double else 0.35):
+        mode = 1 if rnd.random() < 0.3 else 0
+        if double and mode == 0 and rnd.random() < P_DOOR2_SWEEP:
+            mode = rnd.choice([2, 3])
+        hinge += 100 * rnd.randint(20, 70) + 100000 * mode
+    return hinge
+
+
 P_DOOR_TEXT = 0.6  # share of plans with room labels lying over door swings (each door then 0.35)
 
 

@@ -484,6 +484,7 @@ def run(argv=None):
                     help="draw the plans of tools/synth_plans.py on the fly, seed SEED, no file written (the author, "
                          "2026-12-23): the scenes of the pass augment_set.py --draw SEED --plans PLANS --seed 0 --cpu, "
                          "byte for byte (data.PlanScenes); not with --data, --pre or --walls")
+    ap.add_argument("--neg", action="store_true", help="the network sees the negative of every picture (docs/adr/0065)")
     ap.add_argument("--plans", type=int, default=30000, help="with --draw: the plans, scene s made from plan s mod PLANS")
     ap.add_argument("--augment", default=None,
                     help="augmentation JSON instead of tools/augment.json (an ablation run keeps its own copy)")
@@ -598,7 +599,7 @@ def run(argv=None):
     clean_runs.run([a.run_dir])
     if a.pre:
         clean_passes.run([a.run_dir, a.pre])
-    net = mdl.build(coco=True, size=a.size, num_classes=len(classes) + 1, pad=pad).to(dev)
+    net = mdl.build(coco=True, size=a.size, num_classes=len(classes) + 1, pad=pad, neg=a.neg).to(dev)
     print(f"input: {'small sheets as they are in a black square (docs/adr/0014)' if pad else 'stretched to the side'}",
           flush=True)
     torch.backends.cudnn.benchmark = a.cudnn_benchmark
@@ -614,6 +615,8 @@ def run(argv=None):
         print(f"init from {a.init} (epoch {ck['epoch']})", flush=True)
     if last:
         ck = torch.load(last, map_location="cpu", weights_only=False)
+        if bool(ck.get("neg")) != a.neg:
+            raise SystemExit(f"{last} was trained {'on' if ck.get('neg') else 'off'} the negative (docs/adr/0065)")
         if bool(ck.get("pad")) != pad:
             raise SystemExit(f"{last} was trained {'with' if ck.get('pad') else 'without'} the black square of "
                              f"docs/adr/0014, the pass {a.pre} is the other kind")
@@ -642,12 +645,15 @@ def run(argv=None):
               "gpu_floor": a.gpu_floor if a.workers and dev.type == "cuda" else 0.0}
     aug = {"aug_json": a.augment} if a.augment else {}
     pre = None
+    if a.neg and a.draw is None:  # docs/adr/0065: the picture turned over by plan_scene.Plans, the --draw path alone
+        raise SystemExit("--neg goes with --draw only")
     if a.walls is not None or a.draw is not None:  # every scene drawn and augmented in the loader, nothing on disk
         recipe = a.augment or AUG_JSON
         if a.draw is not None:  # the pass's epochs of --steps scenes, the batches of an epoch taken of them
             pre = {"size": a.size, "steps": a.steps, "epochs": a.epochs, "data": "tools/synth_plans.py",
                    "augment": recipe}
-            train_ds = PlanScenes(a.draw, a.plans, a.epochs, a.steps, recipe, size=a.size, classes=classes, **floors)
+            train_ds = PlanScenes(a.draw, a.plans, a.epochs, a.steps, recipe, size=a.size, classes=classes, neg=a.neg,
+                                  **floors)
             print(f"plans drawn on the fly, seed {a.draw}, {a.plans} plans: {a.epochs} epochs of {a.steps} scenes, "
                   f"recipe {recipe}", flush=True)
         else:
@@ -663,7 +669,7 @@ def run(argv=None):
         # worker short of memory sleeps)
         train = ScenePool(a.workers, None, classes, mem_floor=floors["mem_floor"], plans={  # no card in them: no floor of it
             "draw": a.draw, "plans": a.plans, "steps": a.steps, "aug_json": recipe, "size": a.size, "seed": 0,
-            "classes": list(classes), "order": (len(train_ds), a.steps, n_steps * a.batch, start, a.epochs)})
+            "classes": list(classes), "neg": a.neg, "order": (len(train_ds), a.steps, n_steps * a.batch, start, a.epochs)})
     elif a.walls is not None or a.draw is not None:
         train = torch.utils.data.DataLoader(
             train_ds, batch_size=a.batch, sampler=sampler, num_workers=a.workers, collate_fn=collate,
@@ -707,7 +713,7 @@ def run(argv=None):
         cache = SceneCache(train, a.cache, bool(a.mem_floor or a.gpu_floor)) if a.cache else None
     # with --pre the validation is loaded at --size too, as the inference does (plan_io.prepare)
     val_ds = PlanDataset(a.val, train=False, classes=classes, up_to=None if pad else a.size if pre else up_to,
-                         down_to=a.size if pre else None, **aug)
+                         down_to=a.size if pre else None, neg=a.neg, **aug)
     if train_ds.colour:
         print("colour input (the augmentation keeps colour, docs/adr/0010)", flush=True)
     what = "scenes" if pre else "plans"
@@ -907,7 +913,7 @@ def run(argv=None):
         end = epoch == a.epochs or (a.max_steps and total_steps >= a.max_steps)
         if epoch in keep_epochs or epoch % a.keep_every == 0 or end:
             ck = {"model": _snap(net.state_dict()), "epoch": epoch, "input_size": a.size, "classes": classes,
-                  "colour": train_ds.colour, "pad": pad}
+                  "colour": train_ds.colour, "pad": pad, **({"neg": True} if a.neg else {})}
             ema_snap = _snap(ema) if ema is not None else None
             writer.join()  # one at a time, in order; raises what the previous one failed with
             writer = Writer(ck, ema_snap, ema_n, os.path.join(a.run_dir, f"e{epoch:03d}.pt"), a.ema)

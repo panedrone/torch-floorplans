@@ -80,7 +80,7 @@ def predict(ckpt, gt, images_dir, device, no_upscale=False, shrink=0):
         if shrink and max(bgr.shape[:2]) > shrink:
             f = shrink / max(bgr.shape[:2])
             bgr = cv2.resize(bgr, (round(bgr.shape[1] * f), round(bgr.shape[0] * f)), interpolation=cv2.INTER_AREA)
-        g, s = plan_io.prepare(bgr, size, net.colour, up=not net.pad)
+        g, s = plan_io.prepare(bgr, size, net.colour, up=not net.pad, neg=net.neg)
         s *= f
         if no_upscale:  # min_size / max_size of the request itself == scale 1 inside the model
             net.transform.min_size, net.transform.max_size = (min(g.shape[:2]),), max(g.shape[:2])

@@ -28,7 +28,7 @@ def main():
         if not os.path.exists(p):
             continue
         net, size, _ = mdl.load(p, score_thresh=0.02)
-        g, _ = plan_io.prepare(img, size, net.colour, up=not net.pad)
+        g, _ = plan_io.prepare(img, size, net.colour, up=not net.pad, neg=net.neg)
         x = torch.from_numpy(plan_io.chw(g))
         with torch.no_grad():
             r = net([x])[0]

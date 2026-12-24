@@ -38,8 +38,9 @@ and dimensions, may lie over the swings, never in the gap, the leaves and the ar
 
 - 0.25 of the double doors are bi-fold; half of the others partially open, half of those with the sweep drawn back to
   the middle of the gap (the W).
-- ~~0.25 of the swing double doors~~ 0.3 of the double doors, swing and folding alike, whatever their opening (2026-12-19, the author: "the openness should not concern you; all as before, but 30% with emptiness between the leaves"), have their leaves apart, ~~10-30%~~ ~~10-45%~~ 10-50% (2026-12-19, the author's crop: about 40%) of the gap between the closed tips (2026-12-19); the
-  label as ever, one polygon over the gap and both swings, across the paper between them.
+- None apart (the author, 2026-12-24, the doors as v101.35, `DOORS_V101`): the leaves always meet in the middle.
+  ~~0.25 of the swing double doors~~ ~~0.3 of the double doors, swing and folding alike, whatever their opening (2026-12-19, the author: "the openness should not concern you; all as before, but 30% with emptiness between the leaves"), have their leaves apart, ~~10-30%~~ ~~10-45%~~ 10-50% (2026-12-19, the author's crop: about 40%) of the gap between the closed tips (2026-12-19); the
+  label as ever, one polygon over the gap and both swings, across the paper between them.~~
 - French doors: a second double door through a pier of 0.6-1.6 thicknesses, partially open at 25-60 degrees when the
   first is fully open; two double doors, never a folding one.
 - Two close single doors, each labelled as a door and no double door (the author, 2026-12-11: "the yellow close

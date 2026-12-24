@@ -26,7 +26,6 @@ How it looks:
   window_paler_N      "never paler than nature": its contrast under 25, 40, 60 levels
   window_not_lighter  Details, "the whole opening lighter than the wall": the gap's mean over the wall's beside it
   window_light_part   the same: its light part 40 levels over the wall's
-  window_dark_lines   the recipe (R78): its lines darker than the wall by more than the darkest offset (measured)
 Where windows stand:
   window_short        two thicknesses of its wall long at least (R79)
   window_thin_wall    in a wall under 6 px at the network's input as rarely as on real drawings
@@ -69,7 +68,6 @@ LIMITS = {
     "window_paler_60": ("windows seen", 0.10),
     "window_not_lighter": ("windows by a wall", 1.0),  # ... the same
     "window_light_part": ("windows by a wall, not mush", 1.0),  # ... the same
-    "window_dark_lines": ("windows by a wall", 1.0),
     "window_short": ("windows", 0.01),
     "window_thin_wall": ("windows", 0.12),
     "window_type_1": ("windows", 1.0),
@@ -321,9 +319,8 @@ def _lighter(p, net, k, w, on_wall, found, n, here):
     if float(gap.mean()) <= max(float(s.mean()) for s in walls):  # "equal breaks it"
         found["window_not_lighter"].append(dict(here, gap=round(float(gap.mean())),
                                                 wall=round(max(float(s.mean()) for s in walls))))
-    by = min(float(np.percentile(s, BOX_DARK)) for s in walls) - float(np.percentile(gap, BOX_DARK))
-    if by > -min(*sp.WIN_INK_SOLID, *sp.WIN_INK_GREY):  # R78: darker than the darkest of the plan's offsets
-        found["window_dark_lines"].append(dict(here, by=round(by)))
+    # ~~window_dark_lines: darker than the wall by more than the darkest of the plan's offsets~~ (2026-12-24: the lines
+    # one of three tones whatever the wall, R78)
     if not w.get("mush"):
         n["windows by a wall, not mush"] += 1
         mine = light_part(gap.mean(axis=1), True)

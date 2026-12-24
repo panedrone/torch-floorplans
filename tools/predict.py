@@ -21,7 +21,8 @@ import plan_io  # noqa: E402
 
 def detect(net, bgr, size, device):
     """BGR image -> objects of plan_io.obj (polygons in the image's own pixels)"""
-    g, s = plan_io.prepare(bgr, size, getattr(net, "colour", False), up=not getattr(net, "pad", False))
+    g, s = plan_io.prepare(bgr, size, getattr(net, "colour", False), up=not getattr(net, "pad", False),
+                             neg=getattr(net, "neg", False))
     x = torch.from_numpy(plan_io.chw(g)).to(device)
     with torch.no_grad():
         r = net([x])[0]
