@@ -1714,3 +1714,26 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   street_door() and the outer pass cut for it removed, the plan no longer drawn again for want of it; rooms_reached()
   asks every room one entrance, a gap that is not a window into another room or outside, and nothing more (the author:
   "the rooms need not be linked to one another"; ~~every room reached from the outside~~).
+- 2026-12-24. The swing doors by brushes (the author: "some doors come out very reluctantly"; `DOOR_BRUSHES`,
+  `door_brush()`): a single door one of three at random -- the sector at 45, 90 and the whole quarter, the stick at 45;
+  a double door one of five -- those three, the leaves at 135, the bi-fold zigzag; the leaves a line or hollow, one
+  style a plan, `P_DOOR_HOLLOW` 0.5; the double doors apart in 0.3 as before; over `door_v101()`, the sill as v101.35
+  kept. A third of the swing doors double: the double door's weight in the coin of the passages 0.45 (0.339 and 0.315
+  on two sets of 300 plans), the doors with no opening and the glued ones a third double (~~0.35~~).
+- 2026-12-24. The label boxes of the gaps apart (the author: "see that they do not get into one another by the
+  bounding boxes"): a door, a double door, a sliding door or an opening is placed only where the straight box of its
+  label in the turned drawing overlaps no other labelled gap's (`label_free()` in `door_ok()` and the passages, the
+  two doors at a joint, through a pier and facing in a hall passage checked against each other; a sliding door's
+  label at the most of its brush before it is drawn, `slide_ok()`); 26 pairs of doors in 7 plans of 40 before, none in
+  600 after.
+- 2026-12-24. The tiles off (the author, after v197: "we brought it in too harshly"): `P_TILES` 0 (~~0.3~~), ADR 0063.
+- 2026-12-24. The windows from a square (the author: "the least width of a window's gap is the same as the wall it
+  goes in"): a window's gap even from one thickness of its own wall (`WIN_MIN_T` 1.0, ~~2.0~~; `GAP_MIN` of the
+  window 1.0, ~~1.25~~) to the most for that thickness (`WIN_MAX_T`: the 95th percentile of the 3216 real windows by
+  the wall's px at the network's input, 23.4 thicknesses at 5 px down to 5.1 at 30 px), no table of shares
+  (~~the real deciles `WIN_LEN_T`~~); 13% of the real windows are under 2 thicknesses, 7% under 1.5.
+- 2026-12-25. The windows' label one rule for every type (the author, ADR 0068; spec_simulator_windows_from_pictures,
+  "The label"): across from the window's first line to its last, the faces drawn across the gap lines of the window --
+  ~~the cluster and the sunk band alone, the faces across the gap outside~~ (2026-12-20); the general rule had lived in
+  the code alone since v172 (2026-12-21), never in the spec. The stand's t5_cluster, t5_three relabelled face to face;
+  t4_no_faces (no faces drawn) keeps its band.

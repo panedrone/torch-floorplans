@@ -36,9 +36,17 @@ and dimensions, may lie over the swings, never in the gap, the leaves and the ar
 
 **The details.**
 
-- 0.25 of the double doors are bi-fold; half of the others partially open, half of those with the sweep drawn back to
-  the middle of the gap (the W).
-- None apart (the author, 2026-12-24, the doors as v101.35, `DOORS_V101`): the leaves always meet in the middle.
+- By brushes (the author, 2026-12-24, `DOOR_BRUSHES`, spec_simulator_doors.md): one of five at random, every one
+  alike -- the single doors' three on both leaves (the sector at 45, 90 and the whole quarters, the stick at 45), the
+  leaves at 135 degrees (90 + 45) with the whole sweeps, the bi-fold zigzag; the leaves a line or hollow as the plan's
+  single doors. ~~0.25 of the double doors are bi-fold; half of the others partially open, half of those with the
+  sweep drawn back to the middle of the gap (the W).~~
+- A third of the swing doors double, over the set (the author, 2026-12-24: "two thirds single, one third double"):
+  the coin of the passages weighs the double door 0.45 against 1 (spec_simulator_plan.md); a third of the doors with no
+  opening (R24) and of those glued to a wall (R51) double.
+- Apart in 0.3 of the double doors, any brush, 10-50% of the gap between the leaves (the author, 2026-12-24: "as
+  before"). ~~None apart (the author, 2026-12-24, the doors as v101.35, `DOORS_V101`): the leaves always meet in the
+  middle.~~
   ~~0.25 of the swing double doors~~ ~~0.3 of the double doors, swing and folding alike, whatever their opening (2026-12-19, the author: "the openness should not concern you; all as before, but 30% with emptiness between the leaves"), have their leaves apart, ~~10-30%~~ ~~10-45%~~ 10-50% (2026-12-19, the author's crop: about 40%) of the gap between the closed tips (2026-12-19); the
   label as ever, one polygon over the gap and both swings, across the paper between them.~~
 - French doors: a second double door through a pier of 0.6-1.6 thicknesses, partially open at 25-60 degrees when the

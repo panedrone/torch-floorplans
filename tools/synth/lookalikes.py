@@ -27,7 +27,7 @@ P_DOOR_GLUED = 1.0  # R51 (back 2026-12-15, the author: a door that grows into a
 GLUED_DOORS_N = (1, 2)  # ... this many tried a plan ...
 
 
-GLUED_SWING_DOUBLE = 0.35  # ... this share of them a double door, two leaves and two sweeps; unlabelled
+GLUED_SWING_DOUBLE = 0.33  # ... this share of them a double door (a third, the author, 2026-12-24; ~~0.35~~), two leaves and two sweeps; unlabelled
 
 
 # R24: there is no door without an opening -- the share of the plans that get NOGAP_N tries of an unlabelled swing
@@ -217,10 +217,16 @@ def balance_lookalikes(lay, walls, rooms, ink, rnd):
                 break
 
 
+P_NOGAP_DOUBLE = 0.33  # the swings with no opening: a third double (the author, 2026-12-24: "a third, for an even
+# count"; ~~0.35~~)
+
+
 def _nogap_door_kind(rnd):
     """a swing door as the real ones are drawn (the same shares of single and double, of the sweeps): -> kind, hinge"""
-    double = rnd.random() < 0.35
+    double = rnd.random() < P_NOGAP_DOUBLE
     hinge = 0 if double else rnd.choice([0, 1])
+    if DOOR_BRUSHES:  # as door_look() (the author, 2026-12-24): the brushes; no folding one, never drawn here
+        return ("door2" if double else "door"), door_brush(rnd, double, fold=False)
     if DOORS_V101:  # as door_look() (the author, 2026-12-24)
         return ("door2" if double else "door"), door_v101(rnd, double, hinge)
     ang = 90 if rnd.random() < P_DOOR_90 else rnd.randint(*DOOR_ANG)  # a coin, then even (2026-12-22)  # as door_look() (2026-12-22)

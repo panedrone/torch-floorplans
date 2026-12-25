@@ -1,0 +1,46 @@
+[
+ {
+  "version": "v199",
+  "epoch": 200,
+  "date": "2026-12-25",
+  "images": 181,
+  "poly_ap": 0.206,
+  "poly_ap50": 0.565,
+  "per_class_ap50": {
+   "wall": 0.72,
+   "window": 0.843,
+   "door": 0.761,
+   "door-s": 0.175,
+   "door2": 0.457,
+   "opening": 0.431
+  },
+  "wall_ends": {
+   "over": 0.024,
+   "under": 0.014,
+   "long_over": 0.032,
+   "long_under": 0.035
+  }
+ },
+ {
+  "version": "v198",
+  "epoch": 200,
+  "date": "2026-12-25",
+  "images": 181,
+  "poly_ap": 0.198,
+  "poly_ap50": 0.547,
+  "per_class_ap50": {
+   "wall": 0.724,
+   "window": 0.78,
+   "door": 0.759,
+   "door-s": 0.175,
+   "door2": 0.439,
+   "opening": 0.404
+  },
+  "wall_ends": {
+   "over": 0.025,
+   "under": 0.015,
+   "long_over": 0.033,
+   "long_under": 0.035
+  }
+ }
+]

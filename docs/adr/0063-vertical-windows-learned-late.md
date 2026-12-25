@@ -4,7 +4,8 @@
   windows are those with something pressed to their side. Decided by the author the same day: tiles run up to the
   windows and built-in cabinets along them, in the generator (spec of the floors and of the furniture). Trained in
   v191 (below, "Result"): the author's check on a drawing of type 3's step windows passed. Not closed: the real test
-  set's windows by direction not counted.
+  set's windows by direction not counted. The tiles withdrawn by the author, 2026-12-24, after v197: "we brought it
+  in too harshly" (`P_TILES` 0); the cabinets along the windows stay.
 - Date: 2026-12-24
 
 ## Context

@@ -65,9 +65,16 @@ another wall is not drawn. Only text may lie over a door: room names and dimensi
   half bathroom and a laundry under "Half Bathroom / 25.00 sq ft / 5' x 5'" not found): a block of two or three
   lines -- the name in title case, the area, the dimensions -- lying in the swing from the gap's line on, the leaf
   and the arc drawn over it.
-- Amended 2026-12-24 (the author: the doors as v101.35; `DOORS_V101`, `door_v101()`): the leaf at 90 degrees on 0.65
+- Amended 2026-12-24, later (the author: "some doors come out very reluctantly"; `DOOR_BRUSHES`, `door_brush()`): a
+  swing door by brushes, one of them at random, every one alike. A single door one of three: the sector, the leaf at
+  45 degrees and its arc back to the closed place; the leaf at 90 and the whole quarter; the stick, the leaf at 45
+  and a straight line from its tip to the wall (strictly 45, the author: "a leaf with no arc and no stick I have seen
+  too, but for us strictly 45"). The leaf a line or hollow, one style a plan by a coin (`P_DOOR_HOLLOW` 0.5): hollow,
+  an outline `DOOR_HOLLOW_W` 4 px at the network's input wide inside the swing, its hinge end left to the wall. The
+  doors with no opening (R24) by the same brushes.
+  ~~Amended 2026-12-24 (the author: the doors as v101.35; `DOORS_V101`, `door_v101()`): the leaf at 90 degrees on 0.65
   of the single doors and 0.5 of the double ones, the others 20-70 degrees, as v101.35 drew them (v193 e200 against
-  v101.35 on the real test: the double doors 0.24 against 0.49). ~~Amended 2026-12-22, later (the author: "yes, do it"): the leaf at 90 degrees on half of the swing doors, a coin a
+  v101.35 on the real test: the double doors 0.24 against 0.49).~~ ~~Amended 2026-12-22, later (the author: "yes, do it"): the leaf at 90 degrees on half of the swing doors, a coin a
   door (`P_DOOR_90`), the others even from 20 to 120 -- with every angle alike a door at 90 fell to one in a hundred,
   and the double doors of the real test fell from 0.39 (v172) to 0.20 (v173).
 - ~~The leaf of every swing door at an angle even from 20 to 120 degrees~~ (the author, 2026-12-22, on a commercial plan of

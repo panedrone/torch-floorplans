@@ -30,8 +30,11 @@ PASS_ROUNDS = 3
 # the author, 2026-12-22: those rounds may go one gap past a wall's count (R101), a solid wall's too -- in the closed
 # rooms half the stretches lay in walls whose count was spent, a solid wall by them in most
 PASS_OVER = 1
-PASS_W = {"door": 1.0, "door2": 1.0, "door-s": 1.0, "opening": 1.0, "empty": 1.0, "garage": 1.0}  # the kinds' base
-# weights (the same: the coin alone evens them out within a plan, the base what never fits as often)
+PASS_W = {"door": 1.0, "door2": 0.45, "door-s": 1.0, "opening": 1.0, "empty": 1.0, "garage": 1.0}  # the kinds' base
+# weights (the same: the coin alone evens them out within a plan, the base what never fits as often); the double
+# door's 0.45 (the author, 2026-12-24): a third of all the swing doors over the set double, two thirds single --
+# measured 0.339 and 0.315 on two sets of 300 plans with the label boxes kept apart (label_free()); ~~0.65~~ before
+# them (0.338, 0.321), 0.34-0.37 at ~~1.0~~
 PASS_PULL = 2  # the coin: a kind's weight its base over (1 + as many of it on the plan) to this power
 P_PASS_MORE = 0.5  # a pair of rooms already reached one from the other: one more passage between them in this share
 P_PASS_OUT = 0.3  # ... a room and the outside
@@ -52,7 +55,7 @@ DOOR_ONE_A_PLAN = True  # True: every door of a plan _DOOR_W wide, a double door
 # against v178's 0.544)~~; the step windows, the tiles and the cabinets measure by _DOOR_W either way
 # ~~DOOR_T = 6.0: the single door's gap, this many thicknesses of the plan's inner walls (docs/adr/0062: 1062 doors of
 # 317 drawings, median 6.00)~~ withdrawn by the author, 2026-12-24, after v195 (above)
-GAP_MIN = {"window": (1.25, 12.0), "door": (0.0 if DOOR_ONE_A_PLAN else 2.0, 14.0), "door-s": (1.8, 20.0),
+GAP_MIN = {"window": (1.0, 12.0), "door": (0.0 if DOOR_ONE_A_PLAN else 2.0, 14.0), "door-s": (1.8, 20.0),
            "door2": (0.0 if DOOR_ONE_A_PLAN else 3.0, 22.0),
            "opening": (3.0, 20.0)}  # door 0.0 / door2 0.0 thicknesses under DOOR_ONE_A_PLAN (the author, 2026-12-23,
 # his crops: a door stands in a thick wall too, its width the plan's one)  # a gap of each kind at least this many thicknesses of its wall and this many px
@@ -72,6 +75,7 @@ class Room:
 
     def __init__(self, walls):
         self.walls, self.swings, self.clears, self.fires = walls, [], {}, []
+        self._lab = {}  # the turned boxes of the labelled gaps, reckoned once (label_box())
         self._bbs = {}  # a polygon's points and box, reckoned once (hits() runs thousands of times a plan)
 
     def _pts(self, key, pp):
@@ -153,6 +157,70 @@ def clear_ok(room, wl, a, b, skip=None):
     return joined <= max(4, 0.05 * area) and apart <= 4 and taken <= 4
 
 
+LABEL_OVER = 0.0  # px: two labelled gaps' straight boxes in the turned drawing overlap by no more, touching allowed (the author,
+# 2026-12-24: "see that they do not get into one another by the bounding boxes"; 26 pairs of doors in 7 plans of 40
+# did, nearly all in turned plans, two doors on both sides of a wall or at one corner, their marks apart)
+_TURN = [0.0]  # the plan's turn in degrees (R91), set by _one_plan_try() before any gap is cut
+
+
+def gap_label(wl, a, b, kind, side, hinge):
+    """the label polygon of a gap as render's labels() makes it, or None: a window or a gap with no label"""
+    if kind in ("door", "door2"):
+        return door_label(wl, a, b, kind, side, hinge)
+    if kind == "door-s" and SLIDE_DRAWN:
+        if (a, b) in getattr(wl, "slide", {}) or (a, b) not in getattr(wl, "slide_max", {}):
+            return slide_label(wl, a, b)
+        out, off = wl.slide_max[(a, b)]  # not drawn yet: its leaves at the most (slide_ok())
+        ga, gb = gap_run(wl, a, b, DOOR_GRIP)
+        return seg_rect(wl.p0, wl.p1, wl.t + 2 * off, a=ga - out, b=gb + out)
+    if kind == "opening" and OPEN_DRAWN:
+        return opening_label(wl, a, b)
+    return None
+
+
+def turned_box(poly):
+    """the straight box of a polygon in the drawing turned by _TURN (cv2.getRotationMatrix2D's sense) -> x0, y0, x1, y1;
+    the shift and the scale after it move every box alike"""
+    th = math.radians(_TURN[0])
+    c, s = math.cos(th), math.sin(th)
+    p = np.float64(poly).reshape(-1, 2)
+    x, y = c * p[:, 0] + s * p[:, 1], -s * p[:, 0] + c * p[:, 1]
+    return float(x.min()), float(y.min()), float(x.max()), float(y.max())
+
+
+def boxes_over(p, q):
+    """two turned boxes overlap by more than LABEL_OVER both ways"""
+    return min(p[2], q[2]) - max(p[0], q[0]) > LABEL_OVER and min(p[3], q[3]) - max(p[1], q[1]) > LABEL_OVER
+
+
+def label_free(room, wl, a, b, kind, side, hinge, more=()):
+    """a gap's label meets no labelled gap's cut so far by its turned straight box (LABEL_OVER); the gap's own place
+    on wl left out. Reckoned with the gap cut in wl (and the cuts `more` of wl, a pair placed together): a label's grip
+    of the wall at a jamb (R102) reaches as far as the next gap's half-pier, so the labels on wl are those of the wall
+    as it will stand"""
+    new = (a, b, kind, side, hinge)
+    keep = wl.cuts
+    wl.cuts = sorted([c for c in keep if not (c[0] < b and c[1] > a)] + [new] + list(more))
+    try:
+        poly = gap_label(wl, *new)
+        if poly is None:
+            return True
+        box = turned_box(poly)
+        for o in [wl] + [o for o in room.walls if o is not wl]:
+            for c in o.cuts:
+                if c == new:
+                    continue
+                key = (id(o), o.p0, o.p1, o.t, c) + ((tuple(o.cuts),) if o is wl else ())
+                if key not in room._lab:
+                    q = gap_label(o, *c)
+                    room._lab[key] = turned_box(q) if q is not None else None
+                if room._lab[key] is not None and boxes_over(box, room._lab[key]):
+                    return False
+        return True
+    finally:
+        wl.cuts = keep
+
+
 def door_ok(room, wl, a, b, kind, side, hinge, skip):
     """R31, R54: a door's box covers no other wall beyond its jambs (4 px and a twentieth of the box), no swing, no
     clearance of another gap, no fireplace beyond 4 px; inside the sheet"""
@@ -162,7 +230,7 @@ def door_ok(room, wl, a, b, kind, side, hinge, skip):
     if not clip_ok(box):
         return False
     joined, apart, taken, area = room.hits(box, wl, skip, DOOR_INK)
-    return joined + apart <= max(4, 0.05 * area) and taken <= 4
+    return joined + apart <= max(4, 0.05 * area) and taken <= 4 and label_free(room, wl, a, b, kind, side, hinge)
 
 
 def cap_ok(wl, k=1):
@@ -179,6 +247,8 @@ def win_fit(wl):
 def door_look(rnd, double):
     """the hinge field of a swing door: the hinge, door2's bi-fold (2), a part open with its angle and arc mode
     (door_code())"""
+    if DOOR_BRUSHES:  # the author, 2026-12-24: one of the brushes
+        return door_brush(rnd, double)
     if double:
         hinge = 2 if rnd.random() < 0.25 else 0
     else:
@@ -604,6 +674,8 @@ def try_pass(wl, s0, s1, group, rnd, room, tally):
                 cut = (a, b, "door-s", 0, 3 if group == "inner" and rnd.random() < 0.45 else 0)  # a wardrobe's
             else:
                 cut = (a, b, kind, 0, 0)
+            if not label_free(room, wl, *cut):  # the label boxes apart (the author, 2026-12-24)
+                continue
             room.clears[gid] = clear_box(wl, a, b)
             wl.cuts = sorted(wl.cuts + [cut])
             n0 = sum(c[2] == "door2" for c in wl.cuts)
@@ -689,7 +761,7 @@ def make_passages(walls, cells, rnd, room):
         for kind in coin(PASS_KINDS["small"], tally, rnd):
             if kind == "door-s":
                 if GAP_SLIDE_LEN[0] * S <= L <= GAP_SLIDE_LEN[1] * S and L >= SLIDE_MIN_T * wl.t \
-                        and slide_ok(wl, a, b, rnd):
+                        and slide_ok(wl, a, b, rnd) and label_free(room, wl, a, b, "door-s", 0, 0):
                     cut = (a, b, "door-s", 0, 0)
             else:
                 cut = try_door(room, wl, a, b, kind, rnd, gid)

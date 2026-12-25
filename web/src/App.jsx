@@ -17,6 +17,12 @@ const sameImage = (a, b) => a.gallery === b.gallery && a.file === b.file && a.ur
 
 const BACKDROP_KEY = "torch-floorplans.backdrop";
 const CONF_KEY = "torch-floorplans.conf";
+const VIEW_KEY = "torch-floorplans.view";
+
+// the saved view by its name in VIEWS, both fitted at first
+function loadView() {
+    return VIEWS[localStorage.getItem(VIEW_KEY)] ?? VIEWS.fitFit;
+}
 
 // the saved confidence of the slider, CONF_DEFAULT at first
 function loadConf() {
@@ -34,7 +40,14 @@ export function App() {
     // {gallery: image} | {file: File, save, again} | {url: string, save, again}; again (a time stamp) makes every
     // click of Predict a new request, the same URL or file too
     const [picked, setPicked] = useState(null);
-    const [view, setView] = useState(VIEWS.fitFit);
+    // the view, kept in the browser between visits as the others
+    const [view, setView] = useState(loadView);
+    useEffect(() => {
+        const name = Object.keys(VIEWS).find((k) => VIEWS[k] === view);
+        if (name) {
+            localStorage.setItem(VIEW_KEY, name);
+        }
+    }, [view]);
     // the opacity of the drawing under the polygons, kept in the browser between visits
     const [backdrop, setBackdrop] = useState(loadBackdrop);
     useEffect(() => {

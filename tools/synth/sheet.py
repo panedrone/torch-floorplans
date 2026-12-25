@@ -134,6 +134,8 @@ def render(walls, rooms, poly, rnd):
         wl.ssub = {}  # the subtypes of the sliding doors as drawn
     p_sill = P_DOOR_SILL_V101 if DOORS_V101 else P_DOOR_SILL
     sills = bool(p_sill) and rnd.random() < p_sill  # R46; no random number drawn when off
+    _DOOR_HOLLOW[:] = [True] if DOOR_BRUSHES and rnd.random() < P_DOOR_HOLLOW else []  # the plan's leaves hollow or
+    # a line, every swing door alike, the look-alikes too (the author, 2026-12-24)
     sill_look = window_look(rnd, want=_table()[0]["t2"]) if sills and DOORS_V101 else None  # a window of type 2,
     # the faces alone, one a plan (the author, 2026-12-24)
     for wl in walls:
@@ -690,6 +692,7 @@ def _one_plan_try(job, n):
     _OPEN_DASH[:] = list(OB.throw(od))
     tr = random.Random(f"{key}:turn")  # R91: its own dice, the plan's stream untouched
     turn = tr.uniform(*TURN_DEG) if tr.random() < P_TURN else 0.0
+    _TURN[0] = turn  # the label boxes of the gaps kept apart as the turned drawing has them (label_free())
     co, si = abs(math.cos(math.radians(turn))), abs(math.sin(math.radians(turn)))
     LT = _LT = max(CW * co + CH * si, CW * si + CH * co)  # the long side of the turned drawing
     _AL = max(CW, CH)  # the area's own (2026-12-23)

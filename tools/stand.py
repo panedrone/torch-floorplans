@@ -65,6 +65,8 @@ def fresh():
     """the generator's per-plan state (PLAN_STATE) as a fresh process has it"""
     for k, v in PLAN_STATE.items():
         setattr(sp, k, v)
+    sp._TURN[:] = [0.0]  # the plan not turned (the label boxes, label_free()), its leaves lines (_DOOR_HOLLOW): kept in
+    sp._DOOR_HOLLOW[:] = []  # place, the generator's parts hold these very lists
 
 
 def drawn(cls, name):

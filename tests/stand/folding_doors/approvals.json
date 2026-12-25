@@ -1,8 +1,10 @@
 {
- "date": "2026-12-21",
- "note": "2026-12-21: the swing and folding doors take 3 px of the wall at each jamb again (DOOR_GRIP, the author)",
+ "date": "2026-12-24",
+ "note": "the author, 2026-12-24: the door brushes (three single, five double, the leaves a line or hollow), the label boxes apart",
  "cases": [
   "apart",
+  "hollow",
+  "hollow_apart",
   "knobs",
   "narrow",
   "other_side",

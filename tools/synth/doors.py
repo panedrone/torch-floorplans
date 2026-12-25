@@ -72,6 +72,51 @@ def door_v101(rnd, double, hinge):
     return hinge
 
 
+DOOR_BRUSHES = True  # the author, 2026-12-24: the swing doors by brushes, one of them at random alike (door_brush());
+# over door_v101()'s leaf, the rest of DOORS_V101 (the sill) as it is
+DOOR1_BRUSHES = {"sector45": (45, 2), "arc90": (90, 0), "stick45": (45, 3)}  # name: (the leaf's angle, the arc mode of
+# door_code()) -- the leaf at 45 and its arc back to the closed place (a sector), at 90 and the whole quarter, at 45 and
+# a straight stick from its tip to the wall
+DOOR2_BRUSHES = ("sector45", "arc90", "stick45", "open135", "fold")  # the single ones', the leaves at 135 (90 + 45)
+# with the whole sweeps, the folding zigzag; the leaves apart by P_DOOR2_APART in any of them
+P_DOOR_HOLLOW = 0.5  # the plans whose every leaf is hollow, an outline DOOR_HOLLOW_W px at the network's input wide
+DOOR_HOLLOW_W = 4.0  # (the author, 2026-12-24: "a leaf as a line or hollow", one style a plan, the double doors as the single)
+_DOOR_HOLLOW = []  # the plan's style, set by render() (empty: a line)
+
+
+def door_brush(rnd, double, fold=True):
+    """the hinge field of a swing door by its brush (the author, 2026-12-24): a single door one of DOOR1_BRUSHES, a
+    double one one of DOOR2_BRUSHES, every one alike; the hinge side at random; a double door's leaves apart by
+    P_DOOR2_APART; fold False: the folding one left out (the doors with no opening, R24, never folding)"""
+    name = rnd.choice([b for b in DOOR2_BRUSHES if fold or b != "fold"] if double else sorted(DOOR1_BRUSHES))
+    if name == "fold":
+        hinge = 2
+    else:
+        ang, mode = (135, 0) if name == "open135" else DOOR1_BRUSHES[name]
+        hinge = (0 if double else rnd.choice([0, 1])) + (0 if ang == 90 else 100 * ang) + 100000 * mode
+    if double and rnd.random() < P_DOOR2_APART:
+        hinge += 1000000 * rnd.randint(*DOOR2_APART)
+    return hinge
+
+
+def hollow_leaf(img, p, q, inside, ink, lw):
+    """a hollow leaf from p to q: an outline DOOR_HOLLOW_W px at the network's input wide, its one long side the leaf's
+    line, the rest toward `inside` (a point of the door's label: the leaf stays on the label's edge), white within"""
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    d = q - p
+    L = float(np.hypot(*d))
+    if L < 1.0:
+        return
+    n = np.array([-d[1], d[0]]) / L * DOOR_HOLLOW_W / max(_TSCALE or 1.0, 1e-6)
+    m = (p + q) / 2
+    if np.dot(np.asarray(inside, float) - m, n) < 0:
+        n = -n
+    u = d / L  # the hinge end left open and the fill a px off it: the hinge sits on the wall's face, the wall closes
+    # the outline there, and no white comes into the wall (a door glued to a whole wall, R51)
+    cv2.fillPoly(img, [ipoly([tuple(p + u), tuple(q), tuple(q + n), tuple(p + u + n)])], 255, cv2.LINE_8)
+    cv2.polylines(img, [ipoly([tuple(p + u), tuple(q), tuple(q + n), tuple(p + u + n)])], False, ink, lw, cv2.LINE_AA)
+
+
 P_DOOR_TEXT = 0.6  # share of plans with room labels lying over door swings (each door then 0.35)
 
 
@@ -278,6 +323,8 @@ def slide_ok(wl, a, b, rnd):
     out = SB.SLID_OUT[1] * L if name == "slid" else SLIDE_POCKET[1] * L if name == "pocket" else 0.0
     if not clip_ok(seg_rect(wl.p0, wl.p1, wl.t + 20 * u, a=a - out, b=b + out)):
         return False
+    wl.slide_max = {**getattr(wl, "slide_max", {}), (a, b): (out, 10 * u)}  # its label at the most, before it is
+    # drawn: the label boxes kept apart (label_free(), the author, 2026-12-24)
     if name == "pocket":
         return bool(slide_room(wl, a, b, SLIDE_POCKET[0] * (b - a)))
     return name is not None
@@ -764,7 +811,13 @@ def draw_door(img, wl, a, b, kind, side, hinge, ink, lw):
     if kind == "door2" and door_code(hinge)[0] == 2:  # bi-fold zigzag
         pts = fold_points(wl, a, b, side, hinge)
         parts = [pts[:3], pts[3:]] if len(pts) == 6 else [pts]  # apart: two V's, nothing between them
-        cv2.polylines(img, [ipoly(p) for p in parts], False, ink, lw, cv2.LINE_AA)  # thin, as on the real plans
+        if _DOOR_HOLLOW:  # the plan's hollow leaves (the author, 2026-12-24): each panel an outline, toward the wall
+            wall_pt = at(wl.p0, wl.p1, (a + b) / 2, side * wl.t / 2)
+            for part in parts:
+                for p, q in zip(part[:-1], part[1:]):
+                    hollow_leaf(img, p, q, wall_pt, ink, lw)
+        else:
+            cv2.polylines(img, [ipoly(p) for p in parts], False, ink, lw, cv2.LINE_AA)  # thin, as on the real plans
         if (a * 7) % 10 < 5:  # small hinge knobs at the folds on about half of them (real ones often have them)
             for k in ((1, 4) if len(pts) == 6 else (1, 3)):
                 cv2.circle(img, tuple(int(round(v)) for v in pts[k]), max(1, int(wl.t * 0.15)), ink, -1, cv2.LINE_AA)
@@ -772,7 +825,10 @@ def draw_door(img, wl, a, b, kind, side, hinge, ink, lw):
     _, _, leaves = door_geom(wl, a, b, kind, side, hinge)
     _, ang, mode = door_code(hinge)
     for h, tip, arc in leaves:
-        cv2.line(img, ipoly([h])[0], ipoly([tip])[0], ink, lw + 1, cv2.LINE_AA)
+        if _DOOR_HOLLOW:  # the plan's hollow leaves (the author, 2026-12-24): the outline inside the swing
+            hollow_leaf(img, h, tip, arc[-1] if ang < 90 else arc[len(arc) // 2], ink, lw)
+        else:
+            cv2.line(img, ipoly([h])[0], ipoly([tip])[0], ink, lw + 1, cv2.LINE_AA)
         if mode == 0:
             # a partially open leaf gets a short arc at its tip (as on real plans), not the whole sweep
             cv2.polylines(img, [ipoly(arc if ang >= 90 else arc[:max(4, len(arc) // 3)])], False, ink, lw,

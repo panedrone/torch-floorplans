@@ -30,13 +30,20 @@ CASES = {
     "partial_short": (10, 4500, 4, {}, "partly open, 45 degrees: short arcs at the tips; labelled as the whole arcs close"),
     "past_90": (10, 12000, 4, {}, "open past the right angle, 120 degrees (the author, 2026-12-22): the whole sweeps, the tips past the hinges, labelled out to them"),
     "partial_no_arc": (10, 100000 + 3500, 5, {}, "partly open, 35 degrees, no arcs"),
+    "open_135": (10, 13500, 4, {}, "the brush open135 (the author, 2026-12-24): the leaves at 135 degrees, the whole sweeps"),
+    "sector_45": (10, 4500 + 200000, 6, {}, "the brush sector45: both leaves at 45 degrees, the arcs back to the middle"),
+    "stick_45": (10, 4500 + 300000, 7, {}, "the brush stick45: both leaves at 45 degrees, a straight stick from each tip to the middle"),
+    "hollow_open": (10, 0, 1, {"hollow": True}, "the plan's leaves hollow (the author, 2026-12-24): fully open"),
+    "hollow_135": (10, 13500, 4, {"hollow": True}, "hollow leaves at 135 degrees"),
+    "hollow_stick_45": (10, 4500 + 300000, 7, {"hollow": True}, "hollow leaves, the brush stick45"),
+    "hollow_apart": (10, 1000000 * 20, 8, {"hollow": True}, "hollow leaves short of the middle: a fifth of the gap between"),
     "sweep_w": (10, 200000 + 4000, 6, {}, "partly open, the sweeps drawn back to the middle: a W touching the wall"),
     "sweep_chord": (10, 300000 + 5000, 7, {}, "partly open, a straight line from each tip back to the middle"),
     "apart": (10, 1000000 * 20, 8, {}, "fully open, the leaves short of the middle: paper of a fifth of the gap between"),
     "apart_partial": (10, 1000000 * 40 + 200000 + 4500, 14, {}, "the author's crop: partly open, 45 degrees, the sweeps back to the wall, two fifths of the gap between the leaves"),
     "french": (10, 0, 9, {"french": 100 * 40}, "French doors: a second double door through a pier, partly open: two"),
     "sidelights": (12, 0, 10, {"sidelights": True}, "sidelights: narrow windows at both jambs through a pier"),
-    "sill": (12, 0, 11, {"sill": True}, "a sill in the gap, a double line at the faces, under the leaves"),
+    "sill": (12, 0, 11, {"sill": True}, "a sill in the gap, drawn as a window of type 2 (the faces alone), under the leaves"),
     # (R46, the author 2026-12-22: ~~drawn as the plan's windows~~)
     "text_over": (10, 0, 12, {"text": True}, "a room label over the swings: the leaves and the arcs drawn over it"),
     "entry_at_door": (10, 0, 13, {"entry": True}, "the mark of an entrance at an outer double door"),
@@ -56,7 +63,12 @@ def _window(img, wl, a, b, rnd):
 
 
 def draw_case(name):
-    """-> (the image of the case, [the label polygons of the doors])"""
+    """-> (the image of the case, [the label polygons])"""
+    with stand_doors.hollow(CASES[name][3].get("hollow")):
+        return _draw_case(name)
+
+
+def _draw_case(name):
     t, hinge, seed, extra = CASES[name][:4]
     rnd = random.Random(f"double_doors:{seed}")
     if extra.get("neg"):
@@ -87,7 +99,14 @@ def draw_case(name):
             sp.label_doors(img, [wl], gap, plan, rnd)
         finally:
             sp.P_DOOR_TEXT, sp.DOOR_TEXT_EACH, sp.DOOR_TEXT_BLOCK = keep
-    if extra.get("sill"):  # R46: a double line at the faces (the author, 2026-12-22)
+    if extra.get("sill") and sp.DOORS_V101:  # R46 as v101.35: a window of type 2 (the author, 2026-12-24)
+        wl.tones = ("solid", 0, None)
+        keep = sp._WB_LOOKS, sp._WB_W  # the window table read here put back (build_run's check)
+        try:
+            sp.sill_window(img, wl, A, B, sp.window_look(rnd, want=sp._table()[0]["t2"]), rnd)
+        finally:
+            sp._WB_LOOKS, sp._WB_W = keep
+    elif extra.get("sill"):  # R46: a double line at the faces (the author, 2026-12-22)
         sp.draw_sill(img, wl, A, B, 0)
     labels = []
     for a, b, kind, s, hg in wl.cuts:

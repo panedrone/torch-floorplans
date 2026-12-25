@@ -171,7 +171,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         "figured gaps": lambda: [sp.P_FIG, sp.FIG_GAPS, *sp.FIG_NARROW, *sp.FIG_WIDEN, sp.FIG_KEEP, sp.FIG_SPLAY],
         "windows sunk into the wall": lambda: [sp.P_WIN_SUNK, *sp.WIN_SUNK_DEPTH],
         "a line along the outer face; piers between windows": lambda: [sp.P_FACE_LINE, sp.PIER_WIN, *sp.PIER_WIN_LEN],
-        "window lengths": lambda: list(sp.WIN_LEN_T),
+        "window lengths": lambda: [sp.WIN_MIN_T, *[v for p in sp.WIN_MAX_T for v in p]],
         "windows through posts": lambda: [sp.P_WIN_POSTS, *sp.WIN_POST_LEN, sp.WIN_POST_MIN],
         "rows of small windows": lambda: [sp.P_WIN_ROW],
         "window lines against their wall and paper": lambda: [sp.WIN_EDGES_T, sp.WIN_BG_OVER, sp.WIN_MIN_T, sp.HAIR_SEEN],
@@ -579,6 +579,38 @@ class TestFiguredGaps(unittest.TestCase):
             sp.P_FIG, sp.FIG_GAPS, sp.PX = old
         self.assertGreater(figured, 100)
         self.assertGreater(splayed, 20)
+
+
+class TestDoorBrushes(unittest.TestCase):
+    """the swing doors by brushes (the author, 2026-12-24): a single door one of three, a double one of five, every one
+    alike; the doors with no opening never folding; a double door apart in P_DOOR2_APART"""
+
+    @staticmethod
+    def brush(hinge, double):
+        code, ang, mode = sp.door_code(hinge)
+        if double and code == 2:
+            return "fold"
+        return {(45, 2): "sector45", (90, 0): "arc90", (45, 3): "stick45", (135, 0): "open135"}[(ang, mode)]
+
+    def test_brushes_alike(self):
+        rnd = random.Random(3)
+        for double, names in ((False, {"sector45", "arc90", "stick45"}), (True, set(sp.DOOR2_BRUSHES))):
+            n = 3000
+            got = collections.Counter(self.brush(sp.door_brush(rnd, double), double) for _ in range(n))
+            with self.subTest(double=double):
+                self.assertEqual(set(got), names)
+                for k, v in got.items():
+                    self.assertAlmostEqual(v / n, 1 / len(names), delta=0.03, msg=k)
+
+    def test_no_fold_without_opening(self):
+        rnd = random.Random(4)
+        self.assertTrue(all(sp.door_code(sp.door_brush(rnd, True, fold=False))[0] != 2 for _ in range(500)))
+
+    def test_apart_share(self):
+        rnd = random.Random(5)
+        apart = sum(sp.door_apart(sp.door_brush(rnd, True)) > 0 for _ in range(3000)) / 3000
+        self.assertAlmostEqual(apart, sp.P_DOOR2_APART, delta=0.03)
+        self.assertFalse(any(sp.door_apart(sp.door_brush(rnd, False)) for _ in range(500)), "a single door apart")
 
 
 class TestGluedDoors(unittest.TestCase):

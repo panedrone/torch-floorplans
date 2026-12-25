@@ -30,6 +30,11 @@ CASES = {
     "partial_70": (10, 7000, 4, {}, "partly open, 70 degrees: a short arc"),
     "past_90": (10, 11500, 3, {}, "open past the right angle, 115 degrees (the author, 2026-12-22): the whole sweep, the leaf's tip past the hinge, labelled out to it"),
     "partial_no_arc": (10, 100000 + 3000 + 1, 5, {}, "partly open, 30 degrees, no arc: labelled as the whole arc would close"),
+    "sector_45": (10, 4500 + 200000, 3, {}, "the brush sector45: the leaf at 45 degrees, its arc back to the closed place (the author, 2026-12-24)"),
+    "stick_45": (10, 4500 + 300000, 3, {}, "the brush stick45: the leaf at 45 degrees, a straight stick from its tip to the wall"),
+    "hollow_90": (10, 0, 1, {"hollow": True}, "the plan's leaves hollow (the author, 2026-12-24): the leaf an outline inside the swing, at 90"),
+    "hollow_sector_45": (10, 4500 + 200000, 3, {"hollow": True}, "a hollow leaf, the brush sector45"),
+    "hollow_stick_45": (10, 4500 + 300000, 3, {"hollow": True}, "a hollow leaf, the brush stick45"),
     "thin_wall": (5, 0, 6, {}, "in a thin wall"),
     "thick_wall": (20, 1, 7, {}, "in a thick wall"),
     "sill": (12, 0, 8, {"sill": True}, "a sill in the gap, drawn as a window of type 2 (the faces alone), under the leaf: still a door"),
@@ -107,8 +112,28 @@ def _negative(name, t, extra, rnd):
     return img[:NEG_H, :W].copy(), labels
 
 
+def hollow(on):
+    """the plan's hollow leaves (sp._DOOR_HOLLOW) for one case, put back after: a context"""
+    import contextlib
+
+    @contextlib.contextmanager
+    def ctx():
+        keep = list(sp._DOOR_HOLLOW)
+        sp._DOOR_HOLLOW[:] = [True] if on else []
+        try:
+            yield
+        finally:
+            sp._DOOR_HOLLOW[:] = keep
+    return ctx()
+
+
 def draw_case(name):
     """-> (the image of the case, [the label polygon of the door, if any])"""
+    with hollow(CASES[name][3].get("hollow")):
+        return _draw_case(name)
+
+
+def _draw_case(name):
     t, hinge, seed, extra = CASES[name][:4]
     rnd = random.Random(f"doors:{seed}")
     if {"glued", "corner", "joint", "pier"} & set(extra):

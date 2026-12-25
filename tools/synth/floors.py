@@ -21,7 +21,7 @@ P_ZONES = 0.4
 # tiles (the author, 2026-12-24, ADR 0063: the real windows of a toilet with its tiles run up to them were missed): of
 # the plans that are not clean, this share draw the small rooms' floors as a grid of thin lines, square tiles, the grid
 # run to the walls' faces and to the windows' inner lines (the gaps cut out after, render()); unlabelled
-P_TILES = 0.3  # not the author's number
+P_TILES = 0.0  # off (the author, 2026-12-24, after v197: "we brought it in too harshly"); ~~0.3, not the author's number~~
 TILE_ROOMS = 0.6  # ... of the small rooms of such a plan, this share tiled (not the author's number)
 TILE_ROOM_MAX = 0.02  # ... a room of this share of the sheet's area at most is small, the small rooms of the plan too
 TILE_DOORS = (2.5, 4.5)  # ... a tile this many times narrower than the plan's single door (the real ones: about 3.5)

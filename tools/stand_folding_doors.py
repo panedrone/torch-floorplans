@@ -25,8 +25,11 @@ CASES = {
     "wide": (10, 81.0, 281.0, 1, "a wide gap: a deep W"),
     "other_side": (10, 110.0, 230.0, -1, "folded to the other side of the wall"),
     "apart": (10, 81.0, 281.0, 1, "the author's crop: a V at each jamb, two fifths of the gap empty between them"),
+    "hollow": (10, 110.0, 230.0, 1, "the plan's leaves hollow (the author, 2026-12-24): each panel an outline toward the wall"),
+    "hollow_apart": (10, 81.0, 281.0, 1, "hollow panels, a V at each jamb, two fifths of the gap empty between them"),
 }
-HINGE = {"apart": 2 + 1000000 * 40}  # the hinge field where it is not the plain bi-fold 2 (door_apart(): the paper
+HOLLOW = ("hollow", "hollow_apart")
+HINGE = {"apart": 2 + 1000000 * 40, "hollow_apart": 2 + 1000000 * 40}  # the hinge field where it is not the plain bi-fold 2 (door_apart(): the paper
 # between the leaves, per cent of the gap, x 1000000)
 
 
@@ -39,5 +42,6 @@ def draw_case(name):
     h = HINGE.get(name, 2)
     wl.cuts = [(a, b, "door2", side, h)]
     stand_doors._wall(img, wl, wl.cuts, 0)
-    sp.draw_door(img, wl, a, b, "door2", side, h, 0, 1)
+    with stand_doors.hollow(name in HOLLOW):
+        sp.draw_door(img, wl, a, b, "door2", side, h, 0, 1)
     return img, [sp.door_label(wl, a, b, "door2", side, h)]

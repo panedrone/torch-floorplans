@@ -245,10 +245,12 @@ class Wall:
 
 
 def win_len_t(wl, rnd):
-    """R84: a window's gap, a number of thicknesses of its wall drawn from the real deciles (straight between them)"""
-    u = rnd.random() * (len(WIN_LEN_T) - 1)
-    i = min(int(u), len(WIN_LEN_T) - 2)
-    return (WIN_LEN_T[i] + (u - i) * (WIN_LEN_T[i + 1] - WIN_LEN_T[i])) * wl.t
+    """R84 (the author, 2026-12-24): a window's gap even from WIN_MIN_T thicknesses of its own wall (a square) to the
+    most WIN_MAX_T gives a wall of that thickness at the network's input"""
+    t = wl.t * (_TSCALE or 1.0)
+    hi = float(np.interp(t, [x for x, _ in WIN_MAX_T], [y for _, y in WIN_MAX_T]))
+    return rnd.uniform(WIN_MIN_T, max(WIN_MIN_T, hi)) * wl.t
+    # ~~the real deciles WIN_LEN_T, straight between them~~ (2026-12-24)
 
 
 def gap_len(wl, rnd, S):
@@ -873,7 +875,8 @@ def doors_at_joint(walls, rnd, S):
                        all(b + edge <= c[0] or a >= c[1] + edge for c in wl.cuts + wl.fires) and
                        all(b + edge <= c[0] or a >= c[1] + edge for c in wl.blocked if not c[0] <= s <= c[1])
                        for a, b in (left, right)) and door_ok(_ROOM, wl, *left, "door", side, 0, None) and \
-                        door_ok(_ROOM, wl, *right, "door", side, 1, None):
+                        door_ok(_ROOM, wl, *right, "door", side, 1, None) and label_free(
+                            _ROOM, wl, *left, "door", side, 0, more=((*right, "door", side, 1),)):  # the two apart
                     for (a, b), h in ((left, 0), (right, 1)):  # hinged at the far jambs
                         wl.cuts.append((a, b, "door", side, h))
                         _ROOM.swings.append(door_geom(wl, a, b, "door", side, h)[0])
@@ -901,7 +904,8 @@ def doors_by_pier(walls, rnd, S):
         side = rnd.choice([-1, 1])
         two = (((a, a + L), 0), ((a + L + pier, a + span), 1))  # hinged at the far jambs
         if cap_ok(wl, 2) and wl.free(a, a + span, wl.t + 3) and all(
-                door_ok(_ROOM, wl, x, y, "door", side, h, None) for (x, y), h in two):
+                door_ok(_ROOM, wl, x, y, "door", side, h, None) for (x, y), h in two) and label_free(
+                _ROOM, wl, *two[0][0], "door", side, two[0][1], more=((*two[1][0], "door", side, two[1][1]),)):
             for (x, y), h in two:
                 wl.cuts.append((x, y, "door", side, h))
                 _ROOM.swings.append(door_geom(wl, x, y, "door", side, h)[0])
@@ -1047,7 +1051,9 @@ def add_hall_passage(walls, poly, rnd):
                 Ld = rnd.uniform(0.35, 0.48) * L
                 c0 = dc + DOOR_INK + rnd.uniform(0.3, 1.2) * tj  # past the passage's clearance, its ink too (R54)
                 cut = (c0, c0 + Ld, "door", -sgn if k == 0 else sgn, rnd.choice([0, 1]))
-                if with_door[k] and c0 + Ld < D - X.t / 2 - tj and door_ok(_ROOM, j, *cut, None):  # R31, R54
+                if with_door[k] and c0 + Ld < D - X.t / 2 - tj and door_ok(_ROOM, j, *cut, None) and not any(
+                        boxes_over(turned_box(door_label(j, *cut)), turned_box(door_label(o, *o.cuts[0])))
+                        for o in js if o.cuts):  # R31, R54; the facing door's label box apart (the author, 2026-12-24)
                     j.cuts.append(cut)
                 js.append(j)
             if not any(j.cuts for j in js):

@@ -105,7 +105,8 @@ WIN_EDGES_T = 4.0  # "window lines against their wall and paper": a window only 
 WIN_BG_OVER = 95  # ~~120~~ (the author, 2026-12-24: a line of 160 is well seen on white) ... its lines this many levels
 # under the paper of the gap at least, as drawn ...
 WIN_LIGHT_OVER = 40  # Details, "the whole opening lighter than the wall": its light part this many levels over the wall's
-WIN_MIN_T = 2.0  # ... its gap this many wall thicknesses long at least ...
+WIN_MIN_T = 1.0  # ... its gap this many thicknesses of its own wall long at least, a square (the author, 2026-12-24;
+# ~~2.0~~: 13% of the 3216 real windows are under 2, 7% under 1.5, in thick walls down to 1.0) ...
 WIN_STEP = 2  # ... the lines this many hair widths apart (one of paper between) ...
 HAIR_SEEN = 0.9  # ... a hair this many px at the network's input at least
 WIN2_PAPER_MAX = 15.0  # type 2: the paper between its two lines this many px at the network's input at most -- the widest
@@ -152,7 +153,12 @@ WIN_MUSH_RING = 4  # ... the tone round it: the median of a ring this many px wi
 WIN_MUSH_ROUND = 20  # ... the wall left out: this many levels over its fill at least
 
 # ... the recipe: where windows stand (read by the plan: tools/synth/plan.py, order.py) ..........................
-WIN_LEN_T = (2.0, 2.4, 3.1, 3.7, 4.2, 4.7, 5.3, 5.9, 8.0, 10.0, 20.0)  # "window lengths (R84)": the real deciles, thicknesses
+WIN_MAX_T = ((5.0, 23.4), (7.0, 18.4), (9.0, 13.1), (11.5, 12.1), (15.0, 8.7), (19.5, 6.9), (30.0, 5.1))  # "window
+# lengths (R84)", the author, 2026-12-24: a window from one thickness of its own wall (a square) up to the most for that
+# thickness, even between, no table of shares -- the most the 95th percentile of the 3216 real windows (their labels'
+# boxes, px at the network's input): its own wall px -> thicknesses, straight between, the ends kept past them
+WIN_LEN_T = (2.0, 2.4, 3.1, 3.7, 4.2, 4.7, 5.3, 5.9, 8.0, 10.0, 20.0)  # ~~"window lengths (R84)": the real deciles,
+# thicknesses~~ (the author, 2026-12-24: WIN_MAX_T), kept for the record
 P_WIN_ROW = 0.4  # "rows of small windows (R86)": of the windows followed by a pier, those that go on to a row ...
 WIN_ROW_N = (3, 4)  # ... of this many windows
 PIER_WIN = 0.5  # "piers between windows (R69)": the windows followed by a short pier and another window ...
@@ -1334,21 +1340,11 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None, room=None):
         wl.pale.add((a, b))
     wl.bare.discard((a, b))
     if narrow and (not look["rims"] or look.get("type") == 5):
-        wl.bare.add((a, b))  # type 4: nothing across the gap at the wall's level; type 5 (the author, 2026-12-20): the
-        # cluster alone labelled, as type 3 -- the faces across the gap and the sill box are no window
+        wl.bare.add((a, b))  # the faces drawn across the gap: drawn by band_lines(), counted apart (sheet.py)
     wl.win[(a, b)] = (qa, qb, k) if flush and not box else (b0 + 0.5, b1 - 0.5, k)
-    # the label across: from the window's first line to its last (the author, 2026-12-21: "not the gap, the window from
-    # the first line to the last") -- the paper between them the window's, the paper outside them not; the faces drawn
-    # across the gap of types 4 and 5 no line of the window (wl.bare)
-    own = [r for r in rows if not ((a, b) in wl.bare and r[2] == "face")] or rows
-    if not hasattr(wl, "wext"):
+    if not hasattr(wl, "wext"):  # the window's first line and its last, the faces drawn across the gap among them
         wl.wext = {}
-    wl.wext[(a, b)] = (min(r[0] for r in own) + 0.5, max(r[1] for r in own) - 0.5)
-    if not hasattr(wl, "mid"):
-        wl.mid = {}
-    wl.mid.pop((a, b), None)
-    # ~~type 1: the middle alone labelled, as the cluster (the author, 2026-12-20)~~ -- 2026-12-21, the author: the bar
-    # between the faces (R01, R15) no cluster: one label face to face (wl.mid stays empty)
+    wl.wext[(a, b)] = (min(r[0] for r in rows) + 0.5, max(r[1] for r in rows) - 0.5)
     wl.wlw[(a, b)] = max(q1 - q0 for q0, q1, _ in rows)  # the thickest line
     e, fl = p["sunk"]  # R66: the frame runs this far into each wall end, its box at the far end
     if e:
@@ -1380,8 +1376,9 @@ WIN_GROWN = False  # R102 for the windows (the author, 2026-12-17, a trial from 
 def window_label(wl, a, b, grow=True):
     """the label of the window cut [a, b] (spec_simulator_windows_from_pictures, the author, 2026-12-20): a plain
     rectangle, never figured -- along from reveal to reveal, to the far ends of a frame sunk into the wall ends (the
-    widest white: the frame the window's, not the wall's); across face to face of the wall (never into a niche, R55),
-    a box wider than a thin wall and a sill box off a face outside it; type 4 across its band alone. grow: R102, its
+    widest white: the frame the window's, not the wall's); across from the window's first line to its last, the faces
+    drawn across the gap among them (never into a niche, R55), a box wider than a thin wall and a sill box off a face
+    outside it. grow: R102, its
     ends into the wall (gap_run()); False -- the gap alone, what the drawing and the windows' audit measure. The
     whole window: window_labels()"""
     s0, s1, lo, hi = _label_span(wl, a, b, grow)
@@ -1409,16 +1406,9 @@ def _label_span(wl, a, b, grow):
     es = getattr(wl, "sunk", {}).get((a, b), 0.0)
     s0, s1 = min(ga, a - es), max(gb, b + es)  # to the widest white: a frame sunk into the wall ends the window's
     ext = getattr(wl, "wext", {}).get((a, b))
-    if ext:  # every type: from the first line to the last (the author, 2026-12-21), never the paper outside them;
-        # ~~types 4 and 5 the band alone, the rest face to face of the wall~~
-        # a line on a face's pixel is at the face: never a label thinner than its wall by the snap to the pixels
+    if ext:  # across, from the window's first line to its last (spec_simulator_windows_from_pictures, "The label");
+        # a line on a face's pixel is at the face
         lo, hi = (ext[0] if ext[0] - lo >= 1.0 else lo), (ext[1] if hi - ext[1] >= 1.0 else hi)
-    elif (a, b) in getattr(wl, "bare", set()):  # types 4 and 5: across, the band alone, never the empty paper of the gap
-        # nor the faces drawn across it
-        return s0, s1, n0, n1
-    m = getattr(wl, "mid", {}).get((a, b))
-    if m:  # ~~type 1: across, its middle alone~~ (none since 2026-12-21: the bar face to face)
-        return s0, s1, m[0], m[1]
     f = getattr(wl, "fig", {}).get((a, b))
     if f:  # a figured gap (R55): its narrow part
         lo, hi = (lo, f[1]) if f[0] > 0 else (f[1], hi)

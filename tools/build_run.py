@@ -30,7 +30,9 @@ stopped build goes on from where it stopped):
      copied next to the set before the pass starts (tools/keep_generator.py);
   3. runs/r50v2_1024_VER, grey, from scratch, 200 epochs, the schedule of docs/adr/0015 and 0019 (a run stopped by
      an outage goes on from the newest eNNN.pt: the same command started again). The viewer's server finds its checkpoints
-     by itself: it looks into every run folder of runs/ (tools/serve.py, FP_CHECKPOINTS).
+     by itself: it looks into every run folder of runs/ (tools/serve.py, FP_CHECKPOINTS);
+  4. the real check (tools/real_val.py): the run's newest checkpoint on the real drawings labelled by hand
+     besides the test set (train and val of FP_REAL), its row in runs/real_val.json.
 
 What the plans look like is decided by docs/adr/0006 alone; this script only says how many and where.
 """
@@ -111,6 +113,7 @@ def main():
         step("train", f"runs/r50v2_1024_{v}", "--draw", "1", "--plans", str(PLANS), "--augment", AUGMENT,
              "--val", f"data/val_{v}", "--epochs", str(EPOCHS), "--steps", str(STEPS), *TRAIN_FLAGS,
              "--val-unaudited", "--workers", str(DRAW_WORKERS))
+        step("real_val", v)
         finished()
         return
     if not done(f"data/aug_{v}/pass.json") and done(f"data/synth_{v}/instances_synth.json"):
@@ -138,6 +141,7 @@ def main():
          "--epochs", str(EPOCHS), "--steps", str(STEPS), *TRAIN_FLAGS,
          *([] if AUDIT else ["--val-unaudited"]))  # every scene of an epoch of the pass; AUDIT off: the trainer's own
     # audit of the validation set off with it (the author, 2026-12-16: the audit only when on)
+    step("real_val", v)
     finished()
 
 if __name__ == "__main__":

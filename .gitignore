@@ -7,6 +7,7 @@ runs/*
 # the recipe of the build (tools/build_run.py AUGMENT, tests/test_one_clean_scene_a_plan.py): a clone builds and
 # tests with it
 !runs/augment_*.json
+!runs/real_val.json
 preds*/*
 !preds_web_demo/commons/
 exported/

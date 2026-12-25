@@ -46,7 +46,12 @@ order, each placing only into what the steps before left free, nothing taken bac
    `rooms_reached()`); then one more
    passage between a pair in 0.5 of the pairs, 0.3 out of the house. What goes into a passage: a coin that falls the
    more often on a kind the fewer of it the plan holds (its weight 1 / (1 + its count)^2), so that over the set every
-   kind in a wall comes out alike -- the windows apart: a door, a double door, a sliding door, an opening, an empty
+   kind in a wall comes out alike, the double door's base weight 0.45 against 1 of the others (the author,
+   2026-12-24: of all the swing doors over the set two thirds single, one third double; measured 0.339 and 0.315 on
+   two sets of 300 plans, ~~0.65~~ before the label boxes were kept apart, 0.34-0.37 at 1); no passage whose label's
+   straight box in the turned drawing overlaps another labelled gap's (`label_free()`, `LABEL_OVER` 0: touching
+   allowed; the author, 2026-12-24: "see that they do not get into one another by the bounding boxes"; 26 pairs of
+   doors in 7 plans of 40 before, nearly all in turned plans, none in 600 after) -- the windows apart: a door, a double door, a sliding door, an opening, an empty
    passage, ~~the garage gate (one line)~~; an outer wall no opening and no empty passage ~~, the garage gate only
    there~~ (2026-12-19, the author: the gate out -- an unlabelled line in a gap reads as furniture set right against a
    window; 2026-12-21: still drawn after the rollback, out again); a
@@ -109,7 +114,7 @@ average.
 narrower than the real ones of its kind: at least this many thicknesses of its wall and this many px long at the
 network's input (`GAP_MIN`), checked where every door, slider, opening and window gets its place:
 
-- a window 1.25 thicknesses (R79's 2 the stricter, kept) and 12 px;
+- a window 1.0 thickness of its own wall, a square (the author, 2026-12-24; ~~1.25 thicknesses, R79's 2 the stricter~~) and 12 px;
 - a door 2 thicknesses and 14 px;
 - a sliding door 1.8 (its own 3, `SLIDE_MIN_T`, the stricter, kept) and 20 px;
 - a double door 3 thicknesses and 22 px;
