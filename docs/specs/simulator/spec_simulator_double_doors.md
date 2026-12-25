@@ -12,7 +12,7 @@ in front; wider than a single door. The leaves may stop short of the middle, pap
 (2026-12-19, the author, on a crop of a real plan: "no training examples where the leaves stand apart"). The leaves may be open to any angle; partially open, their sweeps may run back to
 the middle of the gap, a W touching the wall in the middle; the arcs may be drawn whole, as chords or short; a partially open
 pair may have no arcs. A fully open double door always has its arcs: two sticks square to the wall are no double
-door (2026-12-09, the author, on `v88` e110: double doors found where there are none). A bi-fold door, a zigzag in front of the gap with no arcs, is a double door too; its leaves may stand apart as well, a V at each jamb and nothing between them (2026-12-19, the author's crop), labelled as one door over both V's and the paper between. Two
+door (2026-12-09, the author, on `v88` e110: double doors found where there are none). A bi-fold door, a zigzag in front of the gap with no arcs, is a double door too; ~~its leaves may stand apart as well, a V at each jamb and nothing between them (2026-12-19, the author's crop), labelled as one door over both V's and the paper between~~ its leaves always meet (the author, 2026-12-25, ADR 0072: a folding door has no single door to be). Two
 double doors may stand in a row through a narrow pier (French doors), each a door of its own; sidelights may stand
 by them.
 
@@ -26,7 +26,7 @@ double door predicted across an outer wall and the inner walls at an entrance): 
 a wall that joins theirs, hinged at their far jambs, swinging to the side of that wall, their arcs meeting at it,
 are two doors, each labelled as a door.
 
-**How it is labelled.** One polygon: the gap across the wall and both swings in front of it, meeting in the middle,
+**How it is labelled.** A swing double door whose leaves stand apart is two single doors, `door`, each from its jamb to the middle of the gap, round its own leaf as drawn (the author, 2026-12-25, ADR 0072: one `door2` label over it set the two classes against each other, both laid over such doors in the inference; `DOOR2_APART_SINGLES`). A double door whose leaves meet: one polygon, the gap across the wall and both swings in front of it, meeting in the middle,
 each from its leaf closed along the wall round the arc to the tip and back along the leaf; a partially open pair up
 to its leaves; a pair with short arcs or none, the sectors the whole arcs would close; a bi-fold door, the gap and
 its zigzag, the W the label's edge. The leaves and the arcs lie on the label's edge.
@@ -44,8 +44,8 @@ and dimensions, may lie over the swings, never in the gap, the leaves and the ar
 - A third of the swing doors double, over the set (the author, 2026-12-24: "two thirds single, one third double"):
   the coin of the passages weighs the double door 0.45 against 1 (spec_simulator_plan.md); a third of the doors with no
   opening (R24) and of those glued to a wall (R51) double.
-- Apart in 0.3 of the double doors, any brush, 10-50% of the gap between the leaves (the author, 2026-12-24: "as
-  before"). ~~None apart (the author, 2026-12-24, the doors as v101.35, `DOORS_V101`): the leaves always meet in the
+- Apart in 0.3 of the double doors, ~~any brush~~ the swing ones alone (the folding one's leaves meet, 2026-12-25), 10-50% of the gap between the leaves (the author, 2026-12-24: "as
+  before"), labelled two single doors (ADR 0072). ~~None apart (the author, 2026-12-24, the doors as v101.35, `DOORS_V101`): the leaves always meet in the
   middle.~~
   ~~0.25 of the swing double doors~~ ~~0.3 of the double doors, swing and folding alike, whatever their opening (2026-12-19, the author: "the openness should not concern you; all as before, but 30% with emptiness between the leaves"), have their leaves apart, ~~10-30%~~ ~~10-45%~~ 10-50% (2026-12-19, the author's crop: about 40%) of the gap between the closed tips (2026-12-19); the
   label as ever, one polygon over the gap and both swings, across the paper between them.~~
@@ -88,8 +88,8 @@ not start when one is not drawn as approved.
 ![the stand of the double doors](images/double_doors/stand.png)
 
 The bi-fold door, `door-f`, has a stand of its own since 2026-12-16 (the author: "each class has its own laws of
-labelling"; it was the case `bifold` here): `tools/stand.py folding_doors`, ~~seven~~ eight cases -- the W with knobs and with
-none, in a thin and a thick wall, a narrow and a wide gap, folded to the other side, the leaves apart (2026-12-19) -- by `draw_door()` and
+labelling"; it was the case `bifold` here): `tools/stand.py folding_doors`, ~~seven~~ ~~eight~~ eight cases -- the W with knobs and with
+none, in a thin and a thick wall, a narrow and a wide gap, folded to the other side, hollow, ~~the leaves apart (2026-12-19)~~ (2026-12-25: the folding door's leaves meet) -- by `draw_door()` and
 `door_label()` for `door2` with the hinge field 2.
 
 ![the stand of the folding doors](images/folding_doors/stand.png)

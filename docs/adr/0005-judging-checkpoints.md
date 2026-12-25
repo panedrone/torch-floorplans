@@ -1,6 +1,6 @@
 # 0005. How checkpoints are judged
 
-- Status: accepted, implemented (the viewer pool in `web/` and `tools/serve.py`; the synthetic validation in `tools/train.py` `--val`, `--val-n`; the diagnostics `tools/eval_coco.py`, `tools/ruler_windows.py`, `tools/synth_errors.py`).
+- Status: accepted, implemented (the viewer pool in `web/` and `tools/serve.py`; the validation in `tools/train.py` `--val`, real alone since 2026-12-25 (below); the diagnostics `tools/eval_coco.py`, `tools/ruler_windows.py`, `tools/synth_errors.py`).
 - Date: 2026-12-05
 
 ## Context
@@ -43,3 +43,13 @@ generator, not to a patch around the net.
 The author: the showcase plan (2_png, `tools/val_real.txt`) goes into every build's validation set (`mix_sets --real
 --only`), validated every epoch besides the 60 synthetic plans and never trained on. Its loss is printed apart
 (`real`, `val_real` in epochs.jsonl); `val_loss` stays the synthetic plans' alone, comparable with the runs before.
+
+## 2026-12-25: the validation real alone
+
+The author: "validating on our own glitches is a bad idea" -- a network that learns our drawing well scores well on our
+drawing, whatever it does on a real one. The build's validation set is the real drawings labelled by hand alone: every
+one on disk of the real train and val sets (181), their loss every 10 epochs (`real` on the epoch's line, `val_real` in
+epochs.jsonl); and at the end of the build their poly AP (tools/real_val.py, runs/real_val.json). ~~300 synthetic plans
+of seed 2 (`val_loss`) and the showcase plan (`tools/val_real.txt`)~~, the same day: `val_loss` is empty from v201 on,
+`real` before v201 is one plan's and not comparable with it. Nothing was chosen by the synthetic number: a build ships
+its last epoch.

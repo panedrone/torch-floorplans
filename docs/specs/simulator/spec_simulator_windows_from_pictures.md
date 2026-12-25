@@ -31,6 +31,29 @@ struck by it:
 Withdrawn by it: the cluster and the sunk band labelled alone with the faces drawn across the gap outside their label
 (2026-12-20); ~~face to face of the wall whatever the lines~~ (ADR 0068's first wording, 2026-12-25, the same day).
 
+## The brush: a profile of a real window
+
+Since 2026-12-25 (the author, ADR 0069; WIN_COLUMNS) every window is drawn by a profile of pixels across a real window,
+stretched along the gap from jamb to jamb; the types below decide where a window stands and whether a wall holds one,
+their drawing is off and kept as a record. The profiles (tools/synth/window_columns.json) are cut across the middle half
+of the windows of the real train and val drawings labelled by hand, at the network's input, face to face, and of the
+author's two drawings of 2026-12-25; left out: a profile whose middle is darker than its wall's fill, and a profile of
+grey fill with lines at the faces only or none (a framed wall from the other side), and a window with no row darker
+than 200. With each profile its window's ends at the jambs and joints inside, as pixels (an end no longer than the wall
+is thick nor a fifth of the window, a joint no longer than the wall is thick, three at most; none with more than 4 px
+darker than 80, none darker than its wall). A plan takes one drawing; each window a window of that drawing of the
+nearest thickness at the input, of another drawing when the plan's has none within a quarter of it (1 px at least),
+its rows made as many, its ends and joints scaled alike, the middle stretched between them, either face to the street.
+No slits: the two ends no more than 0.4 of the gap, every stretch of the middle a thickness long at least, else the
+joints go, then the ends. The formulas' sill box, sunk frame and box wider than a thin wall are not drawn. A pair end to end (the author's crop of 2026-12-25: "not one window but two"): of the windows ~~drawn by the brush~~ of either kind of plan, the profiles' and the formulas' (the author, 2026-12-25), the door sill aside,
+0.15 two windows end to end in one gap, meeting at 0.35-0.65 of it, in a wall 6 px thick at the input at least and 4
+thicknesses long: each three lines one px at the input, the middle one 0.28 of the thickness off a face -- off one face
+in the one, off the other in the other, which by a coin --, a black square at each end of each from its middle line to
+that face, as long as the wall is thick (a quarter of the window at most), inside the window; each window its own
+label, parted where they meet (as one window the two are skew across and pass for a sliding door). Half the plans draw their windows by the profiles, the other half by the types below (a coin a plan, the author, 2026-12-25). A door's
+sill (R46) is no window and keeps its drawing as type 2. The label of such a window: from reveal to reveal, face to
+face.
+
 ## Type 1: the faces and a middle of another make
 
 | crop | what is seen |
@@ -222,7 +245,7 @@ lengths only, in the plan's one width of a single door (`WIN3_STEP_LEN`, lambdas
 this brush has no window of another length. Never in a thick wall: walls up to `WIN3_STEP_T_MAX` 12 px at the input
 (the number not the author's: his crops are thin walls, the thick outer walls start at 14 px). Its lines hairs, the
 paper as wide as the wall leaves, as the three symmetric lines'; no joints, no small squares, no lines across the ends.
-Type 3's half of the plans split between its two brushes by the coin.
+~~Type 3's half of the plans split between its two brushes by the coin.~~ The step is off since 2026-12-25 (the author, ADR 0071: one label over the whole step passes for a sliding door; the construction is two windows, the pair of ADR 0069): type 3 is the three symmetric lines alone.
 Everything else below goes to type 4 (next section). ~~Three, four and five lines, the steps at random, the box out of
 a thin wall, the inner group, the band with the faces across~~ (moved 2026-12-21).
 

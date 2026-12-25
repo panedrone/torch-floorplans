@@ -53,7 +53,7 @@ CASES = {
 
 LOOK = {"type": 3, "k": 3, "inset": None, "face": 0, "rims": True, "ends": False, "boss": False, "bhollow": False,
         "sill": False, "sunk": False, "thick": False, "knots": False, "dash": False,
-        "wide": 0.0, "balcony": False}  # the windows of the sill and the sidelights: type 3, the doors' stand's
+        "wide": 0.0, "balcony": False, "brush": True}  # the windows of the sill and the sidelights: type 3, the doors' stand's
 
 
 def _window(img, wl, a, b, rnd):
@@ -111,7 +111,7 @@ def _draw_case(name):
     labels = []
     for a, b, kind, s, hg in wl.cuts:
         sp.draw_door(img, wl, a, b, kind, s, hg, 0, 1)
-        labels.append(sp.door_label(wl, a, b, kind, s, hg))
+        labels += [poly for _, poly, _ in sp.door_labels(wl, a, b, kind, s, hg)]  # a double door apart: two singles
     if extra.get("entry"):
         keep = sp.ENTRY_AT_DOOR, sp.ENTRY_TWO, sp._WLOOK
         sp.ENTRY_AT_DOOR, sp.ENTRY_TWO = 1.0, 0.0

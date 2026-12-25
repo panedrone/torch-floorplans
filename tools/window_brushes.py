@@ -56,7 +56,8 @@ def brushes(sp, every=False):
             out["t3_k3_free"] = (dict(type=3, k=3, free=True), None, None)  # three lines, the middle off the axis at
             # random: his type 4 (2026-12-21)
         out[f"t3_k{k}_wide"] = (dict(type=3, k=k), "wide", tuple(sp.WIN3_WIDE_T))
-    out["t3_step"] = (dict(type=3, k=4, step=True), None, None)  # the middle line a step, in its frame (the author,
+    if getattr(sp, "WIN3_STEP", True):  # off since 2026-12-25 (docs/adr/0071)
+        out["t3_step"] = (dict(type=3, k=4, step=True), None, None)  # the middle line a step, in its frame (the author,
     # 2026-12-23, his crops): reckoned as four equal lines -- the faces and the two halves of the middle
     for k in (3, 4):  # the cluster (spec_simulator_windows_from_pictures): 3 or 4 lines (2026-12-20)
         if every or sp.WIN_TYPES_W[4] > 0:

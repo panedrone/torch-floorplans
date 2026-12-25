@@ -67,6 +67,8 @@ WIN3_LINES_W = (0.56, 0.33, 0.11)  # type 3: 3, 4 or 5 ~~equal~~ lines
 # faces drawn across the gap; the middle line no line but a step -- one half of the gap by a third of the wall from
 # one face, the other half by a third from the other, a small dark square where they meet across, a block of the
 # same at each jamb between its half and the face it keeps to ...
+WIN3_STEP = False  # docs/adr/0071 (the author, 2026-12-25): the step off -- one label over the whole step is wrong,
+# the step is two windows (P_WIN_PAIR); the code kept
 WIN3_STEP_LEN = (lambda door: door, lambda door: 2 * door)  # ... the gap one of two lengths, of the plan's one single
 # door's (_DOOR_W): one door, two doors -- no other window of the plan ...
 WIN3_STEP_T_MAX = 12  # ... and never in a thick wall: this many px at the network's input at most (not the author's
@@ -323,11 +325,98 @@ def window_look(rnd, want=None):
                 # the lines at random, no cluster (the author, 2026-12-21); three lines symmetric, the middle on the
                 # axis (his type 3, 2026-12-21), but for t3_k3_free (his type 4)
                 look["spread"] = spread3(rnd, look["k"])
+    if WIN_COLUMNS:  # the plan's real drawing whose window columns it takes (docs/adr/0069), and whether the plan's
+        # windows take them or the formulas (P_WIN_BRUSH)
+        look["cols"] = rnd.randrange(len(win_columns()))
+        look["brush"] = rnd.random() < P_WIN_BRUSH
     return look
 
 
 import window_brushes as WB  # docs/adr/0043: the window looks each wall holds, reckoned at design time
 _WB_TABLE = WB.load()
+
+WIN_COLUMNS = True  # docs/adr/0069 (the author, 2026-12-25): a window drawn by a column of pixels across a real
+# window, stretched along the gap -- tools/synth/window_columns.json: the windows of the real train and val
+# drawings and of the author's two of 2026-12-25, one list a drawing, each column the rows face to face at the
+# network's input; those darker than their wall's fill and those of grey fill with lines at the faces only left out
+# (spec_simulator_windows_from_pictures, "The brush"); a plan takes one drawing, each window the column nearest to its
+# wall's thickness
+_COLS = []
+P_WIN_PAIR = 0.15  # docs/adr/0069, the author's crop of 2026-12-25: of the windows drawn by the brush, this share a pair
+# of windows end to end, each its own label: three lines, the middle one by a face -- by one face in the one, the other
+# in the other --, a black square at each end of each from the middle line to its face, inside the window ...
+WIN_PAIR_SPLIT = (0.35, 0.65)  # ... the two meeting at this share of the gap ...
+WIN_PAIR_T_MIN = 6.0  # ... in a wall this many px thick at the input at least (three lines and paper between them) ...
+WIN_PAIR_MID = 0.28  # ... the middle line this share of the thickness off its face
+P_WIN_BRUSH = 0.5  # docs/adr/0069 (the author, 2026-12-25: "for the walls we kept the formulas, 50 to 50; for the
+# windows the same"): of the plans, this share draw their windows by the real profiles, the rest by the formulas
+WIN_END_MAX = 0.4  # ... the two ends of a window no more than this share of its gap (the author: no slits) ...
+WIN_MID_MIN = 1.0  # ... and the middle between ends and joints this many thicknesses long at least
+WIN_COL_TOL = 0.25  # a window of the plan's drawing within this share of the gap's thickness (1 px at least), else
+# one of another drawing
+
+
+def win_columns():
+    """-> the columns of window_columns.json, one list a drawing (read once)"""
+    if not _COLS:
+        import json as _json
+        with open(os.path.join(os.path.dirname(os.path.abspath(WB.__file__)), "synth", "window_columns.json"),
+                  encoding="utf-8") as fh:
+            _COLS.extend(_json.load(fh))
+    return _COLS
+
+
+def _rows(c, n):
+    """the column c made n rows long, each row the mean of the old over its span"""
+    c = np.float64(c)
+    edges = np.linspace(0.0, len(c), n + 1)
+    cum = np.concatenate([[0.0], np.cumsum(c)])
+    at = np.interp(edges, np.arange(len(c) + 1), cum)
+    return list((at[1:] - at[:-1]) / (edges[1:] - edges[:-1]))
+
+
+def _patch(p, n, k):
+    """a patch (along, each a column of rows) made n rows long and its length along scaled by k, whole px"""
+    w = max(1, int(round(len(p) * k)))
+    return [_rows(p[min(len(p) - 1, int(i * len(p) / w))], n) for i in range(w)]
+
+
+def win_brush(look, T, L, rnd):
+    """-> the plan's brush (look["cols"]) for a gap T px thick and L px long at the network's input: (the middle
+    column, [(from, to, patch)] the ends at the jambs and the joints, px along from the first jamb) -- a window of
+    the plan's drawing of the thickness nearest to the gap's, its rows made T long, its ends and joints scaled alike; an end
+    no longer than the wall is thick, the two no more than WIN_END_MAX of the gap, every stretch of the middle between
+    them WIN_MID_MIN thicknesses long at least, else drawn without them (never a slit)"""
+    ws = win_columns()[look.get("cols", 0) % len(win_columns())]
+    tol = max(1.0, WIN_COL_TOL * T)
+    if min(abs(len(w["c"]) - T) for w in ws) > tol:  # the plan's drawing has no window of about this thickness: a
+        # window of another drawing that has, never one squeezed or stretched far (its lines would fade or swell)
+        ws = [w for d in win_columns() for w in d]
+    near = min(abs(len(w["c"]) - T) for w in ws)
+    w = rnd.choice([w for w in ws if abs(len(w["c"]) - T) == near])  # any window of the nearest thickness
+    n0, n = len(w["c"]), max(1, int(round(T)))
+    k = n / n0
+    parts = []
+    ea = _patch(w["a"], n, k) if "a" in w else []
+    eb = _patch(w["b"], n, k) if "b" in w else []
+    if len(ea) + len(eb) <= WIN_END_MAX * L and max(len(ea), len(eb)) <= n + 1:
+        if ea:
+            parts.append((0.0, float(len(ea)), ea))
+        if eb:
+            parts.append((L - len(eb), L, eb))
+    for pos, p in w.get("j", []):
+        q = _patch(p, n, k)
+        x0 = pos * L - len(q) / 2
+        parts.append((x0, x0 + len(q), q))
+    def fits(parts):  # in order, none over another, every stretch of the middle between them long enough
+        cuts = [0.0] + [x for r in sorted(parts, key=lambda r: r[0]) for x in r[:2]] + [L]
+        mids = [(x0, x1) for x0, x1 in zip(cuts[::2], cuts[1::2]) if not (x0 == x1 and x0 in (0.0, L))]
+        return all(b >= a for a, b in zip(cuts, cuts[1:])) and all(x1 - x0 >= WIN_MID_MIN * n for x0, x1 in mids)
+    if not fits(parts):
+        parts = [r for r in parts if r[0] == 0.0 or r[1] == L]  # the joints out first, then the ends
+        if not fits(parts):
+            parts = []
+    return _rows(w["c"], n), sorted(parts, key=lambda r: r[0])
 
 # The window tables (the author, 2026-12-23: "the power of Python", not the JSON's numbers alone): an array indexed by
 # the size of the picture at the network's input (SIZE_FROM[i]: its long side from this many px), each size a table
@@ -1095,6 +1184,30 @@ def _across(wl, qa, qb):
     return T, h, cell, lambda x: base - (e1 - x / g - 0.5)
 
 
+def _win_pair(img, wl, a, b, ja, jb, qa, qb, T, g, ink, rnd):
+    """P_WIN_PAIR: two windows end to end in the gap [ja, jb] (the author's crop of 2026-12-25): each three lines, the
+    middle one WIN_PAIR_MID of the thickness off a face, the one's by one face, the other's by the other; a black square
+    at each end of each, from its middle line to that face, as long as the wall is thick (a quarter of the window at
+    most); where they meet the window's labels part (wl.wsplit, window_labels())"""
+    lw = 1.0 / g  # a line one px at the input
+    d = max(2.0, round(WIN_PAIR_MID * T)) / g
+    m = ja + rnd.uniform(*WIN_PAIR_SPLIT) * (jb - ja)
+    side = rnd.choice((-1, 1))
+    for s0, s1, sd in ((ja, m, side), (m, jb, -side)):
+        _bar(img, wl, s0, s1, qa, qa + lw, ink)
+        _bar(img, wl, s0, s1, qb - lw, qb, ink)
+        mq = qa + d if sd < 0 else qb - d - lw
+        _bar(img, wl, s0, s1, mq, mq + lw, ink)
+        sq = min(T / g, (s1 - s0) / 4)
+        f0, f1 = (qa, mq + lw) if sd < 0 else (mq, qb)
+        for e0 in (s0, s1 - sq):
+            _bar(img, wl, e0, e0 + sq, f0, f1, 0)
+    if not hasattr(wl, "wsplit"):
+        wl.wsplit = {}
+    wl.wsplit[(a, b)] = m
+    wl.wlw[(a, b)] = lw
+
+
 def _bar(img, wl, s0, s1, q0, q1, ink):
     """the rectangle from s0 to s1 along wl and from q0 to q1 across it in `ink`, by its exact area (hair_line()): a
     line, a line across, a block, a knot"""
@@ -1334,6 +1447,49 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None, room=None):
         qf, qo = (edge(0.0), s0) if side < 0 else (edge(T), s0 + wide(w))  # the face it stands off, its outer edge
         if _sill_clean(img, wl, ja - over, jb + over, qo):
             sill = (s0, s0 + wide(w), qf, qo, over)
+    g = _TSCALE or 1.0
+    Lg = (jb - ja) * g
+    if not look.get("sill_door"):  # a pair end to end in the plans of either kind, the profiles' and the formulas'
+        # (the author, 2026-12-25; docs/adr/0071: the step window is two windows)
+        pair = look["pair"] if "pair" in look else rnd.random() < P_WIN_PAIR  # the stand sets it
+        if pair and T >= WIN_PAIR_T_MIN and Lg >= 4 * T:
+            window_paper(img, wl, a, b, ink)
+            _win_pair(img, wl, a, b, ja, jb, qa, qb, T, g, ink, rnd)
+            wl.bare.discard((a, b))
+            wl.win[(a, b)] = (qa, qb, k)
+            if not hasattr(wl, "wext"):
+                wl.wext = {}
+            wl.wext[(a, b)] = (qa, qb)
+            if pale_wall(t):
+                wl.pale.add((a, b))
+            return
+    if WIN_COLUMNS and look.get("brush") and not look.get("sill_door"):  # docs/adr/0069: the real window across the
+        # gap, face to face, from jamb to jamb: its ends and joints as drawn, its middle stretched between them
+        window_paper(img, wl, a, b, ink)
+        col, parts = win_brush(look, T, Lg, rnd)
+        flip = rnd.random() < 0.5  # which face is the street's: either
+        n = len(col)
+        step = (qb - qa) / n
+        row = lambda r: qa + ((n - 1 - r) if flip else r) * step
+        cuts = [0.0] + [x for r in parts for x in r[:2]] + [(jb - ja) * g]
+        for x0, x1 in zip(cuts[::2], cuts[1::2]):  # the middle, stretched
+            for r, v in enumerate(col):
+                if v < WIN_PAPER_TONE - 0.5 and x1 > x0:
+                    _bar(img, wl, ja + x0 / g, ja + x1 / g, row(r), row(r) + step, int(round(v)))
+        for x0, _, patch in parts:  # the ends and joints, a cell a px
+            for i, c in enumerate(patch):
+                for r, v in enumerate(c):
+                    if v < WIN_PAPER_TONE - 0.5:
+                        _bar(img, wl, ja + (x0 + i) / g, ja + (x0 + i + 1) / g, row(r), row(r) + step, int(round(v)))
+        wl.bare.discard((a, b))
+        wl.win[(a, b)] = (qa, qb, k)
+        if not hasattr(wl, "wext"):
+            wl.wext = {}
+        wl.wext[(a, b)] = (qa, qb)  # labelled face to face
+        wl.wlw[(a, b)] = step
+        if pale_wall(t):
+            wl.pale.add((a, b))
+        return
     ink, paper = window_paper(img, wl, a, b, ink, *((b0 + 0.5, b1 - 0.5) if box else ()))
     ink = _drawn_ink(look, ink)
     if pale_wall(t):  # pale windows: every window of a pale plan, one depth a plan
@@ -1388,7 +1544,13 @@ def window_label(wl, a, b, grow=True):
 def window_labels(wl, a, b, grow=True):
     """the labels of the window cut [a, b]: one, the whole span from reveal to reveal over its joints (the author,
     2026-12-21: "the sections inside a span do not work, always label the whole span as one section"; ~~its sections,
-    cut by its joints across, each a label of its own~~, 2026-12-20)"""
+    cut by its joints across, each a label of its own~~, 2026-12-20); a pair end to end two (P_WIN_PAIR, the author,
+    2026-12-25: "not one window but two")"""
+    m = getattr(wl, "wsplit", {}).get((a, b))
+    if m is not None:  # a pair end to end (P_WIN_PAIR): two windows, each its own label, parted where they meet
+        s0, s1, lo, hi = _label_span(wl, a, b, grow)
+        return [seg_rect(wl.p0, wl.p1, wl.t, a=s0, b=m, n0=lo, n1=hi),
+                seg_rect(wl.p0, wl.p1, wl.t, a=m, b=s1, n0=lo, n1=hi)]
     return [window_label(wl, a, b, grow)]
 
 

@@ -91,14 +91,15 @@ def run(argv=None):
     ap.add_argument("--small", type=float, default=0.0)
     ap.add_argument("--small-side", type=int, default=640)
     ap.add_argument("--export-like", action="store_true")
-    ap.add_argument("--real", nargs=2, metavar=("GT_JSON", "IMAGES_DIR"))
+    ap.add_argument("--real", nargs=2, action="append", default=[], metavar=("GT_JSON", "IMAGES_DIR"),
+                    help="a real set, every plan of it on disk (repeatable)")
     ap.add_argument("--only")
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args(argv)
-    if not a.synth and not a.synth_tag:
-        ap.error("--synth or --synth-tag is needed")
-    banner("mixed set", f"{a.out} from " + ", ".join(a.synth + [d for d, _ in a.synth_tag] + ([a.real[0]] if a.real else [])))
+    if not a.synth and not a.synth_tag and not a.real:
+        ap.error("--synth, --synth-tag or --real is needed")
+    banner("mixed set", f"{a.out} from " + ", ".join(a.synth + [d for d, _ in a.synth_tag] + [r[0] for r in a.real]))
     rnd = random.Random(a.seed)
     img_out = os.path.join(a.out, "images")
     os.makedirs(img_out, exist_ok=True)
@@ -163,15 +164,15 @@ def run(argv=None):
             add(im, by_img.get(im["id"], []), names, fn, f)
     n_synth = len(images)
 
-    if a.real:
+    n_real = 0
+    for gt, real_dir in a.real:
         only = {l.strip() for l in open(a.only) if l.strip()} if a.only else None
-        r = json.load(open(paths.expand(a.real[0])))
-        real_dir = a.real[1].rstrip("/\\")
+        r = json.load(open(paths.expand(gt)))
+        real_dir = real_dir.rstrip("/\\")
         names = {c["id"]: c["name"] for c in r["categories"]}
         by_img = {}
         for x in r["annotations"]:
             by_img.setdefault(x["image_id"], []).append(x)
-        n_real = 0
         for im in r["images"]:
             src = paths.expand(f"{real_dir}/{im['file_name']}")
             if (only is not None and im["file_name"] not in only) or not os.path.exists(src):
@@ -180,6 +181,7 @@ def run(argv=None):
             n_real += 1
             for _ in range(a.repeat):
                 add(im, by_img.get(im["id"], []), names, fn)
+    if a.real:
         print(f"real plans {n_real} x {a.repeat} = {len(images) - n_synth} entries")
     json.dump({"images": images, "annotations": anns, "categories": cats},
               open(os.path.join(a.out, "instances_synth.json"), "w"))

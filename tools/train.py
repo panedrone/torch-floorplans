@@ -722,8 +722,10 @@ def run(argv=None):
           f"{a.val_n} per epoch)", flush=True)
     real = [i for i, (im, _, _) in enumerate(val_ds.items) if "${" in im["file_name"]]  # real plans (mix_sets --real)
     synth = [i for i in range(len(val_ds)) if i not in set(real)]
-    val_fixed = np.concatenate([np.random.default_rng(0).choice(synth, size=min(a.val_n, len(synth)), replace=False),
-                                np.array(real, dtype=int)]).astype(int)  # every real one, every epoch (2026-12-18)
+    val_fixed = np.concatenate([np.random.default_rng(0).choice(synth, size=min(a.val_n, len(synth)), replace=False)
+                                if synth else np.array([], dtype=int),
+                                np.array(real, dtype=int)]).astype(int)  # every real one, every epoch (2026-12-18);
+    # the build's validation is real alone since 2026-12-25 (build_run.py): no synthetic val_loss then
     total_steps, cur_stage, opt = 0, None, None
 
     def forward_backward(imgs, tgts):
@@ -865,12 +867,13 @@ def run(argv=None):
                 for k, v in lv.items():
                     into[k] = into.get(k, []) + [float(v)]
         vmean = {k: float(np.mean(v)) for k, v in vs.items()}
-        val_loss = sum(vmean.values()) if do_val else float("nan")
+        do_vs = do_val and bool(vs)  # synthetic plans in the validation set
+        val_loss = sum(vmean.values()) if do_vs else float("nan")
         rec = {"epoch": epoch, "stage": stage, "lr": lr, "sec": round(time.time() - t0, 1),
                "sec_wait": round(t_wait, 1), "sec_val": round(time.time() - t_val, 1), "gpu_wait": n_gpu_wait,
                **{k: round(float(v) / max(n, 1), 5) for k, v in sums.items()},
-               "val_loss": round(val_loss, 5) if do_val else None,
-               "val_mask": round(vmean.get("loss_mask", 0.0), 5) if do_val else None,
+               "val_loss": round(val_loss, 5) if do_vs else None,
+               "val_mask": round(vmean.get("loss_mask", 0.0), 5) if do_vs else None,
                "val_real": round(sum(float(np.mean(v)) for v in vr.values()), 5) if do_val and vr else None}
         if cache is not None:  # share of this epoch's scenes that were repeats from the cache (docs/adr/0008)
             f1, a1 = cache.t_fresh, cache.t_again
@@ -890,7 +893,7 @@ def run(argv=None):
             print(col(f"EPOCH {epoch}/{a.epochs}", "1;36") + f"  {rec['sec']:.0f}s  "
                   + (f"loss {rec['loss']:.4f}" if d <= 0 else col(f"loss {rec['loss']:.4f}", "1;33"))
                   + ((f" ({d:+.4f})" if d <= 0 else col(f" ({d:+.4f})", 33)) if prev_loss is not None else "")
-                  + (val_text(rec["val_loss"], prev_val) if do_val else "")
+                  + (val_text(rec["val_loss"], prev_val) if do_vs else "")
                   + (f"  real {rec['val_real']:.4f}" if rec["val_real"] is not None else "")
                   + f"  mask {rec['loss_mask']:.4f} cls {rec['loss_classifier']:.4f} box {rec['loss_box_reg']:.4f}"
                   + col(f"  {stage} lr {lr:g}", 2)
@@ -900,11 +903,12 @@ def run(argv=None):
         else:
             print(f"EPOCH {json.dumps(rec)}", flush=True)
         prev_loss = rec.get("loss", prev_loss)
-        if do_val:
+        if do_vs:
             prev_val = rec["val_loss"]
         if a.say and n and (epoch % a.say == 0 or epoch == a.epochs):
             say(f"Epoch {epoch} of {a.epochs}. Loss {rec['loss']:.2f}."
-                + (f" Validation {rec['val_loss']:.2f}." if do_val else "")
+                + (f" Validation {rec['val_loss']:.2f}." if do_vs else "")
+                + (f" Real {rec['val_real']:.2f}." if not do_vs and rec["val_real"] is not None else "")
                 + (" Training finished." if epoch == a.epochs else ""))
         append_durable(os.path.join(a.run_dir, "epochs.jsonl"), json.dumps(rec) + "\n")
         # the files are written by another thread (docs/adr/0011): this one only takes a snapshot on the device (the

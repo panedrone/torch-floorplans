@@ -1737,3 +1737,19 @@ Every amendment, dated, as ADR 0006 kept it until the split of 2026-12-09; from 
   ~~the cluster and the sunk band alone, the faces across the gap outside~~ (2026-12-20); the general rule had lived in
   the code alone since v172 (2026-12-21), never in the spec. The stand's t5_cluster, t5_three relabelled face to face;
   t4_no_faces (no faces drawn) keeps its band.
+- 2026-12-25. Windows: every window drawn by a profile of pixels of a real window stretched along its gap (WIN_COLUMNS,
+  tools/synth/window_columns.json, 1054 windows of 166 drawings; the wall-like and the inkless ones left out), with
+  their ends at the jambs and joints inside as pixels, no slits, a window of another drawing where the plan's has none
+  of the thickness; labelled face to face; the types' drawing off (the author, ADR 0069).
+- 2026-12-25. Windows: 0.15 of the brush's windows a pair end to end, three lines with the middle one by a face, by
+  the other in the other, black squares inside at the ends, each window its own label (the author, ADR 0069).
+- 2026-12-25. Windows: profiles or the types by a coin, half the plans each; the author's window by a door added as a
+  profile (the author, ADR 0069).
+- 2026-12-25. Windows: type 3's step off, its code kept; the construction is two windows, the pair (the author,
+  ADR 0071).
+- 2026-12-25. Windows: the pair end to end in the plans of the formulas too, not in the profiles' alone (the author,
+  ADR 0071).
+- 2026-12-25. Double doors: a swing double door whose leaves stand apart labelled two single doors, each to the
+  middle of the gap round its own leaf; the folding door's leaves always meet (the author, ADR 0072).
+- 2026-12-25. Sliding doors: the gap takes the floor of the room beside it face to face, no paper of its own; a
+  hollow leaf white within, never the floor through it (the author).

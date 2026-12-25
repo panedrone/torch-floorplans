@@ -194,7 +194,9 @@ def render(walls, rooms, poly, rnd):
             cv2.fillPoly(img, [ipoly(pts)], int(img[y, x]), cv2.LINE_8)
     if not clean:  # the small rooms tiled up to the faces (ADR 0063), by their own dice
         tile_floors(img, rooms, poly, random.Random(f"{_STRIPES}:tiles"))
+    pre = img.copy()
     img[gaps_paper(walls) > 0] = 255  # the floors filled, then the gaps cut out of them: the paper, every drawing
+    slide_floors(img, pre, walls, random.Random(f"{_STRIPES}:slide_floor"))  # but a slider's: its room's floor
     mark("floor")
     floor = img.copy()  # R37: the marks keep off what is drawn on the floor, not off the floor's own pattern
     decorate(img, rooms, poly, rnd, max(w.t for w in walls if w.outer) / 2, None)
@@ -563,13 +565,14 @@ def annotate(walls):
                 if OPEN_DRAWN:
                     anns.append((kind, opening_label(wl, a, b), {"gap": opening_label(wl, a, b, grow=False)}))
             else:
-                _, kp, _ = door_geom(wl, a, b, kind, side, hinge)
-                poly = door_label(wl, a, b, kind, side, hinge)  # R57: as drawn, not the box
+                _, kp, leaves = door_geom(wl, a, b, kind, side, hinge)
                 if (a, b) in getattr(wl, "sill", ()):  # R46: the door says it carries a sill
                     kp = dict(kp, sill=True)
-                kp = dict(kp, gap=door_label(wl, a, b, kind, side, hinge, grow=False))  # R102: for the audits
-                # a bi-fold "door2" (hinge field 2) is annotated as "door-f"
-                anns.append((cut_class(kind, hinge), poly, kp))
+                labs = door_labels(wl, a, b, kind, side, hinge)  # R57: as drawn, not the box; a double door apart
+                # two single doors (DOOR2_APART_SINGLES)
+                for k, (cls, poly, gap) in enumerate(labs):
+                    one = kp if len(labs) == 1 else dict(kp, hinge=[leaves[k][0]], leaf_end=[leaves[k][1]])
+                    anns.append((cls, poly, dict(one, gap=gap)))  # R102: the gap for the audits
         for f in wl.fires:  # the breast (or the box) and the hearth, one rectangle
             anns.append(("fireplace", fire_label(wl, f), None))
     return anns
@@ -578,14 +581,15 @@ def annotate(walls):
 def sill_window(img, wl, a, b, look, rnd):
     """R46 as v101.35 (the author, 2026-12-24): a door's sill drawn as a window of type 2 (look: the plan's one,
     window_look()'s "t2") in its ink over the wall, where the wall holds it (window_band(); none where it does not);
-    what draw_window() records for a window's label put back, so that the door gap stays a door's"""
+    what draw_window() records for a window's label put back, so that the door gap stays a door's; drawn by the
+    look's own lines, never by the brush of real windows (docs/adr/0069: a door's sill is no window)"""
     band = window_band(wl.t, look)
     if not band:
         return
     names = ("win", "bare", "pale", "thick", "sunk", "sillbox", "wlw", "wext", "mid", "wbox")
     keep = {n: (getattr(wl, n).copy() if hasattr(getattr(wl, n), "copy") else getattr(wl, n))
             for n in names if hasattr(wl, n)}
-    draw_window(img, wl, a, b, window_ink(look, *wl.tones), rnd, dict(look, balcony=False), band)
+    draw_window(img, wl, a, b, window_ink(look, *wl.tones), rnd, dict(look, balcony=False, sill_door=True), band)
     for n in names:
         if n in keep:
             setattr(wl, n, keep[n])

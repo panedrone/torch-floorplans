@@ -1,6 +1,6 @@
 {
- "date": "2026-12-21",
- "note": "2026-12-21: the sliding doors take 3 px of the wall at each end as every door (DOOR_GRIP, the author)",
+ "date": "2026-12-25",
+ "note": "the author, 2026-12-25: a hollow leaf white within, its own ground, never the floor through it; the gap on its room's floor (SLIDE_FLOOR) -- his word: approved",
  "cases": [
   "halves",
   "halves_2px",

@@ -75,9 +75,42 @@ def gaps_paper(walls):
     colourize() -- the paper's colour (the author, 2026-12-22)"""
     m = np.zeros((SIZE, SIZE), np.uint8)
     for wl in walls:
-        for c in wl.cuts:  # every gap (2026-12-22)
-            cv2.fillPoly(m, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=c[0], b=c[1]))], 1, cv2.LINE_8)
+        for c in wl.cuts:  # every gap (2026-12-22) but a slider's on its room's floor (slide_floors())
+            if (c[0], c[1]) not in getattr(wl, "slide_floor", ()):
+                cv2.fillPoly(m, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=c[0], b=c[1]))], 1, cv2.LINE_8)
     return m
+
+
+SLIDE_FLOOR = True  # the author, 2026-12-25 (his real drawing: the grey floor of a room runs on under a sliding door
+# to the street face): a sliding door has no ground of its own -- its gap takes the floor of the room beside it, face
+# to face; of two rooms with a floor the one by a coin; paper where both sides are paper
+
+
+def slide_floors(img, pre, walls, rnd):
+    """SLIDE_FLOOR: every sliding door's gap, cut to paper by render(), filled face to face with the floor `pre` holds
+    beside it (the image before the gaps were cut: the floors alone); records wl.slide_floor"""
+    if not SLIDE_FLOOR:
+        return
+    for wl in walls:
+        wl.slide_floor = set()
+        for a, b, kind, *_ in wl.cuts:
+            if kind != "door-s":
+                continue
+            tones = []
+            for s in (-1, 1):  # the floor a few px off each face, the tone most of the gap's length shows
+                seen = []
+                for k in range(1, 8):
+                    x, y = (int(round(v)) for v in at(wl.p0, wl.p1, a + (b - a) * k / 8, s * (wl.t / 2 + 2)))
+                    if 0 <= x < SIZE and 0 <= y < SIZE:
+                        seen.append(int(pre[y, x]))
+                if seen:
+                    tones.append(max(set(seen), key=seen.count))
+            floors = [v for v in tones if v < 255]
+            if not floors:
+                continue
+            tone = floors[0] if len(floors) == 1 else rnd.choice(floors)
+            cv2.fillPoly(img, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a, b=b))], tone, cv2.LINE_8)
+            wl.slide_floor.add((a, b))
 
 
 def floor_fills(img, walls, rooms, poly, rnd):

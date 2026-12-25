@@ -608,8 +608,11 @@ class TestDoorBrushes(unittest.TestCase):
 
     def test_apart_share(self):
         rnd = random.Random(5)
-        apart = sum(sp.door_apart(sp.door_brush(rnd, True)) > 0 for _ in range(3000)) / 3000
+        hs = [sp.door_brush(rnd, True) for _ in range(3000)]
+        swing = [h for h in hs if sp.door_code(h)[0] != 2]
+        apart = sum(sp.door_apart(h) > 0 for h in swing) / len(swing)
         self.assertAlmostEqual(apart, sp.P_DOOR2_APART, delta=0.03)
+        self.assertFalse(any(sp.door_apart(h) for h in hs if sp.door_code(h)[0] == 2), "a folding door apart")
         self.assertFalse(any(sp.door_apart(sp.door_brush(rnd, False)) for _ in range(500)), "a single door apart")
 
 
@@ -722,6 +725,11 @@ class TestWindowBand(unittest.TestCase):
             lab = cv2.dilate(lab, np.ones((5, 5) if sp.is_tilted(wl.p0, wl.p1) else (3, 3), np.uint8))
             n0, n1, k = wl.win[(0, wl.len)]  # as drawn
             with self.subTest(i=i, look=look, t=round(t, 1)):
+                if sp.WIN_COLUMNS and look.get("brush"):  # docs/adr/0069: the real window, flush, face to face, inside its label
+                    self.assertFalse(((img < 200) & (lab == 0)).any(), "ink outside the label")
+                    self.assertTrue((img < 250).any(), "nothing drawn")  # a real window may be faint
+                    self.assertEqual((n0, n1), (-t / 2, t / 2), "the whole gap")
+                    continue
                 if (0, wl.len) not in wl.sillbox and not sp.wide_wall(t, look) and look["type"] not in (1, 5):  # the label face
                     # to face of the wall (the author, 2026-12-20): a sill box off the face and a box wider than a thin
                     # wall stay outside it; types 1 and 5 label their middle alone, the faces across the gap outside
@@ -857,7 +865,15 @@ class TestLabels(unittest.TestCase):
                                        if c[2] != "empty" and (c[2] != "door-s" or sp.SLIDE_DRAWN)
                                        and (c[2] != "opening" or sp.OPEN_DRAWN))  # off: no label
             cuts["fireplace"] += sum(len(wl.fires) for wl in plan["walls"])  # the fireplaces' spec: one label each
-            # a window one label, its joints inside (the author, 2026-12-21; ~~a label a section~~)
+            # a window one label, its joints inside (the author, 2026-12-21; ~~a label a section~~); a pair end to end
+            # two (docs/adr/0069, the author, 2026-12-25)
+            cuts["window"] += sum(len(getattr(wl, "wsplit", {})) for wl in plan["walls"])
+            # a swing double door apart two single doors (DOOR2_APART_SINGLES, the author, 2026-12-25)
+            for wl in plan["walls"]:
+                for c in wl.cuts:
+                    if c[2] == "door2" and len(sp.door_labels(wl, *c)) == 2:
+                        cuts["door2"] -= 1
+                        cuts["door"] += 2
             labels = collections.Counter(sp.CATS[a["category_id"]] for a in ANNS[i] if a["category_id"])
             self.assertEqual(+labels, +cuts, f"plan {i}")  # +: a count of 0 is no count
 

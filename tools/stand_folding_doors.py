@@ -24,13 +24,13 @@ CASES = {
     "narrow": (10, 140.0, 200.0, 1, "a narrow gap: a shallow W"),
     "wide": (10, 81.0, 281.0, 1, "a wide gap: a deep W"),
     "other_side": (10, 110.0, 230.0, -1, "folded to the other side of the wall"),
-    "apart": (10, 81.0, 281.0, 1, "the author's crop: a V at each jamb, two fifths of the gap empty between them"),
     "hollow": (10, 110.0, 230.0, 1, "the plan's leaves hollow (the author, 2026-12-24): each panel an outline toward the wall"),
-    "hollow_apart": (10, 81.0, 281.0, 1, "hollow panels, a V at each jamb, two fifths of the gap empty between them"),
 }
-HOLLOW = ("hollow", "hollow_apart")
-HINGE = {"apart": 2 + 1000000 * 40, "hollow_apart": 2 + 1000000 * 40}  # the hinge field where it is not the plain bi-fold 2 (door_apart(): the paper
-# between the leaves, per cent of the gap, x 1000000)
+# ~~"apart", "hollow_apart": a V at each jamb, two fifths of the gap empty between them~~ (the author, 2026-12-25: the
+# folding door's leaves always meet, door_brush(); a double door apart is the swing one, labelled two single doors)
+HOLLOW = ("hollow",)
+HINGE = {}  # the hinge field where it is not the plain bi-fold 2 (door_apart(): the paper between the leaves, per cent
+# of the gap, x 1000000)
 
 
 def draw_case(name):

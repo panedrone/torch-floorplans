@@ -19,7 +19,8 @@ class TestSillLabel(unittest.TestCase):
             look = sp.window_look(rnd)
             if look["type"] != 4:
                 continue
-            look = dict(look, sill=True, rims=True, sunk=False, sill_d=rnd.uniform(0.2, 0.6), sill_over=0.2)
+            look = dict(look, sill=True, rims=True, sunk=False, sill_d=rnd.uniform(0.2, 0.6), sill_over=0.2,
+                        brush=False, pair=False)  # the formulas, no pair
             t = rnd.uniform(12.0, 30.0)
             wl = wall(t, [(A, B, "window", 0, 0)])
             draw(wl, i, window_look=look)

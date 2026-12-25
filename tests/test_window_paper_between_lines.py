@@ -22,7 +22,7 @@ class TestPaperBetweenLines(unittest.TestCase):
         rnd = random.Random(17)
         seen = 0
         for i in range(400):
-            look = dict(sp.window_look(rnd), mull=0, sill=False, ends=False, boss=False)
+            look = dict(sp.window_look(rnd), mull=0, sill=False, ends=False, boss=False, brush=False, pair=False)  # the formulas
             t = rnd.uniform(3.0, 16.0)
             wl = wall(t, [(A, B, "window", 0, 0)])
             img = draw(wl, i, window_look=look)

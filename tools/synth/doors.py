@@ -94,7 +94,9 @@ def door_brush(rnd, double, fold=True):
     else:
         ang, mode = (135, 0) if name == "open135" else DOOR1_BRUSHES[name]
         hinge = (0 if double else rnd.choice([0, 1])) + (0 if ang == 90 else 100 * ang) + 100000 * mode
-    if double and rnd.random() < P_DOOR2_APART:
+    if double and name != "fold" and rnd.random() < P_DOOR2_APART:  # the folding one's leaves always meet (the
+        # author, 2026-12-25: a swing double door apart is labelled two single doors, door_labels(); a folding one has
+        # no single door to be)
         hinge += 1000000 * rnd.randint(*DOOR2_APART)
     return hinge
 
@@ -374,8 +376,9 @@ def draw_sliding(img, wl, a, b, style, ink, rnd, sub=None, way=None, at_=None):
         # outline's hair lies on the rectangle's edge, half of it outside, so the rectangle is a hair narrower
         w_ = max(lt - _GAP_HAIR, _GAP_HAIR)
         r = seg_rect(wl.p0, wl.p1, w_, a=s0, b=s1, n0=q - w_ / 2, n1=q + w_ / 2)
-        if fill is not None:
-            cv2.fillPoly(img, [ipoly(r)], fill, cv2.LINE_AA)
+        # a hollow leaf white within, its own ground, never the floor through it (the author, 2026-12-25, as the
+        # hollow swing leaves)
+        cv2.fillPoly(img, [ipoly(r)], 255 if fill is None else fill, cv2.LINE_AA)
         cv2.polylines(img, [ipoly(r)], True, ink, _GAP_HAIR, cv2.LINE_AA)
 
     e_ = lt / 2
@@ -770,7 +773,7 @@ def opening_label(wl, a, b, grow=True):
     return seg_rect(wl.p0, wl.p1, wl.t, a=ga, b=gb, n0=n0, n1=n1)
 
 
-def door_label(wl, a, b, kind, side, hinge, grow=True):
+def door_label(wl, a, b, kind, side, hinge, grow=True, half=None):
     """docs/adr/0006 R57: the label of a swing or a folding door as it is drawn -- the gap across the wall and in
     front of it the swing of every leaf (from the leaf closed along the wall round the arc to its tip, back along the
     leaf to the hinge; the chord where the arc is drawn as a straight line, arc mode 3), or the zigzag of a folding
@@ -804,7 +807,28 @@ def door_label(wl, a, b, kind, side, hinge, grow=True):
     if kind == "door":
         hs, es = (ga, gb) if code == 0 else (gb, ga)
         return clean([far(hs), far(es), near(es), *swing(leaves[0]), near(hs)])
+    if half is not None:  # one leaf of a double door apart: its gap from its own jamb to the middle (door_labels())
+        m = (a + b) / 2
+        if half == 0:
+            return clean([far(ga), far(m), near(m), *swing(leaves[0]), near(ga)])
+        return clean([far(m), far(gb), near(gb), *reversed(swing(leaves[1])), near(m)])
     return clean([far(ga), far(gb), near(gb), *reversed(swing(leaves[1])), *swing(leaves[0]), near(ga)])
+
+
+DOOR2_APART_SINGLES = True  # the author, 2026-12-25: a swing double door whose leaves do not meet (P_DOOR2_APART) is
+# labelled two single doors, each from its jamb to the middle of the gap round its own leaf as drawn -- one door2 label
+# over it set the two kinds against each other (both labels laid over such doors in the inference); a double door whose
+# leaves meet stays one door2, whole by its sense
+
+
+def door_labels(wl, a, b, kind, side, hinge):
+    """the labels of a swing or a folding door -> [(class, polygon, the gap's polygon)]: one, or two single doors for a
+    swing double door whose leaves stand apart (DOOR2_APART_SINGLES)"""
+    if DOOR2_APART_SINGLES and kind == "door2" and door_code(hinge)[0] != 2 and door_apart(hinge) > 0:
+        return [("door", door_label(wl, a, b, kind, side, hinge, half=k),
+                 door_label(wl, a, b, kind, side, hinge, grow=False, half=k)) for k in (0, 1)]
+    return [(cut_class(kind, hinge), door_label(wl, a, b, kind, side, hinge),
+             door_label(wl, a, b, kind, side, hinge, grow=False))]
 
 
 def draw_door(img, wl, a, b, kind, side, hinge, ink, lw):

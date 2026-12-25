@@ -36,7 +36,7 @@ halves on two tracks, ~~a leaf of paper apart~~ half a leaf apart at most (2026-
 four leaves of one length, on two tracks across the wall in turn, each overlapping the next -- the snake; ~~a
 door of three leaves or more may run on three tracks~~ never three tracks (the author, 2026-12-20: "the waterfall
 constructions out of the generator" -- three or four leaves stepping down the tracks one after another). A leaf is an outline, an outline filled grey or with the ink,
-never hair lines. White squares may stand at the jambs, else lines across the wall at the jambs. A sliding door is
+never hair lines; an outline white within, its own ground, never the floor showing through it (the author, 2026-12-25, as the hollow swing leaves). A sliding door has no ground of its own: its gap, face to face, takes the floor of the room beside it, of two rooms with a floor the one by a coin, paper where both sides are paper (the author, 2026-12-25, on a real drawing: the grey floor runs on under the slider to the street face; `SLIDE_FLOOR`). White squares may stand at the jambs, else lines across the wall at the jambs. A sliding door is
 never one bar in the gap (that is a window or a closed leaf), never two lines from jamb to jamb with small marks, and
 never stands in a frame of the faces drawn across the gap (that is a window's drawing).
 
