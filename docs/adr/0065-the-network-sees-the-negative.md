@@ -1,7 +1,7 @@
 # 0065. The network sees the negative
 
 - Status: withdrawn by the author, 2026-12-24, after v194: "it does not work better -- the negatives are cancelled".
-  `NEG = False` in `tools/build_run.py`; the code stays, so that a checkpoint with the key "neg" (v194) is still fed
+  `NEG = False` in `tools/training/build_run.py`; the code stays, so that a checkpoint with the key "neg" (v194) is still fed
   the negative. ~~Decided by the author, 2026-12-24, for the build after v193; v194 trained on it.~~
 - Date: 2026-12-24
 
@@ -26,7 +26,7 @@ augmentation and what the viewer shows stay on the positive.
 
 The picture itself is turned over, 255 less every level, before it becomes a tensor, as the author did it in 2024
 (the author, 2026-12-24: "in 2024 I turned it over myself, when passing it to the inference and to the training"):
-the training's scenes in `tools/plan_scene.py` (`Plans(neg=True)`, the scene workers too), the validation in
+the training's scenes in `tools/training/generator/common/plan_scene.py` (`Plans(neg=True)`, the scene workers too), the validation in
 `data.PlanDataset(neg=True)`, the inference in `plan_io.prepare(neg=net.neg)` -- `eval_coco.py`, `predict.py`, the
 server, `prelabel.py`, the probes; `predict_onnx.py --neg` (the ONNX graph takes the picture as it comes). The model
 does not turn anything over; `train.py --neg` (with `--draw` only) writes `"neg": true` into every checkpoint
@@ -38,7 +38,7 @@ walls on either.~~ `tests/test_negative_input.py`.
 
 ## To measure
 
-- The build on the negative against the same build on the positive (v193) on the real test set (`tools/eval_coco.py`),
+- The build on the negative against the same build on the positive (v193) on the real test set (`tools/inference/eval_coco.py`),
   every class and the long walls' ends.
 - The white-on-black real drawings: whether to turn them back to the positive first (a picture darker than its
   paper), or leave them, once the network sees negatives.

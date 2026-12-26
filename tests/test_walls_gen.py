@@ -1,6 +1,6 @@
 """
-=== panedrone: walls, not plans (the author's ADR of 2026-12-23): tools/walls_gen.py and the loader that draws on the
-fly (tools/data.py WallScenes).
+=== panedrone: walls, not plans (the author's ADR of 2026-12-23): tools/training/generator/walls/walls_gen.py and the loader that draws on the
+fly (tools/training/torch/data.py WallScenes).
 """
 import os
 import sys
@@ -9,7 +9,8 @@ import unittest
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(os.path.join(ROOT, "tools"), "common"))
+import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 import data  # noqa: E402
 import walls_gen as G  # noqa: E402
 from scenes import TRAIN_CLASSES  # noqa: E402
@@ -22,7 +23,7 @@ def _plain(v):
 
 
 def setUpModule():
-    """the plan generator's per-drawing state, which tools/walls_brush.py sets as _one_plan_try() does, kept to be put
+    """the plan generator's per-drawing state, which tools/training/generator/walls/walls_brush.py sets as _one_plan_try() does, kept to be put
     back after: the tests of the plans that run later see it as they would alone"""
     import synth_plans  # noqa: F401
     for name, m in list(sys.modules.items()):

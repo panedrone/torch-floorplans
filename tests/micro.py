@@ -9,7 +9,8 @@ import cv2
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(os.path.join(ROOT, "tools"), "common"))
+import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 import synth_plans as sp  # noqa: E402
 
 W, H = 400, 160

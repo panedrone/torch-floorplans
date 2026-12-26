@@ -1,4 +1,4 @@
-"""The stand of the sliding (tools/stand.py sliding): every case draws the picture the author approved."""
+"""The stand of the sliding (tools/training/generator/common/stand.py sliding): every case draws the picture the author approved."""
 import os
 import sys
 import unittest

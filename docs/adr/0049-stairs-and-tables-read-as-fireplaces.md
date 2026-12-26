@@ -52,10 +52,10 @@ The author: fireplaces are, for now, neither generated nor recognised nor drawn.
 
 - the generator places none (`P_FIRE` 0; its dice still thrown, so every other plan keeps its stream) and draws none
   as a piece of furniture either (the fireplace symbol out of `FURN`, `FURN_W`); nothing labelled `fireplace`;
-- the class is out of training (`TRAIN_CLASSES` of `tools/scenes.py`: six classes again, the sixth model head as
+- the class is out of training (`TRAIN_CLASSES` of `tools/training/torch/scenes.py`: six classes again, the sixth model head as
   before 2026-12-15);
-- nothing found as a fireplace is given out: `plan_io.OFF_CLASSES` in `tools/predict.py`, `tools/predict_onnx.py`
-  and the server's cache key (`tools/serve.py`), so the checkpoints that know the class (v101.4 to v101.23) answer
+- nothing found as a fireplace is given out: `plan_io.OFF_CLASSES` in `tools/inference/predict.py`, `tools/inference/predict_onnx.py`
+  and the server's cache key (`backend/`, `tools/serve.py` until 2026-12-26), so the checkpoints that know the class (v101.4 to v101.23) answer
   without it;
 - the web viewer's legend leaves it out; the .NET client keeps its index (the server's numbering) for the
   predictions saved before;

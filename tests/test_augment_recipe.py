@@ -1,5 +1,5 @@
 """
-=== panedrone: tools/augment.json is the mirror of "The recipe" in docs/adr/0008: the same keys, the same values,
+=== panedrone: tools/training/augmentation/augment.json is the mirror of "The recipe" in docs/adr/0008: the same keys, the same values,
 and every key the augmentation knows. Skipped where docs/ is not in the checkout (it is not published).
 
     python -m unittest discover -s tests -v
@@ -11,11 +11,12 @@ import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(os.path.join(ROOT, "tools"), "common"))
+import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 import augment  # noqa: E402
 
 ADR = os.path.join(ROOT, "docs", "adr", "0008-augmentation-recipe.md")
-JSON = os.path.join(ROOT, "tools", "augment.json")
+JSON = os.path.join(ROOT, "tools", "training", "augmentation", "augment.json")
 
 
 @unittest.skipUnless(os.path.isfile(ADR), "docs/adr/0008 is not in this checkout (docs/ is not published)")

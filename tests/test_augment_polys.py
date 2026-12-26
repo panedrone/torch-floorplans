@@ -1,5 +1,5 @@
 """
-=== panedrone: the polygon path of the augmentation (tools/augment.py augment_polys, docs/adr/0012) spoils the image
+=== panedrone: the polygon path of the augmentation (tools/training/augmentation/augment.py augment_polys, docs/adr/0012) spoils the image
 exactly as the mask path does and moves the objects with it: with the same seed the images are equal, the turns and
 the flip (no affine) give the very pixels of the turned masks for objects along the axes (fillPoly's edge pixels of a
 slanted side differ by a few under a turn), and under an affine the masks drawn from the moved
@@ -13,7 +13,8 @@ import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+sys.path.insert(0, os.path.join(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"), "common"))
+import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 import augment  # noqa: E402
 import scenes  # noqa: E402
 

@@ -1,6 +1,6 @@
 # 0019. The heads train to epoch 40
 
-- Status: accepted, implemented (`DEFAULT_SCHEDULE` in `tools/train.py`).
+- Status: accepted, implemented (`DEFAULT_SCHEDULE` in `tools/training/torch/train.py`).
 - Date: 2026-12-06
 
 ## Context
@@ -12,8 +12,8 @@ walls of the same plan missing).
 
 ## Decision
 
-`DEFAULT_SCHEDULE` is `40:heads:1e-3,200:4+:1e-3`: the heads alone for epochs 1-40, `4+` for 41-200. The LR, its
-drop from epoch 170 and the stretching by `--epochs` are those of 0015. The trunk stage is 160 epochs.
+`SCHEDULE` is `40:heads:1e-3,200:4+:1e-3`: the heads alone for epochs 1-40, `4+` for 41-200. The LR (no drop since
+2026-12-26) and the stretching by `--epochs` are those of 0015. The trunk stage is 160 epochs.
 
 ## Alternatives rejected
 

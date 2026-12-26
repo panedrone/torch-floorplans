@@ -1,7 +1,7 @@
 # Windows
 
-Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/windows.py`,
-checked by `tools/evaluate_windows.py`.
+Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/training/generator/windows/windows.py`,
+checked by `tools/training/generator/windows/evaluate_windows.py`.
 
 The author, 2026-12-09, after the rules of windows had grown to 600 lines of thresholds that fought each other (a
 paper threshold of one rule silently removed the windows of many lines another rule asked for): "if you cannot say
@@ -163,14 +163,14 @@ full text as it stood: [archive/spec_simulator_windows_until_2026-12-09.md](arch
 
 | check | rule | limit |
 |---|---|---|
-| a window of lines with fewer lines inside its label than drawn: merged (`tools/evaluate_windows.py`) | R45, R63 | 13% of the windows of lines |
+| a window of lines with fewer lines inside its label than drawn: merged (`tools/training/generator/windows/evaluate_windows.py`) | R45, R63 | 13% of the windows of lines |
 | a window of lines with more lines inside its label than drawn: a face line, a sill or a reveal in it | R45 | 3% of the windows of lines |
 | a thick-line window that is not one: not three lines, the face lines off the faces, the line wider than `WIN_THICK_W` allows or off the axis, a face line over 0.6 of the line's width | R75 | 25% of the thick-line windows |
-| a window that is not mostly its paper: the dark over half of its label, or a grey light level less than 100 over its lines (`tools/evaluate_windows.py`, every window of a set whose `wins` carry the gap's axis, from v87) | R77 | 9% of the windows (5.1% of the real ones break it; 8% until 2026-12-09, before the windows of grey-framed walls took the ink of their frame) |
-| a straight window with fewer than two lines seen across its gap from face to face (`tools/evaluate_windows.py`) | R82 | 2% of the straight windows |
+| a window that is not mostly its paper: the dark over half of its label, or a grey light level less than 100 over its lines (`tools/training/generator/windows/evaluate_windows.py`, every window of a set whose `wins` carry the gap's axis, from v87) | R77 | 9% of the windows (5.1% of the real ones break it; 8% until 2026-12-09, before the windows of grey-framed walls took the ink of their frame) |
+| a straight window with fewer than two lines seen across its gap from face to face (`tools/training/generator/windows/evaluate_windows.py`) | R82 | 2% of the straight windows |
 | a window whose lines stand less than 60 levels under its background as seen (the label's 80th percentile against its 5th; R83 draws 80, the resample and the antialiasing take some); a pale window (`pale`) less than 25 | R83 | 5% of the windows |
-| a window shorter than 2 thicknesses of its wall (`tools/evaluate_windows.py`, the image entry's `wins` with the gap's axis) | R79 | 1% of the windows |
+| a window shorter than 2 thicknesses of its wall (`tools/training/generator/windows/evaluate_windows.py`, the image entry's `wins` with the gap's axis) | R79 | 1% of the windows |
 | a window whose lines are darker than the darkest 5% of the wall round it by 30 levels and more, the thick line of R75 and the windows marked `dark` (R78, amended) left out | R78 | measured, no limit (2% until 2026-12-09: a window may be darker than its wall) |
-| a window that gave up lines to the sheet's paper (`tools/evaluate_windows.py`, the `lost` of `wins`) | how it looks | 5% of the windows |
+| a window that gave up lines to the sheet's paper (`tools/training/generator/windows/evaluate_windows.py`, the `lost` of `wins`) | how it looks | 5% of the windows |
 | a window that became wall at the sheet's ceiling (`win_walls` of the image entry) | how it looks | 1% of the windows |
 | a window in a wall under 6 px at the network's input | what a window is | 12% of the windows (the real: 7%) |

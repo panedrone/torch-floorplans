@@ -1,6 +1,6 @@
 # Sliding doors
 
-Part of the [specification of the simulator](../spec_simulator_principles.md). Drawn by `tools/synth/doors.py`
+Part of the [specification of the simulator](../spec_simulator_principles.md). Drawn by `tools/training/generator/doors/doors.py`
 (`draw_sliding()`), labelled `door-s`. Split from the doors' spec and pressed into paragraphs on 2026-12-09, as the
 windows' spec was, the paragraphs confirmed by the author the same day; the rules as they stood: [archive/spec_simulator_sliding_doors_until_2026-12-09.md](../spec_simulator_sliding_doors_until_2026-12-09.md).
 

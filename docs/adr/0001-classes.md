@@ -1,6 +1,6 @@
 # 0001. Classes: one drawing, one class; one wall class
 
-- Status: accepted, implemented (`tools/scenes.py` `CLASSES`, `TRAIN_CLASSES`, `class_name()`; `tools/synth/doors.py` `cut_class()`; `tools/plan_io.py` `out_class()`). Amended 2026-12-15: a seventh class `fireplace` -- decided, not implemented: no class list, no generator part, no stand yet.
+- Status: accepted, implemented (`tools/training/torch/scenes.py` `CLASSES`, `TRAIN_CLASSES`, `class_name()`; `tools/training/generator/doors/doors.py` `cut_class()`; `tools/common/plan_io.py` `out_class()`). Amended 2026-12-15: a seventh class `fireplace` -- decided, not implemented: no class list, no generator part, no stand yet.
 - Date: 2026-12-03
 
 ## Context
@@ -8,7 +8,7 @@
 A detector learns exactly what its labels show. If two different drawings share a class, or one drawing is labelled
 two ways, the model keeps flipping between classes on that drawing however long it trains, and a test score measures
 the labelling errors together with the model. Every class is therefore defined by **what is drawn**, and the
-generator (`tools/synth_plans.py`, its rules in [the specs of the simulator](../specs/simulator/spec_simulator_principles.md))
+generator (`tools/training/generator/common/synth_plans.py`, its rules in [the specs of the simulator](../specs/simulator/spec_simulator_principles.md))
 labels by these definitions only. One class for many drawings is not forbidden by that rule (one "dog" for every
 breed).
 
@@ -34,7 +34,7 @@ Six training classes, labels 1..6 in this order:
 - A synthetic wall label keeps its `"style"` (the fill it was drawn with); `scenes.class_name()` folds every style
   into `wall` for the six classes. A `door-f` label of any set is read as `door2`; the generator writes `door2` for a
   bi-fold door (`cut_class()`), the drawing stays.
-- The category list of the label files keeps `door-f` (`CATS` of `tools/synth/geom.py`) so that the ids do not move;
+- The category list of the label files keeps `door-f` (`CATS` of `tools/training/generator/common/geom.py`) so that the ids do not move;
   `CLASSES` keeps seven names to name the outputs of checkpoints that have a seventh, and a six-class model never
   returns `door-f`. `eval_coco.py --merge-f` counts `door-f` as `door2`.
 - `train.py --wall-styles` trains `wall` and `h-wall` (hatched) apart, and `WALL3_CLASSES` names the outputs of

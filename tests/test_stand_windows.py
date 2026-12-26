@@ -1,4 +1,4 @@
-"""The stand of the windows (tools/stand.py windows): every case draws the picture the author approved."""
+"""The stand of the windows (tools/training/generator/common/stand.py windows): every case draws the picture the author approved."""
 import os
 import sys
 import unittest

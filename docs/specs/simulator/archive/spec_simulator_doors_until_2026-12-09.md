@@ -47,11 +47,11 @@ R46. A door with a sill drawn in its gap is a door (the author, 2026-12-06, on t
      - Not in an empty gap or an opening: there nothing but the lines would tell the gap from a window, and the same
        picture would have two answers (the conflict R42 removed, see R45). The single threshold line of `floor_fills()`
        stays as it was.
-     The evaluator: `tools/eval_sills.py` draws a set of its own by this generator (fixed seed), runs checkpoints on
+     The evaluator: `tools/training/generator/windows/eval_sills.py` draws a set of its own by this generator (fixed seed), runs checkpoints on
      it and prints, for the doors with a sill and for those without, the share where a window or a sliding door is
      found over the door and the share of the doors found. Not known: how a real sill differs from a real sliding
      door of two leaves in the plane of the wall; the leaves of `door-s` stay staggered (R45).
-     Measured before any training on it (`tools/eval_sills.py`, 200 plans, seed 46; 457 doors with a sill, 1159
+     Measured before any training on it (`tools/training/generator/windows/eval_sills.py`, 200 plans, seed 46; 457 doors with a sill, 1159
      without), `v65` e200: over a door with a sill a window is found in 13.1% and a sliding door in 5.9%, the door
      itself in 73.1%; over a door without one 0.0%, 0.0% and 98.3%.
 

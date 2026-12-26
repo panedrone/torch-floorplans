@@ -1,6 +1,6 @@
 # The sheet: its size, scale, resolution, colour and hair lines
 
-Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/sheet.py`, checked by `tools/evaluate_sheet.py`.
+Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/training/generator/common/sheet.py`, checked by `tools/training/generator/common/evaluate_sheet.py`.
 Rule numbers are those of ADR 0006, kept: the code and other ADRs cite them.
 
 ## Rules
@@ -36,7 +36,7 @@ R28. The sheet comes at any resolution (the author, 2026-12-05: "from a tiny one
      is blown up 2-3 times (soft, thick lines), one of 2K is shrunk (thin lines faded, hatching aliased). Every sheet,
      drawn with its long side 1024 (R27), is resampled to a short side of 320-2048 px (log-uniform), its long side at
      most 2560; the labels are scaled with it. Down with area, linear or cubic interpolation, up with linear or cubic.
-     This replaces the 640 x 640 export emulation of the mixes (`tools/mix_sets.py --export-like`, `--small`, not used since R29) (R29).
+     This replaces the 640 x 640 export emulation of the mixes (`tools/training/torch/mix_sets.py --export-like`, `--small`, not used since R29) (R29).
      The objects have limits in the sheet's pixels, and the resolution is drawn inside them (the author: "lay down
      the minimum and maximum sizes of the objects in pixels, then fit them into the resolution the dice threw, also
      within the given limits"):
@@ -61,7 +61,7 @@ R28. The sheet comes at any resolution (the author, 2026-12-05: "from a tiny one
      keeps the table by construction. The sheet then knows its network's input, the hair there and its grid, and the
      plan's walls are thrown as the walls' spec throws them (its branches: plain, thick outer walls, grand, dense) and
      brought to the nearest pair of the sheet's dictionary: whole px at the network's input, the outer walls a
-     thickness whose row of the table of window looks (`tools/window_brushes.json`) holds the plan's windows (else some
+     thickness whose row of the table of window looks (`tools/training/generator/windows/window_brushes.json`) holds the plan's windows (else some
      windows), the partitions OBJ_PX's least (3 px) at least and no thicker than the outer walls. ~~The sheet raised
      until the outer walls hold the windows' look; outer walls under 4 px at the input drawn 4 px (docs/adr/0041)~~
      (2026-12-18: gone, the dictionary gives them a row with windows).
@@ -75,7 +75,7 @@ R28. The sheet comes at any resolution (the author, 2026-12-05: "from a tiny one
 
      Amended 2026-12-09 (the author, on false windows over solid dark walls: "we taught the network that a window may
      be one solid blackness"; and: "the scaling must not distort reality for the sake of one or a few objects"). The
-     window ink evaluator (`tools/evaluate_windows.py --ink`) on data v85: 8.1% of the window labels have no paper inside
+     window ink evaluator (`tools/training/generator/windows/evaluate_windows.py --ink`) on data v85: 8.1% of the window labels have no paper inside
      (the middle third across the band darker than 100 in more than 0.8 of its pixels) -- 17% on sheets shrunk
      under 0.5, 16% at 0.5-0.75, 4% at 0.75-1.0; 35% of the labels under 3 px thick. The limits above kept the
      median wall and door, not the lines of a window: two to four lines of a band shrunk 2-3 times become one
@@ -238,7 +238,7 @@ R94. A big sheet (the author, 2026-12-12: real plans come larger than the networ
 | tiled floors | none: withdrawn (switched off 2026-12-10, the author: a floor plan is no drawing of the tiling; the diagonal grid too; its code removed 2026-12-15, the author: "we will come back to it") | Plan features |
 | the sheet's resolution (R28) | a cell of the grid: the long side 640 .. 1024 px, both sides in steps of 64, at most 3 : 1, 123 cells, one die, every cell alike (ADR 33 of docs/adr), inside the object limits of R28 at the network's input (median wall 3-46 px, up to the thickest real window; median door 12-240 px) and keeping the paper between the lines of every window (`WIN_PAPER`); never stretched; ~~a cell over the network's input drawn big and shrunk to it~~ (none over it now) | the author, 2026-12-16; the long side, the step: 2026-12-22 |
 | colour (R30) | 0.0 of the plans (withdrawn, 0010; was a half); each role a hue in 2/3 of them (saturation 0.25-1), grey otherwise; rooms painted by zone in 0.4 of the colour plans | 0010, here |
-| the set | as many plans as the run takes scenes (318 an epoch, 200 epochs: 63600), seed 1, each augmented once (one fresh plan a scene, the author, 2026-12-10; 4000 before); validation 300, seed 2; then `tools/mix_sets.py` as drawn (no `--small`, no `--export-like`, R28, R29) | 0003 |
+| the set | as many plans as the run takes scenes (318 an epoch, 200 epochs: 63600), seed 1, each augmented once (one fresh plan a scene, the author, 2026-12-10; 4000 before); validation 300, seed 2; then `tools/training/torch/mix_sets.py` as drawn (no `--small`, no `--export-like`, R28, R29) | 0003 |
 
 ## The audit
 
@@ -246,7 +246,7 @@ R94. A big sheet (the author, 2026-12-12: real plans come larger than the networ
 |---|---|---|
 | the median wall or door of a plan outside `OBJ_PX` at the network's input (a wall under it on a sheet over the input is let be) | R28 | 0.5% of the plans |
 | a polygon outside the sheet or of under 4 px | R19, R27 | none |
-| a window of lines with no paper inside: its middle third darker than 100 in more than 0.8 of the pixels (~~`tools/evaluate_windows.py --ink`~~ 2026-12-16: the check `window_black` of `tools/evaluate_windows.py`) | R28, R63 | 4% of the windows of lines |
+| a window of lines with no paper inside: its middle third darker than 100 in more than 0.8 of the pixels (~~`tools/training/generator/windows/evaluate_windows.py --ink`~~ 2026-12-16: the check `window_black` of `tools/training/generator/windows/evaluate_windows.py`) | R28, R63 | 4% of the windows of lines |
 
 **~~The square sheet (the author, 2026-12-22).~~** Withdrawn 2026-12-23 (the author): the input picture is the box
 round the turned drawing area (R91), a rectangle as the real pictures are; `SQUARE_SHEET` off. ~~The sheet is always square, its side the long side of the grid's

@@ -1,12 +1,15 @@
 {
- "date": "2026-12-21",
- "note": "2026-12-21: double dashed line only, the drawing's thin line, a dash 5-8 px and a gap 3-4 px one a drawing (the author)",
+ "date": "2026-12-25",
+ "note": "the author, 2026-12-25: the cases dots and dots_pale (P_OPEN_DOTS, dots of 1-2 px) -- his word: approved",
  "cases": [
+  "dots",
+  "dots_pale",
   "double_middle",
   "double_thick",
   "double_thin",
   "double_thinnest",
   "long",
+  "pale",
   "short"
  ],
  "machine": {

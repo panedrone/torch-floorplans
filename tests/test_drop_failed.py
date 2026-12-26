@@ -1,9 +1,10 @@
-"""tools/drop_failed.py: each scene of a dropped plan replaced by the next good scene of the same epoch"""
+"""tools/training/torch/drop_failed.py: each scene of a dropped plan replaced by the next good scene of the same epoch"""
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+sys.path.insert(0, os.path.join(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"), "common"))
+import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 import drop_failed  # noqa: E402
 
 

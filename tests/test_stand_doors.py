@@ -1,4 +1,4 @@
-"""The stand of the doors (tools/stand.py doors): every case draws the picture the author approved."""
+"""The stand of the doors (tools/training/generator/common/stand.py doors): every case draws the picture the author approved."""
 import os
 import sys
 import unittest

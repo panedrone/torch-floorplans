@@ -8,7 +8,8 @@ import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+sys.path.insert(0, os.path.join(os.path.join(os.path.dirname(__file__), "..", "tools"), "common"))
+import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 sys.path.insert(0, os.path.dirname(__file__))
 import synth_plans as sp  # noqa: E402
 import micro  # noqa: E402

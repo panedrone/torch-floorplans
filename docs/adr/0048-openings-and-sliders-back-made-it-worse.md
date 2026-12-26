@@ -72,7 +72,7 @@ Not settled yet, and to be settled before the code:
 ## Queued, 2026-12-18: an opening across the whole thickness, in a thick wall too
 
 The author, on v101.26 e200 (two photographed plans of the pool, `2.jpeg` and `1.jpeg`): an opening may take the gap's
-whole thickness, and that thickness may be large. The generator's opening brushes (`tools/open_brushes.py`) draw
+whole thickness, and that thickness may be large. The generator's opening brushes (`tools/training/generator/doors/open_brushes.py`) draw
 dashed lines on the faces or on the axis, the dashes never growing with the wall; whether a wide opening through a
 thick wall is drawn as the real ones are, and labelled across the whole wall, is to be checked against the real
 openings. Queued by the author.

@@ -1,5 +1,5 @@
 """
-Invariants of the synthetic plans (tools/synth_plans.py) against the rules and the recipe of
+Invariants of the synthetic plans (tools/training/generator/common/synth_plans.py) against the rules and the recipe of
 docs/adr/0006-synthetic-set.md and the label rules of docs/adr/0001 / 0007 / 0010.
 
 The tests do not change the generator: they wrap its functions from outside (as the measurements of 0006 do), draw a
@@ -31,7 +31,8 @@ import cv2
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(os.path.join(ROOT, "tools"), "common"))
+import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 import synth_plans as sp  # noqa: E402
 
 SPECS = os.path.join(ROOT, "docs", "specs", "simulator")  # the specs of the simulator (ADR 0006 until 2026-12-09)
@@ -142,7 +143,7 @@ def _mask(a):
 class TestCommandLine(unittest.TestCase):
     def test_no_rule_or_recipe_parameters(self):
         """the project rules: the command line says where, how many, which seed (plus the preview) -- nothing else"""
-        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "synth_plans.py"), "--help"],
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "training", "generator", "common", "synth_plans.py"), "--help"],
                            capture_output=True, text=True, check=True)
         opts = set(re.findall(r"(?<![\w-])(--?[a-zA-Z][\w-]*)", r.stdout))
         self.assertEqual(opts, {"-h", "--help", "--n", "--seed", "--preview", "--preview-n"})
@@ -150,7 +151,7 @@ class TestCommandLine(unittest.TestCase):
 
 @unittest.skipUnless(os.path.isdir(SPECS), "docs/specs/simulator is not in this checkout (docs/ is not published)")
 class TestRecipeMirrorsAdr(unittest.TestCase):
-    """every share of the recipe tables of docs/specs/simulator equals its constant in tools/synth_plans.py"""
+    """every share of the recipe tables of docs/specs/simulator equals its constant in tools/training/generator/common/synth_plans.py"""
 
     # the row of the recipe table (its first cell starts so) -> the constants, in the order the numbers stand there
     ROWS = {
@@ -314,7 +315,7 @@ class TestSheetResolution(unittest.TestCase):
                 g = cv2.imread(os.path.join(out, "images", im["file_name"]), cv2.IMREAD_UNCHANGED)
                 self.assertEqual(g.shape[:2], (h, w))
                 # a turned sheet: the box round the turned drawing area, up to its diagonal (2026-12-23), shrunk to
-                # the network's side only after the augmentation (tools/augment_set.py)
+                # the network's side only after the augmentation (tools/training/augmentation/augment_set.py)
                 top = sp.SHEET_LONG[1] * (math.sqrt(2) if im.get("turn") else 1)
                 self.assertTrue(sp.SHEET_LONG[0] - 1 <= max(w, h) <= top + 1, (w, h))
                 # drawn big (R94, back 2026-12-22) only a sheet over the network's input (a turned one may also be
@@ -368,7 +369,7 @@ class TestDeterminism(unittest.TestCase):
 
 
 class TestAudit(unittest.TestCase):
-    """tools/audit_synth.py runs over a set and reports every check of ADR 0006 (the audit of a built set)"""
+    """tools/training/generator/common/audit_synth.py runs over a set and reports every check of ADR 0006 (the audit of a built set)"""
 
     def test_report(self):
         import audit_synth

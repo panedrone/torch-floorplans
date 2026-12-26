@@ -1,6 +1,6 @@
 # 0071. The step window is two windows, not one label over the whole step
 
-- Status: decided by the author, 2026-12-25; the step brush off (WIN3_STEP, t3_step out of tools/window_brushes.json),
+- Status: decided by the author, 2026-12-25; the step brush off (WIN3_STEP, t3_step out of tools/training/generator/windows/window_brushes.json),
   its code kept; the two windows drawn by the pair of ADR 0069 (P_WIN_PAIR), ~~in the plans drawn by the profiles alone~~ in
   the plans of either kind, the profiles' and the formulas' (the author, 2026-12-25). Not closed: no build has trained
   without the step yet (v201 trains with it, its pair in the profiles' plans alone).

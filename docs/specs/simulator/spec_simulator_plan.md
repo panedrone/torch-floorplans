@@ -1,6 +1,6 @@
 # The plan: its layout, junctions, passages and features
 
-Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/plan.py`, checked by `tools/evaluate_plan.py`.
+Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/training/generator/common/plan.py`, checked by `tools/training/generator/common/evaluate_plan.py`.
 Rule numbers are those of ADR 0006, kept: the code and other ADRs cite them.
 
 ## The order of a plan (for `v101.5`, the author 2026-12-15)
@@ -236,13 +236,13 @@ R54. A passage is never blocked (the author, 2026-12-07, right after R53: "but t
        4 px: the passage is not made (a joined wall, at the gap's end: a twentieth of it, R31's measure).
      - The turned armchair of R22 no longer stands a quarter in front of an empty passage (2026-12-15): beside it
        only, out of the clearance.
-     - The audit checks it (`tools/evaluate_passages.py`): the generator counts, as it draws, the pixels of every
+     - The audit checks it (`tools/training/generator/common/evaluate_passages.py`): the generator counts, as it draws, the pixels of every
        passage's clearance that some other step drew -- furniture, decoration, another gap's drawing, a balcony,
        a look-alike -- leaving out text (every text drawn is marked) and the passage's own drawing; a passage with
        more than 2 such pixels is found, the limit none. On the 300 check plans (seed 2) it found 16% of the
        passages so blocked before these changes, 0.64% after them (39 of 6100, 3-96 px) -- the rest: the drawing
        of another gap or a wall end right at the clearance's edge, and a balcony beyond a sliding door touching it.
-     - `tools/eval_clutter.py` measures what R53 is for (the author, the same day: "and we even have to write an
+     - `tools/training/torch/eval_clutter.py` measures what R53 is for (the author, the same day: "and we even have to write an
        evaluator for the degree of clutter right against the windows and the walls"): per labelled window and wall
        piece the share of ink in a ring around its label, off the labels (the clutter), and the recall of the
        checkpoint in bins of it.

@@ -1,6 +1,6 @@
 # Floors and textures
 
-Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/floors.py`, checked by `tools/evaluate_floors.py`.
+Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/training/generator/common/floors.py`, checked by `tools/training/generator/common/evaluate_floors.py`.
 Rule numbers are those of ADR 0006, kept: the code and other ADRs cite them.
 
 ## Rules

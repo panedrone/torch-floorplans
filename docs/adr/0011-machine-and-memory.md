@@ -1,6 +1,6 @@
 # 0011. The machine: hardware profile and memory guards
 
-- Status: accepted, implemented (`tools/bench_hw.py`, `hardware_profile()`, `cap_gpu_memory()`, `gpu_watch()` and `SceneCache` in `tools/train.py`, `short_of_memory()` in `tools/scenes.py`, `ScenePool` in `tools/data.py`, `tools/scene_worker.py`).
+- Status: accepted, implemented (`tools/training/torch/bench_hw.py`, `hardware_profile()`, `cap_gpu_memory()`, `gpu_watch()` and `SceneCache` in `tools/training/torch/train.py`, `short_of_memory()` in `tools/training/torch/scenes.py`, `ScenePool` in `tools/training/torch/data.py`, `tools/training/torch/scene_worker.py`).
 - Date: 2026-12-04
 
 ## Context
@@ -17,7 +17,7 @@ RAM) and crawls.
 
 ## Decision
 
-**Hardware profile.** `tools/bench_hw.py` measures the machine once and writes `hw.json` in the repository root (per
+**Hardware profile.** `tools/training/torch/bench_hw.py` measures the machine once and writes `hw.json` in the repository root (per
 machine, git-ignored): short pieces of the real `train.py` from the COCO weights. Every setting runs `--rounds` (3)
 times, settings taking turns, the first epoch not counted, the median kept; every single run is kept in the file. A
 batch that does not fit (or failed once) is dropped. A bigger batch -- and channels_last at it -- is taken only if
@@ -25,7 +25,7 @@ more than 5% faster (`--gain`; the LR is tied to the batch). It refuses to run w
 Workers follow a rule, not a measurement: one per core, 4 cores left to the system, at most 12. `train.py` takes
 `--batch`, `--workers`, `--channels-last` from `hw.json` when not given (without it: batch 2, 8 workers, no
 channels_last); a run on a pass (`--pre`) takes at most `PRE_WORKERS` (6) loaders unless told. The first log line
-says where the profile came from. `--cudnn-benchmark` stays a flag, off. The build (`tools/build_run.py`
+says where the profile came from. `--cudnn-benchmark` stays a flag, off. The build (`tools/training/build_run.py`
 `TRAIN_FLAGS`) gives `--batch 4 --gpu-mem 11 --workers 6` itself.
 
 **GPU memory cap.** `train.py --gpu-mem GB` (default: what is free at the start less 1 GB;
@@ -46,8 +46,8 @@ GPU, `GPU-MEM waits N`; `gpu_wait` goes to `epochs.jsonl`. `train.py` sets `OPEN
 (`PlanDataset(compact=True)`: image uint8, masks packed 8 px a byte, `data.unpack()` on the card; ~3 MB a plan instead
 of ~50). `train.py --cache N` (`SceneCache`): the producers fill a cache of N fresh scenes and pause while it is full;
 the trainer takes fresh ones first and, with none left, a used one again -- it never waits. The cache does not look at
-memory; the guard is in the worker only. The producers are `data.ScenePool`: `tools/scene_worker.py` processes that
-import no torch (numpy and OpenCV only, everything a scene is made with in `tools/scenes.py`). Without `--cache` the
+memory; the guard is in the worker only. The producers are `data.ScenePool`: `tools/training/torch/scene_worker.py` processes that
+import no torch (numpy and OpenCV only, everything a scene is made with in `tools/training/torch/scenes.py`). Without `--cache` the
 `DataLoader` stays. A cache that hands back used scenes hides producers that fall behind (`data wait` stays near zero
 while the scenes repeat), so the build trains on a pass made beforehand ([0012](0012-augmentation-as-a-pass.md)), and
 a `--pre` run uses no cache.

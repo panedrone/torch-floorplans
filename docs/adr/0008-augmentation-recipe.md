@@ -1,6 +1,6 @@
 # 0008. The augmentation: steps and recipe
 
-- Status: accepted, implemented (`tools/augment.py`, the recipe `tools/augment.json` checked by `tests/test_augment_recipe.py`; the darkening floors by `tests/test_augment_dark_floors.py`; the runs take `runs/augment_v101.json`, `tools/build_run.py`).
+- Status: accepted, implemented (`tools/training/augmentation/augment.py`, the recipe `tools/training/augmentation/augment.json` checked by `tests/test_augment_recipe.py`; the darkening floors by `tests/test_augment_dark_floors.py`; the runs take `runs/augment_v101.json`, `tools/training/build_run.py`).
 - Date: 2026-12-05
 
 ## Context
@@ -16,8 +16,8 @@ The dirt is laid on every scene anew; the set of plans on disk stays clean.
 ### How this document is used
 
 - What the augmentation does is decided here: the steps S0-S6 and the recipe below. To change it, this document is
-  changed first, then `tools/augment.py` / `tools/augment.json` are brought to it, in the same change.
-- `tools/augment.json` holds exactly the recipe table, every key of it (`tests/test_augment_recipe.py`). `augment.py`
+  changed first, then `tools/training/augmentation/augment.py` / `tools/training/augmentation/augment.json` are brought to it, in the same change.
+- `tools/training/augmentation/augment.json` holds exactly the recipe table, every key of it (`tests/test_augment_recipe.py`). `augment.py`
   `DEFAULTS` fill a key a JSON does not name.
 - A run may take its own JSON (`augment_set.py --augment FILE`, kept in `runs/`); it is not the recipe, and its
   difference from the recipe is named below.
@@ -44,7 +44,7 @@ In this order (`Augment.augment_polys`); every step but S0 and S1 is drawn indep
   angle uniform in +-`shear_deg`, the canvas grown to the box round the sheared picture so that no corner is cut, the
   new corners the paper's colour, every label moved with it. Since 2026-12-23 the pass augments the picture the
   generator gives at its own size and only then shrinks it to the network's side by INTER_AREA, as inference does
-  (`tools/augment_set.py`; it was shrunk first).
+  (`tools/training/augmentation/augment_set.py`; it was shrunk first).
 - **S2c. Perspective** (`p_persp`, `persp`; the author, 2026-12-23: photos from a phone are taken): each corner of the
   picture moved by up to `persp` of its width and height either way, as a phone held at a slight angle; the canvas
   grown to the box round it, no corner cut, the new corners the paper's colour, every label warped with it.
@@ -87,7 +87,7 @@ they are not keys of the recipe.
 
 ## The recipe
 
-`tools/augment.json`, key by key; every value in backticks is the JSON value, and the two must be equal.
+`tools/training/augmentation/augment.json`, key by key; every value in backticks is the JSON value, and the two must be equal.
 
 | key | value | step |
 |---|---|---|
@@ -123,7 +123,7 @@ they are not keys of the recipe.
 
 ## The config of the runs
 
-`tools/build_run.py` makes the pass with `runs/augment_v101.json`: the recipe with weaker light, paper and badges.
+`tools/training/build_run.py` makes the pass with `runs/augment_v101.json`: the recipe with weaker light, paper and badges.
 
 | key | recipe | `runs/augment_v101.json` |
 |---|---|---|

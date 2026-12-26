@@ -1,6 +1,6 @@
 # 0012. The augmentation as a pass of its own, before the training
 
-- Status: accepted, implemented (`tools/augment_set.py` makes the pass, `tools/train.py --pre DIR` with `data.PreScenes` trains on it, `tools/build_run.py` uses it).
+- Status: accepted, implemented (`tools/training/augmentation/augment_set.py` makes the pass, `tools/training/torch/train.py --pre DIR` with `data.PreScenes` trains on it, `tools/training/build_run.py` uses it).
 - Date: 2026-12-05
 
 ## Context
@@ -13,7 +13,7 @@ the processor and the memory ([0011](0011-machine-and-memory.md)), and the card 
 
 ## Decision
 
-1. **The scenes of a run are made before it, by `tools/augment_set.py`**, with an augmentation JSON
+1. **The scenes of a run are made before it, by `tools/training/augmentation/augment_set.py`**, with an augmentation JSON
    ([0008](0008-augmentation-recipe.md)): `epochs x steps` scenes, scene `k` of epoch `e` with its own seed
    (`seed:e:k`), so a pass gives the same bytes on any number of processes. Every core but two works on it
    (`multiprocessing`, one plan a job). The build makes it with `--draw` (the plans drawn in the same workers, one

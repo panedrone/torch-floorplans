@@ -1,6 +1,6 @@
 # Look-alikes: what looks like a class and is not labelled
 
-Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/lookalikes.py`, checked by `tools/evaluate_lookalikes.py`.
+Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/training/generator/common/lookalikes.py`, checked by `tools/evaluate_lookalikes.py`.
 Rule numbers are those of ADR 0006, kept: the code and other ADRs cite them.
 
 ## Rules
@@ -82,7 +82,7 @@ R50. A window look-alike glued to a wall is no window (the author, 2026-12-07, o
        free paper off the face.
      - Unlabelled: a window is only ever in a gap of a wall, between its jambs (R45); what is stuck to a face is
        background, as the strips of R18 and the balconies of R47 are.
-     - `tools/eval_glued.py` measures it (the author, the same day: "and write an evaluator for such stickings"):
+     - `tools/training/torch/eval_glued.py` measures it (the author, the same day: "and write an evaluator for such stickings"):
        the generator writes the outline of every look-alike it drew into the image entry (`"glued"`), and the
        evaluator gives the share of them a checkpoint finds a window over, next to its recall of the labelled
        windows.
@@ -111,7 +111,7 @@ R51. Every class has its look-alike glued to a wall, unlabelled (the author, 202
        a bi-fold door standing on the face, as before a gap but with the wall whole behind it; the rest sliding --
        the staggered leaves of `draw_sliding()` (no wardrobe label) in a strip a wall thick laid against the face.
        Drawn as the plan's doors (the walls' ink, the same weight); on free paper only, as R50; unlabelled.
-     - `tools/eval_glued.py` measures every class it has look-alikes of: the generator writes the outline and the
+     - `tools/training/torch/eval_glued.py` measures every class it has look-alikes of: the generator writes the outline and the
        class of every glued look-alike (R50, R51) into the image entry (`"glued"`), and the evaluator gives per class
        the share of them a checkpoint finds an object of that class over.
      - The place is picked among the stretches of the face clear of the walls, the gaps and the door labels
@@ -156,9 +156,9 @@ R65. What lives only in an opening is labelled only in the opening, and is drawn
 | R15 | `paste_negatives()` skips such a piece | done (share 0 since R29) |
 | R35 | the plan shares `P_NOGAP_DOOR` (0 2026-12-10 to 2026-12-15, then 1.0 again: R24), `P_DIMS`, `P_INNER_DIM`, `P_WALL_STRIP`, `P_FLOOR`, `P_CLUTTER`, `P_PATIO` at 1.0 (`P_MARKS` already); in `furnish()` the first room big enough for furniture always tries an arc that is no door, the others by `P_ARC` | done |
 | R65 | withdrawn 2026-12-15: `gap_objects_without_opening()` removed | none: withdrawn |
-| R51 | `render()`, after R50: `glued_doors()` in `P_DOOR_GLUED` of the plans -- `GLUED_DOORS_N` tries along any wall, either face, `draw_door()` as a swing door on the face of the whole wall, the leaf fully open, `GLUED_SWING_DOUBLE` of them a double door2; free paper as R50; counted in `_LOOK`; the outlines with their class in the image entry (`"glued"`), read by the audit (`tools/evaluate_doors.py`) and `tools/eval_glued.py`. The folding and the sliding ones withdrawn 2026-12-15 | done (2026-12-15) |
-| R24 | `render()`, after R51: `doors_without_opening()` in `P_NOGAP_DOOR` of the plans -- `NOGAP_N` swing doors in a corner (`_nogap_door_kind()`: single and double as the real ones), the hinge at an end of a wall, the sweep off its wall, crossing no other; the sweep and the gap it would have over no label (2 px round them), the sweep over no drawn thing, inside the plan; 20 tries a door; counted in `_LOOK`; the gap each would have, with its class, in the image entry (`"nogap"`), read by the audit (`tools/evaluate_doors.py`) | done (2026-12-15) |
-| R50 | `render()`, after the windows, doors and balconies: `glued_lookalikes()` in `P_WIN_GLUED` of the plans (no random number drawn when off) -- `GLUED_N` tries, `GLUED_AT_WINDOW` in front of a window of an outer wall on its outer face, the rest along any wall; kept to free paper (the walls, the gaps and the labels of doors and openings dilated, the place itself a flat tone); in the windows' ink; counted in `_LOOK["window"]`; unlabelled; the outlines written into the image entry (`"glued"`) for `tools/eval_glued.py` | done; no data built by it |
+| R51 | `render()`, after R50: `glued_doors()` in `P_DOOR_GLUED` of the plans -- `GLUED_DOORS_N` tries along any wall, either face, `draw_door()` as a swing door on the face of the whole wall, the leaf fully open, `GLUED_SWING_DOUBLE` of them a double door2; free paper as R50; counted in `_LOOK`; the outlines with their class in the image entry (`"glued"`), read by the audit (`tools/training/generator/doors/evaluate_doors.py`) and `tools/training/torch/eval_glued.py`. The folding and the sliding ones withdrawn 2026-12-15 | done (2026-12-15) |
+| R24 | `render()`, after R51: `doors_without_opening()` in `P_NOGAP_DOOR` of the plans -- `NOGAP_N` swing doors in a corner (`_nogap_door_kind()`: single and double as the real ones), the hinge at an end of a wall, the sweep off its wall, crossing no other; the sweep and the gap it would have over no label (2 px round them), the sweep over no drawn thing, inside the plan; 20 tries a door; counted in `_LOOK`; the gap each would have, with its class, in the image entry (`"nogap"`), read by the audit (`tools/training/generator/doors/evaluate_doors.py`) | done (2026-12-15) |
+| R50 | `render()`, after the windows, doors and balconies: `glued_lookalikes()` in `P_WIN_GLUED` of the plans (no random number drawn when off) -- `GLUED_N` tries, `GLUED_AT_WINDOW` in front of a window of an outer wall on its outer face, the rest along any wall; kept to free paper (the walls, the gaps and the labels of doors and openings dilated, the place itself a flat tone); in the windows' ink; counted in `_LOOK["window"]`; unlabelled; the outlines written into the image entry (`"glued"`) for `tools/training/torch/eval_glued.py` | done; no data built by it |
 
 ## The recipe
 

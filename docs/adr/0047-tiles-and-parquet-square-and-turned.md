@@ -17,7 +17,7 @@ photograph and the parapet, windows along the right edge, boxes of wall and of f
 
 The author: a separate decision for tiles and parquet, remembering that they come turned by 45 degrees as well.
 
-What the generator draws today: no floor pattern at all. `tools/synth/floors.py` draws the floors' tones (R98) and
+What the generator draws today: no floor pattern at all. `tools/training/generator/common/floors.py` draws the floors' tones (R98) and
 nothing else; the tiles of the wet rooms (R92), the parquet (R33) and the lines of a terrace outside (R99) did not
 come with the restart from the code of v101 (2026-12-14), the same way as the walls lined with furniture
 ([0044](0044-walls-and-windows-crowded-with-furniture.md)).

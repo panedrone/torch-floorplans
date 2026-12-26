@@ -1,7 +1,7 @@
 # Windows
 
-Part of the [specification of the simulator](../spec_simulator_principles.md). Drawn by `tools/synth/windows.py`,
-checked by `tools/evaluate_windows.py`.
+Part of the [specification of the simulator](../spec_simulator_principles.md). Drawn by `tools/training/generator/windows/windows.py`,
+checked by `tools/training/generator/windows/evaluate_windows.py`.
 
 The author, 2026-12-10: windows are of four types (five at first; the fifth, a strange symmetry, merged into the
 third the same day: it differs from it by the step alone and is labelled the same), each drawn after its real originals, and nothing else -- "we
@@ -447,7 +447,7 @@ the pressing into paragraphs: [archive/spec_simulator_windows_until_2026-12-09.m
 
 | check | rule | limit |
 |---|---|---|
-| the share of each type among the windows drawn (`tools/evaluate_windows.py`) | the five types | measured, no limit until the real shares are measured |
+| the share of each type among the windows drawn (`tools/training/generator/windows/evaluate_windows.py`) | the five types | measured, no limit until the real shares are measured |
 | a type 2 window in a wall thicker than the thin walls it is found in | type 2 | none |
 | a window with fewer lines inside its label than drawn: merged | R45, R63 | 13% of the windows |
 | a window with more lines inside its label than drawn: a face of type 4 or 5 in its label | types 4, 5 | 3% of the type 4 and 5 windows |

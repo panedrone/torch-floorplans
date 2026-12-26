@@ -1,6 +1,6 @@
 # Furniture
 
-Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/furniture.py`, checked by `tools/evaluate_furniture.py`.
+Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/training/generator/common/furniture.py`, checked by `tools/training/generator/common/evaluate_furniture.py`.
 Rule numbers are those of ADR 0006, kept: the code and other ADRs cite them.
 
 ## Rules
@@ -90,7 +90,7 @@ R53. Anything may stand right against a window, on either side (the author, 2026
      - Amended 2026-12-09: every gap above (inside 0-2 px, outside 0-4 px) is counted from two hair widths of
        paper past the face (`WIN_STEP` - 1 hair widths): a toilet's back or a piece pressed right to the face
        merged with the window's line on it, and the window lines evaluator read the window as merged
-       (`tools/evaluate_windows.py` on data v86).
+       (`tools/training/generator/windows/evaluate_windows.py` on data v86).
 
 ![R53, as drawn by `pieces_at_windows()` (every plan, no balconies and no look-alikes of R50, for the picture): toilets under the small windows, pieces outside at the outer face](img/0006-r53-at-windows.png)
 

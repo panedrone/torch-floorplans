@@ -2,7 +2,7 @@
 
 - Status: the law superseded by [0033](0033-sheet-size-by-a-grid.md) (2026-12-16: a grid of 14 cells, none over
   1024; R94 kept in the code, unused). Was: accepted, implemented (`SHEET_LONG`, `SHEET_MEDIAN`, `SHEET_LOG_SD`, `sheet_scale()`, `scale_plan()`,
-  `lw_()` in `tools/synth/`; spec_simulator_sheet R28 amended 2026-12-16, R94). Shipped: build v101.14 e200, the first
+  `lw_()` in `tools/training/generator/`; spec_simulator_sheet R28 amended 2026-12-16, R94). Shipped: build v101.14 e200, the first
   one drawn this way (measured below). Not closed: the sliding doors fell further. The audit still
   measures a big sheet in its own pixels, not at the network's input: it fails some of them falsely (sliding doors
   of thick lines read as empty).

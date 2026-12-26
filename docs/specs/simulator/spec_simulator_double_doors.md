@@ -1,6 +1,6 @@
 # Double doors
 
-Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/doors.py`
+Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/training/generator/doors/doors.py`
 (`draw_door()`, `door_label()`) and placed by `place_openings()`; labelled `door2` (orange in the viewer). Split from
 the doors' spec on 2026-12-09. A folding (bi-fold) door is a `door2` too: one class since
 [0001](../../adr/0001-classes.md) (2026-12-03); the generator draws no `door-f`.
@@ -77,7 +77,7 @@ mirrored by the tests.
 
 ## The stand: what is drawn
 
-`tools/stand.py double_doors`, approved by the author 2026-12-15 (all 15): every look of the paragraphs above drawn
+`tools/training/generator/common/stand.py double_doors`, approved by the author 2026-12-15 (all 15): every look of the paragraphs above drawn
 by `draw_door()` and `door_label()` for `door2` at a fixed gap of a fixed wall -- fully open in a thin, a middle and a
 thick wall, partly open with short arcs, with none, with the sweeps back to the middle (the W) and as chords, the
 French doors, the leaves apart, fully open and as on the author's crop, partly open with the sweeps back to the wall (2026-12-19), the sidelights, the sill, a room label over the swings, the mark of an entrance -- and
@@ -88,7 +88,7 @@ not start when one is not drawn as approved.
 ![the stand of the double doors](images/double_doors/stand.png)
 
 The bi-fold door, `door-f`, has a stand of its own since 2026-12-16 (the author: "each class has its own laws of
-labelling"; it was the case `bifold` here): `tools/stand.py folding_doors`, ~~seven~~ ~~eight~~ eight cases -- the W with knobs and with
+labelling"; it was the case `bifold` here): `tools/training/generator/common/stand.py folding_doors`, ~~seven~~ ~~eight~~ eight cases -- the W with knobs and with
 none, in a thin and a thick wall, a narrow and a wide gap, folded to the other side, hollow, ~~the leaves apart (2026-12-19)~~ (2026-12-25: the folding door's leaves meet) -- by `draw_door()` and
 `door_label()` for `door2` with the hinge field 2.
 
@@ -105,9 +105,19 @@ The other shares of the double doors live in `place_openings()`, named above.
 
 ## The audit
 
-`tools/evaluate_doors.py` (2026-12-15), with the doors' checks. Measured on seeds 3, 4, 5, 11-13, 300 plans each:
+`tools/training/generator/doors/evaluate_doors.py` (2026-12-15), with the doors' checks. Measured on seeds 3, 4, 5, 11-13, 300 plans each:
 63-70% of the plans with two single doors side by side.
 
 | check | rule | limit |
 |---|---|---|
 | the plans with two single door labels side by side, at most 3.5 median wall thicknesses apart (at a joining wall, through a pier, or as the plan has them) | two close single doors, the recipe rows above | at least 55% |
+
+## The ADRs
+
+The forks decided on these doors, each a record of its own (what was chosen, what was rejected); how the doors are
+drawn now is this spec.
+
+- [ADR 0001](../../adr/0001-classes.md) -- the classes: one drawing one class; the folding door a double door (`door2`), no `door-f`. Accepted, in the code.
+- [ADR 0021](../../adr/0021-polygons-for-doors-only.md) -- the backend gives a swing or a folding door its polygon (the gap and the swing), every other class its rectangle. Accepted, in the code.
+- [ADR 0062](../../adr/0062-gap-widths-of-the-instances.md) -- the widths of the doors' gaps measured on the real drawings; one single door's width a plan, a double door's two. Proposed; not closed: the grid of the gaps in door widths not in the code.
+- [ADR 0072](../../adr/0072-a-double-door-apart-is-two-single-doors.md) -- a swing double door whose leaves stand apart is labelled two single doors; one whose leaves meet stays one double door; the folding door's leaves always meet. Decided 2026-12-25, in the code; trained in v202 and v204.

@@ -1,6 +1,6 @@
 # 0009. Dust in the augmentation
 
-- Status: accepted, implemented (`tools/augment.py` `dust()`, the recipe's `p_dust` 0.35, [0008](0008-augmentation-recipe.md) S3; `tests/test_augment_dust.py`).
+- Status: accepted, implemented (`tools/training/augmentation/augment.py` `dust()`, the recipe's `p_dust` 0.35, [0008](0008-augmentation-recipe.md) S3; `tests/test_augment_dust.py`).
 - Date: 2026-12-05
 
 ## Context

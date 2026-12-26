@@ -10,13 +10,13 @@
 What the generator must do is written in the specs (`docs/specs/simulator/`) as numbered items (R..). What checks it
 today:
 
-- the stand ([tools/stand.py](../../tools/stand.py), `tests/stand/`): whole looks drawn by the generator's own
+- the stand ([tools/training/generator/common/stand.py](../../tools/training/generator/common/stand.py), `tests/stand/`): whole looks drawn by the generator's own
   functions and approved by the author pixel for pixel; only for windows, doors, double doors, sliding doors and
   fireplaces. It fails on any change of the drawing, the right one included, and every such change costs a new
   approval;
 - the invariants (`tests/test_synth_invariants.py`): a few properties of whole generated sets (sizes, labels inside
   the frame, the recipe's numbers);
-- the subtype sheets ([0027](0027-subtypes-approved-one-example-at-a-time.md), `tools/subtype_sheet.py`): small scenes
+- the subtype sheets ([0027](0027-subtypes-approved-one-example-at-a-time.md), `tools/training/generator/common/subtype_sheet.py`): small scenes
   of one object, for the author's eye only.
 
 Most items are checked by none of them: an item can stop holding and nothing fails. The author, 2026-12-16, before

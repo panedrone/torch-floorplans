@@ -1,4 +1,4 @@
-// The same colours as tools/plan_io.py COLORS (there BGR, here RGB).
+// The same colours as tools/common/plan_io.py COLORS (there BGR, here RGB).
 export const CLASS_COLORS = {
     "wall": "#0078ff",
     "window": "#ff00ff",
@@ -10,7 +10,7 @@ export const CLASS_COLORS = {
     "fireplace": "#8a2be2", // kept to draw the predictions saved before 2026-12-17
 };
 
-// Not given out by the server (tools/plan_io.py OFF_CLASSES, docs/adr/0049): left out of the legend.
+// Not given out by the server (tools/common/plan_io.py OFF_CLASSES, docs/adr/0049): left out of the legend.
 export const OFF_CLASSES = ["fireplace"];
 
 export const CLASSES = Object.keys(CLASS_COLORS).filter((c) => !OFF_CLASSES.includes(c));

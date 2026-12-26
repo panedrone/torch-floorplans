@@ -1,4 +1,4 @@
-// The API of tools/serve.py. A prediction comes back as a COCO file (tools/plan_io.py coco()): info.description is
+// The API of backend/ (backend/handlers/h_web.py). A prediction comes back as a COCO file (tools/common/plan_io.py coco()): info.description is
 // the checkpoint, info.device where the server ran it ("cpu" | "cuda", not part of COCO), images[0] the image,
 // annotations the objects (category_id, score, one 4-corner segmentation).
 // fromCoco() turns it into what the components draw: {image, width, height, model, device, objects: [...]}
@@ -71,3 +71,7 @@ export function requestLabel(request) {
         return last; // a stray "%"
     }
 }
+
+// the training schedule, tools/training/torch/train.py SCHEDULE: [{first, last, stage, lr}]
+export const fetchStages = () => get("api/stages");
+export const fetchGalleryFolders = () => get("api/gallery-folders");

@@ -35,7 +35,7 @@ Withdrawn by it: the cluster and the sunk band labelled alone with the faces dra
 
 Since 2026-12-25 (the author, ADR 0069; WIN_COLUMNS) every window is drawn by a profile of pixels across a real window,
 stretched along the gap from jamb to jamb; the types below decide where a window stands and whether a wall holds one,
-their drawing is off and kept as a record. The profiles (tools/synth/window_columns.json) are cut across the middle half
+their drawing is off and kept as a record. The profiles (tools/training/generator/windows/window_columns.json) are cut across the middle half
 of the windows of the real train and val drawings labelled by hand, at the network's input, face to face, and of the
 author's two drawings of 2026-12-25; left out: a profile whose middle is darker than its wall's fill, and a profile of
 grey fill with lines at the faces only or none (a framed wall from the other side), and a window with no row darker
@@ -328,7 +328,7 @@ type 3 above. In the code the keys stay (`window_type()` 3 and 4); the author's 
 ## The looks by the wall's thickness
 
 Which look is drawn in a wall of which thickness, in px at the network's input. Taken from the code's table
-(`tools/window_brushes.json`), not from the pictures; accepted for now as a whole (2026-12-20, the author), to be
+(`tools/training/generator/windows/window_brushes.json`), not from the pictures; accepted for now as a whole (2026-12-20, the author), to be
 checked scene by scene, each row kept or changed by his word: all eleven checked and kept (2026-12-20).
 
 **By the size of the picture (the author, 2026-12-23).** On a sheet of 1200 px (1024 at the network's input) the
@@ -346,7 +346,7 @@ side from so many px), each size a table {the wall's thickness at the input: its
 constants, dice and limits and may serve many cells and sizes; what a look draws is checked after it all the same (a
 window that does not read is never drawn). The cells now:
 
-- under 960 px, walls 4-46 px: `JSON` -- the row of `tools/window_brushes.json`, no limit of its own (the table
+- under 960 px, walls 4-46 px: `JSON` -- the row of `tools/training/generator/windows/window_brushes.json`, no limit of its own (the table
   as before; not measured);
 - 960 px and more, walls 4-19 px: `P9` -- the JSON's row, the paper between neighbours 9 px at most
   (22 real drawings of 1024-1430 px, 161 windows);
@@ -476,7 +476,7 @@ step (two px line to line on the pixels' grid, three off it). The rules below ar
 - **Each type a quarter of the plans** (the author, 2026-12-21: "the share of each type 25%"): types 1, 2, 3 and 4 by a
   fair coin, then the brush within the type by a fair coin (`window_brushes.weights()`). ~~**Every brush of the table
   of window looks alike** (the author, 2026-12-21: "we do not play with the shares, we trust the coin stubbornly and to
-  the end"): the plan's look is one of the table's brushes (`tools/window_brushes.py`) by a
+  the end"): the plan's look is one of the table's brushes (`tools/training/generator/windows/window_brushes.py`) by a
   fair coin, 20 of them -- the bar; two lines, and their box out of a thin wall past both faces or past one face alone;
   three, four and five lines; the inner group with wide paper at the faces,
   two or three lines; the sunk band of two or three lines, by a face or between them, with or without the faces across;

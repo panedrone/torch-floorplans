@@ -36,8 +36,8 @@ As built:
 
 ![the order as built: the area on the sheet, turned, the box round it warped and spoiled, in the black square](img/0061-input-picture.webp)
 
-In the code: `SQUARE_SHEET` off and the scale by the area's own long side (`_AL`) in `tools/synth/sheet.py`;
-`shear_polys()`, `persp_polys()` in `tools/augment.py`; the shrink after the augmentation in `tools/augment_set.py`.
+In the code: `SQUARE_SHEET` off and the scale by the area's own long side (`_AL`) in `tools/training/generator/common/sheet.py`;
+`shear_polys()`, `persp_polys()` in `tools/training/augmentation/augment.py`; the shrink after the augmentation in `tools/training/augmentation/augment_set.py`.
 
 ## Rejected
 

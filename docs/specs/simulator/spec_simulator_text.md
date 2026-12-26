@@ -1,6 +1,6 @@
 # Text on the plans
 
-Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/text.py`, checked by `tools/evaluate_text.py`.
+Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/training/generator/common/text.py`, checked by `tools/training/generator/common/evaluate_text.py`.
 Rule numbers are those of ADR 0006, kept: the code and other ADRs cite them.
 
 ## Rules

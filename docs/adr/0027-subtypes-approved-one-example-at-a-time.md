@@ -44,8 +44,8 @@ would draw part of its set by the new rule.
 The pictures for that review are not searched for in plans (the author, 2026-12-16). A subtype, once its code is
 written, gets small scenes of its own: one object of the subtype in a piece of wall, drawn by the generator's own
 functions, its label beside it, everything else the plan would deal (the wall's thickness and tone, the look) drawn
-at random, a new set each run. `tools/subtype_sheet.py <subtype>` draws a sheet of them, each scene bare and
-labelled. Unlike the stand (`tools/stand.py`), whose cases are fixed and frozen as references, the sheet is for the
+at random, a new set each run. `tools/training/generator/common/subtype_sheet.py <subtype>` draws a sheet of them, each scene bare and
+labelled. Unlike the stand (`tools/training/generator/common/stand.py`), whose cases are fixed and frozen as references, the sheet is for the
 eye only and is never approved. The case that called for it: the mush windows, whose first code was looked at in
 whole plans and drew sharp lines in the walls' fill where the author asked for mush.
 

@@ -29,7 +29,7 @@ is under the same license.</sub>
 6. [Train your own](#5-train-your-own)
 7. [Mix in your own labelled plans](#6-mix-in-your-own-labelled-plans)
 8. [Run it without PyTorch](#7-run-it-without-pytorch-onnx-opencv-onnx-runtime)
-9. [Training details](#training-details) · [Tests](#tests) · [License](#license)
+9. [Training details](#training-details) · [Layout](#layout) · [Tests](#tests) · [License](#license)
 
 ## Why PyTorch
 
@@ -54,7 +54,7 @@ Linux / macOS:
 git clone https://github.com/panedrone/torch-floorplans.git && cd torch-floorplans
 python -m venv venv && . venv/bin/activate
 pip install -r requirements.txt     # CPU only? first: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-python tools/serve.py               # open http://127.0.0.1:9003
+python backend/main.py              # open http://127.0.0.1:9003
 ```
 
 Windows (PowerShell or cmd):
@@ -66,7 +66,7 @@ python -m venv venv
 venv\Scripts\activate
 rem NVIDIA GPU: install a CUDA build of torch first, the command for your CUDA version is on https://pytorch.org
 pip install -r requirements.txt
-python tools\serve.py
+python backend\main.py
 ```
 
 Or with Docker — the viewer (nginx) and the server (CPU PyTorch) in two containers:
@@ -83,7 +83,7 @@ top is this viewer.
 No browser needed either:
 
 ```bash
-python tools/predict.py weights/r50v2_1024.pt my_plan.png --out preds    # preds/my_plan.json + preds/my_plan.png
+python tools/inference/predict.py weights/r50v2_1024.pt my_plan.png --out preds    # preds/my_plan.json + preds/my_plan.png
 ```
 
 ## 2. What you get back
@@ -130,7 +130,7 @@ One drawing — one class: nothing is ever labelled two ways.
 
 ## 3. No labelling: the plans draw themselves
 
-Labelling floor plans by hand is slow, and plans you are allowed to publish are rare. So `tools/synth_plans.py`
+Labelling floor plans by hand is slow, and plans you are allowed to publish are rare. So `tools/training/generator/common/synth_plans.py`
 draws them with OpenCV and writes the image together with its exact polygons — as one plain COCO file,
 `instances_synth.json`, next to the `images/` folder. Whatever reads COCO reads this set, and the predictions come
 back in the same format.
@@ -142,7 +142,7 @@ the pixel scale, the dimension chains, tiled or toned floors, furniture — and 
 rooms to thirty small ones.
 
 ```bash
-python tools/synth_plans.py preview_set --n 24 --preview preview     # image | labels, side by side
+python tools/training/generator/common/synth_plans.py preview_set --n 24 --preview preview     # image | labels, side by side
 ```
 
 ![A generated plan and its labels](assets/labels.jpg)
@@ -170,7 +170,7 @@ unlabelled, so the model learns the difference:
 
 On Windows activate the venv with `venv\Scripts\activate`; the rest is the same.
 
-**The whole build in one command** -- the data of the version named in `tools/version.py`, its audit, the training:
+**The whole build in one command** -- the data of the version named in `tools/training/version.py`, its audit, the training:
 
 ```bash
 python build.py
@@ -181,28 +181,28 @@ No arguments; started again after a stop, it goes on from where it stopped. The 
 **Step 1 — draw the data** (a few minutes, ~480 MB):
 
 ```bash
-python tools/synth_plans.py data/train --n 10000 --seed 1
-python tools/synth_plans.py data/val   --n 300   --seed 2     # another seed
+python tools/training/generator/common/synth_plans.py data/train --n 10000 --seed 1
+python tools/training/generator/common/synth_plans.py data/val   --n 300   --seed 2     # another seed
 ```
 
 **Step 2 — look at what the model will really see** after augmentation (rotations, scan noise, grey paper, a camera
 in bad light, watermarks):
 
 ```bash
-python tools/aug_preview.py data/train 24 --out aug_preview
+python tools/training/augmentation/aug_preview.py data/train 24 --out aug_preview
 ```
 
 **Step 3 — let the machine introduce itself** (once, about ten minutes, nothing else on the GPU). It finds the batch
 and the number of workers that fit and writes them to `hw.json`, which `train.py` then reads by itself:
 
 ```bash
-python tools/bench_hw.py --data data/train --val data/val
+python tools/training/torch/bench_hw.py --data data/train --val data/val
 ```
 
 **Step 4 — train.** COCO start, 200 epochs, about two hours on an RTX 5070 (AMP, ~4 GB of GPU memory at batch 2):
 
 ```bash
-python tools/train.py runs/r50v2_1024 --data data/train --val data/val --amp --ema 0.999
+python tools/training/torch/train.py runs/r50v2_1024 --data data/train --val data/val --amp --ema 0.999
 ```
 
 <p align="center"><img src="assets/loss.png" width="860" alt="Training and validation loss over 200 epochs"></p>
@@ -221,7 +221,7 @@ Worth knowing:
 **Step 5 — predict:**
 
 ```bash
-python tools/predict.py runs/r50v2_1024/e200.pt my_plans/ --out preds
+python tools/inference/predict.py runs/r50v2_1024/e200.pt my_plans/ --out preds
 ```
 
 ## 6. Mix in your own labelled plans
@@ -239,13 +239,13 @@ A relative path is taken from the repository root; an environment variable `FP_R
 
 ```bash
 # synthetic plans + your real train plans, each repeated 23 times
-python tools/synth_plans.py data/synth --n 10000 --seed 1
-python tools/mix_sets.py data/train_mix --synth data/synth \
+python tools/training/generator/common/synth_plans.py data/synth --n 10000 --seed 1
+python tools/training/torch/mix_sets.py data/train_mix --synth data/synth \
     --real '${FP_REAL}/annotations/train.json' '${FP_REAL}/train' --repeat 23
-python tools/train.py runs/mix --data data/train_mix --val data/val --amp --ema 0.999
+python tools/training/torch/train.py runs/mix --data data/train_mix --val data/val --amp --ema 0.999
 
 # bbox AP and polygon AP (the polygon a client draws) on your real test plans, per class
-python tools/eval_coco.py '${FP_REAL}/annotations/test.json' '${FP_REAL}/test' e200=runs/mix/e200.pt --merge-f
+python tools/inference/eval_coco.py '${FP_REAL}/annotations/test.json' '${FP_REAL}/test' e200=runs/mix/e200.pt --merge-f
 ```
 
 Choose the checkpoint by this evaluation and by eye on real plans, not by the synthetic validation: the synthetic
@@ -254,9 +254,9 @@ loss keeps falling long after the real plans have stopped getting better.
 ## 7. Run it without PyTorch: ONNX, OpenCV, ONNX Runtime
 
 ```bash
-python tools/export_onnx.py runs/r50v2_1024/e200.pt exported/model.onnx
-python tools/predict_onnx.py exported/model.onnx my_plans/ --out preds_onnx          # OpenCV DNN 5.x
-python tools/predict_onnx.py exported/model.onnx my_plans/ --out preds_onnx --ort    # ONNX Runtime
+python tools/inference/export_onnx.py runs/r50v2_1024/e200.pt exported/model.onnx
+python tools/inference/predict_onnx.py exported/model.onnx my_plans/ --out preds_onnx          # OpenCV DNN 5.x
+python tools/inference/predict_onnx.py exported/model.onnx my_plans/ --out preds_onnx --ort    # ONNX Runtime
 ```
 
 The export keeps the graph OpenCV-friendly and leaves the weights untouched. PyTorch, OpenCV 5.1 and ONNX Runtime
@@ -267,13 +267,30 @@ give the same detections.
 - Mask R-CNN ResNet-50 FPN v2 (torchvision), small anchors 16…256, 2000 / 1000 proposals, up to 400 detections,
   input side 1024, BatchNorm frozen. Hyperparameters follow Matterport Mask R-CNN.
 - Stages: `heads` for epochs 1–40, then `4+`; EMA of the weights. `--epochs N` scales the stages to another length.
-- Augmentation (`tools/augment.py`, `tools/augment.json`): 40% of the images left as drawn; the rest: all 8
+- Augmentation (`tools/training/augmentation/augment.py`, `tools/training/augmentation/augment.json`): 40% of the images left as drawn; the rest: all 8
   orientations, a slight affine, scan noise, grey paper and a camera in bad light, watermarks, area badges and dust,
   grey input. Masks are augmented, boxes are recomputed from them.
-- `tools/serve.py` runs on the CPU by default, so the GPU stays with a training; `--gpu` puts it on CUDA. It serves
-  the shipped weights (`weights/r50v2_1024.pt`).
+- `backend/main.py` (the server, by layers: handlers, services, the model; see its docstring) runs on the CPU by
+  default, so the GPU stays with a training; `--gpu` puts it on CUDA. It serves the shipped weights (`weights/r50v2_1024.pt`).
 - The viewer's sources are in `web/` (React 18, React-Bootstrap, Vite); `web/dist` is prebuilt. Rebuild only after
   changing it (Node 18+): `cd web && npm install && npm run build`. `npm run dev` serves it on :3001 with hot reload.
+
+## Layout
+
+```
+build.py              the whole build in one command
+backend/              the viewers' server: handlers/ (routes only), services/ (the logic), engine.py (the model)
+tools/common/         what training and inference share: the model, plan_io, paths, the training schedule
+tools/training/       the build (build_run.py, version.py) over three parts:
+  generator/common/    the plan generator (synth_plans.py) and its shared parts, stands and audits of the whole plan
+  generator/walls/     walls; windows/, doors/ (sliding doors and openings too), fireplaces/: each class's part of
+                       the generator, its brushes, its stand and audit
+  augmentation/        the augmentation and its recipe (augment.json)
+  torch/               the training, the scenes fed to it, the weights shipped
+tools/inference/      prediction, ONNX, the checks on real drawings (eval_coco, real_val, real_diff)
+web/                  the viewer (React)
+tests/                the tests
+```
 
 ## Tests
 

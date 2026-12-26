@@ -1,5 +1,5 @@
 """
-=== panedrone: the window tables (tools/synth/windows.py WINDOW_TABLES; spec_simulator_windows_from_pictures, "By
+=== panedrone: the window tables (tools/training/generator/windows/windows.py WINDOW_TABLES; spec_simulator_windows_from_pictures, "By
 the size of the picture"): an array by the size of the picture at the network's input, each size a table of the walls'
 thicknesses to brush functions.
 """
@@ -8,7 +8,8 @@ import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(os.path.join(ROOT, "tools"), "common"))
+import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 import synth_plans as sp  # noqa: E402
 
 

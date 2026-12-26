@@ -1,7 +1,7 @@
 # 0033. The sheet's size: a cell of a fixed grid, one die
 
-- Status: accepted, implemented (`SHEET_STEP`, `SHEET_ASPECT_MAX`, `SHEET_CELLS` in `tools/synth/plan.py`, `_CELL`,
-  `sheet_cell()`, `cell_frame()` and `sheet_scale()` in `tools/synth/sheet.py`; micro-scenes
+- Status: accepted, implemented (`SHEET_STEP`, `SHEET_ASPECT_MAX`, `SHEET_CELLS` in `tools/training/generator/common/plan.py`, `_CELL`,
+  `sheet_cell()`, `cell_frame()` and `sheet_scale()` in `tools/training/generator/common/sheet.py`; micro-scenes
   `tests/test_r27_r28_sheet_grid.py`; spec_simulator_sheet R27, R28 amended 2026-12-16). No data built by
   it yet: the first is v101.16. Supersedes the law of [0028](0028-sheet-size-log-normal-drawn-big.md).
 - Date: 2026-12-16

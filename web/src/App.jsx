@@ -7,6 +7,7 @@ import {Header} from "./components/Header.jsx";
 import {ErrorBanner} from "./components/ErrorBanner.jsx";
 import {Film} from "./components/Wait.jsx";
 import {Gallery} from "./components/Gallery.jsx";
+import {Stages} from "./components/Stages.jsx";
 import {Toolbar} from "./components/Toolbar.jsx";
 import {PlanView} from "./components/PlanView.jsx";
 import {VIEWS} from "./components/ViewButtons.jsx";
@@ -132,8 +133,8 @@ export function App() {
     return <>
         {busy && <Film message={busy} areaRef={plansRef}/>}
 
-        <Container fluid>
-            <Row className="vh-100">
+        <Container fluid className="vh-100 d-flex flex-column">
+            <Row className="flex-grow-1" style={{minHeight: 0}}>
                 <Col ref={plansRef} className="h-100 overflow-auto py-2">
                     <Header onFile={(file, save) => setPicked({file, save, again: Date.now()})}
                             onUrl={(url, save) => setPicked({url, save, again: Date.now()})}/>
@@ -152,6 +153,9 @@ export function App() {
                              onSelect={(image) => setPicked({gallery: image})} onAgain={onAgain}
                              onDelete={onDelete}/>
                 </Col>
+            </Row>
+            <Row>
+                <Stages model={shown?.result?.model}/>
             </Row>
         </Container>
     </>;

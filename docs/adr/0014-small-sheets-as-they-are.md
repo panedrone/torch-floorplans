@@ -1,6 +1,6 @@
 # 0014. Inference at the model's size: a big sheet shrunk, a small sheet shown as it is in a black square
 
-- Status: accepted, implemented (`tools/plan_io.py` `prepare()`; `tools/model.py` `PadTransform`, the `pad` key of a checkpoint; `tools/scenes.py` `load_image_polys()`; `tools/augment_set.py` and `tools/train.py --pre` through `pass.json`).
+- Status: accepted, implemented (`tools/common/plan_io.py` `prepare()`; `tools/common/model.py` `PadTransform`, the `pad` key of a checkpoint; `tools/training/torch/scenes.py` `load_image_polys()`; `tools/training/augmentation/augment_set.py` and `tools/training/torch/train.py --pre` through `pass.json`).
 - Date: 2026-12-06
 
 ## Context
@@ -36,8 +36,8 @@ weights has to reproduce is a step that fails silently when it is left out.
    sharp drawing, not a blown-up one.
 
 A user of the weights without our code (plain torchvision) would stretch a small sheet: the square is part of the
-model in `tools/model.py`, and the checkpoint says so. The ONNX path (`tools/export_onnx.py`,
-`tools/predict_onnx.py`) stretches to the model's size.
+model in `tools/common/model.py`, and the checkpoint says so. The ONNX path (`tools/inference/export_onnx.py`,
+`tools/inference/predict_onnx.py`) stretches to the model's size.
 
 ## Alternatives rejected
 

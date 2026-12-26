@@ -1,7 +1,7 @@
 # Doors: swing doors and entrances
 
-Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/doors.py`,
-checked by `tools/evaluate_doors.py`; labelled `door`. The double doors (with the folding ones, one class `door2`)
+Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/training/generator/doors/doors.py`,
+checked by `tools/training/generator/doors/evaluate_doors.py`; labelled `door`. The double doors (with the folding ones, one class `door2`)
 and the sliding doors have specs of their own: [spec_simulator_double_doors.md](spec_simulator_double_doors.md),
 [spec_simulator_sliding_doors.md](spec_simulator_sliding_doors.md). The generator draws no `door-f`. Pressed into paragraphs on
 2026-12-09, as the windows' spec was; the rules as they stood:
@@ -167,7 +167,7 @@ set has one. The rows say what exists; the shares above are counted over the 96.
 
 ## The stand: what is drawn
 
-`tools/stand.py doors`, approved by the author 2026-12-15 (all 23): every look of the paragraphs above drawn by the
+`tools/training/generator/common/stand.py doors`, approved by the author 2026-12-15 (all 23): every look of the paragraphs above drawn by the
 generator's own functions in a fixed gap of a fixed wall -- the swings open and partly open, in thin and thick walls,
 a sill (a double line, 2026-12-22), the jambs, a room label over the swing (one line and a block), the marks of an entrance -- and what is no door:
 the arcs of stairs and railings, a swing with no gap, a swing grown into a blank wall (single and double, R51), a swing
@@ -192,7 +192,7 @@ and a build does not start when one is not drawn as approved.
 
 ## The audit
 
-`tools/evaluate_doors.py`, run by `tools/audit_synth.py` on every set (2026-12-15). The doors with no gap are read from
+`tools/training/generator/doors/evaluate_doors.py`, run by `tools/training/generator/common/audit_synth.py` on every set (2026-12-15). The doors with no gap are read from
 the image entry, where the generator writes them (`"glued"`, R51; `"nogap"`, R24). Measured on seeds 3, 4, 5, 11-13,
 300 plans each: none through a wall, none over a gap, a door grown into a wall in 91-95% of the plans, a door in a
 corner in 53-61%.
@@ -203,3 +203,14 @@ corner in 53-61%.
 | a door with no gap (grown into a wall, in a corner) whose outline meets the label of a gap | what is not a door: never over a real one | none |
 | the plans with a door grown into a blank wall | the look-alikes' recipe, R51: 1-2 tried in every plan | at least 80% |
 | the plans with a door in a corner | the look-alikes' recipe, R24: 1-2 tried in every plan | at least 45% |
+
+## The ADRs
+
+The forks decided on these doors, each a record of its own (what was chosen, what was rejected); how the doors are
+drawn now is this spec.
+
+- [ADR 0001](../../adr/0001-classes.md) -- the classes: one drawing one class; the folding door a double door (`door2`), no `door-f`. Accepted, in the code.
+- [ADR 0021](../../adr/0021-polygons-for-doors-only.md) -- the backend gives a swing or a folding door its polygon (the gap and the swing), every other class its rectangle. Accepted, in the code.
+- [ADR 0029](../../adr/0029-gap-labels-take-the-wall-ends.md) -- the labels of a gap took a piece of the wall at each end. Struck 2026-12-21: a gap's label is the gap alone.
+- [ADR 0062](../../adr/0062-gap-widths-of-the-instances.md) -- the widths of the doors' gaps measured on the real drawings; one single door's width a plan, a double door's two. Proposed; not closed: the grid of the gaps in door widths not in the code.
+- [ADR 0072](../../adr/0072-a-double-door-apart-is-two-single-doors.md) -- a swing double door whose leaves stand apart is labelled two single doors; one whose leaves meet stays one double door; the folding door's leaves always meet. Decided 2026-12-25, in the code; trained in v202 and v204.

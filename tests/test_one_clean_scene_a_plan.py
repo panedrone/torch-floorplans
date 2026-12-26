@@ -1,5 +1,5 @@
 """docs/adr/0040 (the author, 2026-12-17): one clean scene a plan. A clean scene is the plan as drawn, so a second
-clean scene of the same plan was the same bytes as the first; the pass (tools/augment_set.py --draw) now augments
+clean scene of the same plan was the same bytes as the first; the pass (tools/training/augmentation/augment_set.py --draw) now augments
 every scene of a plan after its first clean one."""
 import hashlib
 import json

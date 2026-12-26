@@ -1,5 +1,5 @@
 """docs/adr/0043, spec_simulator_windows "One look a plan": the table of window looks by wall
-(tools/window_brushes.json) is what the generator's own reckoning gives, every pair reads at both ends of its range,
+(tools/training/generator/windows/window_brushes.json) is what the generator's own reckoning gives, every pair reads at both ends of its range,
 and a look taken from the table is the one the plan draws."""
 import os
 import random
@@ -9,7 +9,8 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from micro import sp  # noqa: E402
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+sys.path.insert(0, os.path.join(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"), "common"))
+import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 import window_brushes as wb  # noqa: E402
 
 # the walls that hold no look under the spec as it stands (key: thickness|hair|grid at the network's input): 4-5 px

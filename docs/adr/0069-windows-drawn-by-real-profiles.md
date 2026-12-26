@@ -25,7 +25,7 @@ number of pixels.
 A window is drawn by a profile of pixels across a real window, stretched along its gap from jamb to jamb (the author:
 "a matrix of pixel values ... and then this ruler is just stretched over the whole gap, as in Paint.NET").
 
-- The profiles (tools/synth/window_columns.json): one across the middle half of every window of the real train and val
+- The profiles (tools/training/generator/windows/window_columns.json): one across the middle half of every window of the real train and val
   drawings labelled by hand (the test set left out), at the network's input, the label's rows face to face; and the
   windows of the author's two drawings of 2026-12-25 (found by v199, cut across their wall's rows). One list a drawing,
   no names.

@@ -5,10 +5,10 @@ fireplace placed, drawn or labelled, none as a piece of furniture either; the cl
 given out by the server (`OFF_CLASSES`). The rules below stand for when they come back.
 
 Part of the [specification of the simulator](spec_simulator_principles.md). A class of its own since 2026-12-15
-([0001](../../adr/0001-classes.md), amended): labelled `fireplace`. Drawn by `tools/synth/fireplaces.py`
+([0001](../../adr/0001-classes.md), amended): labelled `fireplace`. Drawn by `tools/training/generator/fireplaces/fireplaces.py`
 (`add_fireplaces()` places them, `draw_fireplace()` draws, `fire_label()` labels), shown by the stand
-`tools/stand.py fireplaces`; in the generator from `v101.4` (with the posts and the new doors in one build, the author:
-"run the build at 21K"). Checked by `tools/evaluate_fireplaces.py` in the audit of every set.
+`tools/training/generator/common/stand.py fireplaces`; in the generator from `v101.4` (with the posts and the new doors in one build, the author:
+"run the build at 21K"). Checked by `tools/training/generator/fireplaces/evaluate_fireplaces.py` in the audit of every set.
 
 Why a class (the author, 2026-12-15, on `v101.3` e060 over `nu5trxj9el3b1`: the fireplace of the den found as a
 double door; "fireplaces will be a class of their own"): a fireplace stands at a wall, splays its sides like the
@@ -82,7 +82,7 @@ a gap is). 20 tries a fireplace.
 
 ## The stand: what is drawn
 
-`tools/stand.py fireplaces`, approved by the author 2026-12-15 (all 13), drawn again with the silhouette labels
+`tools/training/generator/common/stand.py fireplaces`, approved by the author 2026-12-15 (all 13), drawn again with the silhouette labels
 2026-12-16 and approved again (all 13): every look of the paragraphs above drawn by
 `fire_look()`, `draw_fireplace()` and `fire_label()` at a fixed place of a fixed wall, bare on the left, the label as
 a pale fill on the right; `tests/test_stand_fireplaces.py` holds them to it, and a build does not start when one is
@@ -102,7 +102,7 @@ not drawn as approved.
 
 ## The audit
 
-`tools/evaluate_fireplaces.py`, run by `tools/audit_synth.py` on every set (2026-12-15). Measured on seeds 11-13, 300
+`tools/training/generator/fireplaces/evaluate_fireplaces.py`, run by `tools/training/generator/common/audit_synth.py` on every set (2026-12-15). Measured on seeds 11-13, 300
 plans each: 35-39% of the plans with a fireplace, none off a wall, none over a gap.
 
 | check | rule | limit |

@@ -50,8 +50,8 @@ walls of a scene at least, and never a plan with no instance in its gaps; nor cl
 
 Done:
 
-- `WIN_WALLS_MIN` 2 (tools/synth/order.py): windows on two outer walls at least. The plan's look is thrown again,
-  of any type, until that many outer walls hold it (tools/synth/sheet.py; until then only until one did, and only
+- `WIN_WALLS_MIN` 2 (tools/training/generator/common/order.py): windows on two outer walls at least. The plan's look is thrown again,
+  of any type, until that many outer walls hold it (tools/training/generator/common/sheet.py; until then only until one did, and only
   where three flush lines fitted some wall -- a plan of thin walls drew none). `make_gaps()` then gives a window to
   the walls the dice left without one, thin and solid ones too, shorter where the room is short, and as a last
   resort in an empty gap of the wall (a loggia's, a garage bay's); a window counts only if R66 keeps it.

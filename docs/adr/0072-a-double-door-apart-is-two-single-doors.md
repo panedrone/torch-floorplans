@@ -39,3 +39,13 @@ sense. The folding door's leaves always meet: there is no single folding door fo
   doors). The whole: 181 drawings 0.572 against 0.565, the test set 0.525 against 0.536 in the same run; the
   openings fell on both (0.39 against 0.431 and 0.48).
   The shipped weights v202 (the author, 2026-12-25).
+- v204 e160 (2026-12-25, 20K plans), on a plan of the gallery, confidence 0.70: what the decision was for -- 19 single
+  doors, each one label, and no double door laid over any of them (the inference the author saw before it: both
+  labels over one door).
+
+![v204 e160: the doors of a plan of the gallery](img/0072-doors-v204-e160.webp)
+- v204 e170, on a plan of the real drawings, confidence 0.70: both halves of the decision at once -- the front double
+  door, its leaves meeting, one double door label, whole; the single doors round it, the two side by side at the store
+  among them, each its own single door label; no label laid over another.
+
+![v204 e170: single doors and a double door on a real plan](img/0072-doors-v204-e170.webp)

@@ -1,5 +1,5 @@
 """data.PlanScenes (train.py --draw, the author 2026-12-23: the plans drawn on the fly, no file written) makes the
-same scenes as the pass of tools/augment_set.py --draw read back by data.PreScenes, byte for byte"""
+same scenes as the pass of tools/training/augmentation/augment_set.py --draw read back by data.PreScenes, byte for byte"""
 import os
 import shutil
 import sys
@@ -8,7 +8,8 @@ import unittest
 
 import torch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+sys.path.insert(0, os.path.join(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"), "common"))
+import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 
 import augment_set  # noqa: E402
 from data import TRAIN_CLASSES, PlanScenes, PreScenes  # noqa: E402

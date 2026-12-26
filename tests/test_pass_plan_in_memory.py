@@ -1,4 +1,4 @@
-"""The pass (tools/augment_set.py --draw) makes a plan's scenes from the image the generator just drew, in memory:
+"""The pass (tools/training/augmentation/augment_set.py --draw) makes a plan's scenes from the image the generator just drew, in memory:
 the very pixels its file holds, so no scene changes when nothing is read back; without the audit (build_run.AUDIT,
 off by default) the plan is not written at all."""
 import os

@@ -1,6 +1,6 @@
 # Sliding doors
 
-Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/doors.py`
+Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/training/generator/doors/doors.py`
 (`draw_sliding()`), labelled `door-s`. Split from the doors' spec and pressed into paragraphs on 2026-12-09, as the
 windows' spec was, the paragraphs confirmed by the author the same day; the rules as they stood:
 [archive/spec_simulator_sliding_doors_until_2026-12-09.md](archive/spec_simulator_sliding_doors_until_2026-12-09.md).
@@ -284,7 +284,7 @@ A label that took junk by chance (an arrow over the wall) keeps its sliding door
 
 ## The stand: what is drawn
 
-Every look kept, drawn by the generator's own `draw_sliding()` in a fixed gap (`tools/stand.py sliding`): bare on
+Every look kept, drawn by the generator's own `draw_sliding()` in a fixed gap (`tools/training/generator/common/stand.py sliding`): bare on
 the left, its label as a pale fill on the right. The author approves the sheet; `tests/test_stand_sliding.py` then
 fails when a case no longer draws its approved picture. 
 
@@ -366,12 +366,12 @@ The author's two real plans of 2026-12-15, both missed by v101.3 (no hand label:
 | what | share / value | from |
 |---|---|---|
 | the subtypes of a sliding door | ~~snake, stepped line, symmetric, on the face, pocket, thin leaf slid open in 0.52, 0.09, 0.05, 0.11, 0.08, 0.15 of the plans, one subtype a plan~~ (replaced 2026-12-17 by the brushes, ADR 0043: one slider brush a wall brush and place, thrown among its row); ~~on the face the leaves past each jamb by 0.0-0.25 of the gap~~ (withdrawn 2026-12-18, ADR 0046); the pocket's slot 0.33-0.67 of the gap long, its leaf pulled out over 0.5-0.85 of the gap; ~~the thin leaf beside the wall's end by 0.15-0.4 of the gap, over 0.5-0.85 of it, 1.5-2.5 px wide at the network's input, grey 120-200, 12.0 px long at least~~ (withdrawn 2026-12-17: a thread) | the originals, 2026-12-10; the author, 2026-12-17 |
-| the brushes of a sliding door (ADR 0043, "The brushes in numbers"; tools/slide_brushes.py) | wall brushes thin 4-9, middle 9-14, thick 14-28 px; leaves 3-4 px whatever the wall (outline at 4, grey fill at 3); 1 on a face (thin; inner), 2 the snake on two tracks (middle, thick), 3 the stepped line 3-4 px (middle), 4 a leaf slid past the jamb over 0.3-0.6 of the gap (middle), 5 the sunk snake, a band of ~~9-12~~ 7.5-10 px (2026-12-18) in the middle or by a face (thick), 6 the wide outer door, 3-4 leaves on two tracks or symmetric (thick; outer; three tracks out 2026-12-20), 7 the pocket (7 px and more; inner); a grey fill 140-215, by a grey wall 30 levels over it at least; the wall's multiplier thickens the wall alone | the author, 2026-12-17 |
+| the brushes of a sliding door (ADR 0043, "The brushes in numbers"; tools/training/generator/doors/slide_brushes.py) | wall brushes thin 4-9, middle 9-14, thick 14-28 px; leaves 3-4 px whatever the wall (outline at 4, grey fill at 3); 1 on a face (thin; inner), 2 the snake on two tracks (middle, thick), 3 the stepped line 3-4 px (middle), 4 a leaf slid past the jamb over 0.3-0.6 of the gap (middle), 5 the sunk snake, a band of ~~9-12~~ 7.5-10 px (2026-12-18) in the middle or by a face (thick), 6 the wide outer door, 3-4 leaves on two tracks or symmetric (thick; outer; three tracks out 2026-12-20), 7 the pocket (7 px and more; inner); a grey fill 140-215, by a grey wall 30 levels over it at least; the wall's multiplier thickens the wall alone | the author, 2026-12-17 |
 | the snake of a sliding door (R61) | ~~2, 3 or 4 leaves in 0.5, 0.2, 0.3 (a wardrobe 2-4)~~ the leaves and tracks by the brush (a wardrobe 2-4 leaves); each overlapping the next by 0.06-0.15 of a leaf; ~~three tracks in 0.3 of the doors of 3 leaves or more~~ ~~three tracks on the wide door where they fit~~ two tracks only (the author, 2026-12-20); a leaf 3-4 px whatever the wall, ~~a leaf of paper between two tracks~~ half a leaf at most between two tracks, 2026-12-18 (at the network's input); ~~the texture an outline, an outline filled grey, the ink in 0.42, 0.41, 0.17~~ the texture by the leaf (an outline at 4 px, grey at 3, the stepped line's bar in the ink); jamb boxes in 0.5 of the snakes (no wardrobe), 0.6-1.0 of the thickness a side, only where the leaves keep 0.6 of the gap; the frame: none: withdrawn 2026-12-15 | R61; ADR 0043 |
 
 ## The audit
 
-`tools/evaluate_sliding.py`, run by `tools/audit_synth.py` on every set (2026-12-15): the picture inside each sliding
+`tools/training/generator/doors/evaluate_sliding.py`, run by `tools/training/generator/common/audit_synth.py` on every set (2026-12-15): the picture inside each sliding
 door's label, straightened along its wall (the wall's direction read from the wall labels round it), ink being 50
 levels under the paper.
 
@@ -387,8 +387,21 @@ wall with its leaves on one line, a snake in an outline wall whose face runs on 
 drawn as a toothed mess. Every case of the stand passes but the pocket. The next build fails here until the
 generator is mended.
 
-2026-12-20: the halves pass the first two checks by design (NOT_HALVES in `tools/evaluate_sliding.py`; their pixel
+2026-12-20: the halves pass the first two checks by design (NOT_HALVES in `tools/training/generator/doors/evaluate_sliding.py`; their pixel
 of paper may close, the author keeps it): v101.49's 300 check plans, 208 halves, 48 over the straight line and 9 over
 the one bar, every other brush none. With the halves' grey at 175 and R62 the 300 plans of seed 2 keep 10 sliding
 doors of 476 over a check (6 straight: steps read as a wall's jog, a sunk band by a face, a slid leaf under its
 wardrobe's name; 4 empty: hair-thin halves) -- their plans dropped by the audit.
+
+## The ADRs
+
+The forks decided on these doors, each a record of its own (what was chosen, what was rejected); how the doors are
+drawn now is this spec.
+
+- [ADR 0025](../../adr/0025-overlapping-slider-read-as-two-windows.md) -- a sliding door whose leaves overlap read as two windows with a wall between. Proposed; no way chosen.
+- [ADR 0029](../../adr/0029-gap-labels-take-the-wall-ends.md) -- the labels of a gap took a piece of the wall at each end. Struck 2026-12-21: a gap's label is the gap alone.
+- [ADR 0031](../../adr/0031-sliders-cleaned-of-window-looks.md) -- the sliders cleaned of the window looks (2026-12-15) and what it cost. Accepted, a milestone.
+- [ADR 0036](../../adr/0036-thin-walls-against-sliders.md) -- thin walls against sliders: a hair line is neither. Proposed; nothing in the generator.
+- [ADR 0043](../../adr/0043-wall-brushes-and-window-brushes.md) -- the sliders by their brushes, which a wall's thickness takes, reckoned at design time. Proposed, in the code for the sliders.
+- [ADR 0046](../../adr/0046-empty-gap-with-a-letter-read-as-a-sliding-door.md) -- anti-sliders: sliding doors found where there are none (an empty gap with a letter). Proposed; the leaves on a face withdrawn.
+- [ADR 0048](../../adr/0048-openings-and-sliders-back-made-it-worse.md) -- openings and sliders drawn again made the model worse (v101.23). Proposed; not closed.

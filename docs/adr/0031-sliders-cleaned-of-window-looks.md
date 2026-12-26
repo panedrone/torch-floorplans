@@ -32,7 +32,7 @@ written there):
    the faces; the tracks a leaf of paper apart, a leaf 3 px at least, an empty outline under 4 px filled grey, the
    stepped line a bar a leaf wide; **no sliding door in a wall under 11 px at the network's input** (`slide_fits()`
    back, the limit step 5 took away); the rule "a generated slider must not look like a window or an opening, not
-   even close", with its audit `tools/evaluate_sliding.py`. Then a thin leaf slid open added from two real plans.
+   even close", with its audit `tools/training/generator/doors/evaluate_sliding.py`. Then a thin leaf slid open added from two real plans.
 
 ## Decision
 

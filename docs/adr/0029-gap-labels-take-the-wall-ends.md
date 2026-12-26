@@ -49,7 +49,7 @@ Proposed, the author's:
 
 ## Alternatives rejected
 
-- **A wider look in the network itself** (a wrapper in `tools/model.py` that widens the region the box head reads,
+- **A wider look in the network itself** (a wrapper in `tools/common/model.py` that widens the region the box head reads,
   the labels left alone): the author, 2026-12-16 -- a crutch, unmaintainable however commented; the value of
   torchvision is that it is taken out of the box.
 - **The labels as they are, only the striped walls:** the stripes teach that a wall is not always smooth, not where a

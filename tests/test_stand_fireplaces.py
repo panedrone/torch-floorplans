@@ -1,4 +1,4 @@
-"""The stand of the fireplaces (tools/stand.py fireplaces): every case draws the picture the author approved."""
+"""The stand of the fireplaces (tools/training/generator/common/stand.py fireplaces): every case draws the picture the author approved."""
 import os
 import sys
 import unittest

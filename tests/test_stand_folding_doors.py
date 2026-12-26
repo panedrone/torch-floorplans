@@ -1,4 +1,4 @@
-"""The stand of the folding doors (tools/stand.py folding_doors): every case draws the picture the author approved."""
+"""The stand of the folding doors (tools/training/generator/common/stand.py folding_doors): every case draws the picture the author approved."""
 import os
 import sys
 import unittest

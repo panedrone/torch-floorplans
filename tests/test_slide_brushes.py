@@ -1,11 +1,12 @@
 """docs/adr/0043, spec_simulator_sliding_doors "The brushes in numbers": every pair of a wall brush and a slider brush in
-the table (tools/slide_brushes.py), at every thickness of the wall it is given, holds the spec's first rule -- no
+the table (tools/training/generator/doors/slide_brushes.py), at every thickness of the wall it is given, holds the spec's first rule -- no
 sliding door looks like a window -- before any plan is drawn."""
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+sys.path.insert(0, os.path.join(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"), "common"))
+import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 import slide_brushes as sb  # noqa: E402
 
 STEP = 0.25

@@ -19,7 +19,7 @@ Five training scenes of v101.21 he picked:
 
 ![the sheet as dark as the walls' grey](img/0042-dark-5.webp)
 
-## What darkens a scene today (tools/augment.py, runs/augment_v101.json)
+## What darkens a scene today (tools/training/augmentation/augment.py, runs/augment_v101.json)
 
 - The camera in bad light (`camera_light()`), 0.15 of the scenes (`p_light`): an exposure of -5 to +1 stops
   (`light_ev`; -5 is 3% of the light), a light field across the sheet of up to 2.4 stops from one edge to the other,
@@ -40,7 +40,7 @@ and as proposed, side by side -- and only what the author approves goes into the
 
 ## Done, 2026-12-17 (the author: "weaken the darkening")
 
-`tools/augment.py` (its defaults; `runs/augment_v101.json` does not set them) and `tools/augment.json`, ADR 0008's
+`tools/training/augmentation/augment.py` (its defaults; `runs/augment_v101.json` does not set them) and `tools/training/augmentation/augment.json`, ADR 0008's
 table with them:
 
 - exposure `light_ev` -1.5 .. +0.5 stops (was -5 .. +1);

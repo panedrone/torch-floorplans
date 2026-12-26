@@ -1,5 +1,5 @@
 """
-=== panedrone: a prediction leaves the project as a COCO file (tools/plan_io.py coco()), in the format of the labels
+=== panedrone: a prediction leaves the project as a COCO file (tools/common/plan_io.py coco()), in the format of the labels
 the generator writes. Needs numpy and OpenCV only.
 
     python -m unittest discover -s tests -v
@@ -8,7 +8,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+sys.path.insert(0, os.path.join(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"), "common"))
+import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 import plan_io  # noqa: E402
 import synth_plans as sp  # noqa: E402
 

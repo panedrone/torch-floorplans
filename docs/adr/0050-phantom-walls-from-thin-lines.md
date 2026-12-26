@@ -73,7 +73,7 @@ edges, terrace lines -- drawn often enough to teach the difference.
 ~~The generator never draws a wall or a pillar that stands on its own: every wall and every pillar is joined to the~~
 ~~other walls, butted right against them, one whole construction with them.~~
 
-~~What in the generator breaks it today (tools/synth/plan.py, `add_small_walls()`):~~
+~~What in the generator breaks it today (tools/training/generator/common/plan.py, `add_small_walls()`):~~
 
 - ~~single pillars, 1-5 in 0.45 of the plans, inside rooms and away from the walls (squares, some turned);~~
 - ~~rows of 2-5 equal pillars (R16, `P_PILLAR_ROW` 0.35), inside the outline or outside it (a porch, a carport);~~

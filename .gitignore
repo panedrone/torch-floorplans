@@ -36,5 +36,5 @@ hw.json
 # IDE settings
 .idea/
 
-# uploads of the .NET viewer (tools/serve.py)
+# uploads of the .NET viewer (backend/)
 winforms_shared/

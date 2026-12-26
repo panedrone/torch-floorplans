@@ -1,11 +1,11 @@
 # 0007. Debugging the synthetic data on synthetic data
 
-- Status: accepted, implemented (`tools/synth_errors.py`; the rules it leads to in `docs/specs/simulator/`).
+- Status: accepted, implemented (`tools/training/torch/synth_errors.py`; the rules it leads to in `docs/specs/simulator/`).
 - Date: 2026-12-04
 
 ## Context
 
-The training data is synthetic: `tools/synth_plans.py` and its parts in `tools/synth/` draw the plans, and what they
+The training data is synthetic: `tools/training/generator/common/synth_plans.py` and its parts in `tools/training/generator/` draw the plans, and what they
 draw and how often is described by [the specs of the simulator](../specs/simulator/spec_simulator_principles.md),
 one spec a class; the generator reproduces those rules and decides none of its own. Every habit of the generator,
 good or bad, is multiplied by thousands of plans. A glitch found by eye on a real plan shows one fault per look, and
@@ -16,7 +16,7 @@ real plans are few ([0005](0005-judging-checkpoints.md)).
 Debug the synthetic data on synthetic data.
 
 - A checkpoint predicts a synthetic validation set drawn by the same generator, whose truth is known. Every label
-  and every prediction are matched (`tools/synth_errors.py`: mask IoU within the class, greedy by score): misses,
+  and every prediction are matched (`tools/training/torch/synth_errors.py`: mask IoU within the class, greedy by score): misses,
   made-up objects ("fantasy"), confusions, split or merged shapes, with sheets of crops to look at.
 - Every glitch is looked at and decided one by one: either the generator labels it (a label was missing or
   inconsistent), or it draws unlabelled look-alikes of it, or it was a bug of the generator and is fixed.

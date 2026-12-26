@@ -1,6 +1,6 @@
 # 0004. Predictions leave the project as COCO
 
-- Status: accepted, implemented (`tools/plan_io.py` `coco()`, `tools/predict.py`, `tools/predict_onnx.py`, `tools/serve.py` on port 8000, `web/src/api.js`, `tests/test_predictions_coco.py`).
+- Status: accepted, implemented (`tools/common/plan_io.py` `coco()`, `tools/inference/predict.py`, `tools/inference/predict_onnx.py`, `tools/serve.py` on port 8000, `web/src/api.js`, `tests/test_predictions_coco.py`).
 - Date: 2026-12-04
 
 ## Context
@@ -16,7 +16,7 @@ A prediction for one image is one COCO file:
 - `info.description`: the checkpoint;
 - `images`: the one image, `id` 1, `file_name`, `width`, `height`;
 - `categories`: the names, order and ids (0..6) the generator writes into its labels (`CATS` of
-  `tools/synth/geom.py`; a test holds the two lists together);
+  `tools/training/generator/common/geom.py`; a test holds the two lists together);
 - `annotations`: `id` from 1, `image_id` 1, `category_id`, `score`, `bbox` [x, y, width, height] of the polygon cut
   to the image, `area` of the polygon, `segmentation` with the one polygon of the object (how it is made:
   [0021](0021-polygons-for-doors-only.md)), `iscrowd` 0.

@@ -56,7 +56,7 @@ letter, two pale lines, one hair line -- read as a sliding door.
    `door-s` label.
 3. **Text over a sliding door.** If room names and door marks may stand in a slider's gap, the label teaches a letter
    in a gap as part of a sliding door.
-4. **Sliders in outer walls -- the most of them.** `FILL_W` (tools/synth/order.py, step 5 of the plan) fills a gap of
+4. **Sliders in outer walls -- the most of them.** `FILL_W` (tools/training/generator/common/order.py, step 5 of the plan) fills a gap of
    an outer wall that is no window with a sliding door in 0.57 of the cases (a door 0.28, a double door 0.15), an
    inner one in 0.26. So the outer walls carry more sliders than doors, and a gap of pale lines in an outer wall is,
    to the network, as likely a slider as a window. On the real plans a sliding door in an outer wall is a balcony or
@@ -72,7 +72,7 @@ both empty but for their mark, both found as sliding doors.
 
 ![v101.26 e200 on the three-bedroom plan: two empty D1 gaps found as sliding doors (green)](img/0046-d1-gaps-v101.26-e200.webp)
 
-The table of the slider brushes (`tools/slide_brushes.py`) drawn and looked through brush by brush, wall by wall, at
+The table of the slider brushes (`tools/training/generator/doors/slide_brushes.py`) drawn and looked through brush by brush, wall by wall, at
 the palest and the darkest fill: no brush against the spec. But one brush is this picture by its own rule: the leaves
 on a face. Its gap is empty -- the leaves hang beside the wall, along a face -- and it was the only sliding door of a
 thin wall (under 7 px at the network's input), so every slider of a thin partition taught "an empty gap with

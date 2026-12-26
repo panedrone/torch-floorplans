@@ -11,7 +11,7 @@ The author's premise: the more junk the generator draws and labels, the worse th
 quality. A window look that no real drawing has teaches the network a window where a good drawing has none, and takes
 a share of the plans from the looks the good drawings do have.
 
-The windows' looks have grown: 13 brushes in `tools/window_brushes.json` (`t1_bar`, `t2`, `t2_wide`, `t2_wide1`,
+The windows' looks have grown: 13 brushes in `tools/training/generator/windows/window_brushes.json` (`t1_bar`, `t2`, `t2_wide`, `t2_wide1`,
 `t3_k3`, `t3_k3_free`, `t3_k3_wide`, `t3_k4`, `t3_k5`, `t3_step`, `t4_k2_face_rims`, `t5_k3`, `t5_k4`), each of the
 author's four types a quarter of the plans, every brush within a type alike by the coin
 (spec_simulator_windows_from_pictures). On top of the brushes, 0.15 of the plans draw every window pale
@@ -23,7 +23,7 @@ so that no look the real drawings have is removed.
 ## Where the real drawings are
 
 - The internal real set (`real_internal/src`, not published): 409 drawings labelled by hand (train 307, val 61, test 41)
-  in COCO, 3 216 windows among them (2 383, 473, 360); the real test set of every comparison (`tools/eval_coco.py`) is its test split.
+  in COCO, 3 216 windows among them (2 383, 473, 360); the real test set of every comparison (`tools/inference/eval_coco.py`) is its test split.
 - The viewer's pool (`preds_web_demo`): drawings put into the viewer by hand, unlabelled.
 - A public set, CubiCasa5K (about 5 000 real plans labelled by hand, mostly Finnish; Kalervo et al. 2019, CC BY-NC-SA
   4.0, zenodo record 2613548), was downloaded earlier and converted to COCO as a second ruler; it was judged not ours

@@ -1,6 +1,6 @@
 # Windows
 
-Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/synth/windows.py`, checked by `tools/evaluate_windows.py`.
+Part of the [specification of the simulator](spec_simulator_principles.md). Drawn by `tools/training/generator/windows/windows.py`, checked by `tools/training/generator/windows/evaluate_windows.py`.
 Rule numbers are those of ADR 0006, kept: the code and other ADRs cite them.
 
 ## Rules
@@ -37,7 +37,7 @@ R45. A window is the band of its parallel lines (the author, 2026-12-06, on two 
        is the way the drives into a garage are drawn: a single thin line at the edge of the opening"): that is the
        garage door (Plan features, `add_garage_front()`, unlabelled). An inset band is `WIN_BAND_MIN` 3 px wide at
        least: before, 5% of the inset bands on walls of 4-13 px were two lines 2 px apart pressed to a face, which a
-       blur or a resample (R20, R28) makes one line at the edge. `tools/eval_garage.py` measures it (the author,
+       blur or a resample (R20, R28) makes one line at the edge. `tools/training/torch/eval_garage.py` measures it (the author,
        the same day: "such cases have to be covered by an evaluator"): the generator writes the gaps with the
        garage line into the image entry (`"garage"`), and the evaluator gives the share of them a checkpoint finds a
        window (or a door, an opening) over, next to its recall of the labelled windows.
@@ -227,7 +227,7 @@ R69. The wall between two windows is a wall, and a line along its face does not 
      - In `P_FACE_LINE` of the plans, on 1-2 outer walls with two windows or more, a line along the outer face: 1-2
        hair lines (R63) in the windows' ink, `WIN_STEP` - 1 to `WIN_STEP` + 2 hair widths off the face and
        `WIN_STEP` apart (0-3 off and 2 apart before 2026-12-09: a line right at the face merged with the window's
-       line on it, data v86, `tools/evaluate_windows.py`), from a window past the wall pieces
+       line on it, data v86, `tools/training/generator/windows/evaluate_windows.py`), from a window past the wall pieces
        between the windows to the next window or to the wall's end. Unlabelled, background: outside the wall's
        thickness, as what stands off the outer face (R49). Not the run R45 forbids: one or two lines off the face,
        never inside the wall.
@@ -310,7 +310,7 @@ R75. A window may be one thick line in the middle of the gap between two face li
      - The paper of R28 is kept for them too: a shrink leaves `WIN_PAPER` between the thick line and each face
        line, and between every knot and each face line (amended the same day: square knots on walls of 8 px on a
        sheet shrunk to 0.72 came up to the face lines and the window read as a dash across the band).
-     The evaluator `tools/evaluate_windows.py` (the author, the same day: "and we understand that the second
+     The evaluator `tools/training/generator/windows/evaluate_windows.py` (the author, the same day: "and we understand that the second
      category takes in neither the edge of the sill nor the edge of the outer wall; the evaluator has to check")
      reads every window of a set across its middle, after the resample of R28, as the network gets it: a window of
      R75 has three runs of ink, the outer two on the faces, the middle one not wider than `WIN_THICK_W` allows and
@@ -567,8 +567,8 @@ R86. Small windows in thin walls and rows of them (the author, 2026-12-09, on a 
 | R84 | `win_len_t()`: the small windows and those by a pier of `place_openings()`, `WIN_LEN_T` thicknesses of the wall, drawn again when they do not fit | done; no data built by it |
 | R79 | `win_len()` at every window cut of `add_openings()` (small, by a pier, sidelights, flush) | done; no data built by it |
 | R78 | `render()`: `wall_dark()` per wall, the windows, sills and bay legs in it, the walls' ink on grey walls in `P_WIN_DARK_ON_GREY` of the plans (`dark` in `wins`); `seen_ink()` lifts the paper of the gap instead of darkening | done; no data built by it |
-| R77 | -- the generator does not keep it on its own (R78-R81 are its causes); `tools/evaluate_windows.py` (`paper`) and the audit (`window_paper`, sets with the gap's axis in their `wins`, from v87) measure it | NOT done |
-| R75 | `window_look()` `thick` in `P_WIN_THICK`; `window_band()`: the whole thickness (k 3) on a wall of `WIN_THICK_T` px or more; `draw_thick_window()`: the face lines (`_HAIR`), the thick line (`seg_rect`, `WIN_THICK_W` x t, the middle within `WIN_THICK_OFF` x t, `WIN_STEP` `_HAIR` of paper to each face line kept), knots in `WIN_THICK_KNOTS`; kept in `wl.thick` for `window_paper_scale()`; every window in the image entry (`"wins"`: the label, the thickness, the lines, the thick line) for `tools/evaluate_windows.py` | done; no data built by it |
+| R77 | -- the generator does not keep it on its own (R78-R81 are its causes); `tools/training/generator/windows/evaluate_windows.py` (`paper`) and the audit (`window_paper`, sets with the gap's axis in their `wins`, from v87) measure it | NOT done |
+| R75 | `window_look()` `thick` in `P_WIN_THICK`; `window_band()`: the whole thickness (k 3) on a wall of `WIN_THICK_T` px or more; `draw_thick_window()`: the face lines (`_HAIR`), the thick line (`seg_rect`, `WIN_THICK_W` x t, the middle within `WIN_THICK_OFF` x t, `WIN_STEP` `_HAIR` of paper to each face line kept), knots in `WIN_THICK_KNOTS`; kept in `wl.thick` for `window_paper_scale()`; every window in the image entry (`"wins"`: the label, the thickness, the lines, the thick line) for `tools/training/generator/windows/evaluate_windows.py` | done; no data built by it |
 | R72 | `add_bays()` after `clear_sweeps()`, in `P_BAY` of the plans (no random number drawn when off): the window cuts of straight outer walls 0.04 of the frame (x `_DK`) long or longer, `BAY_WINS` of them (one at least) whose bay box meets no other wall, turned into empty cuts with the depth and the shape in the fields (hinge 20 + legs, + 100 when the outside is the - side); `bay_legs()` the points; `annotate()` a `window` per leg (`seg_rect()` of the band); `render()` 2 or 3 hair lines per leg in the windows' ink | done; no data built by it |
 | R20 | withdrawn by R59 (`P_SOFT` 0); was: the last step of `render()`: a Gaussian blur of 1 px up to min(2.5, 1 + a quarter of the median wall thickness), or a downscale to 0.3-0.5 of the side (never under 1.5 px of a median wall), JPEG 40-75 and back up; each in half of the soft plans | withdrawn |
 | R66 | `window_look()`: `sunk` in `P_WIN_SUNK`; `draw_window()`: on a sunk look, an inset band of 2 lines or more, no figured gap and `WIN_SUNK_DEPTH` x thickness + a thickness of wall to the next cut or the wall's end at both ends, the band's run into the wall filled white, the square and the small box outlined, the lines drawn over the run | done; no data built by it |
@@ -601,11 +601,11 @@ R86. Small windows in thin walls and rows of them (the author, 2026-12-09, on a 
 
 | check | rule | limit |
 |---|---|---|
-| a window of lines with fewer lines inside its label than drawn: merged (`tools/evaluate_windows.py`) | R45, R63 | 13% of the windows of lines |
+| a window of lines with fewer lines inside its label than drawn: merged (`tools/training/generator/windows/evaluate_windows.py`) | R45, R63 | 13% of the windows of lines |
 | a window of lines with more lines inside its label than drawn: a face line, a sill or a reveal in it | R45 | 3% of the windows of lines |
 | a thick-line window that is not one: not three lines, the face lines off the faces, the line wider than `WIN_THICK_W` allows or off the axis, a face line over 0.6 of the line's width | R75 | 25% of the thick-line windows |
-| a window that is not mostly its paper: the dark over half of its label, or a grey light level less than 100 over its lines (`tools/evaluate_windows.py`, every window of a set whose `wins` carry the gap's axis, from v87) | R77 | 8% of the windows (5.1% of the real ones break it) |
-| a straight window with fewer than two lines seen across its gap from face to face (`tools/evaluate_windows.py`) | R82 | 2% of the straight windows |
+| a window that is not mostly its paper: the dark over half of its label, or a grey light level less than 100 over its lines (`tools/training/generator/windows/evaluate_windows.py`, every window of a set whose `wins` carry the gap's axis, from v87) | R77 | 8% of the windows (5.1% of the real ones break it) |
+| a straight window with fewer than two lines seen across its gap from face to face (`tools/training/generator/windows/evaluate_windows.py`) | R82 | 2% of the straight windows |
 | a window whose lines stand less than 60 levels under its background as seen (the label's 80th percentile against its 5th; R83 draws 80, the resample and the antialiasing take some) | R83 | 5% of the windows |
-| a window shorter than 2 thicknesses of its wall (`tools/evaluate_windows.py`, the image entry's `wins` with the gap's axis) | R79 | 1% of the windows |
+| a window shorter than 2 thicknesses of its wall (`tools/training/generator/windows/evaluate_windows.py`, the image entry's `wins` with the gap's axis) | R79 | 1% of the windows |
 | a window whose lines are darker than the darkest 5% of the wall round it by 30 levels and more, the thick line of R75 and the windows marked `dark` (R78, amended) left out | R78 | 2% of the windows |

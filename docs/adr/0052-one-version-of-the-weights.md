@@ -1,12 +1,12 @@
 # 0052. One version of the shipped weights in the history
 
-- Status: decided by the author, 2026-12-17; implemented (`tools/push.py`).
+- Status: decided by the author, 2026-12-17; implemented (`tools/training/torch/push.py`).
 - Date: 2026-12-17
 
 ## Context
 
 `weights/r50v2_1024.pt` is tracked on purpose ([0016](0016-old-runs-cleaned-at-start.md)): a clone runs the model
-at once. The file is already the inference copy (`tools/slim_ckpt.py`: fp16, no optimizer, ~92 MB against the 368 MB
+at once. The file is already the inference copy (`tools/training/torch/slim_ckpt.py`: fp16, no optimizer, ~92 MB against the 368 MB
 of a run's `e200.pt`). But git keeps every version ever committed, and the weights of a new training differ in every
 byte, so nothing is shared between two versions. By v101.22 the history held 14 versions of the file: 1133 MB of
 the repository's 1208 MB. A clone took 1.2 GB; every "vNN shipped" added ~81 MB more for good.
@@ -16,7 +16,7 @@ the repository's 1208 MB. A clone took 1.2 GB; every "vNN shipped" added ~81 MB 
 - **One version of the weights in the history.** The commits that hold the current `weights/r50v2_1024.pt` keep it;
   every commit with an older version has no file. A clone takes one copy of the weights (~81 MB packed) and the code
   (~75 MB).
-- **`main` is pushed with `python tools/push.py` only, never with a bare `git push`.** A push without new weights is a
+- **`main` is pushed with `python tools/training/torch/push.py` only, never with a bare `git push`.** A push without new weights is a
   plain push: nothing rewritten, no force. A push after new weights takes the previous version out of the commits
   that held it (`git filter-branch --index-filter`), checks that the newest commit holds exactly the same files as
   before and that one version is left, and force-pushes with a lease (GitHub's `main` must still be what this clone

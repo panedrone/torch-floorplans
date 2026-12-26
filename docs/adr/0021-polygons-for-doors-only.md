@@ -1,6 +1,6 @@
 # 0021. The backend gives out a polygon for a swing or folding door, the rectangle for every other class
 
-- Status: accepted, implemented (`tools/plan_io.py` `mask_poly(mask, cls)` with `POLY_CLASSES`, used by `tools/predict.py` `detect()` -- so `tools/serve.py` -- and `tools/predict_onnx.py`; `tests/test_mask_poly.py`).
+- Status: accepted, implemented (`tools/common/plan_io.py` `mask_poly(mask, cls)` with `POLY_CLASSES`, used by `tools/inference/predict.py` `detect()` -- so `tools/serve.py` -- and `tools/inference/predict_onnx.py`; `tests/test_mask_poly.py`).
 - Date: 2026-12-08
 
 ## Context
@@ -27,11 +27,11 @@ What the backend gives out (`mask_poly(mask, cls)`):
   fireplace `fireplace` -- the polygon above;
 - for every other class (the wall, the window, the sliding door `door-s`, the double door `door2`, the opening)
   the rotated rectangle, whatever the mask.
-- `predict.detect()` (the server of both viewers) and `tools/predict_onnx.py` pass the class; the web viewer and the
+- `predict.detect()` (the server of both viewers) and `tools/inference/predict_onnx.py` pass the class; the web viewer and the
   WinForms client get the same objects. The list of polygon classes is in the key of the server's prediction cache
-  (`tools/serve.py`), so a prediction made under another list is not given out again.
+  (`backend/`, `tools/serve.py` until 2026-12-26), so a prediction made under another list is not given out again.
 - The labels are not touched: the generator labels as its specs say, and the model is trained on those shapes.
-  `tools/prelabel.py` (draft labels of real plans) and `tools/eval_coco.py` (the model against the labels) call
+  `tools/inference/prelabel.py` (draft labels of real plans) and `tools/inference/eval_coco.py` (the model against the labels) call
   `mask_poly()` without a class and keep the polygon for every class.
 - The COCO file of [0004](0004-predictions-are-coco.md) holds the one polygon in `segmentation`; `bbox` and `area`
   are of it.

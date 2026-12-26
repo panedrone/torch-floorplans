@@ -4,11 +4,11 @@ Part of the [specification of the simulator](spec_simulator_principles.md). A sp
 author: "openings of one dash do not exist, and of two I have not met either; I did not find a separate spec
 for the openings, as if we had no such class"). Until then the class stood on one line of the principles (a single or
 double dashed line in a wall gap, nothing else, docs/adr/0001) and on the shrink rule of the sheet's spec (R63); it
-was never drawn from real originals. Drawn by `tools/synth/doors.py` (`draw_opening()`), placed by
-`tools/synth/plan.py` (`place_openings()`, the dashed passages at junctions); labelled `opening`.
+was never drawn from real originals. Drawn by `tools/training/generator/doors/doors.py` (`draw_opening()`), placed by
+`tools/training/generator/common/plan.py` (`place_openings()`, the dashed passages at junctions); labelled `opening`.
 
 Status: the subtypes written from the author's originals (2026-12-13); the shares of the subtypes and of the line's
-place are mine, provisional (five originals); no audit: `tools/audit_synth.py` and the evaluators `tools/evaluate_*.py`
+place are mine, provisional (five originals); no audit: `tools/training/generator/common/audit_synth.py` and the evaluators `tools/evaluate_*.py`
 have no check of the openings yet; the dashed line along a whole wall's face (N1) is not drawn by this generator.
 
 ~~**Switched off from `v101.18`** (`OPEN_DRAWN = False`, the author, 2026-12-16, by elimination with the sliding doors:
@@ -65,7 +65,7 @@ The author's crops, 2026-12-13. O4 is cut from a whole plan the author sent the 
 positions").~~ **Withdrawn 2026-12-21 (the author): "we throw out drawing and labelling openings with a single dashed
 line".** ~~Not drawn; a wall too thin for the double line takes an empty passage.~~ **Back 2026-12-23 (the author:
 "v101 drew the openings well, today's draws them poorly"; for now, not by the tables):** a plan's openings are drawn as
-v101 drew them -- one dashed line on the axis in 0.4 of them, else one on each face, each opening its own dash 3-7 and
+v101 drew them -- one dashed line on the axis in ~~0.4~~ 0.1 of them (`OPEN_AXIS`, the author, 2026-12-25: of 206 real openings 182 two lines, 16 one on the axis, 6 one by a face), else one on each face, each opening its own dash 3-7 and
 gap 2-4 times the pixel scale and the gap's hair (`OPEN_V101`); the brushes below stand for the stand only. Where they
 go is unchanged.
 
@@ -150,7 +150,7 @@ deep (1.6 thicknesses of the wall at least) is kept free of the furniture and th
 
 Read from the labelled real plans (train, validation and test), 2026-12-17: of 206 openings 90 were kept, one by one
 with the author; the faint, the thread-like and the doubtful dropped. Every px at the network's input
-(tools/open_brushes.py). The dashes do not grow with the wall: ~~a dash 3-7 px, a gap 3-5 px~~ (2026-12-21, the author: "I have not met
+(tools/training/generator/doors/open_brushes.py). The dashes do not grow with the wall: ~~a dash 3-7 px, a gap 3-5 px~~ (2026-12-21, the author: "I have not met
 dashes of 3 px"; 148 of the real openings measured at the network's input: a dash 1-3 px, median 2, a gap median 3,
 in three of four at least 0.75 of the dash) ~~a dash 1-2 px, a gap from 0.75 of the dash (the author) and never under
 2 px (1 px of paper smears into a solid line) to 4 px~~ (withdrawn the same day: dashes as short as the line is wide
@@ -175,14 +175,14 @@ among its row with equal weights:
 
 ![thick walls: the dashes as thin as in any wall](images/openings/KB4_thick_double.png)
 
-In a grey wall the dashes in its grey, else the ink (darker than the paper of the gap, R62). Never drawn: a faint dashed
-line barely told from the paper, a thread of dots.
+The gap of an opening has no paper of its own: face to face it takes the floor of the room beside it, of two rooms with a floor the one by a coin, paper where both sides are paper (the author, 2026-12-25, on the real openings: the floor runs on through them; `FLOOR_GAPS`, as the sliding doors'; ~~every gap cut out of the floors to the paper~~, 2026-12-22). In a grey wall the dashes in its grey, else the ink (darker than the paper of the gap, R62). In half the plans (`P_OPEN_PALE`, the author, 2026-12-25) the dashes pale, one tone a plan of 110-200 (`OPEN_PALE`; the darkest px in the middle of 206 real openings: 113-201 from the 10th to the 90th percentile, median 168; ours till then median 108, drawn in the wall's ink), never darker than the ink and still 60 levels under the paper (R62); the stand's case `pale`. In a third of the plans (`P_OPEN_DOTS`, the author, 2026-12-25) the dashes are dots of 1-2 px at the network's input, the gap between them as before (of the real openings' lines, at their 640 px, a third with dashes of 2 px at most, the median 3; ours till then the median 5); the stand's cases `dots` and `dots_pale`. Never drawn: a faint dashed
+line barely told from the paper~~, a thread of dots~~ (withdrawn 2026-12-25, the real openings' dots).
 
 ![never drawn: faint](images/openings/KB5_out_faint.png)
 
 ## The stand: what is drawn
 
-Every look kept, drawn by the generator's own `draw_opening()` in a fixed gap (`tools/stand.py openings`), labelled
+Every look kept, drawn by the generator's own `draw_opening()` in a fixed gap (`tools/training/generator/common/stand.py openings`), labelled
 by `opening_label()`, the plan's own: bare on the left, its label as a pale fill on the right. The author approves the
 sheet; `tests/test_stand_openings.py` then fails when a case no longer draws its approved picture.
 
@@ -194,7 +194,7 @@ sheet; `tests/test_stand_openings.py` then fails when a case no longer draws its
 |---|---|---|
 | openings in an inner wall | ~~an inner gap not left empty filled by an opening in 0.29 of them, a tilted wall's in 0.4~~ (2026-12-18: a passage of an inner or a tilted wall, by the coin that evens the kinds of a plan out, spec_simulator_plan step 5) (step 5 of the order of a plan, spec_simulator_plan, `v101.5`; was: the first in three quarters of the inner walls, a second in three tenths of those); 0.035-0.4 of the sheet long (the upper bound the author's, 2026-12-13, on a plan with a double line along a kitchen's side; was thirteen hundredths) | the generator; the length the author |
 | the subtypes of an opening | ~~single, double in 0.4, 0.6 of the openings; a single line along the axis in 0.5 of them, else along a face~~ by the brushes (ADR 0043, "The brushes"): one opening brush a wall brush a plan, equal weights -- a dashed line on each face~~, one on a face, one on the axis (thin walls)~~ (single lines withdrawn 2026-12-21) | the author, 2026-12-13 and 2026-12-17 |
-| the dashes of an opening | 5 at least a line; ~~3-7 px, gaps 2-4 px (x `PX`)~~ a dash 3-7 px, a gap 3-5 px, ~~the line 1 px wide (2 px from a wall of 9 px)~~, all at the network's input whatever the wall (tools/open_brushes.py), ~~shorter on a short gap down to 2 px each, then wall~~; 2026-12-21: a dash 5-8 px, a gap 3-4 px (the author's drawing), whole px, one a drawing, never shortened, the line the drawing's thin line, a gap too short an empty passage | the author, 2026-12-13; the 90 real openings kept 2026-12-17 |
+| the dashes of an opening | 5 at least a line; ~~3-7 px, gaps 2-4 px (x `PX`)~~ a dash 3-7 px, a gap 3-5 px, ~~the line 1 px wide (2 px from a wall of 9 px)~~, all at the network's input whatever the wall (tools/training/generator/doors/open_brushes.py), ~~shorter on a short gap down to 2 px each, then wall~~; 2026-12-21: a dash 5-8 px, a gap 3-4 px (the author's drawing), whole px, one a drawing, never shortened, the line the drawing's thin line, a gap too short an empty passage | the author, 2026-12-13; the 90 real openings kept 2026-12-17 |
 | the gap of an opening | not held since `v101.5`: a drawn opening is not taken back (was: its light part forty levels over the wall's, else the opening became wall; open: the author's); the wall beside a gap measured a thickness long, 0.25, 1.0 and 2.0 thicknesses off either jamb (kept for the windows' rule) | the author, 2026-12-13; the margin of R14 (a floor over the walls' tones) |
 
 ## The audit

@@ -36,7 +36,7 @@ empty passages in an inner wall (the outer walls: a tenth of their gaps at most,
 the length of the wall left between two of them. A row of short dark stubs in a line is what the network sees in a
 dashed window, a dashed opening or a window of sections (ADR 0035).
 
-**The balance the spec withdrew is still in the code** (looked into 2026-12-17). `fill_gaps()` (tools/synth/order.py)
+**The balance the spec withdrew is still in the code** (looked into 2026-12-17). `fill_gaps()` (tools/training/generator/common/order.py)
 leaves a gap of an inner wall empty while the inner walls have fewer empty passages than labelled gaps: "as many
 empty passages as labelled gaps". spec_simulator_plan lists that very balance as withdrawn ("the empty passages
 balancing the labelled (0007, `balance_empty`, `trim_empty`)"); its step 5 says only "or nothing", with no share. The
@@ -45,7 +45,7 @@ gaps as labelled ones", 0007), and a test checked it: the two specs said opposit
 walls'. So about half of the gaps of the inner walls were empty passages.
 
 **Why nothing caught it.** The audit of the sets is off since 2026-12-16 (`build_run.AUDIT`), and the plan's own
-evaluator has no check yet (`tools/evaluate_plan.py`: "No check of its own yet"); the windows' audit looks at the
+evaluator has no check yet (`tools/training/generator/common/evaluate_plan.py`: "No check of its own yet"); the windows' audit looks at the
 windows' labels, and these are walls. The tests check the spec's items on micro-scenes and the recipe's numbers against
 the code's constants (ADR 0030); a rule that lives in the code as a condition (`e < n`), with no item in the spec, has
 neither a micro-scene nor a recipe row to be checked against. (Corrected the same day: the balance had a recipe row
@@ -93,7 +93,7 @@ in".
 What it found: empty gaps drew lines of their own: a
 garage bay's door line on a face, R56's sticks and strokes at a loggia's edge, the entrance arrow's tip in the gap.
 
-Done (`GAP_BARE`, tools/synth/plan.py): an empty gap draws nothing; a garage front is one bay; a loggia only on a
+Done (`GAP_BARE`, tools/training/generator/common/plan.py): an empty gap draws nothing; a garage front is one bay; a loggia only on a
 wall with no empty gap yet. Measured on 200 plans: no wall with two empty gaps, no line in an empty gap. Test:
 `test_one_empty_passage_a_wall`.
 

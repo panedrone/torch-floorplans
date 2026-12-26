@@ -1,6 +1,6 @@
 # 0032. The build in one command: `python build.py`, its output in the launcher's console
 
-- Status: accepted 2026-12-16 (the author), implemented (`build.py`, `tools/version.py`, `tools/build_run.py` with no
+- Status: accepted 2026-12-16 (the author), implemented (`build.py`, `tools/training/version.py`, `tools/training/build_run.py` with no
   arguments). Not closed: not yet used for a whole build; the first one is the build after `v101.15`.
 - Date: 2026-12-16
 
@@ -8,7 +8,7 @@
 
 A build (the data, its audit, the training) runs for hours. Windows slows down the processes of a minimised window
 (EcoQoS), so a build in a console that was minimised ran at a fraction of its speed. Since 2026-12-09 it was started
-as `tools/build_run.py VER --train --detach`: a process of its own with no window, its output written to
+as `tools/training/build_run.py VER --train --detach`: a process of its own with no window, its output written to
 `data/build_VER.log`, watched with `Get-Content data\build_VER.log -Wait -Tail 30` in a terminal tab. The version was
 an argument, as were `--train`, `--run` and `--resume`.
 
@@ -20,13 +20,13 @@ repository throws it away at the first attempt to run the build.
 
 ## Decision
 
-- `build.py` at the repository's root, no arguments: `python build.py`. It starts `tools/build_run.py` with the same
+- `build.py` at the repository's root, no arguments: `python build.py`. It starts `tools/training/build_run.py` with the same
   interpreter, with no window (`CREATE_NO_WINDOW`), and prints the build's output in its own console as it comes. It
   imports nothing of the project. Ctrl+C stops the build and every worker it started.
-- `tools/version.py` holds the one line `VERSION = "vNN"`: the version a build makes. A new build starts by changing it.
-- `tools/build_run.py` takes no arguments: it reads the version, makes the data, audits it and always trains. Started
+- `tools/training/version.py` holds the one line `VERSION = "vNN"`: the version a build makes. A new build starts by changing it.
+- `tools/training/build_run.py` takes no arguments: it reads the version, makes the data, audits it and always trains. Started
   again after a stop or an outage, it goes on: a set already there is kept, the run goes on from its newest checkpoint.
-- The speed whatever the windows do stays with `tools/full_speed.py`, imported by every step.
+- The speed whatever the windows do stays with `tools/common/full_speed.py`, imported by every step.
 
 ## Rejected
 
