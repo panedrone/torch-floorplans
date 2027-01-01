@@ -62,7 +62,7 @@ WALLS = False  # the switch (the author, 2026-12-23: "we keep all this work in g
 DRAW_WORKERS = os.cpu_count() or 8  # the scene workers drawing the plans, one a core (the author, 2026-12-23): no torch in
 # them (tools/training/torch/scene_worker.py), so they fit the memory -- a torch loader committed ~1 GB asleep and 12 of them did not;
 # below the trainer's priority, their scenes cached as far as the memory goes (train.py --draw)
-FILES = False  # the author, 2026-12-27 (v212, the plan of FloorML drawn a quarter faster): "we start again with the cache
+FILES = False  # the author, 2026-12-27 (v212): "we start again with the cache
 # without files, through PNG in memory" -- the plans drawn on the fly, each scene a PNG in the store until its batch
 # (train.py --draw, docs/adr/0075), no file; ~~True~~ (v210-v211, the author: "time to look with our eyes at what we
 # draw"): on, the pass of step 2 writes the scenes to data/aug_VER and the training reads them, the audit as AUDIT says
