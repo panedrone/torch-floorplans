@@ -36,7 +36,8 @@ class Engine:
         """which build answers and what runs it, for the viewer's header; version None: the file does not say"""
         with self.lock:
             return {"version": self.net.version, "epoch": self.epoch, "runtime": "PyTorch",
-                    "runtime_version": torch.__version__, "device": self.device, "model": self.name}
+                    "runtime_version": torch.__version__, "device": self.device, "model": self.name,
+                    "icon": "logos/pytorch.svg"}  # of web/public, from the page's own root: "/", /dev/, /prod/
 
     @property
     def winforms_name(self):

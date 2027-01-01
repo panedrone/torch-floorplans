@@ -14,7 +14,8 @@ from services import svc_gallery, svc_predictions
 def add_web_api(app, engine, gallery_dirs):
     @app.get("/api/whoiam", tags=["Model"])
     def whoiam():
-        """the build that answers and what runs it: {version, epoch, runtime, runtime_version, device, model}"""
+        """the build that answers and what runs it: {version, epoch, runtime, runtime_version, device, model,
+        icon}, icon: the path of the runtime's logo from the page's root"""
         return engine.whoiam()
 
     @app.get("/api/stages", tags=["Model"])

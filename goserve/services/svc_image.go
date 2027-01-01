@@ -22,7 +22,8 @@ type Grey struct {
 
 // Decode reads a picture as OpenCV's imread does in colour: three channels of 8 bits, the alpha dropped, a JPEG
 // turned by its EXIF orientation. The alpha of the answer is 255 everywhere. A PNG comes out as OpenCV's to the
-// bit; a JPEG and a WebP within a level or two a pixel: the decoders are not the same code.
+// bit; a JPEG within a level or two in a pixel of a hundred (the colours are libjpeg's, the decoder is Go's), a WebP within a
+// level or two a pixel.
 func Decode(data []byte) (*image.RGBA, error) {
 	src, format, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
@@ -46,7 +47,7 @@ func Decode(data []byte) (*image.RGBA, error) {
 		if format == "webp" {
 			webpColours(out, s.Y, s.Cb, s.Cr, s.YStride, s.CStride)
 		} else {
-			draw.Draw(out, out.Bounds(), src, b.Min, draw.Src)
+			jpegColours(out, s)
 		}
 	case *image.NYCbCrA:
 		if format == "webp" {
@@ -81,6 +82,78 @@ func webpColours(out *image.RGBA, ys, us, vs []uint8, yStride, cStride int) {
 			out.Pix[o] = clip(y + (v*26149)>>8 - 14234)
 			out.Pix[o+1] = clip(y - (u*6419)>>8 - (v*13320)>>8 + 8708)
 			out.Pix[o+2] = clip(y + (u*33050)>>8 - 17685)
+		}
+	}
+}
+
+// jpegColours turns the planes of a JPEG into colours as libjpeg does, which OpenCV reads by: the same fixed point
+// rounded to the nearest, where Go's own cuts the fraction off on another scale, and the chroma smoothed between its
+// samples. Go's own way makes a tinted sheet lighter by a fifth of a level all over, enough to carry a doubtful object
+// over the threshold.
+func jpegColours(out *image.RGBA, s *image.YCbCr) {
+	clip := func(v int) uint8 { return uint8(max(0, min(255, v))) }
+	w, h := out.Rect.Dx(), out.Rect.Dy()
+	cb, cr := make([]uint8, w), make([]uint8, w)
+	for y := 0; y < h; y++ {
+		chromaRow(cb, s.Cb, s.CStride, s.SubsampleRatio, y, h)
+		chromaRow(cr, s.Cr, s.CStride, s.SubsampleRatio, y, h)
+		luma, row := s.Y[y*s.YStride:], out.Pix[y*out.Stride:]
+		for x := 0; x < w; x++ {
+			l, u, v := int(luma[x]), int(cb[x])-128, int(cr[x])-128
+			row[4*x] = clip(l + (91881*v+32768)>>16)
+			row[4*x+1] = clip(l + (-22554*u-46802*v+32768)>>16)
+			row[4*x+2] = clip(l + (116130*u+32768)>>16)
+		}
+	}
+}
+
+// chromaRow is the chroma of row y of a picture h high, a value a pixel: libjpeg's "fancy upsampling", three parts of
+// the nearest sample and one of the next nearest, across and down. A ratio libjpeg does not smooth is repeated.
+func chromaRow(dst, plane []uint8, stride int, ratio image.YCbCrSubsampleRatio, y, h int) {
+	w := len(dst)
+	at := func(row, col int) int { return int(plane[row*stride+col]) }
+	switch ratio {
+	case image.YCbCrSubsampleRatio444:
+		copy(dst, plane[y*stride:y*stride+w])
+	case image.YCbCrSubsampleRatio422:
+		last := (w+1)/2 - 1
+		for x := range dst {
+			c := x / 2
+			if x%2 == 0 {
+				dst[x] = uint8((3*at(y, c) + at(y, max(c-1, 0)) + 1) >> 2)
+			} else {
+				dst[x] = uint8((3*at(y, c) + at(y, min(c+1, last)) + 2) >> 2)
+			}
+		}
+	case image.YCbCrSubsampleRatio420, image.YCbCrSubsampleRatio440:
+		near, far, round := y/2, y/2-1, 1 // the row above for the upper half of a sample, the one below for the lower
+		if y%2 == 1 {
+			far, round = near+1, 2
+		}
+		far = max(0, min((h+1)/2-1, far))
+		if ratio == image.YCbCrSubsampleRatio440 {
+			for x := range dst {
+				dst[x] = uint8((3*at(near, x) + at(far, x) + round) >> 2)
+			}
+			return
+		}
+		sum := func(col int) int { return 3*at(near, col) + at(far, col) }
+		last := (w+1)/2 - 1
+		for x := range dst {
+			c := x / 2
+			if x%2 == 0 {
+				dst[x] = uint8((3*sum(c) + sum(max(c-1, 0)) + 8) >> 4)
+			} else {
+				dst[x] = uint8((3*sum(c) + sum(min(c+1, last)) + 7) >> 4)
+			}
+		}
+	case image.YCbCrSubsampleRatio411:
+		for x := range dst {
+			dst[x] = plane[y*stride+x/4]
+		}
+	case image.YCbCrSubsampleRatio410:
+		for x := range dst {
+			dst[x] = plane[y/2*stride+x/4]
 		}
 	}
 }

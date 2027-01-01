@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- a plan in the viewer's colours: the walls, a window, a door with its swing -->
-  <rect x="1" y="1" width="30" height="30" fill="#fff"/>
-  <path d="M10 31V15a13 13 0 0 1 13 13v3z" fill="#ffc800"/>
-  <path d="M10 28.5H3.5v-25h25v25H23" fill="none" stroke="#0078ff" stroke-width="5"/>
-  <path d="M10 3.5h12" stroke="#ff00ff" stroke-width="5"/>
-</svg>

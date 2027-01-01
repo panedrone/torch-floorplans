@@ -181,7 +181,7 @@ func TestWhoIAm(t *testing.T) {
 	t.Cleanup(func() { runtimeVersion = old })
 	runtimeVersion = func() string { return "1.0" } // the library is not loaded here
 	fakeModel(t, engine.Meta{Version: "v7", Epoch: 200}, engine.Raw{})
-	if w := WhoIAm(); w.Version == nil || *w.Version != "v7" || w.Epoch != 200 || w.Runtime != "ONNX" {
+	if w := WhoIAm(); w.Version == nil || *w.Version != "v7" || w.Epoch != 200 || w.Runtime != "ONNX" || w.Icon != "logos/onnx.svg" {
 		t.Errorf("v7, epoch 200, ONNX expected: %+v", w)
 	}
 	fakeModel(t, engine.Meta{}, engine.Raw{})

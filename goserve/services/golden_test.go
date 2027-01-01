@@ -18,7 +18,10 @@ type golden struct {
 	RegionPart    float64    `json:"region_part"`
 	PolyTol       [3]float64 `json:"poly_tol"`
 	Grey          [][4]int   `json:"grey"`
-	Area          []struct {
+	Jpeg          []struct {
+		Name, File, Bgr string
+	} `json:"jpeg"`
+	Area []struct {
 		W, H, DW, DH int
 		Src, Dst     string
 	} `json:"area"`
@@ -82,6 +85,27 @@ func TestGreyAsOpenCV(t *testing.T) {
 	for _, c := range kept(t).Grey {
 		if got := grey(uint8(c[2]), uint8(c[1]), uint8(c[0])); int(got) != c[3] {
 			t.Errorf("b g r %v: %d, OpenCV %d", c[:3], got, c[3])
+		}
+	}
+}
+
+// The decoders part by one level in a few samples of a plane, which a colour takes up to 1 + 1.772 times: 3 levels at
+// most. The mean is held too: a shift of the whole sheet is what moves the scores.
+func TestJpegAsOpenCV(t *testing.T) {
+	for _, c := range kept(t).Jpeg {
+		want := raw(t, c.Bgr)
+		got, err := Decode(raw(t, c.File))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sum, most := 0, 0
+		for i, v := range want {
+			d := int(got.Pix[i/3*4+2-i%3]) - int(v)
+			sum += d
+			most = max(most, d, -d)
+		}
+		if mean := float64(sum) / float64(len(want)); most > 3 || math.Abs(mean) > 0.05 {
+			t.Errorf("%s: %.3f levels from OpenCV's colours in the mean, %d at most", c.Name, mean, most)
 		}
 	}
 }

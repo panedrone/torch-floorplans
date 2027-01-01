@@ -87,13 +87,14 @@ function FileForm({onFile}) {
 
 // the build that answers and what runs it, next to the name: "v238", "PyTorch" or "ONNX". Asked again with another
 // checkpoint in the answers (model): a server may have moved to a new one. A file that names no build: its epoch.
-// The browser's tab says the same, before the name: a narrow tab shows the start of its title
+// The browser's tab has the runtime's logo and says the build, before the name: a narrow tab shows the start of its title
 function WhoIAm({model}) {
     const who = useAsync(fetchWhoIAm, [model]).data;
     const build = who && (who.version ?? `e${who.epoch}`);
     useEffect(() => {
         if (who) {
-            document.title = `${build} ${who.runtime} · torch-floorplans`;
+            document.title = `${build} · torch-floorplans`;
+            document.querySelector("link[rel=icon]").href = who.icon;
         }
     }, [build, who]);
     const badge = (background, title) =>

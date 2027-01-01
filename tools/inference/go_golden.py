@@ -5,6 +5,7 @@ picture and of a mask on the way to and from the model, for goserve/services to 
     python tools/inference/go_golden.py     writes goserve/services/testdata/golden.json
 
   grey    cv2.cvtColor BGR2GRAY of colours
+  jpeg    cv2.imdecode of JPEG files in colour, every way of thinning the chroma
   area    cv2.resize INTER_AREA of grey pictures (plan_io.prepare's shrink)
   paste   torchvision's paste_masks_in_image of 28x28 masks and their boxes, at 0.5
   poly    plan_io.mask_poly of masks, for a class given out as the rectangle, as the hull and as the polygon
@@ -42,6 +43,21 @@ def grey(rng):
                                                          [0, 0, 255], [1, 1, 1], [254, 255, 255]]]).astype(np.uint8)
     y = cv2.cvtColor(c[None], cv2.COLOR_BGR2GRAY)[0]
     return [[int(b), int(g), int(r), int(v)] for (b, g, r), v in zip(c, y)]  # b, g, r, grey
+
+
+def jpeg(rng):
+    """a tinted sheet with lines, as a scanned page is: the file and the colours OpenCV reads of it (b, g, r)"""
+    out = []
+    for name, ratio in (("444", 0x111111), ("422", 0x211111), ("420", 0x221111), ("440", 0x121111), ("411", 0x411111)):
+        for w, h in ((64, 48), (61, 43)):
+            pic = np.empty((h, w, 3), np.uint8)
+            pic[:] = (205, 228, 236)
+            for _ in range(9):
+                a, b = ((int(rng.integers(0, w)), int(rng.integers(0, h))) for _ in range(2))
+                cv2.line(pic, a, b, [int(v) for v in rng.integers(0, 256, 3)], int(rng.integers(1, 6)))
+            file = cv2.imencode(".jpg", pic, [cv2.IMWRITE_JPEG_QUALITY, 92, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, ratio])[1]
+            out.append({"name": f"{name} {w}x{h}", "file": b64(file), "bgr": b64(cv2.imdecode(file, cv2.IMREAD_COLOR))})
+    return out
 
 
 def area(rng):
@@ -147,12 +163,13 @@ def main():
     out = {"cv2": cv2.__version__, "poly_classes": list(plan_io.POLY_CLASSES),
            "region_classes": list(plan_io.REGION_CLASSES), "region_part": plan_io.REGION_PART,
            "poly_tol": [plan_io.POLY_TOL, plan_io.POLY_TOL_MIN, plan_io.POLY_TOL_MAX],
-           "grey": grey(rng), "area": area(rng), "paste": paste(rng), "poly": poly(rng)}
+           "grey": grey(rng), "area": area(rng), "paste": paste(rng), "poly": poly(rng),
+           "jpeg": jpeg(np.random.default_rng(95))}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         json.dump(out, f, separators=(",", ":"))
     print(OUT, f"{os.path.getsize(OUT) // 1024} KB: grey {len(out['grey'])}, area {len(out['area'])}, "
-               f"paste {len(out['paste'])}, poly {len(out['poly'])}, OpenCV {cv2.__version__}")
+               f"paste {len(out['paste'])}, poly {len(out['poly'])}, jpeg {len(out['jpeg'])}, OpenCV {cv2.__version__}")
 
 
 if __name__ == "__main__":

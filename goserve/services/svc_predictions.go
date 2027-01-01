@@ -148,13 +148,14 @@ type Who struct {
 	RuntimeVersion string  `json:"runtime_version"`
 	Device         string  `json:"device"`
 	Model          string  `json:"model"`
+	Icon           string  `json:"icon"` // the runtime's logo (web/public), from the page's root
 }
 
 // WhoIAm is for the viewer's header.
 func WhoIAm() Who {
 	m := modelInfo()
 	w := Who{Epoch: m.Epoch, Runtime: "ONNX", RuntimeVersion: runtimeVersion(), Device: config.Device,
-		Model: config.Rel(modelPath())}
+		Model: config.Rel(modelPath()), Icon: "logos/onnx.svg"}
 	if m.Version != "" {
 		w.Version = &m.Version
 	}
