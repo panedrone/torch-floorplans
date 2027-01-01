@@ -1,7 +1,5 @@
 import React, {useEffect, useRef, useState} from "react";
 import {Badge, Button, Form, InputGroup, Nav, Navbar} from "react-bootstrap";
-import {fetchWhoIAm} from "../api.js";
-import {useAsync} from "../hooks/useAsync.js";
 import {CheckIcon, CopyIcon, PasteIcon} from "./Icons.jsx";
 
 const IMAGE_TYPES = ".png,.jpg,.jpeg,.bmp,.webp,.tif,.tiff";
@@ -85,11 +83,10 @@ function FileForm({onFile}) {
     </InputGroup>;
 }
 
-// the build that answers and what runs it, next to the name: "v238", "PyTorch" or "ONNX". Asked again with another
-// checkpoint in the answers (model): a server may have moved to a new one. A file that names no build: its epoch.
+// the build that answers and what runs it, next to the name: "v238", "PyTorch" or "ONNX". A file that names no
+// build: its epoch.
 // The browser's tab has the runtime's logo and says the build, before the name: a narrow tab shows the start of its title
-function WhoIAm({model}) {
-    const who = useAsync(fetchWhoIAm, [model]).data;
+function WhoIAm({who}) {
     const build = who && (who.version ?? `e${who.epoch}`);
     useEffect(() => {
         if (who) {
@@ -105,10 +102,10 @@ function WhoIAm({model}) {
     </span>;
 }
 
-export function Header({model, onFile, onUrl}) {
+export function Header({who, onFile, onUrl}) {
     return <Navbar bg="body" className="rounded shadow-sm px-3 mb-2 gap-3">
         <Navbar.Brand className="me-0">torch-floorplans</Navbar.Brand>
-        <WhoIAm model={model}/>
+        <WhoIAm who={who}/>
         <UrlForm onUrl={onUrl}/>
         <FileForm onFile={onFile}/>
         <Nav.Link href="docs" target="_blank" className="fw-bold text-nowrap">API Docs</Nav.Link>

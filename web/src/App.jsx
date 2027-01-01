@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from "react";
 import {Alert, Card, Col, Container, Row} from "react-bootstrap";
-import {deleteFromGallery, fetchGallery, predict, requestLabel} from "./api.js";
+import {deleteFromGallery, fetchGallery, fetchWhoIAm, predict, requestLabel} from "./api.js";
 import {useAsync} from "./hooks/useAsync.js";
 import {useImageUrl} from "./hooks/useImageUrl.js";
 import {Header} from "./components/Header.jsx";
@@ -94,6 +94,8 @@ export function App() {
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [answer.data, imageUrl, !request]);
+    // asked again with every plan shown: a server may have moved to a new checkpoint while the plan is a kept answer
+    const who = useAsync(fetchWhoIAm, [shown]).data;
     // the wait sign stays up until the view has switched
     const waiting = request && (result.loading || (answer.data && shown?.result !== answer.data.data));
     // the film over the page and the spinner of the header, while anything is on its way
@@ -136,13 +138,13 @@ export function App() {
         <Container fluid className="vh-100 d-flex flex-column">
             <Row className="flex-grow-1" style={{minHeight: 0}}>
                 <Col ref={plansRef} className="h-100 overflow-auto py-2">
-                    <Header model={shown?.result?.model}
+                    <Header who={who}
                             onFile={(file, save) => setPicked({file, save, again: Date.now()})}
                             onUrl={(url, save) => setPicked({url, save, again: Date.now()})}/>
                     <ErrorBanner error={deleteError || gallery.error || result.error}/>
                     {saved && <Alert variant="success">Saved to the gallery: <b>{saved}</b></Alert>}
                     {shown && <Card className="shadow-sm">
-                        <Toolbar result={shown.result} view={view} onView={setView}
+                        <Toolbar result={shown.result} who={who} view={view} onView={setView}
                                  onAgain={shown.request.gallery ? () => onAgain(shown.request.gallery) : null}
                                  backdrop={backdrop} onBackdrop={setBackdrop} conf={conf} onConf={setConf}/>
                         <PlanView imageUrl={shown.imageUrl} result={shown.result} view={view}

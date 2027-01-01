@@ -1,5 +1,6 @@
 import React from "react";
 import {Badge, Button, Card} from "react-bootstrap";
+import {buildLabel, serverLabel} from "../api.js";
 import {VIEWS, ViewButtons} from "./ViewButtons.jsx";
 import {BackdropButtons} from "./BackdropButtons.jsx";
 import {ConfSlider} from "./ConfSlider.jsx";
@@ -11,9 +12,19 @@ const COLUMNS = {
     gridTemplateColumns: "minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr)",
 };
 
+// the build the shown prediction was made by: green when it is the server's, pink when the server holds another one
+// (a kept answer of an older checkpoint)
+function BuildBadge({model, who}) {
+    const label = buildLabel(model, who), server = serverLabel(who);
+    const same = label === server;
+    return <Badge pill bg="" className="fw-normal"
+                  style={same ? {background: "#dff3e6", color: "#1b6e3c"} : {background: "#fbe4e6", color: "#a51d2d"}}
+                  title={same ? model : `${model}: the server holds ${server} now, predict again`}>image: {label}</Badge>;
+}
+
 // onAgain: the plan through the current checkpoint once more (a gallery plan only); it sits after the badges,
 // far from the delete icons of the gallery cards
-export function Toolbar({result, view, onView, backdrop, onBackdrop, onAgain, conf, onConf}) {
+export function Toolbar({result, who, view, onView, backdrop, onBackdrop, onAgain, conf, onConf}) {
     // pastel, as the stages in the status bar: one colour a badge
     const badge = (background) => ({pill: true, bg: "", text: "dark", className: "fw-normal", style: {background}});
     return <Card.Header className="align-items-center gap-2" style={COLUMNS}>
@@ -27,6 +38,7 @@ export function Toolbar({result, view, onView, backdrop, onBackdrop, onAgain, co
             <Badge {...badge("#bbf7d0")}>{result.width} x {result.height}</Badge>
             {result.device && <Badge {...badge("#fde68a")} title="where the server runs the model">
                 {result.device === "cuda" ? "GPU" : "CPU"}</Badge>}
+            {who && <BuildBadge model={result.model} who={who}/>}
             {onAgain && <Button variant="outline-secondary" size="sm" className="py-0" onClick={onAgain}
                                 title="Predict again with the server's checkpoint">↻</Button>}
         </div>

@@ -76,4 +76,17 @@ export function requestLabel(request) {
 export const fetchStages = () => get("api/stages");
 // the build that answers and what runs it: {version, epoch, runtime, runtime_version, device, model}
 export const fetchWhoIAm = () => get("api/whoiam");
+
+// the short name of the build that made a prediction: "runs/keep_v238/e200.pt" -> "v238-e200"; a path that names no
+// build (the shipped weights): the server's own build when it is the server's file, else the file's name
+export function buildLabel(model, who) {
+    const [, version, epoch] = model.match(/_(v\d\w*)\/(?:e(\d+)|[^/]*)\.pt$/) || [];
+    if (version) {
+        return epoch ? `${version}-e${epoch}` : version;
+    }
+    return model === who.model ? serverLabel(who) : model.split("/").pop().replace(/\.\w+$/, "");
+}
+
+export const serverLabel = (who) => who.version ? `${who.version}-e${who.epoch}` : buildLabel(who.model, {});
+
 export const fetchGalleryFolders = () => get("api/gallery-folders");
