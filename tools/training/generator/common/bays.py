@@ -5,7 +5,7 @@ random place of a random side: an arc of five windows through posts, or a trapez
 corners, or all of glass, its panes meeting at the corners. Every face of it is an outer wall with one window, by the
 plan's one look, labelled by itself; the posts are wall; no door in a bay. The house makes room for it on the sheet.
 """
-P_BAY = 0.5  # plans with a bay (the author); 0: none
+P_BAY = 0.5  # plans with a bay (the author); 0: none, as in v236 alone (docs/adr/0129)
 P_BAY_ARC = 0.5  # an arc, else a trapezoid ...
 P_BAY_GLASS = 0.5  # ... all of glass, else with posts (two and two in the collection)
 BAY_MOUTH = {"arc": (0.14, 0.20), "posts": (0.14, 0.18), "glass": (0.17, 0.23)}  # its width at the house, share of the

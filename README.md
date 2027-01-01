@@ -190,10 +190,10 @@ python tools/training/torch/bench_hw.py --data data/train --val data/val
 python tools/training/torch/train.py runs/r50v2_1024 --data data/train --val data/val --amp --ema 0.999
 ```
 
-<p align="center"><img src="assets/loss.png" width="860" alt="Training loss of the shipped weights over 170 epochs"></p>
+<p align="center"><img src="assets/loss.png" width="860" alt="Training loss of the shipped weights over 200 epochs"></p>
 
-The run of the shipped weights: 170 epochs of 1000 scenes drawn on the fly, stopped before its 200, the heads alone for
-the first 40, then ResNet stage 4 and up, one learning rate a stage; from epoch 101 on the scenes have porches and dark paper too. The thick line is the sum of the five Mask R-CNN
+The run of the shipped weights: 200 epochs of 1000 scenes drawn on the fly, no plan shown twice, the heads alone for
+the first 40, then ResNet stage 4 and up, one learning rate a stage; from epoch 131 on the scenes have stray triangles, diamonds and circles too. The thick line is the sum of the five Mask R-CNN
 losses, the thin ones are three of its parts. There is no validation curve: a build is measured at its end, on a
 test set drawn by its own code.
 
@@ -248,14 +248,23 @@ python tools/inference/predict_onnx.py exported/model.onnx my_plans/ --out preds
 The export keeps the graph OpenCV-friendly and leaves the weights untouched. PyTorch, OpenCV 5.1 and ONNX Runtime
 give the same detections.
 
+The viewer runs without Python too: `goserve/` is its server in Go (Fiber), the model run by ONNX Runtime. It needs
+Go with a C compiler, ONNX Runtime 1.31.0 (its shared library: `FP_ORT_LIB` in `paths.json` or the environment) and
+the exported file:
+
+```bash
+python tools/inference/export_onnx.py weights/r50v2_1024.pt exported/r50v2_1024.onnx
+cd goserve && go run ./cmd/viewer_server      # open http://localhost:9004
+```
+
 ## Training details
 
 - Mask R-CNN ResNet-50 FPN v2 (torchvision), small anchors 16…256, 2000 / 1000 proposals, up to 400 detections,
   input side 1024, BatchNorm frozen. Hyperparameters follow Matterport Mask R-CNN.
 - Stages: `heads` for epochs 1–40, then `4+`; EMA of the weights. `--epochs N` scales the stages to another length.
-- Augmentation (`tools/training/augmentation/augment.py`, `tools/training/augmentation/augment.json`): 40% of the images left as drawn; the rest: all 8
-  orientations, a slight affine, scan noise, grey paper and a camera in bad light, watermarks, area badges and dust,
-  grey input. Masks are augmented, boxes are recomputed from them.
+- Augmentation (`tools/training/augmentation/augment.py`, `tools/training/augmentation/augment.json`): a quarter of the scenes each are clean,
+  augmented, turned by up to 15 degrees, turned and augmented; the augmentation: a slight shear and perspective, scan
+  noise, grey paper and a camera in bad light, watermarks, area badges and dust, grey input. Masks are augmented, boxes are recomputed from them.
 - `backend/main.py` (the server, by layers: handlers, services, the model; see its docstring) runs on the CPU by
   default, so the GPU stays with a training; `--gpu` puts it on CUDA. It serves the shipped weights (`weights/r50v2_1024.pt`).
 - The viewer's sources are in `web/` (React 18, React-Bootstrap, Vite); `web/dist` is prebuilt. Rebuild only after
@@ -274,6 +283,7 @@ tools/training/       the build (build_run.py, version.py) over three parts:
   augmentation/        the augmentation and its recipe (augment.json)
   torch/               the training, the scenes fed to it, the weights shipped
 tools/inference/      prediction, ONNX, the evaluation on a labelled set (eval_coco)
+goserve/              the viewer's server in Go: Fiber, ONNX Runtime; handlers/, services/, engine/ (the model)
 web/                  the viewer (React)
 tests/                the tests
 ```
@@ -282,6 +292,7 @@ tests/                the tests
 
 ```bash
 python -m unittest discover -s tests
+cd goserve && go test ./...
 ```
 
 The tests hold the generator to its own rules on a freshly drawn

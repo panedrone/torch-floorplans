@@ -6,21 +6,21 @@
   "p_affine": 0.0,
   "p_shear": 0.5,
   "shear_deg": 4.0,
-  "p_persp": 0.33,
+  "p_persp": 0.5,
   "persp": 0.04,
   "rot_any_share": 0.06,
   "min_area_px": 16,
   "min_side_px": 2,
-  "p_badge": 0.2,
-  "p_dust": 0.35,
-  "p_watermark": 0.35,
+  "p_badge": 0.5,
+  "p_dust": 0.5,
+  "p_watermark": 0.5,
   "wm_over": 0.8,
   "p_rescale": 0.0,
   "rescale_side": [
     0.7,
     0.95
   ],
-  "p_paper": 0.25,
+  "p_paper": 0.5,
   "paper_tone": [
     150,
     240
@@ -29,7 +29,7 @@
     0.0,
     0.5
   ],
-  "p_light": 0.4,
+  "p_light": 0.5,
   "light_ev": [
     -1.5,
     0.5

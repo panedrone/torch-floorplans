@@ -5,7 +5,6 @@ it is labelled: the XML says the walls, the rooms and the gaps, a seed says the 
 under() goes before the walls are drawn (floors, room names, dimension lines, furniture, marks), over() after the
 instances (entrance marks, plants and letters on walls, false doors, pieces at windows, the sheet in the air).
 """
-import math
 import os
 import random
 

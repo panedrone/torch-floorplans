@@ -25,6 +25,7 @@ The viewer in web/ (/ shows the gallery of the repository; /dev/ the same viewer
 repository, plans kept out of git, its API under /dev/api/..., on a model of its own on the newest eNNN.pt of the
 runs, the working tree's viewer: a click shows the cached prediction, the re-infer button moves it to the newest
 checkpoint first):
+    GET  /api/whoiam                           {version, epoch, runtime, ...}: the build and what runs it
     GET  /api/gallery                          [{name, image}] of the images in the gallery folders
     GET  /api/gallery/{image}                  the image itself
     DELETE /api/gallery/{image}                deletes the image file from its gallery folder

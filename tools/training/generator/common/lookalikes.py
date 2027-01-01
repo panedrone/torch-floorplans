@@ -552,6 +552,18 @@ STRAY_ALONG = 0.5  # this share of them along a wall of the plan (on a wall: squ
 STRAY_TRIES = 150
 _STRAY = []  # the plan's own dice and places, set by stray_plan(); empty: none (the stand)
 _STRAY_LINES = []  # (place, end, end, kind) of the lines drawn in the plan, the drawing's px
+# the stray shapes, unlabelled (the author, 2027-01-01, docs/adr/0132): this many of each kind a plan
+SHAPE_N = (1, 3)
+SHAPE_KINDS = ("triangle", "diamond", "circle")
+SHAPE_PLACES = ("free", "wall", "out")  # in a room, its tip on a wall's face, outside the house
+SHAPE_SIZE = (10.0, 90.0)  # px at the network's input, the long side, even by its logarithm
+SHAPE_HIGH = {"triangle": (0.15, 1.0), "diamond": (0.2, 0.6), "circle": (1.0, 1.0)}  # of the long side; a diamond any
+# wider is a square pillar turned
+SHAPE_NARROW = 4.0  # px at the network's input: none narrower
+SHAPE_THIN = 0.5  # this share an empty outline in the thin line, the rest in the walls' styles
+SHAPE_WALL_OFF = 3.0  # px at the network's input: this far off every wall but the one it stands on
+_SHAPES = []  # the plan's own dice and (kind, place) of each, set by stray_plan()
+_SHAPES_DRAWN = []  # (kind, place, style, outline) of the ones drawn, the drawing's px
 
 
 def stray_plan(seed):
@@ -561,6 +573,100 @@ def stray_plan(seed):
     r.shuffle(lines)  # no kind the first to every place
     _STRAY[:] = [r, lines]
     _STRAY_LINES.clear()
+    r = random.Random(f"{seed}:shapes")
+    shapes = [(kind, r.choice(SHAPE_PLACES)) for kind in SHAPE_KINDS for _ in range(r.randint(*SHAPE_N))]
+    r.shuffle(shapes)
+    _SHAPES[:] = [r, shapes]
+    _SHAPES_DRAWN.clear()
+
+
+def shape_outline(kind, size, r):
+    """a stray shape's outline, its tip at (0, 0) and its body along +x: a triangle from its sharpest corner, a diamond
+    from a sharp one, a circle from its edge"""
+    high = max(SHAPE_NARROW / max(_TSCALE, 1e-6), size * r.uniform(*SHAPE_HIGH[kind]))
+    if kind == "circle":
+        a = np.linspace(0.0, 2 * math.pi, 48, endpoint=False)
+        return np.stack([size / 2 * (1 - np.cos(a)), size / 2 * np.sin(a)], 1)
+    if kind == "diamond":
+        return np.float64([(0, 0), (size / 2, high / 2), (size, 0), (size / 2, -high / 2)])
+    pts = np.float64([(0, 0), (size, 0), (size * r.random(), high * r.choice([-1, 1]))])
+
+    def corner(i):
+        u, v = pts[i - 2] - pts[i], pts[i - 1] - pts[i]
+        return math.acos(float(np.clip(u @ v / max(1e-9, math.hypot(*u) * math.hypot(*v)), -1, 1)))
+    i = min(range(3), key=corner)
+    u = pts[i - 2] + pts[i - 1] - 2 * pts[i]
+    c, s = u / math.hypot(*u)
+    return (pts - pts[i]) @ np.float64([(c, -s), (s, c)])
+
+
+def draw_shape(img, pts, ink, r):
+    """a stray shape: an empty outline in the thin line, or a body painted as the plan's walls would be -> its style"""
+    p = ipoly(pts)
+    (x0, y0), (x1, y1) = p.min(0) - 2, p.max(0) + 3
+    part = img[y0:y1, x0:x1]
+    m = np.zeros(part.shape, np.uint8)
+    cv2.fillPoly(m, [p - np.int32([x0, y0])], 255, cv2.LINE_8)
+    if r.random() < SHAPE_THIN:
+        paper = float(np.median(part[m > 0]))  # as seen_ink() over a gap
+        cv2.polylines(img, [p], True, int(max(0, min(thin_ink(ink), paper - OPEN_CONTRAST))), _GAP_HAIR, cv2.LINE_AA)
+        return "thin"
+    style = r.choice(WALL_STYLES)
+    greys = [t for t in _WLOOK["tones"] if t is not None and t >= GREY_MIN]  # the plan's own grey, if its walls have one
+    tone = None if style == "solid" else r.choice(greys) if greys else r.randint(GREY_MIN, GREY_MAX)
+    draw_wall_style(part, m, style, ink, r, tone=tone)
+    if style == "solid" and r.random() < P_FAINT_FILL:
+        faint_fill(part, m, ink, r.choice(FAINT_KINDS), r.randint(*FAINT_DEPTH), r)
+    elif tone is not None:
+        k = (len(pts) + 1) // 2
+        a, b = np.float64(pts[0]) - (x0, y0), np.float64(pts[k]) - (x0, y0)
+        stripe_walls(part, [Wall(tuple(a), tuple(b), 2.0 * max(part.shape), max(part.shape), max(part.shape))], [(m, style)], [tone])
+    return style
+
+
+def stray_shapes(img, walls, body, house, held, box, ink):
+    """docs/adr/0132: the plan's stray shapes, the last thing drawn: off what stray_dashes() keeps off (held) and off its
+    lines, off one another and off the walls but the one a tip stands on"""
+    r, shapes = _SHAPES
+    u = 1.0 / max(_TSCALE, 1e-6)
+    h, w = body.shape
+    wo = max(1, round(SHAPE_WALL_OFF * u))
+    near = cv2.dilate(body.astype(np.uint8), np.ones((2 * wo + 1, 2 * wo + 1), np.uint8)) > 0
+    lo, hi = (math.log(v * u) for v in SHAPE_SIZE)
+    for kind, place in shapes:
+        size0 = math.exp(r.uniform(lo, hi))
+        for k in range(STRAY_TRIES):
+            size = max(SHAPE_SIZE[0] * u, size0 * (1.0 - k / STRAY_TRIES))
+            pts = shape_outline(kind, size, r)
+            if place == "wall":
+                wl = r.choice(walls)
+                side = r.choice([-1, 1])
+                a = math.atan2(wl.p1[1] - wl.p0[1], wl.p1[0] - wl.p0[0]) + side * math.pi / 2 + math.radians(r.uniform(-60, 60))
+                p = at(wl.p0, wl.p1, r.uniform(0, wl.len), side * (wl.t / 2 + 1.0))
+            else:
+                a = r.uniform(-math.pi, math.pi)
+                m = (STRAY_OUT * u + size) if place == "out" else 0.0
+                p = (r.uniform(box[0] - m, box[2] + m), r.uniform(box[1] - m, box[3] + m))
+            c, s = math.cos(a), math.sin(a)
+            pts = pts @ np.float64([(c, s), (-s, c)]) + np.float64(p)
+            (x0, y0), (x1, y1) = np.floor(pts.min(0)).astype(int) - 2, np.ceil(pts.max(0)).astype(int) + 3
+            if x0 < 0 or y0 < 0 or x1 > w or y1 > h:
+                continue
+            cut = np.s_[y0:y1, x0:x1]
+            m = np.zeros((y1 - y0, x1 - x0), np.uint8)
+            cv2.fillPoly(m, [ipoly(pts - np.float64([x0, y0]))], 1, cv2.LINE_8)
+            m = m > 0
+            if held[cut][m].any() or (house[cut][m] == (place == "out")).any() and place != "wall":
+                continue
+            if place == "wall":  # the tip alone by a wall
+                yy, xx = np.nonzero(m & near[cut])
+                if (m & body[cut]).any() or (np.hypot(xx + x0 - p[0], yy + y0 - p[1]) > max(4.0 * wo, size / 2)).any():
+                    continue
+            elif near[cut][m].any():
+                continue
+            _SHAPES_DRAWN.append((kind, place, draw_shape(img, pts, ink, r), pts))
+            held[cut] |= cv2.dilate(m.astype(np.uint8), np.ones((2 * wo + 1, 2 * wo + 1), np.uint8)) > 0
+            break
 
 
 def stray_line(img, p, q, ink, r, kind="dash", wide=0.0):
@@ -692,6 +798,7 @@ def stray_dashes(img, walls, poly, gap_mask, ink):
             if clear(p, d, L, skip, wide, place == "out") and runs_on(q, d) and (place == "wall" or runs_on(p, (-d[0], -d[1]))):
                 drawn(place, p, q, kind, wide)
                 break
+    stray_shapes(img, walls, body, house, held, (min(xs_), min(ys_), max(xs_), max(ys_)), ink)
 
 
 def distract(img, rooms, poly, gap_mask, rnd, win_gaps=None):

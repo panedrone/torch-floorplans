@@ -26,7 +26,7 @@ Order (Augment.augment):
   3c. DUST (p_dust, docs/adr/0009): specks, crumbs, hairs and tiny open marks (squares, circles, crosses) away from
      the labelled objects, scattered or in clusters; not annotated. Filled bits are at most 3 px (a filled square
      of 5 px and more is a pillar, a wall: docs/adr/0006 R16); anything bigger is drawn open (pillars never are);
-  4. SCAN / PHOTO noise in random order: grey paper (p_paper), camera in bad light (p_light), blur, Gaussian noise, salt and pepper, JPEG;
+  4. SCAN / PHOTO noise in random order: grey paper (p_paper), camera in bad light (p_light), Gaussian noise, salt and pepper;
   5. grey again (the light tint is colour).
 
 Entry point: Augment.augment(image, masks) -> (image, masks, keep_idx, boxes, area); Augment.augment_polys(image,
@@ -478,11 +478,6 @@ def boxes_from_masks(masks, min_area, min_side):
     return keep.astype(np.int64), boxes, area[keep].astype(np.float32)
 
 
-def _jpeg(img, rng, lo=40, hi=90):
-    ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, int(rng.integers(lo, hi + 1))])
-    return cv2.imdecode(buf, cv2.IMREAD_UNCHANGED) if ok else img
-
-
 _DOWN = [(cv2.INTER_AREA, 0.25), (cv2.INTER_LINEAR, 0.25), (cv2.INTER_CUBIC, 0.25), (cv2.INTER_LANCZOS4, 0.15),
          (cv2.INTER_NEAREST, 0.10)]
 
@@ -507,12 +502,8 @@ LIGHT_SIDE_MIN = 256  # camera in bad light only on a sheet whose long side is o
 
 
 def scan_noise(img, rng, cfg):
-    """in random order: grey paper (p_paper), camera light (p_light), Gaussian blur 0..0.8 (0.2), Gaussian noise 0..8 (0.2),
-    salt and pepper 0..1% (0.15), JPEG 50..90 (0.2)."""
-    def blur(x):
-        s = rng.uniform(0.0, 0.8)
-        return cv2.GaussianBlur(x, (0, 0), s) if s > 0.05 else x
-
+    """in random order: grey paper (p_paper), camera light (p_light), Gaussian noise 0..8 (0.2), salt and pepper 0..1%
+    (0.15); no blur and no JPEG, they smear the thin lines (the author, 2027-01-01, docs/adr/0131)"""
     def noise(x):
         sd = np.float32(rng.uniform(0, 8))
         n = _randn(_seed(rng), x.shape)
@@ -530,8 +521,7 @@ def scan_noise(img, rng, cfg):
 
     light = cfg["p_light"] if max(img.shape[:2]) > LIGHT_SIDE_MIN else 0.0  # no bad light on the smallest sheets
     ops = [(cfg["p_paper"], lambda x: grey_paper(x, rng, cfg)),
-           (light, lambda x: camera_light(x, rng, cfg)), (0.2, blur), (0.2, noise), (0.15, salt_pepper),
-           (0.2, lambda x: _jpeg(x, rng, 50, 90))]
+           (light, lambda x: camera_light(x, rng, cfg)), (0.2, noise), (0.15, salt_pepper)]
     for i in rng.permutation(len(ops)):
         p, f = ops[i]
         if rng.random() < p:
@@ -677,7 +667,7 @@ def camera_light(img, rng, cfg=None, ev=None, auto=None, field=None, shadow=None
       ink is not pure black (3% reflectance) -> exposure 2^ev -> illumination field (gradient, lamp spots) ->
       soft cast shadow -> light colour -> veiling glare -> sensor noise (shot ~ sqrt(signal) + read noise,
       per channel == chroma noise) -> clipping (overexposure) -> optional phone auto-brightening (scales signal
-      AND noise) -> gamma -> sometimes noise-reduction smear -> JPEG.
+      AND noise) -> gamma.
     Geometry is untouched. Any parameter given explicitly overrides the random choice (fixed levels for evaluation).
     """
     cfg = cfg or DEFAULTS
@@ -756,33 +746,11 @@ def camera_light(img, rng, cfg=None, ev=None, auto=None, field=None, shadow=None
         out = _host(_GPU["from_lin"][(y * 65535.0).long()])
     else:
         out = _FROM_LINEAR[(y * 65535.0).astype(np.int32)]
-    if rng.random() < 0.4:  # phone noise reduction smears fine lines
-        out = cv2.GaussianBlur(out, (0, 0), rng.uniform(0.5, 1.2))
-    if rng.random() < 0.7:
-        out = _jpeg(out, rng, 50, 90)
     return out
 
 
 # fixed levels for the robustness curve (evaluation: same test drawings, increasingly bad light; field/shadow/tint
 # off so that only the exposure changes; noise on at the middle level, seeded per image)
-LIGHT_LEVELS = {
-    "ev0": dict(ev=0.0, auto=False),
-    "ev-2": dict(ev=-2.0, auto=False),
-    "ev-3": dict(ev=-3.0, auto=False),
-    "ev-4": dict(ev=-4.0, auto=False),
-    "ev-5": dict(ev=-5.0, auto=False),
-    "ev-4_auto": dict(ev=-4.0, auto=True),
-    "ev-5_auto": dict(ev=-5.0, auto=True),
-    "ev+1": dict(ev=1.0, auto=False),
-}
-
-
-def light_level(img, level, seed=0):
-    """deterministic 'bad light' version of img for evaluation (see LIGHT_LEVELS)."""
-    rng = np.random.default_rng(seed)
-    return camera_light(img, rng, DEFAULTS, field=False, shadow=False, tint=False, **LIGHT_LEVELS[level])
-
-
 class Augment:
     def __init__(self, cfg=None):
         self.cfg = dict(DEFAULTS) if cfg is None else {**DEFAULTS, **cfg}

@@ -982,20 +982,6 @@ def french_pair(wl, cut, rnd, room):
         wl.cuts.sort()
 
 
-def plan_scale(walls, rnd):
-    """step 1's scale, R28: drawn as sheet_scale() draws it, the doors' median taken from their law (no door is cut
-    yet); raised until every outer wall holds the look of the plan's windows (window_scale()), never past the objects'
-    limits (R81)"""
-    S = SIZE * _DK
-    f = sheet_scale(walls, rnd, door=0.055 * S)
-    ceil = max(f, reach_scale(walls))
-    global _HAIR, _TSCALE
-    _HAIR, _TSCALE = hair_of(f), f * min(1.0, NET_SIDE / (_LT * f))
-    # the least scale at which each outer wall holds the look; past the network's input the paper gains nothing (R94)
-    need = max([window_scale(wl.t, _WINLOOK, _NET_CAP) or 0.0 for wl in walls if wl.outer and not wl.pillar] + [0.0])
-    return min(max(f, need), ceil)
-
-
 def fire_clear(wl, f):
     """the clearance before a fireplace: as wide as it, FIRE_CLEAR of its width deep, FIRE_CLEAR_T thicknesses of its
     wall at least, from its room face"""

@@ -74,4 +74,6 @@ export function requestLabel(request) {
 
 // the training schedule, tools/training/torch/train.py SCHEDULE: [{first, last, stage, lr}]
 export const fetchStages = () => get("api/stages");
+// the build that answers and what runs it: {version, epoch, runtime, runtime_version, device, model}
+export const fetchWhoIAm = () => get("api/whoiam");
 export const fetchGalleryFolders = () => get("api/gallery-folders");

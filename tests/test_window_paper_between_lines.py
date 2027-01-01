@@ -8,7 +8,7 @@ import unittest
 
 import numpy as np
 
-from micro import sp, wall, draw, H  # noqa: E402
+from micro import sp, wall, draw  # noqa: E402
 
 A, B = 120.0, 280.0
 PAPER_LIGHT = 200  # the lightest point between two neighbouring lines at least (G63 of the spec: 252-255)

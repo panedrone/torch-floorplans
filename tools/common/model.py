@@ -8,6 +8,7 @@ own pixels in the top left corner of a black square of the input side. Hyperpara
 COCO start: everything from the COCO checkpoint except the class / box / mask output layers. BatchNorm frozen.
 """
 import os
+import re
 
 import torch
 import torchvision
@@ -117,11 +118,18 @@ def ckpt_size(ck):
     return int(ck.get("input_size", 1024))
 
 
+def version(ck, path):
+    """the build a checkpoint is of ("v238"): its key "version" (written as the weights are shipped), else the name of its
+    run folder (r50v2_1024_v238, keep_v238), else None"""
+    m = re.search(r"_(v\d+(?:[._]\d+)*)$", os.path.basename(os.path.dirname(os.path.abspath(path))))
+    return ck.get("version") or (m.group(1) if m else None)
+
+
 def load(path, device="cpu", score_thresh=0.05):
     """checkpoint -> (model in eval mode, input side, epoch); net.class_names = the labels 1..n of the checkpoint
     (stored since the wall subclasses, docs/adr/0001; older checkpoints: CLASSES); net.colour: the checkpoint takes
     RGB (docs/adr/0010), grey without the key; net.pad: the black square of docs/adr/0014 (the key "pad"); the
-    negative of docs/adr/0065 (the key "neg")"""
+    negative of docs/adr/0065 (the key "neg"); net.version: version()"""
     ck = torch.load(path, map_location="cpu", weights_only=False)
     n = ck["model"]["roi_heads.box_predictor.cls_score.weight"].shape[0]
     net = build(coco=False, score_thresh=score_thresh, num_classes=n, size=ckpt_size(ck), pad=bool(ck.get("pad")),
@@ -129,4 +137,5 @@ def load(path, device="cpu", score_thresh=0.05):
     net.load_state_dict(ck["model"])
     net.class_names = list(ck.get("classes") or CLASSES[:n - 1])
     net.colour = bool(ck.get("colour"))
+    net.version = version(ck, path)
     return net.eval().to(device), ckpt_size(ck), ck.get("epoch")

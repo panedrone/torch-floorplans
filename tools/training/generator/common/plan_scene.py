@@ -21,6 +21,20 @@ import plan_source
 import scenes
 from scenes import CLASSES, class_name
 
+FOUR_SETS = True  # docs/adr/0131 (the author, 2027-01-01): a scene belongs to one of four sets, one throw says which ...
+SETS = ("clean", "augmented", "turned", "turned and augmented")  # ... a quarter each
+SPOIL_TRIES = 50  # an augmented scene none of whose steps fired is thrown again; one in 25 is such, 50 in a row never
+
+
+def set_of(draw, p):
+    """plan p of the seed `draw` -> (its set, a name of SETS, its turn in degrees): one even throw of its own for the set,
+    the turn of the two turned ones uniform over sheet.TURN_DEG"""
+    import synth_plans as sp
+    r = random.Random(f"{draw}:{p}:set")
+    name = r.choice(SETS)
+    return name, r.uniform(*sp.TURN_DEG) if name.startswith("turned") else 0.0
+
+
 DARK_SHEET = 205  # docs/adr/0127: a sheet whose median grey is under this (the floor until 2026-12-31) is dark ...
 DARK_TRIES = 3  # ... and taken where every labelled thing is seen on it, in this many throws of the dice; then not darkened
 
@@ -89,7 +103,10 @@ class Plans:
 
     def _spoiled(self, aug, rgb, polys):
         """the plan through the augmentation, at the network's size -> (picture, its polygons, their numbers, h, w)"""
-        img, kept, keep, _, _ = aug.augment_polys(rgb, polys)  # augment_set._scene() from here
+        return self._shrunk(aug, *aug.augment_polys(rgb, polys)[:3])
+
+    def _shrunk(self, aug, img, kept, keep):
+        """the augmented picture at the network's size (augment_set._scene())"""
         h, w = img.shape[:2]
         f = min(1.0, self.size / max(h, w))
         if f < 1.0:
@@ -100,6 +117,18 @@ class Plans:
             k2, _, _ = augment.boxes_from_polys(kept, h, w, *lo)
             kept, keep = [kept[int(j)] for j in k2], np.asarray(keep)[k2]
         return img, kept, keep, h, w
+
+    def _sure(self, cfg, rgb, polys):
+        """_spoiled() of a scene of an augmented set: at least one step has left its mark on the picture -> (the
+        augmentation, the scene)"""
+        for k in range(SPOIL_TRIES):
+            aug = augment.Augment({**cfg, "seed": (cfg["seed"] + k * 7368787) % 2 ** 63})
+            img, kept, keep, _, _ = got = aug.augment_polys(rgb, polys)
+            plain = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY) if cfg.get("gray", True) else rgb
+            now = img[:, :, 0] if cfg.get("gray", True) else img
+            if now.shape != plain.shape or not np.array_equal(now, plain):
+                break
+        return aug, self._shrunk(aug, *got[:3])
 
     def _seen(self, got, labelled):
         """docs/adr/0127: on a dark sheet (its median under DARK_SHEET) every labelled thing stands over the limits of
@@ -118,20 +147,25 @@ class Plans:
         import synth_plans as sp
         sp.KEEP_PLAN = False
         i = int(i)
-        entry, anns, _ = plan_source.one_plan(("", self.draw, i % self.plans))
+        kind, turn = set_of(self.draw, i % self.plans) if FOUR_SETS else (None, None)  # None: by the dice of the sheet
+        entry, anns, _ = plan_source.one_plan(("", self.draw, i % self.plans, turn))
         labelled = []
         for a in anns:  # augment_set._draw()
             name = class_name(sp.CATS[a["category_id"]], a, CLASSES)
             if name in CLASSES:
                 labelled.append((CLASSES.index(name) + 1, a))
         _, rgb, polys, _ = scenes.load_image_polys(None, entry, labelled, 1 << 30, sp.LAST_PLAN)
-        ok = self._clean_ok(i)
+        sure = kind is not None and kind.endswith("augmented")
+        clean = self.cfg["p_clean"] if kind is None and self._clean_ok(i) else float(kind is not None and not sure)
         for t in range(DARK_TRIES + 1):  # a dark sheet with every labelled thing seen on it, else other dice, else no darkening
-            cfg = {**self.cfg, "seed": (self._aug_seed(i) + t * 1000003) % 2 ** 63, **({} if ok else {"p_clean": 0.0})}
+            cfg = {**self.cfg, "seed": (self._aug_seed(i) + t * 1000003) % 2 ** 63, "p_clean": clean}
             if t == DARK_TRIES:
                 cfg.update(seed=self._aug_seed(i), p_light=0.0, p_paper=0.0)
-            aug = augment.Augment(cfg)
-            got = self._spoiled(aug, rgb, polys)
+            if sure:
+                aug, got = self._sure(cfg, rgb, polys)
+            else:
+                aug = augment.Augment(cfg)
+                got = self._spoiled(aug, rgb, polys)
             if t == DARK_TRIES or self._seen(got, labelled):
                 break
         img, kept, keep, h, w = got

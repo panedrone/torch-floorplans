@@ -12,6 +12,11 @@ from services import svc_gallery, svc_predictions
 
 
 def add_web_api(app, engine, gallery_dirs):
+    @app.get("/api/whoiam", tags=["Model"])
+    def whoiam():
+        """the build that answers and what runs it: {version, epoch, runtime, runtime_version, device, model}"""
+        return engine.whoiam()
+
     @app.get("/api/stages", tags=["Model"])
     def training_stages():
         """the training's schedule as tools/common/schedule.py has it, its one place: [{first, last, stage, lr}], the LR

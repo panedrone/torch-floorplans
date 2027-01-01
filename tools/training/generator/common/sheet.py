@@ -482,7 +482,7 @@ def sheet_in_air(img, rnd):
 
 def _obj_medians(walls, door=None):
     """R28: the plan's median wall thickness and door width in the drawing's px ({kind: median or None}); door: the
-    doors' median when none is cut yet (plan_scale())"""
+    doors' median when none is cut yet"""
     sizes = {"wall": [], "door": []}
     for kind, pp, _ in annotate(walls, objects=True):
         (_, _), (w, h), _ = cv2.minAreaRect(np.float32(pp).reshape(-1, 2))
@@ -531,11 +531,6 @@ def sheet_scale(walls, rnd, door=None):
     if lo >= hi:
         return lo
     return min(max(max(_CELL) / (_AL or _LT), lo), hi)  # ~~/ _LT~~ (2026-12-23)
-
-
-def reach_scale(walls):
-    """R28, R81: the largest factor the sheet may take (_scale_range()); what a window's lines may count on"""
-    return max(_scale_range(walls))
 
 
 def annotate(walls, objects=False):
@@ -680,7 +675,7 @@ def _one_plan(job):
 def _one_plan_try(job, n):
     """_one_plan()'s try n: its dice seeded by (seed, i) and n past the first -> its result, or None where a big room
     on an outer wall holds no window (the last try kept whatever it holds)"""
-    out, seed, i = job
+    out, seed, i, *given = job  # given: the turn of the scene's set (plan_scene.set_of()), else by the dice
     key = f"{seed}:{i}" + (f":again{n}" if n else "")
     global PX, _DK, _CLUTTER, _GRAND, CW, CH, _HAIR, _GAP_HAIR, _TSCALE, _PALE_SHARE, _NET_CAP, _GX, _GY, _LT, _AL, _NET_LONG
     rnd = random.Random(key)
@@ -719,6 +714,8 @@ def _one_plan_try(job, n):
     _SLIDE_REAL[:] = [sl.randrange(len(slide_leaves()))] if SLIDE_LEAVES and sl.random() < P_SLIDE_LEAVES else []
     tr = random.Random(f"{key}:turn")  # R91: its own dice, the plan's stream untouched
     turn = tr.uniform(*TURN_DEG) if tr.random() < P_TURN else 0.0
+    if given and given[0] is not None:
+        turn = float(given[0])
     _TURN[0] = turn  # the label boxes of the gaps kept apart as the turned drawing has them (label_free())
     co, si = abs(math.cos(math.radians(turn))), abs(math.sin(math.radians(turn)))
     LT = _LT = max(CW * co + CH * si, CW * si + CH * co)  # the long side of the turned drawing
@@ -759,7 +756,7 @@ def _one_plan_try(job, n):
         if all(clip_ok(pp) for _, pp, _ in annotate(walls, objects=True)):
             break
     # ~~step 1's scale, the walls known: R28, R63; the windows' paper by the look of step 1 (R86)~~ (2026-12-18: taken
-    # before the walls, above; plan_scale() and its rise for the windows' look gone)
+    # before the walls, above)
     _PALE_SHARE = 1.0 if rnd.random() < P_WIN_PALE else 0.0  # pale windows: the whole plan ("One look a plan", 1)
     _F = f
     _HAIR, _TSCALE = hair_of(f), f * min(1.0, NET_SIDE / (LT * f))
@@ -942,6 +939,9 @@ def _one_plan_try(job, n):
                           for place, p, q, kind in stray]
     if any(k[0] == "free arc" for k in _STRAY_LINES):
         entry["stray_arc"] = True  # tried under a free arc: the arc may have found no room
+    if _SHAPES_DRAWN:  # docs/adr/0132: the unlabelled shapes, their outlines
+        entry["shapes"] = [{"kind": kind, "place": place, "style": style, "poly": [round(float(v), 2) for v in T(pts).reshape(-1)]}
+                           for kind, place, style, pts in _SHAPES_DRAWN]
     if _GLUED:  # R50, R51: the look-alikes glued to walls (unlabelled), for tools/training/torch/eval_glued.py
         entry["glued"] = [{"cls": c, "poly": [round(float(v), 2) for v in T(r).reshape(-1)]}
                           for c, r in _GLUED]

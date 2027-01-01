@@ -19,7 +19,7 @@ import torch
 
 import augment
 import scenes
-from scenes import (AUG_JSON, CLASSES, TRAIN_CLASSES, WALL3_CLASSES, WALL_STYLE_CLASSES, WALL_SUBCLASS,  # noqa: F401
+from scenes import (AUG_JSON, CLASSES, TRAIN_CLASSES, WALL_STYLE_CLASSES, WALL_SUBCLASS,  # noqa: F401
                     ann_mask, class_name, gpu_free_gb, gray3, load_image, ram_gb, read_coco, short_of_memory)
 
 

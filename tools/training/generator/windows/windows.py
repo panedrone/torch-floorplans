@@ -17,7 +17,7 @@ How a window comes to be ("One look a plan, reckoned before it is drawn"):
 # flake8: noqa: F821
 
 # ... the recipe: the look of a plan's windows ("window types (R45)") ......................................
-WIN_TYPES = (1, 2, 3, 4, 5)  # 1 the faces and a middle that differs (the bar: ~~type 3 since 2026-12-21~~, back
+# 1 the faces and a middle that differs (the bar: ~~type 3 since 2026-12-21~~, back
 # in type 1 the same day, the author; labelled face to face), 2 two lines at the faces, 3 lines flush with the
 # gap or a band between the faces drawn across it, 4 a band sunk into the gap, 5 a cluster between the faces drawn
 # across it (spec_simulator_windows_from_pictures, back on 2026-12-20) ...
@@ -158,14 +158,8 @@ WIN_MUSH_ROUND = 20  # ... the wall left out: this many levels over its fill at 
 
 # ... the recipe: where windows stand (read by the plan: tools/training/generator/common/plan.py, order.py) ..........................
 WIN_MAX_N = 13.0  # "window lengths (R84)", the author, 2026-12-27: a window's gap thrown even from WIN_MIN_T to this
-# many thicknesses of its own wall, one number for every wall -- no table by the thickness (docs/adr/0080; 13: what the
-# table below gave a wall of 9 px at the input, the middle one)
-WIN_MAX_T = ((5.0, 23.4), (7.0, 18.4), (9.0, 13.1), (11.5, 12.1), (15.0, 8.7), (19.5, 6.9), (30.0, 5.1))  # "window
-# lengths (R84)", the author, 2026-12-24: a window from one thickness of its own wall (a square) up to the most for that
-# thickness, even between, no table of shares -- the most the 95th percentile of the 3216 real windows (their labels'
-# boxes, px at the network's input): its own wall px -> thicknesses, straight between, the ends kept past them
-WIN_LEN_T = (2.0, 2.4, 3.1, 3.7, 4.2, 4.7, 5.3, 5.9, 8.0, 10.0, 20.0)  # ~~"window lengths (R84)": the real deciles,
-# thicknesses~~ (the author, 2026-12-24: WIN_MAX_T), kept for the record
+# many thicknesses of its own wall, one number for every wall -- no table by the thickness (docs/adr/0080; 13: the
+# most of the real ones in a wall of 9 px at the input)
 P_WIN_ROW = 0.4  # "rows of small windows (R86)": of the windows followed by a pier, those that go on to a row ...
 WIN_ROW_N = (3, 4)  # ... of this many windows
 PIER_WIN = 0.5  # "piers between windows (R69)": the windows followed by a short pier and another window ...
@@ -1060,17 +1054,6 @@ def ink_offsets(walls, look, need):
             if sum(1 for wl in walls if window_in(wl, dict(look, ink=k)) is not None) >= need]
 
 
-def window_scale(t, look, most):
-    """step 1's scale: the least factor from the drawing to the network's input, `most` at most, at which a wall t px
-    thick holds the look -- its gap on a whole number of pixels there -> the factor, or None: at none (two lines:
-    never in a thick wall)"""
-    for n in range(1, int(most * math.ceil(t)) + 1):
-        g = n / math.ceil(t)
-        if _lays(t, look, g, _hair(g), g, g):
-            return g
-    return None
-
-
 def wide_wall(t, look):
     """R22, G63: whether the windows of a wall t px thick are a box wider than it -- a plan of type 3 that draws them
     so, and a thin wall"""
@@ -1795,4 +1778,3 @@ def face_lines(img, walls, poly, ink, rnd):
                      cv2.LINE_AA)
         done += 1
     return done
-

@@ -1,5 +1,7 @@
-import React, {useRef, useState} from "react";
-import {Button, Form, InputGroup, Nav, Navbar} from "react-bootstrap";
+import React, {useEffect, useRef, useState} from "react";
+import {Badge, Button, Form, InputGroup, Nav, Navbar} from "react-bootstrap";
+import {fetchWhoIAm} from "../api.js";
+import {useAsync} from "../hooks/useAsync.js";
 import {CheckIcon, CopyIcon, PasteIcon} from "./Icons.jsx";
 
 const IMAGE_TYPES = ".png,.jpg,.jpeg,.bmp,.webp,.tif,.tiff";
@@ -83,9 +85,29 @@ function FileForm({onFile}) {
     </InputGroup>;
 }
 
-export function Header({onFile, onUrl}) {
+// the build that answers and what runs it, next to the name: "v238", "PyTorch" or "ONNX". Asked again with another
+// checkpoint in the answers (model): a server may have moved to a new one. A file that names no build: its epoch.
+// The browser's tab says the same, before the name: a narrow tab shows the start of its title
+function WhoIAm({model}) {
+    const who = useAsync(fetchWhoIAm, [model]).data;
+    const build = who && (who.version ?? `e${who.epoch}`);
+    useEffect(() => {
+        if (who) {
+            document.title = `${build} ${who.runtime} · torch-floorplans`;
+        }
+    }, [build, who]);
+    const badge = (background, title) =>
+        ({pill: true, bg: "", text: "dark", className: "fw-normal", style: {background}, title});
+    return who && <span className="d-inline-flex gap-1 align-items-center">
+        <Badge {...badge("#ddd6fe", `${who.model}, epoch ${who.epoch}`)}>{build}</Badge>
+        <Badge {...badge("#bfdbfe", `${who.runtime} ${who.runtime_version}`)}>{who.runtime}</Badge>
+    </span>;
+}
+
+export function Header({model, onFile, onUrl}) {
     return <Navbar bg="body" className="rounded shadow-sm px-3 mb-2 gap-3">
-        <Navbar.Brand>torch-floorplans</Navbar.Brand>
+        <Navbar.Brand className="me-0">torch-floorplans</Navbar.Brand>
+        <WhoIAm model={model}/>
         <UrlForm onUrl={onUrl}/>
         <FileForm onFile={onFile}/>
         <Nav.Link href="docs" target="_blank" className="fw-bold text-nowrap">API Docs</Nav.Link>

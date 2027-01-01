@@ -1,16 +1,20 @@
 """
 === panedrone: run the exported ONNX model (tools/inference/export_onnx.py) with OpenCV DNN (default) or ONNX Runtime (--ort):
-no PyTorch needed, numpy + OpenCV only. Same outputs as tools/inference/predict.py.
+no PyTorch needed: numpy, OpenCV and onnx, which reads what the file says of itself. Same outputs as tools/inference/predict.py.
 
-    python tools/inference/predict_onnx.py exported/r50v2_1024_e200.onnx plans/ --out preds_onnx [--size 1024] [--ort]
+    python tools/inference/predict_onnx.py exported/r50v2_1024_e200.onnx plans/ --out preds_onnx [--ort]
+
+The classes, the input side and the negative are read from the file (export_onnx.py describe()).
 """
 import argparse
+import json
 import os
 import sys
 import time
 
 import cv2
 import numpy as np
+import onnx
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common"))
 import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
@@ -39,11 +43,14 @@ def main():
     ap.add_argument("onnx")
     ap.add_argument("images", nargs="+", help="image files or directories")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--size", type=int, default=1024, help="model input side (as trained)")
     ap.add_argument("--conf", type=float, default=0.5)
-    ap.add_argument("--neg", action="store_true", help="the model was trained on the negative (docs/adr/0065)")
     ap.add_argument("--ort", action="store_true", help="ONNX Runtime instead of OpenCV DNN")
     a = ap.parse_args()
+    about = {p.key: p.value for p in onnx.load(a.onnx).metadata_props}.get("floorplans")
+    if about is None:
+        raise SystemExit(f"{a.onnx} does not say what it is: export it again with tools/inference/export_onnx.py")
+    about = json.loads(about)
+    names = about["classes"]
     if a.ort:
         import onnxruntime as ort
         sess = ort.InferenceSession(a.onnx, providers=["CPUExecutionProvider"])
@@ -60,18 +67,18 @@ def main():
             print("cannot read", path)
             continue
         h, w = bgr.shape[:2]
-        g, s = plan_io.prepare(bgr, a.size, neg=a.neg)
+        g, s = plan_io.prepare(bgr, about["size"], neg=about["neg"])
         x = plan_io.chw(g)
         t0 = time.time()
         boxes, labels, scores, masks = run(x)
         objects = []
         for b, c, sc, m in zip(boxes, labels, scores, masks):
-            if sc < a.conf or plan_io.out_class(plan_io.CLASSES[int(c) - 1]) in plan_io.OFF_CLASSES:  # 0049
+            if sc < a.conf or names[int(c) - 1] in plan_io.OFF_CLASSES:  # 0049
                 continue
-            poly = paste_poly(m[0], [float(v) for v in b], plan_io.out_class(plan_io.CLASSES[int(c) - 1]))
+            poly = paste_poly(m[0], [float(v) for v in b], names[int(c) - 1])
             if poly is not None:
-                objects.append(plan_io.obj(c, sc, poly, s))
-        objects = plan_io.one_opening(objects, plan_io.CLASSES)
+                objects.append(plan_io.obj(c, sc, poly, s, names))
+        objects = plan_io.one_opening(objects, names)
         plan_io.save(a.out, path, bgr, objects, os.path.basename(a.onnx))
         print(f"{path}: {len(objects)} objects, {time.time() - t0:.2f} s "
               f"({'ONNX Runtime' if a.ort else 'OpenCV ' + cv2.__version__})")

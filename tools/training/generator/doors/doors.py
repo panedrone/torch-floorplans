@@ -755,40 +755,6 @@ def dash_line(img, wl, a, b, q, dash, gap, ink, lw=None):
         s = e + gap
 
 
-def cross_points(g, p0, p1, a, b, t):
-    """spec_simulator_openings, its gap: the points of the profile across the wall from face to face over its stretch
-    [a, b] on the drawing shrunk by g (the network's input), the middle three fifths of the stretch, a point every
-    quarter px -> (mx, my), float32; profile_at() takes the profile there"""
-    o = np.float64(at(p0, p1, 0.0, 0.0))
-    U, V = np.float64(at(p0, p1, 1.0, 0.0)) - o, np.float64(at(p0, p1, 0.0, 1.0)) - o
-    ss = np.linspace(a + 0.2 * (b - a), b - 0.2 * (b - a), 15)
-    qs = np.arange(-t / 2, t / 2 + 1e-9, 0.25 / g)  # a quarter of a px at the network's input
-    P = o + ss[:, None, None] * U + qs[None, :, None] * V
-    return (g * P[..., 0] + 0.5 * g - 0.5).astype(np.float32), (g * P[..., 1] + 0.5 * g - 0.5).astype(np.float32)
-
-
-def profile_at(img, pts):
-    """the profile across a wall at the points pts (cross_points()) of a grey image: the median over the stretch"""
-    return np.median(cv2.remap(img, pts[0], pts[1], cv2.INTER_LINEAR, borderValue=255).astype(np.float32), 0)
-
-
-def light_mean(pr):
-    """the mean of the points of a profile lighter than its own mean (all of it when it is flat): a solid grey has no
-    light part"""
-    return float(pr[pr >= pr.mean()].mean())
-
-
-def wall_stretches(wl, a, b):
-    """the stretches of the wall's body beside the gap [a, b] -- a thickness long, WALL_OFF off either jamb, on the
-    wall and clear of other cuts -> [(s0, s1)]"""
-    out = []
-    for o in WALL_OFF:
-        for s0, s1 in ((b + o * wl.t, b + (o + 1) * wl.t), (a - (o + 1) * wl.t, a - o * wl.t)):
-            if 0 <= s0 and s1 <= wl.len and not any(c[0] < s1 and c[1] > s0 for c in wl.cuts):
-                out.append((s0, s1))
-    return out
-
-
 def door_code(hinge):
     """hinge field -> (hinge side or door2 style, opening angle in degrees (90 = fully open), arc mode)
     arc mode: 0 short arc at the leaf tip (the whole sweep when fully open), 1 no arc, 2 the whole sweep back to the

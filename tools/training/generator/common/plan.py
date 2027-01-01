@@ -102,8 +102,7 @@ GAP_LAW_W = (0.25, 0.25, 0.25, 0.25)  # ... in these shares
 
 SLIDE_LEN_DOORS = (0.5, 3.0)  # ... the sliding doors' law: thrown even between these many widths of the plan's single
 # door (_DOOR_W) -- a slider is a door, never measured by its wall; its narrowest one leaf, half a door (the author,
-# 2026-12-27, docs/adr/0080, 0062; ~~SLIDE_LEN_PX 56-205 px~~ the same day; ~~GAP_SLIDE_LEN, SLIDE_MIN_T~~) ...
-GAP_SLIDE_LEN = (0.055, 0.2)  # ~~... shares of the sheet ...~~ kept for the record
+# 2026-12-27, docs/adr/0080, 0062; ~~SLIDE_LEN_PX 56-205 px~~ the same day) ...
 SLIDE_MIN_T = 0.0  # ~~3.0~~ (2026-12-27) ... and a sliding door's gap this many thicknesses of its wall long at least: a gap near a square
 # (a dormer, a small window in a lavatory) is never a slider (the author, 2026-12-18; the real labels: 5% under 2.14)
 
@@ -305,8 +304,7 @@ def apart_ok(walls, new):
 
 def win_len_t(wl, rnd):
     """R84 (the author, 2026-12-27, docs/adr/0080): a window's gap thrown even from WIN_MIN_T to WIN_MAX_N thicknesses
-    of its own wall (~~to the most WIN_MAX_T for that thickness at the network's input~~, 2026-12-24; ~~the real
-    deciles WIN_LEN_T~~)"""
+    of its own wall"""
     return rnd.uniform(WIN_MIN_T, WIN_MAX_N) * wl.t
 
 

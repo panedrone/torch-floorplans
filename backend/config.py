@@ -13,7 +13,7 @@ WEB_DIST = os.path.join(ROOT, "web", "dist")
 WEIGHTS = os.path.join(ROOT, "weights")
 CKPT = os.path.join(WEIGHTS, "r50v2_1024.pt")  # the shipped weights
 GALLERY = [os.path.join(ROOT, "preds_web_demo", "commons")]  # the first folder also receives saved images
-DEV_GALLERY = os.path.join(os.path.dirname(ROOT), "torch-floorplans-gallery-dev")  # /dev/: plans kept out of git
+DEV_GALLERY = os.path.join(os.path.dirname(os.path.dirname(ROOT)), "torch-floorplans-gallery-dev")  # /dev/: plans kept out of git, beside the folder above the checkout
 # predictions of gallery images, kept across restarts (git-ignored); one JSON per (checkpoint, image) pair
 PRED_CACHE = os.path.join(ROOT, "preds_web_demo", "cache")
 SHAPES = ",".join(plan_io.POLY_CLASSES) + "-" + ",".join(plan_io.OFF_CLASSES)  # in the cache keys (with the classes not given out, 0049): another list of polygon classes (docs/adr/0021), another file

@@ -35,16 +35,13 @@ import numpy as np
 # gaps, the closets, the wardrobes, the lane -- is that share of the numbers here; the rooms and the house's corners
 # by Plan.kr, the house's share of the house these numbers were written for. What is measured by the wall stays.
 DOOR = 6.5
-OPEN_LEN, EMPTY_LEN = (0.035, 0.4), (0.045, 0.2)  # on a sheet: an opening and an empty passage, shares of its long side
-OPEN_THICK = 3.0  # ... an opening this many thicknesses of the inner wall at least
-LEAST = {"window": 12.0, "slider": 20.0, "opening": 20.0}  # ... a gap this many px of the network's input at least
 SLIDER = (0.5, 3.0)  # a slider, in widths of the plan's single door (docs/adr/0080)
 LANE = 7.5  # nothing left of a room is narrower than this
-# a slider: 0.5-3 widths of a single door (the author, 2026-12-27, docs/adr/0080), a wardrobe's too (BUILTIN_LONG less 4)
+# a slider: 0.5-3 widths of a single door (the author, 2026-12-27, docs/adr/0080), a wardrobe's too
 KINDS = {"door": (6, 7), "double_door": (10, 12), "slider": (3, 19), "opening": (8, 14), "gap": (6, 10)}
 SIZES = {"bedroom": (24, 38), "living": (30, 48), "kitchen": (22, 34), "study": (20, 28), "bath": (15, 20),
          "hall": (42, 62), "closet": (10, 14)}
-BUILTIN_DEEP, BUILTIN_LONG, BUILTIN_OPEN = (6, 7), (14, 23), 0.7  # deep, long; the slider's least share of it
+BUILTIN_DEEP, BUILTIN_OPEN = (6, 7), 0.7  # deep; the slider's least share of it
 NOT_ROOMS = ("closet", "builtin")
 SMALL = NOT_ROOMS + ("bath",)  # the small rooms: one passage at most into each, from a room that is none of them
 SMALL_MAY = {"closet": {"door", "double_door", "slider"}, "bath": {"door", "slider"}, "builtin": {"slider"}}
@@ -328,7 +325,6 @@ class Plan:
         self.kinds = {"door": (d, d), "double_door": (round(2 * d, 3),) * 2,
                       "slider": (round(SLIDER[0] * d, 1), round(SLIDER[1] * d, 1)),
                       **{k: tuple(round(v * self.kd, 1) for v in KINDS[k]) for k in ("opening", "gap")}}
-        self.win_min = 0  # a window's least length by the sheet (on_sheet())
         # by the sheet: its inner walls hold an opening's two lines; its outer and its inner walls are thin at the
         # network's input (a window thrown into a thin wall is kept in P_WIN_THIN)
         self.opens, self.thin = True, (False, False)
@@ -380,22 +376,6 @@ class Plan:
             if -u[0] * v[0] - u[1] * v[1] > math.cos(math.radians(SHARP)):
                 raise PlanError(f"a room's corner is sharper than {SHARP} degrees")
 
-    def on_sheet(self, around, px, long, open_least=0.0):
-        """The sheet the gaps are thrown for: its paper round the house, a px of the network's input and its long
-        side, in units. The lengths the layout by steps measures by the sheet and by the px of the input: an opening
-        OPEN_LEN and an empty passage EMPTY_LEN of the sheet's side, a gap of a kind LEAST px at least (GAP_MIN).
-        open_least: the shortest opening that holds the dashes of the sheet (open_fits() of the generator)."""
-        self.around, self.px = around, px
-        d = self.door
-        up = lambda v: math.ceil(v * px * 10) / 10
-        kinds = {"door": (d, d), "double_door": (round(2 * d, 3),) * 2,
-                 "slider": (max(round(SLIDER[0] * d, 1), up(LEAST["slider"])), round(SLIDER[1] * d, 1)),
-                 "opening": (max(OPEN_THICK, round(OPEN_LEN[0] * long, 1), up(LEAST["opening"]), open_least),
-                             round(OPEN_LEN[1] * long, 1)),
-                 "gap": tuple(round(v * long, 1) for v in EMPTY_LEN)}
-        self.kinds = {k: (lo, max(lo, hi)) for k, (lo, hi) in kinds.items()}
-        self.win_min = math.ceil(LEAST["window"] * px)
-
     def cells(self, pts):
         """-> (the part of the map round the polygon, which of its cells are within)"""
         xs, ys = [p[0] * R for p in pts], [p[1] * R for p in pts]
@@ -410,9 +390,6 @@ class Plan:
             return False
         z, m = self.cells(pts)
         return int((self.own[z][m] != i).sum()) <= slack
-
-    def on_house(self, p, q):
-        return any(max(dist(p, a, b), dist(q, a, b)) < EPS for a, b in segments(self.house.pts))
 
     @staticmethod
     def corner(theta, half, other):

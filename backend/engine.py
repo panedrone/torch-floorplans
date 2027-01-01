@@ -4,6 +4,8 @@ import re
 import threading
 import time
 
+import torch
+
 import model as mdl
 from checkpoints import run_checkpoints
 from config import LOW, to_rel
@@ -16,19 +18,25 @@ class Engine:
     def __init__(self, device):
         self.device = device
         self.lock = threading.Lock()  # one request on the network at a time; also guards a reload
-        self.net, self.size, self.path = None, 1024, ""
+        self.net, self.size, self.path, self.epoch = None, 1024, "", None
         self.newest = False  # /dev/: a re-infer of the viewer first loads the newest run checkpoint
 
     def load(self, path):
         net, size, epoch = mdl.load(path, self.device, score_thresh=LOW)  # outside the lock: requests go on
         with self.lock:
-            self.net, self.size, self.path = net, size, path
+            self.net, self.size, self.path, self.epoch = net, size, path, epoch
         print(f"{to_rel(path)}: epoch {epoch}, input {size}, {self.device}")
 
     @property
     def name(self):
         """the viewer in web/ shows it as the checkpoint"""
         return to_rel(self.path)
+
+    def whoiam(self):
+        """which build answers and what runs it, for the viewer's header; version None: the file does not say"""
+        with self.lock:
+            return {"version": self.net.version, "epoch": self.epoch, "runtime": "PyTorch",
+                    "runtime_version": torch.__version__, "device": self.device, "model": self.name}
 
     @property
     def winforms_name(self):

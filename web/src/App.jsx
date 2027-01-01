@@ -136,7 +136,8 @@ export function App() {
         <Container fluid className="vh-100 d-flex flex-column">
             <Row className="flex-grow-1" style={{minHeight: 0}}>
                 <Col ref={plansRef} className="h-100 overflow-auto py-2">
-                    <Header onFile={(file, save) => setPicked({file, save, again: Date.now()})}
+                    <Header model={shown?.result?.model}
+                            onFile={(file, save) => setPicked({file, save, again: Date.now()})}
                             onUrl={(url, save) => setPicked({url, save, again: Date.now()})}/>
                     <ErrorBanner error={deleteError || gallery.error || result.error}/>
                     {saved && <Alert variant="success">Saved to the gallery: <b>{saved}</b></Alert>}

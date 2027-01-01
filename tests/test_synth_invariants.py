@@ -887,6 +887,27 @@ class TestWindowBand(unittest.TestCase):
         for k in sp.STRAY_KINDS + ("free", "wall", "out"):
             self.assertGreater(n[k], len(COCO["images"]) // 4, k)
 
+    def test_stray_shapes(self):
+        """docs/adr/0132 (the author): triangles, diamonds and circles with no label, the three alike in number, in the
+        rooms, at the walls and outside, empty and in every style of the walls; off every label, on no wall"""
+        labels = collections.defaultdict(list)
+        for a in COCO["annotations"]:
+            labels[a["image_id"]].append((sp.CATS[a["category_id"]], np.float32(a["segmentation"][0]).reshape(-1, 1, 2)))
+        n = collections.Counter()
+        for e in COCO["images"]:
+            k = min(1.0, sp.NET_SIDE / max(e["width"], e["height"]))
+            for s in e.get("shapes", []):
+                n.update((s["kind"], s["place"], s["style"]))
+                c = np.float32(s["poly"]).reshape(-1, 2)
+                pts = np.concatenate([a + (b - a) * t for a, b in zip(c, np.roll(c, -1, 0)) for t in [np.linspace(0, 1, 20)[:, None]]])
+                for cls, poly in labels[e["id"]]:
+                    d = max(cv2.pointPolygonTest(poly, tuple(map(float, v)), True) for v in pts) * k
+                    self.assertLess(d, 1.5 if cls == "wall" else -4, f"{e['file_name']}: a stray shape at a {cls}")
+        kinds = [n[k] for k in sp.SHAPE_KINDS]
+        self.assertGreater(min(kinds), 0.75 * max(kinds), n)
+        for k in sp.SHAPE_PLACES + ("thin",) + tuple(sp.WALL_STYLES):
+            self.assertGreater(n[k], len(COCO["images"]) // 4, k)
+
     def test_dashed_swings_in_a_quarter(self):
         """the author, 2026-12-31: the dashed swings back, in a quarter of the plans (docs/adr/0113)"""
         self.assertEqual(sp.P_ARC_DASH, 0.25)

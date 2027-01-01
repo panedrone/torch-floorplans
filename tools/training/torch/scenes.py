@@ -37,7 +37,6 @@ TRAIN_CLASSES = ["wall", "window", "door", "door-s", "opening"]  # the author, 2
 # training, their names live on in the checkpoints trained with them. A synthetic wall is "h-wall" by its "style",
 # a hand label by its category
 WALL_STYLE_CLASSES = ["wall", "h-wall"] + TRAIN_CLASSES[1:]
-WALL3_CLASSES = ["wall-solid", "wall-hollow", "wall-hatched"] + TRAIN_CLASSES[1:]  # 0001, v27s3 ... v35s3
 WALL_SUBCLASS = {"solid": "solid", "grey": "solid", "grey-framed": "solid", "hollow": "hollow", "hatched": "hatched",
                  "hollow-piers": "hollow"}  # v37, docs/adr/0006
 AUG_JSON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "augmentation", "augment.json")

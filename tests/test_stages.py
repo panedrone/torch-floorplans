@@ -18,7 +18,7 @@ class TestSchedule(unittest.TestCase):
     def test_the_build_ends_where_the_schedule_does(self):
         import build_run
         self.assertEqual(build_run.EPOCHS, schedule.parse_schedule(schedule.SCHEDULE)[-1][0])
-        self.assertEqual(build_run.PLANS, build_run.EPOCHS * build_run.STEPS)
+        self.assertEqual(build_run.PLANS, build_run.EPOCHS * build_run.STEPS)  # no plan twice in a run (docs/adr/0131)
 
     def test_stretched(self):
         s = schedule.parse_schedule(schedule.scaled_schedule(schedule.SCHEDULE, 60))

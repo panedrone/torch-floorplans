@@ -15,6 +15,8 @@ A path may contain ${NAME}; NAME comes from
               run folder in it, newest first, and starts with the newest; it stays the same from run to run
     FP_WINFORMS the folder the .NET viewer's image paths are relative to (front-end/static/pool/shared/<name>),
               used by the .NET viewer API of backend/
+    FP_ORT_LIB ONNX Runtime's shared library (onnxruntime.dll, libonnxruntime.so) and FP_ONNX the model file
+              (default exported/r50v2_1024.onnx): read by the Go server of the viewer, goserve/ (docs/adr/0094)
 
 Dataset JSON (instances_synth.json) keeps image paths relative to <dataset>/images or with ${NAME}; they are resolved
 here, at read time.

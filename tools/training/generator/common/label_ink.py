@@ -26,9 +26,12 @@ class paler than it does now draws no set.
 """
 import multiprocessing
 import os
+import time
 
 import cv2
 import numpy as np
+
+from progress import progress
 
 RING = 4  # px round the label at the network's input: its surroundings
 DEV_OF = {"window": "label", "door-s": "label", "opening": "lines"}  # the classes whose deviation is measured, and where
@@ -193,7 +196,11 @@ def scenes():
     """-> [(class, contrast, deviation)] of SCENES scenes of the build's run, drawn once a process"""
     if not _SCENES:
         with multiprocessing.Pool(max(1, min(10, (multiprocessing.cpu_count() or 2) - 2))) as pool:
-            _SCENES.extend(m for got in pool.map(_scene, [k * 397 for k in range(SCENES)]) for m in got)
+            t0 = time.time()
+            for i, got in enumerate(pool.imap(_scene, [k * 397 for k in range(SCENES)], chunksize=10)):
+                _SCENES.extend(got)
+                if (i + 1) % 90 == 0 or i + 1 == SCENES:  # a line in the log now and then, the time left in it
+                    progress(i, SCENES, t0, "plans thrown")
     return _SCENES
 
 
