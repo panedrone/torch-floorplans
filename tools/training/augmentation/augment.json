@@ -1,0 +1,47 @@
+{
+  "comment": "the recipe of the training augmentation: a mirror of docs/adr/0008 (\"The recipe\"), key by key; change the ADR first",
+  "p_clean": 0.0,
+  "orient": false,
+  "gray": true,
+  "p_affine": 0.0,
+  "p_shear": 0.5,
+  "shear_deg": 4.0,
+  "p_persp": 0.33,
+  "persp": 0.04,
+  "rot_any_share": 0.06,
+  "min_area_px": 16,
+  "min_side_px": 2,
+  "p_badge": 0.2,
+  "p_dust": 0.35,
+  "p_watermark": 0.35,
+  "wm_over": 0.8,
+  "p_rescale": 0.0,
+  "rescale_side": [
+    0.7,
+    0.95
+  ],
+  "p_paper": 0.25,
+  "paper_tone": [
+    150,
+    240
+  ],
+  "paper_ink": [
+    0.0,
+    0.5
+  ],
+  "p_light": 0.4,
+  "light_ev": [
+    -1.5,
+    0.5
+  ],
+  "light_field": 0.3,
+  "light_shadow": [
+    0.1,
+    0.3
+  ],
+  "light_min_contrast": 120,
+  "light_min_paper": 140,
+  "p_light_auto": 0.5,
+  "p_light_shadow": 0.3,
+  "p_light_tint": 0.6
+}

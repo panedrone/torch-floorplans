@@ -1,0 +1,24 @@
+{
+ "date": "2026-12-16",
+ "note": "the author, 2026-12-16: all 13 approved, labels by the silhouette",
+ "cases": [
+  "astride",
+  "astride_thin",
+  "block_flame",
+  "block_fp",
+  "block_ink",
+  "block_no_hearth",
+  "block_outline",
+  "block_tiles",
+  "box_bare",
+  "box_outline",
+  "box_tiles",
+  "splay_20",
+  "splay_45"
+ ],
+ "machine": {
+  "opencv": "5.1.0",
+  "numpy": "2.0.2",
+  "system": "Windows"
+ }
+}

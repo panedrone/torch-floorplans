@@ -1,0 +1,23 @@
+{
+ "date": "2026-12-30",
+ "note": "the author, 2026-12-30: solid leaves 2 px apart, hollow leaves on one common line, no stepped line (ADR 0104)",
+ "cases": [
+  "halves",
+  "halves_2px",
+  "slid",
+  "snake_grey",
+  "snake_outline",
+  "snake_real",
+  "snake_real_dark",
+  "sunk_face",
+  "sunk_middle",
+  "wardrobe",
+  "wide_real",
+  "wide_two"
+ ],
+ "machine": {
+  "opencv": "5.1.0",
+  "numpy": "2.0.2",
+  "system": "Windows"
+ }
+}

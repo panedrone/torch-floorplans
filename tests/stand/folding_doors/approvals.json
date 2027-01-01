@@ -1,0 +1,19 @@
+{
+ "date": "2026-12-29",
+ "note": "the author, 2026-12-29: no class of double doors, a door of a pair labelled as a single door (ADR 0101): a folding door labelled two single doors, a half of its zigzag each; 8 cases, the drawings unchanged; approved on his order to finish and start the build, shown to him after",
+ "cases": [
+  "hollow",
+  "knobs",
+  "narrow",
+  "other_side",
+  "plain",
+  "thick_wall",
+  "thin_wall",
+  "wide"
+ ],
+ "machine": {
+  "opencv": "5.1.0",
+  "numpy": "2.0.2",
+  "system": "Windows"
+ }
+}

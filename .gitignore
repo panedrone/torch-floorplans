@@ -1,0 +1,42 @@
+__pycache__/
+*.pyc
+venv/
+venv-win/
+data/
+runs/*
+# the recipe of the build (tools/build_run.py AUGMENT, tests/test_one_clean_scene_a_plan.py): a clone builds and
+# tests with it
+!runs/augment_*.json
+!runs/real_val.json
+preds*/*
+!preds_web_demo/commons/
+exported/
+pretrained
+aug_preview/
+preview*/
+*.pt
+*.pth
+*.onnx
+real_internal/
+stamps_furniture_internal/
+negatives_internal/
+
+# decisions (ADRs) and specs: in docs/ of the folder above this checkout, a repository of their own, not published
+docs/adr/
+docs/specs/
+
+# shipped for inference (tools/slim_ckpt.py)
+!weights/r50v2_1024.pt
+
+# per-machine paths (tools/paths.py); paths.example.json is the template
+paths.json
+
+# per-machine training profile (tools/bench_hw.py)
+hw.json
+
+# IDE settings
+.idea/
+
+# uploads of the .NET viewer (backend/)
+winforms_shared/
+

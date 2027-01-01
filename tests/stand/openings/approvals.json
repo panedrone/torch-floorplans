@@ -1,0 +1,23 @@
+{
+ "date": "2026-12-31",
+ "note": "the author, 2026-12-31: one line across a gap is drawn with no label (ADR 0109), the drawings unchanged; taken in on the author's order to build, the pictures not looked at apart",
+ "cases": [
+  "axis_thick",
+  "axis_thin",
+  "chain_posts",
+  "chain_three",
+  "chain_two",
+  "double_middle",
+  "double_thick",
+  "double_thin",
+  "double_thinnest",
+  "face_middle",
+  "long",
+  "short"
+ ],
+ "machine": {
+  "opencv": "5.1.0",
+  "numpy": "2.0.2",
+  "system": "Windows"
+ }
+}

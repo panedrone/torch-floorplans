@@ -1,0 +1,38 @@
+{
+ "date": "2026-12-30",
+ "note": "the author, 2026-12-30, after v226: a door labelled by its gap and its whole sector again (docs/adr/0105), his order; stick_60 and the double stick_30, stick_60 with that label shown to him and approved; the drawings untouched",
+ "cases": [
+  "apart",
+  "apart_partial",
+  "arc_dash",
+  "entry_at_door",
+  "french",
+  "hollow_110",
+  "hollow_apart",
+  "hollow_open",
+  "hollow_stick_45",
+  "open",
+  "open_110",
+  "open_30",
+  "open_thick",
+  "open_thin",
+  "partial_no_arc",
+  "partial_short",
+  "sector_45",
+  "sidelights",
+  "sill",
+  "sill_two",
+  "stick_30",
+  "stick_45",
+  "stick_60",
+  "sweep_w",
+  "text_over",
+  "two_at_joint",
+  "two_by_pier"
+ ],
+ "machine": {
+  "opencv": "5.1.0",
+  "numpy": "2.0.2",
+  "system": "Windows"
+ }
+}
