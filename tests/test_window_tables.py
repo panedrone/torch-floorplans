@@ -41,7 +41,7 @@ class TestWindowTables(unittest.TestCase):
             self.assertIsNone(sp.brush_cell(T, 1.0, "free")["paper"])
 
     def test_big_picture_as_measured(self):
-        sp._NET_LONG = 1024.0  # 22 real drawings of 1024-1430 px (2026-12-23): walls with windows to 19 px, paper 9
+        sp._NET_LONG = 1024.0  # 22 real drawings of 1024-1430 px: walls with windows to 19 px, paper 9
         for T in sp.WB.TS:
             cell = sp.brush_cell(T, 1.0, "free")
             if T > 19:

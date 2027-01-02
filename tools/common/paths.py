@@ -16,7 +16,7 @@ A path may contain ${NAME}; NAME comes from
     FP_WINFORMS the folder the .NET viewer's image paths are relative to (front-end/static/pool/shared/<name>),
               used by the .NET viewer API of backend/
     FP_ORT_LIB ONNX Runtime's shared library (onnxruntime.dll, libonnxruntime.so) and FP_ONNX the model file
-              (default exported/r50v2_1024.onnx): read by the Go server of the viewer, goserve/ (docs/adr/0094)
+              (default exported/r50v2_1024.onnx): read by the Go server of the viewer, goserve/
 
 Dataset JSON (instances_synth.json) keeps image paths relative to <dataset>/images or with ${NAME}; they are resolved
 here, at read time.
@@ -54,7 +54,7 @@ def value(name):
 
 
 def checkpoints_dir():
-    """the working folder of checkpoints: ${FP_CHECKPOINTS}, default runs/ of the repository (docs/adr/0016). The
+    """the working folder of checkpoints: ${FP_CHECKPOINTS}, default runs/ of the repository. The
     viewer's server offers what is in it, for both viewers; train.py starts a run only in it and keeps it clean"""
     try:
         return os.path.normpath(value("FP_CHECKPOINTS"))

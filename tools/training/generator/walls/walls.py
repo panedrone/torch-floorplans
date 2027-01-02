@@ -3,7 +3,7 @@
 
 Not a module of its own: tools/training/generator/common/synth_plans.py runs every part of tools/training/generator/ in its own namespace, in the order of
 its PARTS, so the parts see one another's names as the single file did, and `synth_plans.NAME` is what each of them
-sees. What is drawn and how often is decided by docs/adr/0006; the constants here mirror its rules and recipe.
+sees. What is drawn and how often is decided by the simulator's spec; the constants here mirror its rules and recipe.
 """
 # flake8: noqa: F821
 
@@ -11,25 +11,25 @@ sees. What is drawn and how often is decided by docs/adr/0006; the constants her
 MIX_STYLES = 0.4  # share of plans whose inner walls have their own style
 
 
-# docs/adr/0006 R44: a black wall with a faint pattern inside is a black wall. Share of the wall groups drawn solid
+# R44: a black wall with a faint pattern inside is a black wall. Share of the wall groups drawn solid
 # whose ink carries the pattern; its kinds, equally; how much lighter than the ink it gets at most (levels, per group)
 P_FAINT_FILL = 0.4
 
 
-FAINT_KINDS = ["grain", "mottle"]  # "hatch" withdrawn 2026-12-10: no hatching anywhere
+FAINT_KINDS = ["grain", "mottle"]  # no hatching anywhere
 
 
 FAINT_DEPTH = (10, 40)
 STRIPE_KINDS = ("none", "along", "diagonal")  # R95: one a plan: smooth, along the wall, at 45 degrees to it
-STRIPE_KIND_W = (1, 0, 1)  # half none, half at 45 degrees; the lengthwise stripes out (2026-12-17, docs/adr/0051; a third each before)
+STRIPE_KIND_W = (1, 0, 1)  # half none, half at 45 degrees; no lengthwise stripes
 STRIPE_PITCH = (3.0, 7.0)  # px at the network's input, the pitch of the old hatching (R40), dark and light stripes equal
 STRIPE_DARK = (6.0, 40.0)  # levels under the fill, one depth a plan
 STRIPE_TILT = 3.0  # degrees off the drawing's axes: a tilted wall, no 45-degree stripes (R42)
 _STRIPES = "0:0:stripes"  # the seed of the stripes' own dice, set by _one_plan(): the plan's stream untouched
 
 
-P_FRAMED_WALL = 0.0  # docs/adr/0006 R49: plans with framed outer walls ... (switched off by the author 2026-12-11 -- a paper strip
-# along a wall, labelled wall, is the picture of a window; left at 0.1 in this line by mistake until 2026-12-18)
+P_FRAMED_WALL = 0.0  # R49: plans with framed outer walls ... 0: a paper strip along a wall, labelled wall, is the
+# picture of a window
 
 
 FRAMED_WALLS = 0.6  # ... this share of their outer walls ...
@@ -74,7 +74,7 @@ WALL_LETTERS_K = (0.1, 0.3)  # ... blended in at this strength (a wall of 40 lig
 WALL_LETTERS_HOLLOW = 0.4  # ... hollow letters in this share of the words
 
 
-P_FIG = 0.3  # docs/adr/0006 R55: plans with figured gaps ...
+P_FIG = 0.3  # R55: plans with figured gaps ...
 
 
 FIG_GAPS = 0.6  # ... this share of the gaps of their walls ...
@@ -95,32 +95,32 @@ FIG_KEEP = 0.5  # ... this share of the thickness of solid wall kept around it .
 FIG_SPLAY = 0.5  # ... splayed in this share of the plans, else stepped
 
 
-# v41 (docs/adr/0006 R18): share of plans with unlabelled outlined strips glued along the face of a filled wall (a
+# R18: share of plans with unlabelled outlined strips glued along the face of a filled wall (a
 # shelf, a counter, a closet rod): an empty outline pressed to a filled wall is never a wall
-P_WALL_STRIP = 1.0  # docs/adr/0006 R35: every plan (was 0.4)
+P_WALL_STRIP = 1.0  # R35: every plan
 
 
-# v38 (docs/adr/0006): share of plans whose door jambs are drawn as small outlined WHITE blocks across the wall line
-# (door frames, as on example4 of the viewer pool); 0 == none
+# share of plans whose door jambs are drawn as small outlined WHITE blocks across the wall line
+# (door frames); 0 == none
 P_JAMBS = 0.3
-JAMB_ALONG = (0.3, 0.8)  # a frame along the wall, wall thicknesses (the author, 2026-12-18: an ordinary door's box)
+JAMB_ALONG = (0.3, 0.8)  # a frame along the wall, wall thicknesses: an ordinary door's box
 JAMB_OUT = (1.0, 4.0)  # ... past each face, px at the network's input
 
 
-# v40 (docs/adr/0006): furniture drawn by the rules of real drawings (furnish()): one-pixel lines at any scale, real
+# furniture drawn by the rules of real drawings (furnish()): one-pixel lines at any scale, real
 # pieces thinned to one pixel; a closed outline that no wall and no door zone cuts; at a wall it stands at the wall's
 # FACE; where it stands follows its kind; never narrower than two wall thicknesses; a fill is rare, light and
 # outlined, lighter than the walls; floors lighter than the walls. The walls' look is chosen before anything is drawn
-# under them (the filled furniture of v30..v39, any tone up to wall-dark, is gone)
+# under them
 _WLOOK = None  # the walls' look of the current plan -- fill tones, ink, median and largest thickness
 
 
 # wall fills, one per plan (inner walls their own in MIX_STYLES of the plans); every wall label carries its "style"
-# (docs/adr/0001: "grey" without an outline is new in v27, "grey-framed" is the "grey" of v26 and before)
-WALL_STYLES = ["solid", "grey", "grey-framed"]  # docs/adr/0006 R42, R43: no wall is an empty outline, none is hatched
-WALL_STYLE_W = (0.68, 0.16, 0.16)  # 2026-12-10: the real plans, 68% solid and 32% grey (framed or not)
-GREY_MIN, GREY_MAX = 110, 150  # the tone of a grey wall group, no frame: never paler than 150 (the author, 2026-12-16; 190 before)
-GREY_FRAMED_MAX = 210  # ... a grey-framed group: its black frame holds it (the author, 2026-12-16)
+# ("grey" has no outline, "grey-framed" a black one)
+WALL_STYLES = ["solid", "grey", "grey-framed"]  # R42, R43: no wall is an empty outline, none is hatched
+WALL_STYLE_W = (0.68, 0.16, 0.16)  # the real plans, 68% solid and 32% grey (framed or not)
+GREY_MIN, GREY_MAX = 110, 150  # the tone of a grey wall group, no frame: never paler than 150
+GREY_FRAMED_MAX = 210  # ... a grey-framed group: its black frame holds it
 GREY_PILLAR_MAX = 150  # R41: a group with a free-standing pillar, framed or not
 
 
@@ -184,7 +184,7 @@ def wall_parts(wall_mask, walls, styles):
 
 
 def figure_gaps(walls, poly, look, rnd):
-    """docs/adr/0006 R55: in P_FIG of the plans FIG_GAPS of the gaps of the walls FIG_T_MIN px thick or more get a
+    """R55: in P_FIG of the plans FIG_GAPS of the gaps of the walls FIG_T_MIN px thick or more get a
     niche on one side -> wl.fig[(a, b)] = (side, the narrow part's inner edge across the wall, widening before a,
     widening after b, splayed); every wall gets its wl.fig ({} when none). The window band of a figured window moves
     into the narrow part; a figured door loses its sill (R46)"""
@@ -207,7 +207,7 @@ def figure_gaps(walls, poly, look, rnd):
                 last = b
                 continue
             if kind == "window" and look.get("type", 4) != 4:  # a figured window is a band narrower than the wall
-                last = b  # at its jambs: type 4 alone (R17, G57, G60; 2026-12-10)
+                last = b  # at its jambs: type 4 alone (R17, G57, G60)
                 continue
             if kind == "window":  # the niche inside the plan's outline
                 mid = (a + b) / 2
@@ -297,16 +297,15 @@ def wall_piece(wl, s, e, n_s=None, n_e=None):
 
 
 _FRAMES = []  # the door frames drawn over the wall ends (hollow_jambs()): their rectangles, for the audits -- a
-# frame is no part of the wall's body, ~~and lies under its wall's label~~ out of it since 2026-12-20 (wl.jambs)
+# frame is no part of the wall's body and lies out of its wall's label (wl.jambs)
 
 
 def hollow_jambs(img, walls, ink, rnd):
-    """v38 (docs/adr/0006): door frames -- at both ends of every door / door2 / door-s gap a block, white with a 1-px
-    outline in the wall ink, over the wall, centred on the axis. One size per plan. ~~0.8..1.5 wall thicknesses along
-    the wall and 1.0..2.6 across it; the labels stay as they are, the parts that stick out not labelled~~ (the author,
-    2026-12-18: "an ordinary door's box", never deep into the wall nor far past its faces) 0.3..0.8 thicknesses along
-    (3 px at the network's input at least), past each face by 1..4 px at the network's input. ~~A sliding door's label
-    takes its frames whole (wl.jframe)~~ (2026-12-18 to 2026-12-21: the leaves alone); the doors' labels as before."""
+    """door frames -- at both ends of every door / door2 / door-s gap a block, white with a 1-px
+    outline in the wall ink, over the wall, centred on the axis. One size per plan: an ordinary door's box, never deep
+    into the wall nor far past its faces -- 0.3..0.8 thicknesses along (3 px at the network's input at least), past
+    each face by 1..4 px at the network's input. A sliding door's label takes its leaves alone; the doors' labels as
+    before."""
     k_along, out = rnd.uniform(*JAMB_ALONG), rnd.uniform(*JAMB_OUT)
     u = 1.0 / max(_TSCALE, 1e-6)  # one px at the network's input, in the drawing's px
     for wl in walls:
@@ -325,8 +324,8 @@ def hollow_jambs(img, walls, ink, rnd):
                 cv2.fillPoly(img, [pp], 255, cv2.LINE_8)
                 cv2.polylines(img, [pp], True, ink, lw_(1), cv2.LINE_8)
                 _FRAMES.append(np.array(seg_rect(wl.p0, wl.p1, wl.t, a=s0, b=s1, n0=-W / 2, n1=W / 2), np.float32))
-                wl.jambs = getattr(wl, "jambs", []) + [(s0, s1)]  # out of the wall's label (annotate(); the author,
-                # 2026-12-20: a white box in a dark outline labelled wall taught the network a hollow wall is a wall)
+                wl.jambs = getattr(wl, "jambs", []) + [(s0, s1)]  # out of the wall's label (annotate(): a white box
+                # in a dark outline labelled wall would teach the network a hollow wall is a wall)
                 ends += [s0, s1]
             if kind == "door-s" and ends:
                 wl.jframe = getattr(wl, "jframe", {})
@@ -352,7 +351,7 @@ def framed_walls(img, walls, poly, ink, rnd):
     pg = np.array(poly, np.float32)
     for wl in walls:
         if not wl.outer or wl.pillar or wl.bay or wl.t < FRAMED_T_MIN * LW or rnd.random() >= FRAMED_WALLS \
-                or getattr(wl, "style", "solid") != "solid":  # R49 (2026-12-09): solid walls only, any tone
+                or getattr(wl, "style", "solid") != "solid":  # R49: solid walls only, any tone
             continue
         t, h = wl.t, wl.t / 2
         out = [s for s in (-1, 1) if cv2.pointPolygonTest(
@@ -390,8 +389,8 @@ def wall_frame(img, parts):
 
 
 def keep_frame(img, frame, drawn):
-    """R103 (the author, 2026-12-21): "if the walls are drawn with a frame, it is kept at every gap, no exception";
-    the same day, of every style: "we keep the style of the walls the same along their runs and at the gaps' ends" --
+    """R103: if the walls are drawn with a frame, it is kept at every gap, no exception; of every style, the style of
+    the walls is kept the same along their runs and at the gaps' ends --
     every pixel of the walls' outline a gap drawn after the walls (a window's paper, a slider) left lighter, put back
     as the walls drew it; a gap's line over it, darker, stays"""
     if frame is not None:
@@ -405,13 +404,13 @@ def draw_wall_style(img, mask, style, ink, rnd, walls=(), tone=None):
     edge = _frame_edge(mask)
     if style == "solid":
         img[inner] = ink
-    elif style == "grey":  # grey fill, no outline (v27, docs/adr/0001)
+    elif style == "grey":  # grey fill, no outline
         img[inner] = rnd.randint(GREY_MIN, GREY_MAX) if tone is None else tone
-    elif style == "grey-framed":  # grey fill with a dark outline ("grey" up to v26)
+    elif style == "grey-framed":  # grey fill with a dark outline
         img[inner] = rnd.randint(GREY_MIN, GREY_FRAMED_MAX) if tone is None else tone
         img[edge] = ink
     else:
-        raise ValueError(f"no such wall style: {style}")  # docs/adr/0006 R42, R43: neither hollow nor hatched
+        raise ValueError(f"no such wall style: {style}")  # R42, R43: neither hollow nor hatched
 
 
 def faint_fill(img, mask, ink, kind, depth, rnd):
@@ -473,7 +472,7 @@ def stripe_walls(img, walls, parts, tones):
 
 
 def wall_plants(img, walls, rnd):
-    """docs/adr/0006 R73: WALL_PLANT_N round symbols on straight walls, the middle within half the size of a face, at a
+    """R73: WALL_PLANT_N round symbols on straight walls, the middle within half the size of a face, at a
     wall's end, a jamb or anywhere along (WALL_PLANT_AT); never on a label of a gap or a door (grown by 2 px);
     unlabelled -> how many drawn"""
     forbid = np.zeros(img.shape[:2], np.uint8)
@@ -519,7 +518,7 @@ def wall_plants(img, walls, rnd):
 
 
 def wall_letters(img, walls, rnd):
-    """docs/adr/0006 R74: WALL_LETTERS_N pale words of 5-10 Latin letters, centred on a point of a straight wall's axis,
+    """R74: WALL_LETTERS_N pale words of 5-10 Latin letters, centred on a point of a straight wall's axis,
     along it, across it or turned by up to 45 degrees, WALL_LETTERS_H of its thickness high, solid or hollow, blended
     in as a light tone at WALL_LETTERS_K; unlabelled -> how many words"""
     straight = [w for w in walls if not is_tilted(w.p0, w.p1) and w.len > 2 * w.t]
@@ -557,7 +556,7 @@ def wall_letters(img, walls, rnd):
 
 
 def wall_strips(img, walls, gap_mask, style_of, rnd):
-    """v41 (docs/adr/0006 R18): 1..4 outlined strips, NOT annotated, each glued along one face of a filled wall: 0.8..2
+    """R18: 1..4 outlined strips, NOT annotated, each glued along one face of a filled wall: 0.8..2
     wall thicknesses deep, 3..12 depths long, empty, with a cross in every cell (shelves) or with a line along the
     middle (a rod). Never over a gap, a door swing, another wall or anything already drawn. The wall, drawn later,
     covers the side that lies on its face."""

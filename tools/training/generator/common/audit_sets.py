@@ -1,5 +1,5 @@
 """
-=== panedrone: the audit of the sets a training reads (docs/adr/0006 R37): every synthetic set behind the given data
+=== panedrone: the audit of the sets a training reads (R37): every synthetic set behind the given data
 folders has passed its audit (tools/training/generator/common/audit_synth.py, run again when its audit.json is missing or stale); a failed one
 ends the process before the training touches anything. tools/training/torch/train.py runs it first.
 

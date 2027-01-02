@@ -1,5 +1,5 @@
 """Fireplaces, "How it is labelled" (spec_simulator_fireplaces): the label is the silhouette of what is drawn, one
-micro-scene a point of the rule (docs/adr/0030)."""
+micro-scene a point of the rule."""
 import os
 import random
 import sys

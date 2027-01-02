@@ -1,4 +1,4 @@
-"""docs/adr/0065: the network sees the negative -- the picture turned over (255 less every level) before it becomes a
+"""The network sees the negative -- the picture turned over (255 less every level) before it becomes a
 tensor: the training's scenes (plan_scene.Plans), the validation (data.PlanDataset), the inference
 (plan_io.prepare for a checkpoint with the key "neg"); the model takes the picture as it comes"""
 import os

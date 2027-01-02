@@ -16,8 +16,8 @@ function inside(poly, x, y) {
 }
 
 // predict.py polygons are in the pixels of the source image, so the viewBox is the image size. Drawn: the objects
-// from conf; under the pointer every object of the answer that holds it, the hidden ones too (the author,
-// 2026-12-19: what an empty place holds and what it is torn between), the strongest first
+// from conf; under the pointer every object of the answer that holds it, the hidden ones too (what an empty place
+// holds and what it is torn between), the strongest first
 export function Overlay({result, conf}) {
     const [tip, setTip] = useState(null); // {left, top, here: [objects]}
     function onMove(e) {

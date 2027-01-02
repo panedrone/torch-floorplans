@@ -47,7 +47,7 @@ type CocoAnnotation struct {
 	Score        float64     `json:"score"`
 	Bbox         [4]float64  `json:"bbox"` // x, y, width, height of the polygon, cut to the picture
 	Area         float64     `json:"area"`
-	Segmentation [][]float64 `json:"segmentation"` // the polygon itself (docs/adr/0020)
+	Segmentation [][]float64 `json:"segmentation"` // the polygon itself
 	IsCrowd      int         `json:"iscrowd"`
 }
 

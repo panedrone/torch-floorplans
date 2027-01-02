@@ -28,23 +28,22 @@ CASES = {
     "open_right": (10, 1, 2, {}, "open, hinged right"),
     "partial_45": (10, 4500, 3, {}, "partly open, 45 degrees: a short arc at the leaf's tip"),
     "partial_70": (10, 7000, 4, {}, "partly open, 70 degrees: a short arc"),
-    "open_30": (10, 3000 + 200000, 3, {}, "the least a leaf opens, 30 degrees, the arc back to the closed place (the author, 2026-12-30: at random from 30 to 110)"),
+    "open_30": (10, 3000 + 200000, 3, {}, "the least a leaf opens, 30 degrees, the arc back to the closed place (at random from 30 to 110)"),
     "open_110": (10, 11000 + 200000, 3, {}, "the most a leaf opens, 110 degrees: the whole sweep, the leaf's tip past the hinge, labelled out to it"),
     "stick_30": (10, 3000 + 300000, 3, {}, "open 30 degrees, a straight stick from the tip to the wall"),
-    "stick_60": (10, 6000 + 300000, 3, {}, "open 60 degrees, the most with a straight stick from the tip to the wall (the author, 2026-12-30)"),
+    "stick_60": (10, 6000 + 300000, 3, {}, "open 60 degrees, the most with a straight stick from the tip to the wall"),
     "hollow_110": (10, 11000 + 200000, 3, {"hollow": True}, "a hollow leaf open 110 degrees"),
     "partial_no_arc": (10, 100000 + 3000 + 1, 5, {}, "partly open, 30 degrees, no arc: labelled as the whole arc would close"),
-    "sector_45": (10, 4500 + 200000, 3, {}, "the leaf at 45 degrees, its arc back to the closed place (the author, 2026-12-24)"),
+    "sector_45": (10, 4500 + 200000, 3, {}, "the leaf at 45 degrees, its arc back to the closed place"),
     "stick_45": (10, 4500 + 300000, 3, {}, "the leaf at 45 degrees, a straight stick from its tip to the wall"),
-    "hollow_90": (10, 0, 1, {"hollow": True}, "the plan's leaves hollow (the author, 2026-12-24): the leaf an outline inside the swing, at 90"),
+    "hollow_90": (10, 0, 1, {"hollow": True}, "the plan's leaves hollow: the leaf an outline inside the swing, at 90"),
     "hollow_sector_45": (10, 4500 + 200000, 3, {"hollow": True}, "a hollow leaf, at 45 degrees, the arc"),
     "hollow_stick_45": (10, 4500 + 300000, 3, {"hollow": True}, "a hollow leaf, at 45 degrees, a stick"),
     "thin_wall": (5, 0, 6, {}, "in a thin wall"),
     "thick_wall": (20, 1, 7, {}, "in a thick wall"),
     "sill": (12, 0, 8, {"sill": True}, "a sill: one line across the gap at the face the door swings to, closing the swing's sector: still a door"),
-    "sill_two": (12, 0, 8, {"sill": 2}, "a sill of two lines, one at each face (the author, 2026-12-26, as in nature): still a door"),
-    "arc_dash": (10, 0, 1, {"dash": True}, "the swing dashed, the leaf solid (the author, 2026-12-26, as in nature)"),
-    # (R46, the author 2026-12-22: ~~drawn as the plan's windows~~)
+    "sill_two": (12, 0, 8, {"sill": 2}, "a sill of two lines, one at each face, as in nature: still a door"),
+    "arc_dash": (10, 0, 1, {"dash": True}, "the swing dashed, the leaf solid, as in nature"),
     "jambs": (10, 0, 9, {"jambs": True}, "the jambs as outlined white blocks: the frame, not labelled"),
     "text_over": (10, 0, 12, {"text": "line"}, "a room label over the swing: the leaf and the arc drawn over it"),
     "text_block": (10, 0, 3, {"text": "block"}, "the room's name, area and dimensions over the swing: still a door"),
@@ -102,7 +101,7 @@ def _negative(name, t, extra, rnd):
             _wall(img, w, w.cuts, 0, cv2.LINE_8)  # hard edges, as render() fills the walls: no grey seam at the face
         gap = np.zeros(img.shape, np.uint8)
         if extra.get("glued") or extra.get("corner"):
-            rnd.randint(1, 1)  # the die that threw their number until 2026-12-27: the approved pictures stand on it
+            rnd.randint(1, 1)  # a die nobody reads: the approved pictures stand on the stream with it
         if extra.get("glued") and not sp.glued_doors(img, walls, gap, 0, 1, rnd):
             raise RuntimeError(f"{name}: no door glued")
         if extra.get("corner") or extra.get("air"):
@@ -177,7 +176,7 @@ def _draw_case(name):
             sp.label_doors(img, [wl], gap, plan, rnd)
         finally:
             sp.P_DOOR_TEXT, sp.DOOR_TEXT_EACH, sp.DOOR_TEXT_BLOCK = keep
-    if extra.get("sill"):  # R46: one line closing the swing's sector (docs/adr/0078)
+    if extra.get("sill"):  # R46: one line closing the swing's sector
         sp.draw_sill(img, wl, A, B, side, 0, 1)
     if kind == "door":
         sp.draw_door(img, wl, A, B, "door", side, hinge, 0, 1)

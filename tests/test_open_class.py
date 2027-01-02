@@ -1,4 +1,4 @@
-"""An opening of two dashed lines is labelled, one of a single line is drawn with no label (docs/adr/0109)."""
+"""An opening of two dashed lines is labelled, one of a single line is drawn with no label."""
 import os
 import random
 import sys
@@ -43,7 +43,7 @@ class TestOpenClass(unittest.TestCase):
         self.assertNotIn("open-line", scenes.TRAIN_CLASSES)
 
     def test_a_checkpoint_with_the_class_gives_an_opening_once(self):
-        """v225-v227 name their own classes, and what both found is given out once"""
+        """a checkpoint names its own classes, and what both found is given out once"""
         two, line, far, wall = band(0, 20, .9), band(0, 4, .6, "open-line"), band(60, 64, .7, "open-line"), band(0, 20, .5, "wall")
         self.assertEqual(plan_io.one_opening([line, two, far, wall], NAMES), [two, far, wall])
         self.assertEqual(plan_io.one_opening([line, two], ["wall", "opening"]), [line, two])  # an old checkpoint

@@ -4,7 +4,7 @@ case drawn again by the generator's own code, pixel for pixel and label for labe
 process: no set is drawn by a generator that no longer draws what was approved; so does a constant of the
 generator a case set for its drawing and did not put back. tools/training/build_run.py runs it before
 any set is drawn. Run alone it starts a Go plan server of its own: the scenes of the labels' check take their walls
-from it as a build's do (docs/adr/0090).
+from it as a build's do.
 
     python tools/training/generator/common/stand_check.py
 """
@@ -29,7 +29,7 @@ CHECKS = {  # the long checks of a stand (tests/stand_cases.py), as the log name
 
 
 class Said(unittest.TextTestResult):
-    """the log says what is checked and not a dot a test (the author, 2027-01-01): a line as a class begins, with the
+    """the log says what is checked and not a dot a test: a line as a class begins, with the
     number of its pictures, a line as each long check begins, a line for every failure at once"""
     classes = {}  # the name of a TestCase -> the number of its approved pictures, in the order they run
 

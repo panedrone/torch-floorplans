@@ -7,11 +7,11 @@ Two export-only changes, the model code and weights are untouched:
     Same numbers, 4x the RoIAlign work;
   - raw 28x28 mask probabilities: they are pasted into their boxes in numpy / OpenCV (tools/inference/predict_onnx.py).
 Input "image": float32 [3, H, W], grey in 3 channels, 0..1, H and W dynamic (the model resizes inside); a checkpoint
-trained on the negative (docs/adr/0065) takes the picture turned over, 1 less every level (the key "neg" below).
+trained on the negative takes the picture turned over, 1 less every level (the key "neg" below).
 The file tells what it is: the key "floorplans" of its metadata holds, as JSON, the checkpoint and its epoch, the
 input side, the black square and the negative, the model's classes, and what plan_io gives out by (the categories,
 the classes given out as polygons, the classes given out as the hull of the mask, the classes not given out, the polygon's tolerance) with the training's schedule
--- the Go server (goserve/, docs/adr/0094) reads them there and keeps no copy of its own.
+-- the Go server (goserve/) reads them there and keeps no copy of its own.
 
     python tools/inference/export_onnx.py runs/r50v2_1024/e200.pt exported/r50v2_1024_e200.onnx [min_conf]
 """

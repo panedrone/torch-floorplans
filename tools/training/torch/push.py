@@ -1,5 +1,5 @@
 """
-=== panedrone: the push of main (docs/adr/0052): one version of the shipped weights in the history. The commits that
+=== panedrone: the push of main: one version of the shipped weights in the history. The commits that
 hold the current weights/r50v2_1024.pt keep it; every commit with an older version loses the file. A push without
 new weights is a plain push (nothing rewritten); a push after new weights rewrites the commits since the previous
 ones were shipped and goes to GitHub with a force-push, so a clone and a pull carry one copy of the weights, not one

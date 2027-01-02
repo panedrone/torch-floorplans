@@ -1,4 +1,4 @@
-"""One stand a class (the author, 2026-12-16: "each class has its own laws of labelling"): every class the network
+"""One stand a class (each class has its own laws of labelling): every class the network
 learns (CATS) has a stand of its own in tools/training/generator/common/stand.py, and every stand belongs to a class."""
 import os
 import sys

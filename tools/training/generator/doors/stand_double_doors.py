@@ -2,7 +2,7 @@
 generator's own functions in a fixed gap of a fixed wall -- draw_door() and door_label() for "door2", the sill and
 the sidelights as the plan's windows, label_doors(), entry_marks() -- and what is no double door: two single doors at
 a joining wall and through a pier (doors_at_joint(), doors_by_pier(), as on the doors' stand). The bi-fold door has a
-stand of its own (tools/training/generator/doors/stand_folding_doors.py, 2026-12-16).
+stand of its own (tools/training/generator/doors/stand_folding_doors.py).
 The sheet: docs/specs/simulator/images/double_doors/stand.png, under "The stand" of the spec.
 
 Not here: where the double doors stand on a plan, the sweep that would cross another wall (the door not drawn)."""
@@ -28,26 +28,25 @@ CASES = {
     "open_thin": (5, 0, 2, {}, "in a thin wall"),
     "open_thick": (20, 0, 3, {}, "in a thick wall"),
     "partial_short": (10, 4500, 4, {}, "partly open, 45 degrees: short arcs at the tips; labelled as the whole arcs close"),
-    "open_30": (10, 3000 + 200000, 4, {}, "the least the leaves open, 30 degrees (the author, 2026-12-30: at random from 30 to 110)"),
+    "open_30": (10, 3000 + 200000, 4, {}, "the least the leaves open, 30 degrees (at random from 30 to 110)"),
     "open_110": (10, 11000 + 200000, 4, {}, "the most the leaves open, 110 degrees: the whole sweeps, the tips past the hinges, labelled out to them"),
     "stick_30": (10, 3000 + 300000, 4, {}, "open 30 degrees, a straight stick from each tip to the middle"),
-    "stick_60": (10, 6000 + 300000, 4, {}, "open 60 degrees, the most with a straight stick from each tip to the middle (the author, 2026-12-30)"),
+    "stick_60": (10, 6000 + 300000, 4, {}, "open 60 degrees, the most with a straight stick from each tip to the middle"),
     "hollow_110": (10, 11000 + 200000, 4, {"hollow": True}, "hollow leaves open 110 degrees"),
     "partial_no_arc": (10, 100000 + 3500, 5, {}, "partly open, 35 degrees, no arcs"),
     "sector_45": (10, 4500 + 200000, 6, {}, "both leaves at 45 degrees, the arcs back to the middle"),
     "stick_45": (10, 4500 + 300000, 7, {}, "both leaves at 45 degrees, a straight stick from each tip to the middle"),
-    "hollow_open": (10, 0, 1, {"hollow": True}, "the plan's leaves hollow (the author, 2026-12-24): fully open"),
+    "hollow_open": (10, 0, 1, {"hollow": True}, "the plan's leaves hollow: fully open"),
     "hollow_stick_45": (10, 4500 + 300000, 7, {"hollow": True}, "hollow leaves, at 45 degrees, a stick"),
     "hollow_apart": (10, 1000000 * 20, 8, {"hollow": True}, "hollow leaves short of the middle: a fifth of the gap between"),
     "sweep_w": (10, 200000 + 4000, 6, {}, "partly open, the sweeps drawn back to the middle: a W touching the wall"),
     "apart": (10, 1000000 * 20, 8, {}, "fully open, the leaves short of the middle: paper of a fifth of the gap between"),
-    "apart_partial": (10, 1000000 * 40 + 200000 + 4500, 14, {}, "the author's crop: partly open, 45 degrees, the sweeps back to the wall, two fifths of the gap between the leaves"),
+    "apart_partial": (10, 1000000 * 40 + 200000 + 4500, 14, {}, "partly open, 45 degrees, the sweeps back to the wall, two fifths of the gap between the leaves"),
     "french": (10, 0, 9, {"french": 200000 + 4500}, "French doors: a second double door through a pier, two"),
     "sidelights": (12, 0, 10, {"sidelights": True}, "sidelights: narrow windows at both jambs through a pier"),
     "sill": (12, 0, 11, {"sill": True}, "a sill: one line across the gap at the face the leaves swing to, closing their sectors"),
-    "sill_two": (12, 0, 11, {"sill": 2}, "a sill of two lines, one at each face (the author, 2026-12-26, as in nature)"),
-    "arc_dash": (10, 0, 1, {"dash": True}, "the sweeps dashed, the leaves solid (the author, 2026-12-26, as in nature)"),
-    # (R46, the author 2026-12-22: ~~drawn as the plan's windows~~)
+    "sill_two": (12, 0, 11, {"sill": 2}, "a sill of two lines, one at each face, as in nature"),
+    "arc_dash": (10, 0, 1, {"dash": True}, "the sweeps dashed, the leaves solid, as in nature"),
     "text_over": (10, 0, 12, {"text": True}, "a room label over the swings: the leaves and the arcs drawn over it"),
     "entry_at_door": (10, 0, 13, {"entry": True}, "the mark of an entrance at an outer double door"),
     "two_at_joint": (10, 0, 21, {"neg": "joint"}, "no double door: two single doors at a joining wall, two doors"),
@@ -102,7 +101,7 @@ def _draw_case(name):
             sp.label_doors(img, [wl], gap, plan, rnd)
         finally:
             sp.P_DOOR_TEXT, sp.DOOR_TEXT_EACH, sp.DOOR_TEXT_BLOCK = keep
-    if extra.get("sill"):  # R46: one line closing the swing's sector (docs/adr/0078)
+    if extra.get("sill"):  # R46: one line closing the swing's sector
         sp.draw_sill(img, wl, A, B, side, 0, 1)
     labels = []
     for a, b, kind, s, hg in wl.cuts:

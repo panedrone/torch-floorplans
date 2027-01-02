@@ -11,7 +11,7 @@ where the error is largest). AP hardly sees this: a 700 px wall 30 px too long s
 
     python tools/inference/eval_coco.py GT.json IMAGES_DIR e130=runs/x/e130.pt e140=runs/x/e140.pt \
         [--only files.txt] [--merge-f] [--save preds_eval]
-    python tools/inference/eval_coco.py GT.json IMAGES_DIR runs/x      (every eNNN.pt of the run, docs/adr/0015)
+    python tools/inference/eval_coco.py GT.json IMAGES_DIR runs/x      (every eNNN.pt of the run)
 
 --only     : a text file with image file names to evaluate (one per line); default: every image of GT.json on disk
 --merge-f  : door-f counted as door2 in ground truth and predictions
@@ -53,7 +53,7 @@ def ground_truth(path, images_dir, only, merge_f):
         n = names[a["category_id"]]
         if merge_f and n == "door-f":
             n = "door2"
-        if n == "h-wall":  # docs/adr/0001: a class of its own in training, one "wall" on the ruler and at the output
+        if n == "h-wall":  # a class of its own in training, one "wall" on the ruler and at the output
             n = "wall"
         if a["image_id"] not in keep or n not in classes:
             continue
@@ -61,7 +61,7 @@ def ground_truth(path, images_dir, only, merge_f):
         if not isinstance(seg, list) or not seg or not isinstance(seg[0], list):
             x, y, w, h = a["bbox"]
             seg = [[x, y, x + w, y, x + w, y + h, x, y + h]]
-        if n in plan_io.REGION_CLASSES:  # docs/adr/0105: region against region, a label of lines or of the sector
+        if n in plan_io.REGION_CLASSES:  # region against region, a label of lines or of the sector
             seg = [plan_io.region(np.concatenate([np.asarray(p, float) for p in seg]))]
         anns.append({"id": len(anns) + 1, "image_id": a["image_id"], "category_id": classes.index(n) + 1,
                      "bbox": a["bbox"], "area": float(a["bbox"][2] * a["bbox"][3]), "iscrowd": 0,

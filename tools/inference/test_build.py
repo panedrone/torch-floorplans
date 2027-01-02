@@ -1,5 +1,5 @@
 """
-=== panedrone: the measure of a build (the author, 2026-12-26/27, docs/adr/0079): the build draws its own test set by
+=== panedrone: the measure of a build: the build draws its own test set by
 its own code (data/test_VER, 1000 scenes of seed 2, tools/training/torch/test_set.py) -- every build draws and labels by
 its own rules, a set of one build is a foreign ruler to another -- and the new run and the previous winner are both
 measured on it (tools/inference/eval_coco.py): the balls between the two of them on the same scenes, 🟢 the new one
@@ -24,9 +24,9 @@ import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROWS = os.path.join(ROOT, "runs", "test_builds.json")
 SHIPPED = os.path.join(ROOT, "weights", "r50v2_1024.pt")
-EVEN = 0.01  # a difference this small is no difference (the author, 2026-12-25: one hundredth up or down)
+EVEN = 0.01  # a difference this small is no difference: one hundredth up or down
 COLS = [("poly AP", "ap"), ("AP50", "ap50"), ("wall", "wall"), ("window", "window"), ("door", "door"),
-        ("door-s", "door-s"), ("opening", "opening"), ("ends long over", "long_over"),  # no "door2" from v222, docs/adr/0101; "gap-line" and "open-line" to v227, docs/adr/0109
+        ("door-s", "door-s"), ("opening", "opening"), ("ends long over", "long_over"),
         ("ends long under", "long_under")]
 LOWER = {"long_over", "long_under"}  # the less the better
 

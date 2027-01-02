@@ -1,6 +1,5 @@
 """
-=== panedrone: the test set of a build (the author, 2026-12-27, docs/adr/0079: "the right test is how we understand
-ourselves"; ~~frozen, drawn once for every build~~ -- every build draws and labels by its own rules): N scenes of the
+=== panedrone: the test set of a build (every build draws and labels by its own rules): N scenes of the
 build's own generator, drawn and augmented as a training on the plans drawn on the fly draws them
 (tools/training/generator/common/plan_scene.py), from a seed of their own, written as a COCO set, never trained on; the
 new run and the previous winner measured on it (tools/inference/test_build.py).
@@ -8,7 +7,7 @@ new run and the previous winner measured on it (tools/inference/test_build.py).
     python tools/training/torch/test_set.py data/test_VER [--n 1000] [--draw 2] [--workers 8]
 
 Scene j is plan j of the seed --draw (the training draws from its own seed, 1), augmented by the recipe of the build
-(build_run.AUGMENT) with the dice of the same seed; one scene a plan. 1000 scenes: the author's, for the noise.
+(build_run.AUGMENT) with the dice of the same seed; one scene a plan. 1000 scenes: enough to keep the noise down.
 """
 import argparse
 import json

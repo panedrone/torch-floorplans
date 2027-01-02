@@ -1,7 +1,7 @@
-"""spec_simulator_windows_from_pictures, "No zigzag in a window" (the author, 2026-12-28; docs/adr/0089): no line of a
-window changes its face along the gap. The step (2026-12-23) and the pair end to end (2026-12-25) drew a middle line by
-one face over half the gap and by the other over the other half; both are withdrawn and their code removed. This run
-fails when such a picture comes back, under any name: nothing of the kind is drawn without the author's approval."""
+"""spec_simulator_windows_from_pictures, "No zigzag in a window": no line of a
+window changes its face along the gap. No middle line runs by one
+face over half the gap and by the other over the other half: real windows are not drawn so. This run fails when such a
+picture appears, under any name."""
 import os
 import sys
 import unittest
@@ -41,7 +41,7 @@ class TestNoZigzag(unittest.TestCase):
         self.assertFalse(zigzag(straight))
         box[3, :40], box[8, 40:] = 0, 0  # the middle line by one face, then by the other
         self.assertTrue(zigzag(box))
-        straight[10, 5:35] = 0  # a thing by one half of the window (2026-12-30: an oval of the furniture)
+        straight[10, 5:35] = 0  # a thing by one half of the window (an oval of the furniture)
         self.assertFalse(zigzag(straight))
 
     def test_no_code_of_the_step_or_the_pair(self):
@@ -51,7 +51,7 @@ class TestNoZigzag(unittest.TestCase):
 
     def test_no_window_of_a_build_is_a_zigzag(self):
         sp.KEEP_PLAN = False
-        turn, sp.P_TURN = sp.P_TURN, 0.0  # the windows looked at along the sheet (half of the plans are turned, docs/adr/0126)
+        turn, sp.P_TURN = sp.P_TURN, 0.0  # the windows looked at along the sheet (half of the plans are turned)
         self.addCleanup(setattr, sp, "P_TURN", turn)
         seen = 0
         for i in range(32):

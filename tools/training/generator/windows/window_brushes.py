@@ -1,5 +1,5 @@
 """
-The table of window looks by wall (docs/adr/0043, spec_simulator_windows "One look a plan"): which window looks a wall
+The table of window looks by wall (spec_simulator_windows "One look a plan"): which window looks a wall
 holds, reckoned once, at design time, by the generator's own _lays() and _reckon() -- not by throwing the plan's look
 again while a plan is drawn.
 
@@ -24,7 +24,7 @@ import sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 JSON = os.path.join(ROOT, "window_brushes.json")
 TS = range(3, 47)  # the wall's thickness at the network's input, whole px: up to the thickest real window, 46 px (a plan takes 25 at most, OBJ_PX)
-# (the author, 2026-12-22: measured on the real labels, a picture over 1024 shrunk to 1024; ~~28~~)
+# (measured on the real labels, a picture over 1024 shrunk to 1024)
 HAIRS = tuple(round(0.9 + 0.1 * i, 1) for i in range(12))  # the hair at the network's input, 0.9-2.0 px: as
 # hair_of() makes it on the sheets of the grid (1.0 or 1.5 px) and on the turned ones (anything between)
 GRIDS = {"grid": 1.0, "free": 0.0}
@@ -37,23 +37,21 @@ def brushes(sp, every=False):
     """the discrete window looks: name -> (the look's fixed keys, the continuous key or None, its range); every: with
     the looks of a type the recipe does not throw (type 5 until its share is set: its scenes)"""
     out = {}
-    for mid in ("knots",) if every or sp.WIN1_MID_W[1] > 0 else ():  # ~~"dash"~~: out (the author, 2026-12-18); the
-        # knots out 2026-12-20 (A9 moved to type 3)
+    for mid in ("knots",) if every or sp.WIN1_MID_W[1] > 0 else ():  # no dashed middle; the knots are type 3's
         out[f"t1_{mid}"] = (dict(type=1, k=3, thick=mid == "knots", knots=mid == "knots", dash=mid == "dash",
                                  knot=sp.WIN_THICK_KNOT_STEP[0]), None, None)
-    if every or sp.P_WIN1_KENDS > 0:  # A6 (2026-12-20); out the same day, A6 moved to type 3
+    if every or sp.P_WIN1_KENDS > 0:  # A6; out the same day, A6 moved to type 3
         out["t1_kends"] = (dict(type=1, k=3, thick=True, knots=True, dash=False, kends=True,
                                 knot=sp.WIN_THICK_KNOT_STEP[0]), None, None)
-    out["t1_bar"] = (dict(type=1, k=3, thick=True, knots=False, dash=False), None, None)  # R01, R15 (2026-12-20)
+    out["t1_bar"] = (dict(type=1, k=3, thick=True, knots=False, dash=False), None, None)  # R01, R15
     out["t2"] = (dict(type=2, k=2), None, None)
     out["t2_wide"] = (dict(type=2, k=2), "wide", tuple(sp.WIN3_WIDE_T))  # a box out of a thin wall past both faces
-    out["t2_wide1"] = (dict(type=2, k=2, wside=1), "wide", tuple(sp.WIN3_WIDE_T))  # past one face (the author,
-    # 2026-12-21)
+    out["t2_wide1"] = (dict(type=2, k=2, wside=1), "wide", tuple(sp.WIN3_WIDE_T))  # past one face
     for k in (3, 4, 5):
         out[f"t3_k{k}"] = (dict(type=3, k=k), None, None)  # k 3: the three symmetric lines, the middle on the axis
-        # (type 3 of the author, 2026-12-21); k 4, 5: at an even step (his type 4)
+        # (type 3); k 4, 5: at an even step (type 4)
         out[f"t3_k{k}_wide"] = (dict(type=3, k=k), "wide", tuple(sp.WIN3_WIDE_T))
-    for k in (3, 4):  # the cluster (spec_simulator_windows_from_pictures): 3 or 4 lines (2026-12-20)
+    for k in (3, 4):  # the cluster (spec_simulator_windows_from_pictures): 3 or 4 lines
         if every or sp.WIN_TYPES_W[4] > 0:
             out[f"t5_k{k}"] = (dict(type=5, k=k, face=0.0, rims=True, inset=0.0), None, None)
     for k in (2, 3):
@@ -63,10 +61,9 @@ def brushes(sp, every=False):
                 # a band in the middle with the faces drawn across is drawn with frame blocks alone (window_look():
                 # without them it is pressed to a face)
                 if rims and face == 0.0 and not sp.P_WIN_BOSS:
-                    continue  # no frame blocks (the author, 2026-12-18): no band in the middle with the faces across
+                    continue  # no frame blocks: no band in the middle with the faces across
                 if not rims and not sp.WIN_SUNK_BAND and not every:
-                    continue  # the band sunk into the gap, nothing across at the faces: suspended (the author,
-                    # 2026-12-21), not drawn at all
+                    continue  # the band sunk into the gap, nothing across at the faces: off, not drawn at all
                 boss = {"boss": True} if rims and face == 0.0 else {}
                 out[f"t4_k{k}_{fn}{'_rims' if rims else ''}"] = (dict(type=4, k=k, face=face, rims=rims, **boss),
                                                                   "inset", tuple(sp.WIN_INSET_W))
@@ -74,11 +71,10 @@ def brushes(sp, every=False):
 
 
 def author_type(name):
-    """the author's type of a brush (2026-12-21): 1 the faces and a middle of another make (the bar, the cluster), 2 two
+    """the type of a brush: 1 the faces and a middle of another make (the bar, the cluster), 2 two
     lines at the faces, 3 the three symmetric lines alone, 4 every other window of lines face to face -- four lines and
     five, the box out of a thin wall, the inner group, the band with the faces across it; 5 the
-    window sunk into its wall, a band of lines in the gap with nothing across at the faces (the author, 2026-12-29,
-    docs/adr/0099: a type of its own, by the same coin as the others; a brush of type 4 until then)"""
+    window sunk into its wall, a band of lines in the gap with nothing across at the faces"""
     if name.startswith(("t1_", "t5_")):
         return 1
     if name.startswith("t2"):
@@ -89,10 +85,8 @@ def author_type(name):
 
 
 def weights(sp):
-    """name -> the share of the plans whose look window_look() throws as this one: each of the author's types the
-    same share of the plans -- five types a fifth each since 2026-12-29 (the sunk window a type of its own, docs/adr/0099;
-    four types a quarter each from 2026-12-21: "the share of each type 25%"), within a type every brush alike by the coin (~~every
-    brush alike, the author, 2026-12-21: "we do not play with the shares, we trust the coin to the end"~~)"""
+    """name -> the share of the plans whose look window_look() throws as this one: each of the five types the
+    same share of the plans, within a type every brush alike by the coin"""
     looks = brushes(sp)
     groups = {}
     for n in looks:
@@ -116,12 +110,11 @@ def clean(sp, T, name, key, rng, ok):
     """whether a look that reads keeps its place in the table: the box of a thin wall only in thin walls (in a thicker
     one it is plain type 3, R22); two lines at the faces in thin walls only (spec_simulator_windows, type 2: "never in
     a thick wall, never as a white box in a grey or a black wall" -- in a wall WIN_THIN_T thick it is a white box, a
-    hollow wall to the eye; seen on the table's sheets, 2026-12-18); a continuous key over RANGE_SHARE_MIN of the
+    hollow wall to the eye); a continuous key over RANGE_SHARE_MIN of the
     recipe's range at least"""
     if key == "wide" and T >= sp.WIN_THIN_T:
         return False
-    # ~~two lines at the faces in thin walls only~~ (the author, 2026-12-22: types 2 and 3 in thick walls too -- the
-    # network never saw them there, and they are frequent)
+    # two lines at the faces in a wall of any thickness: frequent in thick walls too
     return key is None or ok[-1] - ok[0] >= RANGE_SHARE_MIN * (rng[1] - rng[0]) - 1e-9
 
 

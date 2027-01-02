@@ -1,18 +1,18 @@
 r"""The stand: every look the specs keep, class by class, drawn by the generator's own functions and frozen.
 
-The author, 2026-12-15: "where can I see what we keep? how do we make sure you draw no more crap?". A class has a
+It shows what is kept, and keeps a change of the code from spoiling it unseen. A class has a
 module tools/stand_<class>.py: its CASES (name -> the case's settings, the last one what it is), draw_case(name) ->
 (the image, its label polygons), IMAGES (the folder of its spec's pictures). Each case is drawn by the generator's own
 drawing function in a fixed place, at the scale of the network's input, its look set by the case (the recipe's own
 keys: a subtype, a one-hot weight), the rest by its fixed random stream.
 
-`draw` writes the sheet for the author's eye (docs/specs/simulator/images/<IMAGES>/stand.png: every case bare, and
+`draw` writes the sheet to look at (docs/specs/simulator/images/<IMAGES>/stand.png: every case bare, and
 with its labels as a pale fill); `approve` writes the drawn cases as the references in tests/stand/<class>/ with the
-date, the author's note and the machine (approvals.json); tests/test_stand_<class>.py fails when a case no longer
+date, the note and the machine (approvals.json); tests/test_stand_<class>.py fails when a case no longer
 draws its reference, and tools/training/build_run.py runs every class's test before anything is drawn.
 
     .venv\Scripts\python.exe tools\training\generator\common\stand.py windows draw
-    .venv\Scripts\python.exe tools\training\generator\common\stand.py windows approve "the author's word"
+    .venv\Scripts\python.exe tools\training\generator\common\stand.py windows approve "<note>"
 
 Not covered: what the sheet does round an object (the inks of the plan, the resample to the sheet, the augmentation).
 """
@@ -33,11 +33,11 @@ import synth_plans as sp  # noqa: E402
 
 CLASSES = ("sliding", "windows", "doors", "double_doors", "folding_doors", "fireplaces", "openings", "walls",
            "gap_lines")
-# one stand a class (the author, 2026-12-16: "each class has its own laws of labelling"): the class of the network ->
+# one stand a class (each class has its own laws of labelling): the class of the network ->
 # its stand; tests/test_stand_every_class.py fails on a class with none
 STAND_OF = {"wall": "walls", "window": "windows", "door": "doors", "door2": "double_doors", "opening": "openings",
             "door-s": "sliding", "door-f": "folding_doors", "fireplace": "fireplaces", "gap-line": "gap_lines",
-            "open-line": "openings"}  # the last two no classes of the network (docs/adr/0109), in CATS for the ids
+            "open-line": "openings"}  # the last two no classes of the network, in CATS for the ids
 
 
 def module(cls):
@@ -80,8 +80,7 @@ def drawn(cls, name):
     OPEN_DRAWN say (the stand shows
     every look as it is drawn when drawn; the switch says only whether plans draw them), the switch then restored"""
     keep = sp.SLIDE_DRAWN, sp.OPEN_DRAWN
-    sp.SLIDE_DRAWN = sp.OPEN_DRAWN = True  # ~~WIN_GROWN: the windows' labels as approved under R102~~ (R102 struck
-    # 2026-12-21)
+    sp.SLIDE_DRAWN = sp.OPEN_DRAWN = True
     try:
         return module(cls).draw_case(name)
     finally:

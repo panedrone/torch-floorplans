@@ -1,5 +1,5 @@
 """The stand of the windows (tools/training/generator/common/stand.py): the brush of the windows (spec_simulator_windows_from_pictures, "The
-brush", ADR 0069) -- a column of a real window stretched along the gap -- drawn by the generator's own window_band(),
+brush") -- a column of a real window stretched along the gap -- drawn by the generator's own window_band(),
 draw_window() and window_label() in a fixed gap of a fixed wall, at the scale of the network's input: sample drawings
 of tools/training/generator/windows/window_columns.json at three thicknesses of the wall each; a row of windows through posts, a grey wall, a
 balcony, a tilted wall; and the band sunk into the gap, drawn by the formulas, with its label by its own lines, not to a face of
@@ -25,8 +25,7 @@ THIN = {"type": 2, "k": 2}  # where three lines do not fit, the look that holds 
 # the same)
 
 # the sample drawings of window_columns.json: spread over how dark their windows are inside and those richest in
-# ends and joints, the last two the
-# author's of 2026-12-25
+# ends and joints
 DRAWINGS = (92, 82, 87, 85, 18, 148, 51, 76, 164, 165)
 
 SUNK = {"type": 4, "rims": False, "brush": False}  # the band sunk into the gap, nothing across at the faces: by the

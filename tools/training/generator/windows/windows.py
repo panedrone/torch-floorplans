@@ -17,76 +17,61 @@ How a window comes to be ("One look a plan, reckoned before it is drawn"):
 # flake8: noqa: F821
 
 # ... the recipe: the look of a plan's windows ("window types (R45)") ......................................
-# 1 the faces and a middle that differs (the bar: ~~type 3 since 2026-12-21~~, back
-# in type 1 the same day, the author; labelled face to face), 2 two lines at the faces, 3 lines flush with the
+# 1 the faces and a middle that differs (a bar; labelled face to face), 2 two lines at the faces, 3 lines flush with the
 # gap or a band between the faces drawn across it, 4 a band sunk into the gap, 5 a cluster between the faces drawn
-# across it (spec_simulator_windows_from_pictures, back on 2026-12-20) ...
+# across it (spec_simulator_windows_from_pictures) ...
 WIN_TYPES_W = (0.10, 0.3, 0.4, 0.15, 0.05)  # ... the plans of each look; the cluster (the key 5) is type 1 with a
-# cluster for its middle since 2026-12-20 (the author: "type five moved into type one", the exotic drawn less): type 1
-# 0.15 -- its bar and knots 0.10, its cluster 0.05 --, type 2 0.3, type 3 0.4, type 4 0.15 (the shares not from the
-# author); ~~0.2 each~~ (2026-12-20, "every type equally"), was 0.08, 0.05, 0.44, 0.43
-WIN5_LINES_W = (0.5, 0.5)  # type 5: a cluster of 3 or 4 lines (the author, 2026-12-20: its outline and the glass inside;
-# ~~2 or 3 in 0.7, 0.3~~ -- two lines are no cluster and teach the network harm, spec_simulator_harmful; the halves not
-# from the author)
-P_WIN5_MUSH = 0.0  # ~~0.5~~ (2026-12-22, the author: no forced grey fill in a window at all) # ... made mush in any wall, this share of the clusters of a plan (the author, 2026-12-20: "mush always
-# mixed in"; the share not from the author)
+# cluster for its middle, the exotic drawn less: type 1 0.15 -- its bar and knots 0.10, its cluster 0.05 --, type 2
+# 0.3, type 3 0.4, type 4 0.15
+WIN5_LINES_W = (0.5, 0.5)  # type 5: a cluster of 3 or 4 lines, its outline and the glass inside; two lines are no
+# cluster and teach the network harm (spec_simulator_harmful)
+P_WIN5_MUSH = 0.0  # ... made mush in any wall, this share of the clusters of a plan: 0, no forced grey fill in a window
 WIN5_STEP = 3.0  # ... from line to line at most at the network's input: two plainly separate lines are never a cluster
 WIN5_PAPER = 0.4  # ... the cluster this share of its wall's thickness wide at most: much thinner than a thick wall
-P_WIN5_BOSS = 0.5  # ... frame blocks at its ends by the reveals (R06, G24, G02; the author, 2026-12-20: back for type 5)
-P_WIN_JOINTS = 0.0  # ~~0.5~~ (the author, 2026-12-24: "stop drawing these grilles as brushes -- ours is to draw
-# single windows with no fancies; the inference, meeting such a grille in reality, decides whether to label it")
-# types 3 and 4: joints across the window (R18, R42, A24, R24, G26; A17, A18, R03, R13; the author,
-# 2026-12-20) in this share of their plans, ~~cutting it into sections, each labelled on its own~~ (the author,
-# 2026-12-21: "the sections inside a span do not work, always label the whole span as one section") ...
+P_WIN5_BOSS = 0.5  # ... frame blocks at its ends by the reveals (R06, G24, G02)
+P_WIN_JOINTS = 0.0  # types 3 and 4: joints across the window (R18, R42, A24, R24, G26; A17, A18, R03, R13) in this
+# share of their plans: 0, single windows are drawn with no grilles; the inference decides whether a real grille is
+# labelled. A span is always labelled whole, never by its sections ...
 WIN_JOINTS = (1, 3)  # ... this many a window, at random places: sections of any widths ...
 WIN_JOINT_JITTER = 0.1  # ... the sections about equal: each within this share of the mean ...
 WIN_JOINT_KINDS = ("line", "ticks")  # ... type 3: a line across face to face (R18, R42), short ticks across the inner
-# lines (A24, R24), one kind a plan; none in type 4 (the author, 2026-12-20)
+# lines (A24, R24), one kind a plan; none in type 4
 P_WIN3_SQ = 1 / 3  # type 3: small squares on its inner lines, never touching the two outer ones -- no joint, no
-# section (the author, 2026-12-20, his crop) -- in this share of its plans ...
+# section -- in this share of its plans ...
 WIN3_SQ_STEP = (1.5, 2.5)  # ... about this many wall thicknesses apart along a section, one a plan ...
-WIN3_SQ_MIN = 16.0  # ... and this many px at the network's input at least (a thin wall: the author's crop, four
-# squares along a window some seventy px long)
-P_WIN5_GLASS = 0.5  # ... grey glass between its lines (R06, G24, G02; the author, 2026-12-20: at random) ...
+WIN3_SQ_MIN = 16.0  # ... and this many px at the network's input at least (a thin wall: four squares along a window
+# some seventy px long)
+P_WIN5_GLASS = 0.5  # ... grey glass between its lines (R06, G24, G02) ...
 WIN5_GLASS = (0.35, 0.7)  # ... its tone this share of the way from the lines' ink to the paper
-# ~~P_WIN5_POST = 0.5: posts across it, outlined boxes as long as the cluster is wide (A20, A19, G02), WIN5_POSTS (1, 4)~~
-# (the author, 2026-12-21: a joint drawn like a pier of the wall is not drawn -- nothing inside a span may look like a
-# wall brush; we pretend not to know of such windows)
-WIN1_MID_W = (1.0, 0.0, 0.0)  # type 1: the middle a bar (R01, R15; back 2026-12-20, ~~not drawn since 2026-12-10~~), ~~a
-# hair line with knots~~ (out 2026-12-20, ~~0.33, 0.67~~: the author -- its lines equal, it is type 3 with its dots,
-# A9 moved there), ~~a dashed line~~ (out: the author, 2026-12-18)
+# No posts across a cluster: a joint drawn like a pier of the wall is not drawn -- nothing inside a span may look like
+# a wall brush.
+WIN1_MID_W = (1.0, 0.0, 0.0)  # type 1: the middle a bar (R01, R15); a hair line with knots is type 3, a dashed line is
+# not drawn
 P_WIN1_KENDS = 0.0  # ... of those with knots, the knots at the ends only, by the reveals (A6); else along the line (A9);
-# ~~0.5~~ 0 since 2026-12-20: A6 moved to type 3 (the author: no plain cluster in its middle), the look left with no crop
-WIN1_BAR = 2.0  # ... the bar this many of the window's line widths thick (the author, 2026-12-21: "do not draw
-# wall-like middle lines" -- thicker and darker than the faces, never a wall brush; ~~1 / 3 of the wall's thickness,
-# R01, R15: "about a third"~~)
-WIN1_BAR_SQ = 3.0  # ... its squares this many of its widths (the author, 2026-12-21, his crop: small knots)
+# 0: a plain cluster in the middle is type 3
+WIN1_BAR = 2.0  # ... the bar this many of the window's line widths thick: thicker and darker than the faces, never a
+# wall brush -- a wall-like middle line is not drawn
+WIN1_BAR_SQ = 3.0  # ... its squares this many of its widths: small knots
 WIN_DASH = (0.6, 0.3)  # type 1: a dash and the gap after it, shares of the thickness (G14)
-WIN3_LINES_W = (0.56, 0.33, 0.11)  # type 3: 3, 4 or 5 ~~equal~~ lines
-# NO ZIGZAG IN A WINDOW (the author, 2026-12-28; spec_simulator_windows_from_pictures "No zigzag in a window";
-# docs/adr/0089): no line of a window changes its face along the gap -- every line runs straight from jamb to jamb at
-# one distance from the faces. A middle line by one face over half the gap and by the other over the other half was
-# drawn twice (the step, 2026-12-23; the pair end to end, 2026-12-25) and withdrawn twice; both are removed with their
-# code. Such a picture in a frame is two windows with a post between them, each straight in itself, or a sliding door
-# in a frame (ADR 0089, not drawn yet). Nothing of the kind is added here without the author's approval;
+WIN3_LINES_W = (0.56, 0.33, 0.11)  # type 3: 3, 4 or 5 lines
+# NO ZIGZAG IN A WINDOW (spec_simulator_windows_from_pictures "No zigzag in a window"): no line of a window changes its
+# face along the gap -- every line runs straight from jamb to jamb at one distance from the faces. Such a picture in a
+# frame is two windows with a post between them, each straight in itself, or a sliding door in a frame, not drawn.
 # tests/test_window_no_zigzag.py holds it.
 WIN4_LINES_W = (0.65, 0.35)  # the band look: a band of 2 or 3 lines ...
 WIN_INSET_W = (0.2, 0.6)  # ... this share of the thickness wide, never past the room between the faces ...
 P_WIN_TO_FACE = 0.4  # ... pressed to a face in this share of the plans, else anywhere between the faces ...
 WIN_FACE_MIN = (5.0, 0.2)  # ... a pressed band this wide at least: px at the network's input, share of the thickness ...
 P_WIN_RIMS = 0.75  # ... the faces drawn across the gap in this share of the plans (type 3; without them type 4)
-P_WIN_ENDS = 0.5  # types 3 and 4, and type 2's box of a thin wall (2026-12-21): lines across the ends
+P_WIN_ENDS = 0.5  # types 3 and 4, and type 2's box of a thin wall: lines across the ends
 WIN_SUNK_BAND = True  # the band sunk into the gap, nothing across at the faces (types 1 and 2, a sunk band; the
-# looks t4_* without _rims): drawn (the author, 2026-12-29, on a real window of three lines sunk in a grey wall that
-# the network left unfound)
-# ... its label runs across the wall from its first line to its last and takes no paper beside them (the author, the
-# same day after v221: "labelled strictly by the window's first and last area, taking no emptiness"; to the street's
-# face of the wall for some hours before, v221 alone, docs/adr/0099)
+# looks t4_* without _rims), as a real window of three lines sunk in a grey wall
+# ... its label runs across the wall from its first line to its last and takes no paper beside them
 WIN_COL_SUNK = 0.2  # ... a real profile (WIN_COLUMNS) is such a window where the paper at each of its faces is this
 # share of the wall's thickness at least, two px at the network's input at least ...
 WIN_COL_SEEN = 235  # ... the paper there: every row lighter than this; darker is a line of the window, a pale one too
-# (2026-12-30: 200 until then, v222 -- the pale lines beside a dark one fell out of the label, down to 0.8 px across)
-P_WIN_BOSS = 0.0  # the band look: frame blocks at the ends of the band ... (0.3 before; out, the author, 2026-12-18: blocks by the wall ends merge with the wall)
+# (lower, the pale lines beside a dark one fall out of the label)
+P_WIN_BOSS = 0.0  # the band look: frame blocks at the ends of the band ... 0: blocks by the wall ends merge with the wall
 WIN_BOSS_HOLLOW = 0.5  # ... outlined boxes, paper inside, in this share of those plans
 P_WIN3_UNEVEN = 0.07  # type 3 with the wide paper at the faces (A25, G50): this share of its plans ...
 WIN3_INNER_W = (0.5, 0.5)  # ... 2 or 3 inner lines ...
@@ -103,23 +88,23 @@ WIN_THICK_T = 10  # "type 1's middle bar and knots" (R75): the knotted line in w
 WIN_THICK_KNOT_STEP = (1.5, 2.5)  # ... its knots: equal sections this many wall thicknesses long
 
 # ... the recipe: the lines against their wall, the paper and the network's input ...........................
-WIN_EDGES_T = 3.0  # (the author, 2026-12-30; 4 before: in a wall of 3 px only the looks that read wherever it lies)
+WIN_EDGES_T = 3.0  # in a wall of 3 px only the looks that read wherever it lies
 # "window lines against their wall and paper": a window only in a wall this many px thick at least ...
-WIN_BG_OVER = 95  # ~~120~~ (the author, 2026-12-24: a line of 160 is well seen on white) ... its lines this many levels
-# under the paper of the gap at least, as drawn ...
+WIN_BG_OVER = 95  # ... its lines this many levels under the paper of the gap at least, as drawn (a line of 160 is
+# well seen on white) ...
 WIN_LIGHT_OVER = 40  # Details, "the whole opening lighter than the wall": its light part this many levels over the wall's
-WIN_MIN_T = 1.0  # ... its gap this many thicknesses of its own wall long at least, a square (the author, 2026-12-24;
-# ~~2.0~~: 13% of the 3216 real windows are under 2, 7% under 1.5, in thick walls down to 1.0) ...
+WIN_MIN_T = 1.0  # ... its gap this many thicknesses of its own wall long at least, a square: 13% of the 3216 real
+# windows are under 2, 7% under 1.5, in thick walls down to 1.0 ...
 WIN_STEP = 2  # ... the lines this many hair widths apart (one of paper between) ...
 HAIR_SEEN = 0.9  # ... a hair this many px at the network's input at least
 WIN2_PAPER_MAX = 15.0  # type 2: the paper between its two lines this many px at the network's input at most -- the widest
-# of 527 real windows of two lines, in walls up to 23 px (the author, 2026-12-22: measured on the real drawings, a
-# picture over 1024 shrunk to 1024); a wall that leaves more holds no type 2
+# of 527 real windows of two lines, in walls up to 23 px (a picture over 1024 shrunk to 1024); a wall that leaves more
+# holds no type 2
 WIN3_PAPER_MAX = 17.0  # three lines (type 3, t3_k3): the paper between neighbours this many px at most --
-# the widest of 683 real windows of three lines, in walls up to 35 px (the author, 2026-12-22, as above)
-WIN_GAP_MAX = 3.0  # "the paper between a window's lines" (docs/adr/0026): at most this many times its thickest line;
-# not for the three symmetric lines of type 3 (the author, 2026-12-22: hairs, the paper as wide as the wall leaves), nor for
-# type 2 and the two lines sunk into a wall (the author, 2026-12-22, 2026-12-31)
+# the widest of 683 real windows of three lines, in walls up to 35 px, measured as above
+WIN_GAP_MAX = 3.0  # "the paper between a window's lines": at most this many times its thickest line; not for the three
+# symmetric lines of type 3 (hairs, the paper as wide as the wall leaves), nor for type 2 and the two lines sunk into a
+# wall
 WIN_THIN_T = 6.0  # "windows by the thickness of their wall": a wall under this many px at the network's input is thin ...
 P_WIN_THIN = 0.08  # ... of the windows placed there this share is kept ...
 _NET_LONG = 0.0  # the picture's long side at the network's input, set by _one_plan() before the walls (WINDOW_TABLES)
@@ -127,27 +112,22 @@ _NET_LONG = 0.0  # the picture's long side at the network's input, set by _one_p
 
 WIN_STEP_NET = 2.0  # ... the lines this many px from line to line at the network's input at least, on its pixels ...
 WIN_STEP_NET_FREE = 3.0  # ... and this many where they stand on no grid of pixels: two px of paper that stay white
-# between hair lines smeared over two pixels each, as in every picture of the spec (the author, 2026-12-17,
-# docs/adr/0040: at 2.0 the one px of paper was greyed to 145 by the lines, a window drawn as a dark bar; a mush window
-# keeps WIN_STEP_NET, grey through by its own rule, M02)
+# between hair lines smeared over two pixels each, as in every picture of the spec (at 2.0 the one px of paper is
+# greyed to 145 by the lines, a window drawn as a dark bar; a mush window keeps WIN_STEP_NET, grey through by its own
+# rule, M02)
 WIN_BAND_MIN = 3.0  # Details: a narrow band is this many px wide at least (two lines pressed together read as one)
 WIN_PAPER_TONE = 255.0  # "the background of a window": the sheet's paper from face to face
 WIN_INK_TONES = (0.0, 32.0, 64.0, 96.0, 128.0, 160.0)  # "the windows' lines against their wall (R78)": the tone of a
-# plan's window lines, one of six alike by the coin, 160 the lightest (the author, 2026-12-24: "160 is well seen on
-# white, the most; a step of 32 from 0 to 160"; ~~0, 60, 120~~; ~~one of ten offsets a plan over the darkest
-# of a solid / a grey wall, WIN_INK_SOLID -20..145, WIN_INK_GREY -30..105~~)
-P_WIN_PALE = 0.0  # ~~0.15~~ (the author, 2026-12-24: no line lighter than 120, WIN_INK_TONES) "pale windows": plans whose
-# windows, every one, are pale ...
-WIN_PALE_UNDER = (90.0, 120.0)  # ~~(40.0, 80.0)~~ ... their lines this many levels under the paper of the gap, one
-# depth a plan (the author, 2026-12-22: 90-120; at 40-80 after the blur of the sheet 38 of 141 windows' lines stood
-# under WIN_LINES_SEEN, at 90 14, at 120 8 -- as many as the plain windows) ...
+# plan's window lines, one of six alike by the coin, a step of 32; 160, the lightest, is still well seen on white
+P_WIN_PALE = 0.0  # "pale windows": plans whose windows, every one, are pale; 0: no line lighter than WIN_INK_TONES
+WIN_PALE_UNDER = (90.0, 120.0)  # ... their lines this many levels under the paper of the gap, one depth a plan (at
+# 40-80, after the blur of the sheet, 38 of 141 windows' lines stood under WIN_LINES_SEEN, at 90 14, at 120 8 -- as
+# many as the plain windows) ...
 WIN_LINES_SEEN = 38.0  # ... and at the network's input never less (a hair line thinner than a px is greyed by its
-# share): the palest real windows whose lines are still seen (the 47 windows of the real test set, 2026-12-22: under
-# ~38 levels between a line and the paper by it the window is a flat grey band; the author: "the sign of a window is
-# its structure")
-WIN_MUSH_TIGHT = 1.0  # "mush windows" (the author, 2026-12-20: not thrown, made): a window of type 3 or 5 in a grey
-# wall whose lines stand so close that this many px of paper at the network's input or less is left between two of
-# them -- ~~P_WIN_MUSH 0.5 of the plans with grey walls, P_WIN_MUSH_SOLID 0.1 with black walls alone~~ ...
+# share): the palest real windows whose lines are still seen (the 47 windows of the real test set: under ~38 levels
+# between a line and the paper by it the window is a flat grey band; the sign of a window is its structure)
+WIN_MUSH_TIGHT = 1.0  # "mush windows", made, not thrown: a window of type 3 or 5 in a grey wall whose lines stand so
+# close that this many px of paper at the network's input or less is left between two of them ...
 WIN_MUSH_POW = 2.0  # ... the degree a plan, 0 light to 1 heavy: a uniform to this power ...
 WIN_MUSH_BLUR = (0.3, 1.2)  # ... the strip blurred by this many px at the network's input, by the degree ...
 WIN_MUSH_LINES = (90.0, 20.0)  # ... its lines this many levels under the paper between them after the blur ...
@@ -157,9 +137,9 @@ WIN_MUSH_RING = 4  # ... the tone round it: the median of a ring this many px wi
 WIN_MUSH_ROUND = 20  # ... the wall left out: this many levels over its fill at least
 
 # ... the recipe: where windows stand (read by the plan: tools/training/generator/common/plan.py, order.py) ..........................
-WIN_MAX_N = 13.0  # "window lengths (R84)", the author, 2026-12-27: a window's gap thrown even from WIN_MIN_T to this
-# many thicknesses of its own wall, one number for every wall -- no table by the thickness (docs/adr/0080; 13: the
-# most of the real ones in a wall of 9 px at the input)
+WIN_MAX_N = 13.0  # "window lengths (R84)": a window's gap thrown even from WIN_MIN_T to this many thicknesses of its
+# own wall, one number for every wall, no table by the thickness (13: the most of the real ones in a wall of 9 px at
+# the input)
 P_WIN_ROW = 0.4  # "rows of small windows (R86)": of the windows followed by a pier, those that go on to a row ...
 WIN_ROW_N = (3, 4)  # ... of this many windows
 PIER_WIN = 0.5  # "piers between windows (R69)": the windows followed by a short pier and another window ...
@@ -179,11 +159,11 @@ P_BALCONY_CROSS = 0.5  # ... a cross in this share of them ...
 P_BALCONY_DOUBLE = 0.5  # ... a double outline in this share
 P_FACE_LINE = 0.3  # "a line along the outer face (R69)": plans with it ...
 FACE_LINE_WALLS = (1, 2)  # ... on this many outer walls with two windows or more
-P_SIDELIGHT = 0.6  # the doors' spec, docs/adr/0122 (the author, 2026-12-31): single doors, in an outer or an
-# inner wall alike, with narrow windows right next to them, where the wall has the room ...
+P_SIDELIGHT = 0.6  # the doors' spec: single doors, in an outer or an inner wall alike, with narrow windows right next
+# to them, where the wall has the room ...
 P_SIDELIGHT_TWO = 0.8  # ... at both jambs in this share of them, else at one, the hinge's or the arc's end alike
 P_AT_WIN = 1.0  # the furniture's spec, "anything right against a window" (R53): plans whose windows have no zone ...
-AT_ANY_GAP = True  # docs/adr/0121 (the author, 2026-12-31): in those plans the same for every other gap -- the swing
+AT_ANY_GAP = True  # in those plans the same for every other gap -- the swing
 # and the sliding doors, the openings, the empty passages: no zone before them, pieces against the face on either side
 AT_GAP_PAPER = (2.0, 10.0)  # ... hair widths of paper between such a piece and the face: its back is no line of the gap
 AT_WIN_OUT = 0.3  # ... this share of the windows of the outer walls a piece pressed to the outer face ...
@@ -192,11 +172,11 @@ AT_WIN_SMALL = 0.045  # ... a window this share of the sheet long or shorter is 
 AT_WIN_TOILET = 0.6  # ... this share of the small ones a toilet right against it, inside ...
 AT_WIN_TOILET_BIG = 0.2  # ... and this share of the larger ones
 AT_WIN_KINDS = ["table", "sofa", "armchair", "plant", "counter", "stairs", "coffee", "rug", "bin", "desk"]
-AT_WIN_FLUSH = 0.3  # ... besides (the author, 2026-12-17): of the windows of the outer walls, on each side apart, inside
+AT_WIN_FLUSH = 0.3  # ... besides: of the windows of the outer walls, on each side apart, inside
 # and outside, this share a piece of any furniture right against the face, no paper between ...
 AT_WIN_FLUSH_ALONG = (0.9, 1.4)  # ... this many window lengths long ...
 AT_WIN_CLOSET = 0.25  # ... and of the windows, inside, this share built-in cabinets in a row along the face, a few px
-# off it (ADR 0063, the author's drawing: a column of cabinets by the window, 2026-12-24; not the author's number) ...
+# off it (as a real drawing: a column of cabinets by the window) ...
 AT_WIN_CLOSET_ALONG = (1.0, 1.6)  # ... this many window lengths long ...
 AT_WIN_CLOSET_DEPTH = (0.35, 0.8)  # ... this many of the plan's single doors deep
 AT_WIN_FLUSH_TRIES = 8  # ... thrown again, a new piece, length and place, this many times at most where it finds no room
@@ -249,9 +229,7 @@ def window_look(rnd, want=None):
     want: a look of the table of window looks (tools/training/generator/windows/window_brushes.py: its fixed keys, and its continuous key with
     the range to throw it in) -- the type and its lines taken from it, the plan's other dice thrown as always; None:
     everything thrown (the same dice, in the same order, as before the table)"""
-    if want is None:  # the author's types the same share each (five a fifth each since 2026-12-29: the sunk window a
-        # type of its own, docs/adr/0099; four a quarter each before), within a type every brush alike (2026-12-21,
-        # WB.weights(); ~~every brush of the table alike~~, ~~the types by WIN_TYPES_W~~)
+    if want is None:  # the types the same share each, within a type every brush alike (WB.weights())
         looks = _table()[0]
         groups = sorted({WB.author_type(n) for n in looks})
         g = rnd.choice(groups)
@@ -262,14 +240,14 @@ def window_look(rnd, want=None):
             "bhollow": False, "sill": False, "sill_d": 0.0, "sill_over": 0.0, "sunk": False, "sunk_d": 0.0,
             "thick": False, "knots": False, "dash": False, "knot": 0.0, "wide": 0.0,
             "pale": rnd.uniform(*WIN_PALE_UNDER), "balcony": rnd.random() < P_WIN_BALCONY,  # R47
-            "ink": rnd.randrange(len(win_inks()))}  # R78: which of the tones (2026-12-24)
+            "ink": rnd.randrange(len(win_inks()))}  # R78: which of the tones
     if typ == 1:  # the faces and a middle of another make: a dark bar (R01, R15), a hair line with knots along it (A9)
-        # or at its ends (A6) (spec_simulator_windows_from_pictures, 2026-12-20)
+        # or at its ends (A6) (spec_simulator_windows_from_pictures)
         mid = ("knots" if fixed["knots"] else "bar" if fixed["thick"] else "dash") if want else rnd.choices(
             ("bar", "knots", "dash"), WIN1_MID_W)[0]
         look.update(thick=mid in ("knots", "bar"), knots=mid == "knots", dash=mid == "dash")
-        if mid == "bar":  # type 1 (~~type 3~~ 2026-12-21, back the same day): type 3's small squares on the bar
-            # too (the author, his crop of a bar with knots along it), the same share and sizes
+        if mid == "bar":  # type 1: type 3's small squares on the bar too (a bar with knots along it), the same share
+            # and sizes
             look["sq"] = rnd.uniform(*WIN3_SQ_STEP) if rnd.random() < P_WIN3_SQ else 0.0
             look["sqk"] = rnd.random() ** 2
         if mid == "knots":
@@ -278,11 +256,9 @@ def window_look(rnd, want=None):
     elif typ == 2:  # the two faces alone
         look["k"] = 2
         if ckey == "wide":  # in a thin wall a box wider than it, out past both faces alike or past one alone, either
-            # (the author, 2026-12-21)
             look["wide"] = rnd.uniform(*rng)
             look["wside"] = rnd.choice((-1, 1)) if fixed.get("wside") else 0
-            look["ends"] = rnd.random() < P_WIN_ENDS  # the box closed by a frame: a line across at each end (the
-            # author, 2026-12-21, his crop)
+            look["ends"] = rnd.random() < P_WIN_ENDS  # the box closed by a frame: a line across at each end
     elif typ == 3 and (fixed.get("uneven") if want else rnd.random() < P_WIN3_UNEVEN):  # the faces and an inner
         # group, wide paper at each face
         look.update(k=fixed["k"] if want else rnd.choices((2, 3), WIN3_INNER_W)[0],
@@ -293,7 +269,7 @@ def window_look(rnd, want=None):
             look["wide"] = rnd.uniform(*(rng if want else WIN3_WIDE_T))
     elif typ == 5:  # a cluster in the middle, the faces drawn across the gap; a sill box off a face may stand there
         look.update(k=fixed["k"] if want else rnd.choices((3, 4), WIN5_LINES_W)[0], rims=True, inset=0.0,
-                    face=rnd.uniform(-1.0, 1.0))  # anywhere between the faces (the author, 2026-12-20: not bound to the middle)
+                    face=rnd.uniform(-1.0, 1.0))  # anywhere between the faces, not bound to the middle
         look["boss"] = rnd.random() < P_WIN5_BOSS
         look["bhollow"] = look["boss"] and rnd.random() < WIN_BOSS_HOLLOW
         look["glass"] = rnd.uniform(*WIN5_GLASS) if rnd.random() < P_WIN5_GLASS else 0.0
@@ -315,37 +291,37 @@ def window_look(rnd, want=None):
             look.update(sunk=True, sunk_d=rnd.uniform(*WIN_SUNK_DEPTH))
     if typ in (3, 4):
         look["ends"] = rnd.random() < P_WIN_ENDS
-        # joints across the window, sections each labelled (the author, 2026-12-20; ADR 0035 had withdrawn R48)
+        # joints across the window, a span labelled whole
         look["joints"] = rnd.randint(*WIN_JOINTS) if rnd.random() < P_WIN_JOINTS else 0
-        if typ == 4 and not look["rims"]:  # the author, 2026-12-20: no joints in a sunk band (type 4) -- a post there
+        if typ == 4 and not look["rims"]:  # no joints in a sunk band (type 4) -- a post there
             look["joints"] = 0  # breaks the pitch, none of the crops of the table has it
         look["jkind"] = rnd.choice(WIN_JOINT_KINDS)
-        if typ == 3:  # small squares on the inner lines (the author, 2026-12-20)
+        if typ == 3:  # small squares on the inner lines
             look["sq"] = rnd.uniform(*WIN3_SQ_STEP) if rnd.random() < P_WIN3_SQ else 0.0
             look["sqk"] = rnd.random() ** 2  # their size, 0 a dot three line widths on the middle of the inner lines to
-            # 1 the largest (a px of paper left to the outer lines), the small more often (the author, 2026-12-20)
-    if WIN_COLUMNS:  # the plan's real drawing whose window columns it takes (docs/adr/0069), and whether the plan's
+            # 1 the largest (a px of paper left to the outer lines), the small more often
+    if WIN_COLUMNS:  # the plan's real drawing whose window columns it takes, and whether the plan's
         # windows take them or the formulas (P_WIN_BRUSH)
         look["cols"] = rnd.randrange(len(win_columns()))
         look["brush"] = rnd.random() < P_WIN_BRUSH
     return look
 
 
-import window_brushes as WB  # docs/adr/0043: the window looks each wall holds, reckoned at design time
+import window_brushes as WB  # the window looks each wall holds, reckoned at design time
 _WB_TABLE = WB.load()
 
-WIN_COLUMNS = True  # docs/adr/0069 (the author, 2026-12-25): a window drawn by a column of pixels across a real
-# window, stretched along the gap -- tools/training/generator/windows/window_columns.json: the windows of the real train and val
-# drawings and of the author's two of 2026-12-25, one list a drawing, each column the rows face to face at the
+WIN_COLUMNS = True  # a window drawn by a column of pixels across a real
+# window, stretched along the gap -- tools/training/generator/windows/window_columns.json: the windows of the real
+# drawings, one list a drawing, each column the rows face to face at the
 # network's input; those darker than their wall's fill and those of grey fill with lines at the faces only left out
 # (spec_simulator_windows_from_pictures, "The brush"); a plan takes one drawing, each window the column nearest to its
 # wall's thickness
 _COLS = []
-P_WIN_BRUSH = 0.5  # docs/adr/0069 (the author, 2026-12-25: "for the walls we kept the formulas, 50 to 50; for the
-# windows the same"): of the plans, this share draw their windows by the real profiles, the rest by the formulas
-WIN_END_MAX = 0.4  # ... the two ends of a window no more than this share of its gap (the author: no slits) ...
+P_WIN_BRUSH = 0.5  # of the plans, this share draw their windows by the real profiles, the rest by the formulas, as the
+# walls do
+WIN_END_MAX = 0.4  # ... the two ends of a window no more than this share of its gap: no slits ...
 WIN_MID_MIN = 1.0  # ... and the middle between ends and joints this many thicknesses long at least
-WIN_COL_DARK = 150.0  # ... and the darkest line of its middle no paler than this (the author, 2026-12-27): a line
+WIN_COL_DARK = 150.0  # ... and the darkest line of its middle no paler than this: a line
 # paler than that, split between two px of the sheet, came out all but white under its label: 33 of 1000 thrown windows,
 # none at 150, one at 170
 WIN_COL_TOL = 0.25  # a window of the plan's drawing within this share of the gap's thickness (1 px at least), else
@@ -421,7 +397,7 @@ def win_brush(look, T, L, rnd):
             parts = []
     return _seen_rows(_rows(w["c"], n)), sorted(parts, key=lambda r: r[0])
 
-# The window tables (the author, 2026-12-23: "the power of Python", not the JSON's numbers alone): an array indexed by
+# The window tables, in Python and not the JSON's numbers alone: an array indexed by
 # the size of the picture at the network's input (SIZE_FROM[i]: its long side from this many px), each size a table
 # {the wall's thickness at the input, whole px: its brush function}; a function (T, hair, grid) -> {"looks": the row
 # of window looks the wall holds -- name: [] or the continuous key's range --, "paper": the widest paper between two
@@ -446,7 +422,7 @@ WINDOW_TABLES = [
         36: JSON, 37: JSON, 38: JSON, 39: JSON, 40: JSON, 41: JSON, 42: JSON, 43: JSON,
         44: JSON, 45: JSON, 46: JSON,
     },
-    {  # 1: 960 px and more -- 22 real drawings of 1024-1430 px, 161 windows (the author, 2026-12-23)
+    {  # 1: 960 px and more -- 22 real drawings of 1024-1430 px, 161 windows
         3: P9, 4: P9, 5: P9, 6: P9, 7: P9, 8: P9, 9: P9, 10: P9, 11: P9,
         12: P9, 13: P9, 14: P9, 15: P9, 16: P9, 17: P9, 18: P9, 19: P9,
         20: NO, 21: NO, 22: NO, 23: NO, 24: NO, 25: NO, 26: NO, 27: NO,
@@ -491,7 +467,7 @@ def wall_wkeys(wl):
 
 
 def wall_rows(hair, grid):
-    """the dictionary of the walls' thicknesses for a sheet (docs/adr/0043, the author, 2026-12-18): its hair at the
+    """the dictionary of the walls' thicknesses for a sheet: its hair at the
     network's input and its grid -> {T: the table's row} for every whole T of the table"""
     hs = sorted({min(max(round(math.floor(hair * 10 + 1e-6) / 10, 1), 0.9), 2.0),
                  min(max(round(math.ceil(hair * 10 - 1e-6) / 10, 1), 0.9), 2.0)})
@@ -516,7 +492,7 @@ def wall_pair(x_out, x_in, hair, grid, look):
         v = r[name]
         return not v or key is None or key == "wide" and T >= WIN_THIN_T and look["type"] == 3 or v[0] <= look[key] <= v[1]
 
-    top = int(OBJ_PX["wall"][1])  # no wall thicker is drawn (the author, 2026-12-30)
+    top = int(OBJ_PX["wall"][1])  # no wall thicker is drawn
     cand = [T for T in range(WB.TS[0], top + 1) if holds(T)] or \
            [T for T in range(WB.TS[0], top + 1) if rows[min(T, WB.TS[-1])]]
     T_out = min(cand, key=lambda T: (abs(T - x_out), T)) if cand else min(max(WB.TS[0], int(round(x_out))), top)
@@ -579,12 +555,12 @@ def table_holds(wl, look):
     key = _table()[0][name][1]
     if key == "wide" and wl.t * (_TSCALE or 1.0) >= WIN_THIN_T:
         return look["type"] == 3  # a thick wall draws the plan's box as plain type 3 (wide_wall()); type 2's box: none
-        # there, as type 2 (2026-12-21)
+        # there, as type 2
     return not rng or key is None or rng[0] <= look[key] <= rng[1]
 
 
 def table_look(walls, need, rnd):
-    """"One look a plan", 3-4 by the table (docs/adr/0043): one of the looks the table holds in `need` of the walls at
+    """"One look a plan", 3-4 by the table: one of the looks the table holds in `need` of the walls at
     least, thrown once by the recipe's shares, its continuous key inside the range those walls hold -> want for
     window_look(rnd, want), or None: the table holds no look in so many walls"""
     looks, w = _table()
@@ -606,30 +582,30 @@ def table_look(walls, need, rnd):
 
 def mush_look(look):
     """mush windows: never a dark frame -- the plan's look with no sill box and no frame sunk into the wall ends; a
-    joint across a window is never drawn (ADR 0035); the frame blocks of a band narrower than the wall stay, made
+    joint across a window is never drawn; the frame blocks of a band narrower than the wall stay, made
     mush with it"""
     return dict(look, sill=False, sunk=False, mush=True, joints=0)  # one strip: no joint across the whole gap (a pier
-    # of the wall, the window read as two -- the author, 2026-12-16)
+    # of the wall, the window read as two)
 
 
-WIN_MUSH_MADE = False  # the author, 2026-12-22: "no forced grey fill in windows at all; mush comes only of thin lines
-# drawn close, and they are never so pale that drawn close the eye loses the structure" (WIN_LINES_SEEN)
+WIN_MUSH_MADE = False  # no forced grey fill in windows: mush comes only of thin lines drawn close, and they are never
+# so pale that drawn close the eye loses the structure (WIN_LINES_SEEN)
 _MUSH_OK = False  # the plan's walls take mush windows (mush_plan()), set by dress_walls()
 
 
 def mush_plan(wlook):
     """mush windows: whether a plan of the walls' look `wlook` (wall_look()) takes them at all -- one style a drawing
-    (the author, 2026-12-18): only where the outer walls are drawn "realistic" themselves, a grey with the stripes of
+    (one style a drawing): only where the outer walls are drawn "realistic" themselves, a grey with the stripes of
     R95, a black with the faint pattern of R44; and a wall with room for the lines of the lightest mush (mush_room())"""
     tones, faint = wlook["tones"], wlook["faint"]
     stripes = random.Random(_STRIPES).choices(STRIPE_KINDS, STRIPE_KIND_W)[0] != "none"
     ok = (tones[0] is not None and stripes) or (tones[0] is None and faint[0] is not None)
-    ok = ok and WIN_MUSH_MADE  # 2026-12-22: no mush made at all
+    ok = ok and WIN_MUSH_MADE  # off: no mush made at all
     return ok and mush_room(tones[0] if tones[0] is not None else wlook["ink"])
 
 
 def _tight3(wl, look):
-    """the author, 2026-12-20 (his crop of a thin grey wall: type 3, its lines under two px of paper apart): a grey wall
+    """a thin grey wall with type 3, its lines under two px of paper apart: a grey wall
     of a mush plan that cannot hold the plain lines of type 3 holds them pressed to WIN_MUSH_TIGHT px of paper -- the
     window made mush (sheet: window_tight()) -> the mush look to reckon it by, or None"""
     if not (_MUSH_OK and look.get("type") == 3 and not look.get("uneven") and not look.get("wide")
@@ -639,7 +615,7 @@ def _tight3(wl, look):
 
 
 def window_tight(wl, a, b, look):
-    """mush windows (the author, 2026-12-20): does the window of the look in the gap [a, b] of wl lay two of its lines
+    """mush windows: does the window of the look in the gap [a, b] of wl lay two of its lines
     WIN_MUSH_TIGHT px of paper apart or closer at the network's input -- reckoned as draw_window() reckons it; a
     wall that holds type 3 only so (_tight3(), wl.tight) always"""
     if getattr(wl, "tight", False):
@@ -659,7 +635,7 @@ def window_tight(wl, a, b, look):
 
 def mush_room(fill, paper=WIN_PAPER_TONE):
     """mush windows: a wall of this fill leaves room for the lines of the lightest mush (WIN_MUSH_LINES[0] under the
-    paper between them, never under the fill) -- else the plan draws no mush (the author, 2026-12-18)"""
+    paper between them, never under the fill) -- else the plan draws no mush"""
     return paper - fill >= WIN_MUSH_LINES[0] + WIN_MUSH_ROUND
 
 
@@ -697,8 +673,8 @@ def _widen(w, whole):
 def _equal(x0, x1, k, h, whole, cap=True):
     """k equal lines at an equal step over [x0, x1], the outer edges of the outer two on x0 and x1: hair lines, or
     where that leaves more paper than WIN_GAP_MAX of a line, lines of the least width that keeps it -- a quarter of
-    their step, a line on a face thickened inward (docs/adr/0026) -> ([(x, w)], the step). No step of
-    its own for any line (the author, 2026-12-31, docs/adr/0115). cap False: hair lines whatever the paper (the three symmetric lines of type 3, the author, 2026-12-22)"""
+    their step, a line on a face thickened inward -> ([(x, w)], the step). No step of its own for any line. cap False:
+    hair lines whatever the paper (the three symmetric lines of type 3)"""
     top = 1.0 / (k - 1)
     w = h
     if cap and (x1 - x0 - w) * top - w > WIN_GAP_MAX * w:
@@ -714,18 +690,18 @@ def _paper(ls):
 
 def _face(reveal, wb, h, whole):
     """the width of a face line across the gap, `reveal` from the face to the nearest line (wb wide) of the band: a
-    hair, or thickened inward until the paper between them is within WIN_GAP_MAX of the thicker (docs/adr/0026)"""
+    hair, or thickened inward until the paper between them is within WIN_GAP_MAX of the thicker"""
     return h if reveal - h <= WIN_GAP_MAX * max(h, wb) else _widen(reveal / (1 + WIN_GAP_MAX), whole)
 
 
 def _uneven(T, k, r, h, whole):
     """type 3 with the wide paper at the faces: the faces and k inner lines at an equal step s about the axis, the
-    paper at each face r steps wide, every line of the least width that keeps docs/adr/0026 -> (s, the faces' width,
+    paper at each face r steps wide, every line of the least width that keeps WIN_GAP_MAX -> (s, the faces' width,
     the inner lines' width)"""
     n = 2 * r + k - 1  # the steps the papers take; the rest of T is ink
 
     def widths(s):  # a face thickened where its paper asks for it, the inner group as wide with it: the outer lines
-        # never heavier than the inner ones (the author, 2026-12-18: "the same or weaker")
+        # never heavier than the inner ones: the same or weaker
         wb = h if s - h <= WIN_GAP_MAX * h else _widen(s / (1 + WIN_GAP_MAX), whole)
         wf = h if r * s <= WIN_GAP_MAX * max(h, wb) else _widen(r * s / WIN_GAP_MAX, whole)
         return min(wf, max(wf, wb)), max(wf, wb)
@@ -751,7 +727,7 @@ def _apart(lines, h, whole=1.0, mush=False):
 def _win_box(look, T, Tn):
     """R22, G63: the edges of the lines' box across a gap T px (Tn at the network's input): the faces, or in a thin wall
     of a look that draws it a box wider than the wall, out past both faces alike, or for type 2 past one face alone,
-    the other flush (look["wside"], the author, 2026-12-21)"""
+    the other flush (look["wside"])"""
     if not (look.get("wide") and Tn < WIN_THIN_T):
         return 0.0, T
     bw = look["wide"] * Tn
@@ -771,12 +747,11 @@ def _reckon(look, T, Tn, h, whole):
     if Tn < WIN_EDGES_T:
         return None
     step = max(WIN_STEP_NET_FREE if not whole and not look.get("mush") else WIN_STEP_NET, WIN_STEP * h)  # _apart()'s
-    if typ == 2:  # two lines at the faces, in a wall of any thickness (the author, 2026-12-22: types 2 and 3 in thick
-        # walls too; ~~in a thin wall alone, or where three flush lines cannot stand apart, docs/adr/0041~~); hair
-        # lines, the paper between them as wide as the wall leaves (no cap of docs/adr/0026, as type 3's three lines)
+    if typ == 2:  # two lines at the faces, in a wall of any thickness; hair lines, the paper between them as wide as
+        # the wall leaves (no WIN_GAP_MAX cap, as type 3's three lines)
         x0, x1 = _win_box(look, T, Tn)
         ls, s = _equal(x0, x1, 2, h, whole, cap=False)
-        if _paper(ls) > WIN2_PAPER_MAX + 1e-9:  # wider than any real one (the author, 2026-12-22)
+        if _paper(ls) > WIN2_PAPER_MAX + 1e-9:  # wider than any real one
             return None
         lines, band = [(x, w, "line") for x, w in ls], (x0, x1, 2)
     elif typ == 1:  # the faces and a middle on the axis; the knotted line in a wall thick enough for it (R75)
@@ -793,17 +768,15 @@ def _reckon(look, T, Tn, h, whole):
             return None
     elif typ == 3:  # equal lines flush with the gap; in a thin wall of a plan that draws it, over a box wider than it
         x0, x1 = _win_box(look, T, Tn)  # R22, G63
-        # the three symmetric lines (the author's type 3): hair lines, the paper between them as wide as the wall
-        # leaves -- no cap of docs/adr/0026 (the author, 2026-12-22: the real ones in thick walls are hairs with wide
-        # paper, ours were drawn as heavy black bars)
+        # the three symmetric lines: hair lines, the paper between them as wide as the wall leaves -- no WIN_GAP_MAX
+        # cap (the real ones in thick walls are hairs with wide paper, not heavy black bars)
         cap = not (k == 3 and not look.get("wide"))
         ls, s = _equal(x0, x1, k, h, whole, cap)
-        if k == 3 and _paper(ls) > WIN3_PAPER_MAX + 1e-9:  # wider than any real one (the
-            # author, 2026-12-22)
+        if k == 3 and _paper(ls) > WIN3_PAPER_MAX + 1e-9:  # wider than any real one
             return None
         if not cap and k == 3 and whole and s < WIN_STEP_NET_FREE - 1e-9:  # the three symmetric lines in a thin wall: the middle
-            # on a whole pixel, the steps uneven by one (2 and 3 in a wall of 6 px; the author, 2026-12-22, his crop
-            # of three hair lines in a wall of 6 px)
+            # on a whole pixel, the steps uneven by one (2 and 3 in a wall of 6 px, as three real hair lines in a wall
+            # of 6 px)
             m = x0 + math.floor((ls[1][0] - x0) / whole + 1e-9) * whole
             snap = [ls[0], (m, ls[1][1]), ls[2]]
             if all(y - (x + w) >= w - 1e-9 for (x, w), (y, _) in zip(snap, snap[1:])):  # where the paper beside it
@@ -825,14 +798,14 @@ def _reckon(look, T, Tn, h, whole):
             return None
         x0 = step + (room - bw) * (1 + look["face"]) / 2
         pair = k == 2 and not look["rims"]  # two lines sunk into the wall: hairs, the paper between them as wide as the
-        # band leaves, as type 2's (the author, 2026-12-31, docs/adr/0026)
+        # band leaves, as type 2's
         ls, s = _equal(x0, x0 + bw, k, h, whole, cap=not pair)
         if pair and _paper(ls) > WIN2_PAPER_MAX + 1e-9:
             return None
         lines, band = [(x, w, "line") for x, w in ls], (x0, x0 + bw, k)
         if look["rims"]:  # the faces across the gap: type 3; a face thickened inward where its paper asks for it
-            # (docs/adr/0026), the band's lines as wide with it: the outer lines never heavier than the inner ones
-            # (the author, 2026-12-18: "the same or weaker")
+            # (WIN_GAP_MAX), the band's lines as wide with it: the outer lines never heavier than the inner ones, the
+            # same or weaker
             f0, f1 = _face(x0, ls[0][1], h, whole), _face(T - x0 - bw, ls[0][1], h, whole)
             if typ == 5:  # the cluster: hair faces with wide paper to it, as its originals (A20, A22, R06, G24)
                 f0 = f1 = ls[0][1]
@@ -852,15 +825,15 @@ def _reckon(look, T, Tn, h, whole):
                 ls, s = _equal(0.0, T, k + 2, h, whole)
                 lines, band = [(x, w, "line") for x, w in ls], (0.0, T, k + 2)
     if not _apart(lines, h, whole, look.get("mush", False) or look.get("tight", False)):  # the three symmetric
-        # lines 2 px apart off the pixels' grid too, as a mush window's (the author, 2026-12-22: three lines in 6 px)
+        # lines 2 px apart off the pixels' grid too, as a mush window's (three lines in 6 px)
         return None
     if any(y - (x + w) < max(w, v) - 1e-9 for (x, w, _), (y, v, _) in zip(lines, lines[1:])):  # a line never wider
-        # than the paper beside it (the author, 2026-12-18: slits between heavy lines, the outer ones merged with the
+        # than the paper beside it (slits between heavy lines, the outer ones merged with the
         # wall -- a wall to the eye): such a look is not held in this wall
         return None
     inner = [w for _, w, _ in lines[1:-1]]
-    if inner and max(lines[0][1], lines[-1][1]) > max(inner) + 1e-9:  # the outer lines never the heaviest (the author,
-        # 2026-12-18: "a thick line only in the middle -- a cluster; the outer lines the same or of smaller weight"):
+    if inner and max(lines[0][1], lines[-1][1]) > max(inner) + 1e-9:  # the outer lines never the heaviest: a thick
+        # line only in the middle -- a cluster; the outer lines the same or of smaller weight:
         # a face thickened inward to keep its paper (_face(), _uneven()) -- the wall does not hold the look
         return None
     sill = None
@@ -924,19 +897,18 @@ def window_band(t, look):
 
 def win_inks():
     """the tones a plan's window lines are thrown from: WIN_INK_TONES darker than the darkest floor (FLOOR_TONE), so
-    that a window's line never melts into a room's floor beside it (the author, 2026-12-24)"""
+    that a window's line never melts into a room's floor beside it"""
     return tuple(t for t in WIN_INK_TONES if t < FLOOR_TONE[0])
 
 
 def window_ink(look, style, ink, tone):
     """the recipe's "the windows' lines against their wall" (R78): the tone of the look's lines, one of WIN_INK_TONES
-    whatever the wall (the author, 2026-12-24; ~~the look's offset over the darkest of the wall of this style, its ink
-    and its grey~~), under the gap's paper by WIN_BG_OVER at least"""
+    whatever the wall, under the gap's paper by WIN_BG_OVER at least"""
     return int(min(win_inks()[look["ink"]], WIN_PAPER_TONE - WIN_BG_OVER))
 
 
 def thin_ink(ink):
-    """one manner a plan (the author, 2026-12-18: "usually every line of a drawing is in one style"): the tone of its
+    """one manner a plan (usually every line of a drawing is in one style): the tone of its
     thin lines -- the windows, their sills, the balconies, the furniture -- the pale windows' in a pale plan, else
     `ink`, the walls'"""
     return int(WIN_PAPER_TONE - pale_depth(_WINLOOK)) if pale_wall(0) else int(ink)
@@ -945,7 +917,7 @@ def thin_ink(ink):
 def _drawn_ink(look, ink):
     """the tone a window's lines are drawn in: `ink` under the gap's paper by WIN_BG_OVER at least; in a pale plan the
     look's depth under the paper; a hair line coming to the network's input thinner than a px darker, so that it is
-    seen there WIN_LINES_SEEN under the paper at least (the author, 2026-12-24: kept with the three tones)"""
+    seen there WIN_LINES_SEEN under the paper at least"""
     if pale_wall(0):
         return int(WIN_PAPER_TONE - pale_depth(look))
     net = min(1.0, max(1e-3, _HAIR * _TSCALE))
@@ -954,7 +926,7 @@ def _drawn_ink(look, ink):
 
 def pale_depth(look):
     """a pale plan's lines under the paper as drawn: the look's depth, deeper where a hair line comes to the network's
-    input thinner than a px and would be seen less than WIN_LINES_SEEN (the author, 2026-12-22)"""
+    input thinner than a px and would be seen less than WIN_LINES_SEEN"""
     net = min(1.0, max(1e-3, _HAIR * _TSCALE))
     return min(WIN_PAPER_TONE, max(look["pale"], WIN_LINES_SEEN / net))
 
@@ -968,8 +940,8 @@ def _levels(profile):
 
 
 def _gap_profile(look, lay, t, L, ink):
-    """the profile across the gap of a window L px long in a wall t px thick, [(px, level)] from face to face, as the
-    author measures it ("the mean brightness of the window over the whole area of the gap"): across every strip
+    """the profile across the gap of a window L px long in a wall t px thick, [(px, level)] from face to face: the
+    mean brightness of the window over the whole area of the gap. Across every strip
     between two edges of what the window lays there (_parts(): its lines, its joints, the lines across its ends, its
     frame blocks, its knots) the mean along the gap -- the paper less the share of its length under ink"""
     g, paper = _TSCALE or 1.0, float(WIN_PAPER_TONE)
@@ -1047,7 +1019,7 @@ def window_in(wl, look):
 
 
 def ink_offsets(walls, look, need):
-    """R78 by the walls' tones (the author, 2026-12-18: no fitting at run time, the tones too): the offsets of the ten
+    """R78 by the walls' tones (no fitting at run time, the tones too): the offsets of the ten
     a plan throws its windows' lines by over the darkest of the wall, kept where the whole opening stays lighter than
     the wall (Details) in `need` of the walls at least -> their indices; the look itself is not changed"""
     return [k for k in range(len(win_inks()))
@@ -1058,7 +1030,7 @@ def wide_wall(t, look):
     """R22, G63: whether the windows of a wall t px thick are a box wider than it -- a plan of type 3 that draws them
     so, and a thin wall"""
     return look.get("type") in (2, 3) and not look.get("uneven") and look.get("wide", 0.0) > 0 and \
-        t * _TSCALE < WIN_THIN_T  # type 2 too (the author, 2026-12-21)
+        t * _TSCALE < WIN_THIN_T  # type 2 too
 
 
 def window_type(t, look, band):
@@ -1089,7 +1061,7 @@ def plan_windows(walls, look):
             del wl.win[ab]
         wl.cuts = [c for c in wl.cuts if c[2] != "window" or c[:2] in keep]
         wl.wfull = bool(look.get("uneven"))  # the image entry: an inner group labelled face to face is no band
-        wl.wbox = look.get("type") == 2  # type 2's box of a thin wall labelled face to face of the box (2026-12-21)
+        wl.wbox = look.get("type") == 2  # type 2's box of a thin wall labelled face to face of the box
         wl.bare, wl.pale, wl.thick, wl.sunk, wl.sillbox, wl.wlw = set(), set(), {}, {}, {}, {}
         wl.mid = {}
 
@@ -1209,7 +1181,7 @@ def _parts(look, lay, T, t, L, q, whole, h):
         return q(w) - q(0.0)
 
     def span(x, w):  # a line on a grid of pixels: whole ones wide, all of a width alike, each held at the face it is
-        # nearer to -- one at the far face kept off the wall's edge (the author, 2026-12-18: a window's lines of mixed
+        # nearer to -- one at the far face kept off the wall's edge (a window's lines of mixed
         # weight; its start alone was snapped, the far line ran half a pixel into the face and read twice as heavy)
         if not whole:
             return q(x), q(x + w)
@@ -1220,12 +1192,12 @@ def _parts(look, lay, T, t, L, q, whole, h):
     rows = [(*span(x, w), role) for x, w, role in lay["lines"]]
     x0, x1, _ = lay["band"]
     b0, b1 = edge(x0), edge(x1)
-    flush, box = x0 <= 0.0 and x1 >= T, x0 < 0.0 or x1 > T  # box: out past a face, one or both (2026-12-21)
+    flush, box = x0 <= 0.0 and x1 >= T, x0 < 0.0 or x1 > T  # box: out past a face, one or both
     narrow = _narrow(look) and not flush
     lw = next(q1 - q0 for q0, q1, role in rows if role != "face")
     e = look["sunk_d"] * t if narrow and look.get("sunk") else 0.0
     fl = min(b1 - b0, e)
-    rects, knots, mid = [], None, None  # mid: type 1's middle across (the label's, the author, 2026-12-20)
+    rects, knots, mid = [], None, None  # mid: type 1's middle across (the label's)
 
     def outline(s0, s1, q0, q1):  # a box of lines lw wide, inside it
         rects.extend(((s0, s1, q0, q0 + lw), (s0, s1, q1 - lw, q1), (s0, s0 + lw, q0, q1), (s1 - lw, s1, q0, q1)))
@@ -1264,26 +1236,26 @@ def _parts(look, lay, T, t, L, q, whole, h):
                 rects.append((s0, s0 + b1 - b0, b0, b1))
     glass = (b0 + lw, b1 - lw) if look.get("glass") and narrow and b1 - b0 > 2 * lw else None
     inner = [r for r in rows if r[2] != "face"][1:-1] if window_type(t, look, (0, 0, 0)) == 3 else []
-    if not inner and _mid(look) == "bar" and mid:  # the bar (type 1, back from type 3 2026-12-21): its squares on it
+    if not inner and _mid(look) == "bar" and mid:  # the bar (type 1): its squares on it
         inner = [(mid[0], mid[1], "mid")]
     if look.get("sq") and inner:  # small squares across the inner lines, short of the outer two by half the paper
-        # between (the author, 2026-12-20): a frame's knots, no joint -- the sections and the label as without them
+        # between: a frame's knots, no joint -- the sections and the label as without them
         outer = [r for r in rows if r[2] != "face"]
         px = wide(1.0)  # a px of the network's input in the drawing
-        # the paper to each outer line: a px of it always left white, never crossed (the author, 2026-12-20: across a
+        # the paper to each outer line: a px of it always left white, never crossed (across a
         # tight window of three lines a square reads as a joint -- two sections)
         g0, g1 = max(0.0, (inner[0][0] - outer[0][1] - px) / 2), max(0.0, (outer[-1][0] - inner[-1][1] - px) / 2)
         m0, m1 = inner[0][0] - g0, inner[-1][1] + g1  # the largest
         cm, big = (m0 + m1) / 2, (m1 - m0) / 2
-        bar = inner[0][2] == "mid"  # the bar's squares by their own rule (WIN1_BAR_SQ, the author, 2026-12-21)
+        bar = inner[0][2] == "mid"  # the bar's squares by their own rule (WIN1_BAR_SQ)
         big = big if bar else min(big, (outer[-1][0] - outer[0][1]) / 6)  # type 3: a side a third of the paper between the outer lines at
-        # most: as much white each side as the square (the author, 2026-12-22: squares filling the whole window)
+        # most: as much white each side as the square, never squares filling the whole window
         half = min(big, 1.5 * lw + (big - 1.5 * lw) * look.get("sqk", 1.0))
-        if inner[0][2] == "mid":  # the bar's squares: WIN1_BAR_SQ of its widths, small (the author, 2026-12-21)
+        if inner[0][2] == "mid":  # the bar's squares: WIN1_BAR_SQ of its widths, small
             half = min(big, WIN1_BAR_SQ * (inner[0][1] - inner[0][0]) / 2)
         q0, q1 = cm - half, cm + half
         bounds = [0.0] + sorted(look.get("jpos", ())) + [L] if big >= (lw / 2 if bar else 1.5 * lw) - 1e-6 else [0.0]  # no room for the
-        # smallest square: none (the author, 2026-12-22; ~~half a line~~)
+        # smallest square: none
         for u, v in zip(bounds, bounds[1:]):
             n = max(1, int(round((v - u) / max(look["sq"] * t, WIN3_SQ_MIN / (_TSCALE or 1.0)))) - 1)
             for j in range(n):
@@ -1323,21 +1295,20 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None, room=None):
                       ("wlw", dict)):
         if not hasattr(wl, name):
             setattr(wl, name, new())
-    wl.wbox = look.get("type") == 2  # type 2's box labelled face to face of the box (2026-12-21)
+    wl.wbox = look.get("type") == 2  # type 2's box labelled face to face of the box
     wl.sillbox.pop((a, b), None)
     fig = getattr(wl, "fig", {}).get((a, b))
     qa, qb = -t / 2, t / 2
     if fig:
         qa, qb = (qa, fig[1]) if fig[0] > 0 else (fig[1], qb)
         look = dict(look, wide=0.0, sunk=False, sill=False)
-    if room and look.get("sill"):  # the sill box off the face into the room, never to the street (the author,
-        # 2026-12-18); the band where it stands (room: the sign of the room's side across the wall)
+    if room and look.get("sill"):  # the sill box off the face into the room, never to the street; the band where it
+        # stands (room: the sign of the room's side across the wall)
         look = dict(look, sill_side=room)
     T, h, whole, q = _across(wl, qa, qb)
     lay = _reckon(look, T, (qb - qa) * (_TSCALE or 1.0), h, whole)
     if lay is None and look.get("mush"):  # the mush is thrown after the walls got their windows (window_band(), not
         # mush): its own step may not fit where the plain look did -- drawn by the plain look's lines, made mush after
-        # (v101.23 stopped at 86% on such a type 4)
         lay = _reckon(dict(look, mush=False), T, (qb - qa) * (_TSCALE or 1.0), h, whole)
     if lay is None:
         raise ValueError(f"a window in a wall that cannot hold the plan's look: t {t:.2f}, look {look}")
@@ -1350,15 +1321,14 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None, room=None):
 
     ja, jb = a - 0.5, b + 0.5  # the jambs: the gap's fill takes half a pixel past [a, b], as past each face
     nj = min(look.get("joints", 0), int((b - a) // max(t, 1.0)) - 1) if not fig and look.get("type") in (3, 4) else 0
-    if nj > 0:  # sections about equal, within WIN_JOINT_JITTER of each other (the author, 2026-12-20: "not carried
-        # away by asymmetry"), none shorter than the wall is thick (no slit)
+    if nj > 0:  # sections about equal, within WIN_JOINT_JITTER of each other, none shorter than the wall is thick (no
+        # slit)
         w_ = [1.0 + rnd.uniform(-WIN_JOINT_JITTER, WIN_JOINT_JITTER) for _ in range(nj + 1)]
         lens = [(b - a) * x / sum(w_) for x in w_]
         cs = [sum(lens[:j + 1]) for j in range(nj)]  # from a
         look = dict(look, jpos=[c + (a - ja) for c in cs])
     p = _parts(look, lay, T, t, jb - ja, q, whole, h)
-    # ~~the sections butt against a pair of ticks (2026-12-20); type 5: a post cuts the cluster into sections~~ (the
-    # author, 2026-12-21: one label over the whole span, window_labels(); type 5's posts not drawn)
+    # one label over the whole span (window_labels()); type 5 draws no posts
     rows, (b0, b1), k = p["rows"], p["band"], lay["band"][2]
     flush, box, narrow, lw = p["flush"], p["box"], p["narrow"], p["lw"]
     sill = None
@@ -1370,7 +1340,7 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None, room=None):
             sill = (s0, s0 + wide(w), qf, qo, over)
     g = _TSCALE or 1.0
     Lg = (jb - ja) * g
-    if WIN_COLUMNS and look.get("brush") and not look.get("sill_door"):  # docs/adr/0069: the real window across the
+    if WIN_COLUMNS and look.get("brush") and not look.get("sill_door"):  # the real window across the
         # gap, face to face, from jamb to jamb: its ends and joints as drawn, its middle stretched between them
         window_paper(img, wl, a, b, ink)
         col, parts = win_brush(look, T, Lg, rnd)
@@ -1396,7 +1366,7 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None, room=None):
         dark = [r for r, v in enumerate(col) if v < WIN_COL_SEEN]
         if room and not fig and dark and min(dark[0], n - 1 - dark[-1]) >= max(2.0, WIN_COL_SUNK * n):
             y0, y1 = sorted((row(dark[0]), row(dark[-1])))  # a profile sunk from both faces: labelled from its
-            wl.wext[(a, b)] = (y0, y1 + step)  # first line to its last, as the sunk band (docs/adr/0099)
+            wl.wext[(a, b)] = (y0, y1 + step)  # first line to its last, as the sunk band
         wl.wlw[(a, b)] = step
         if pale_wall(t):
             wl.pale.add((a, b))
@@ -1436,12 +1406,12 @@ def draw_window(img, wl, a, b, ink, rnd, look, band, solid=None, room=None):
 
 # ... the label ..................................................................................................
 
-WIN_GROWN = False  # R102 for the windows (the author, 2026-12-17, a trial from v101.20): off -- a window's label is its gap
+WIN_GROWN = False  # R102 for the windows: off -- a window's label is its gap
 # alone, no piece of the wall at its ends; the doors, sliding doors and openings keep theirs
 
 
 def window_label(wl, a, b, grow=True):
-    """the label of the window cut [a, b] (spec_simulator_windows_from_pictures, the author, 2026-12-20): a plain
+    """the label of the window cut [a, b] (spec_simulator_windows_from_pictures): a plain
     rectangle, never figured -- along from reveal to reveal, to the far ends of a frame sunk into the wall ends (the
     widest white: the frame the window's, not the wall's); across from the window's first line to its last, the faces
     drawn across the gap among them (never into a niche, R55), a box wider than a thin wall and a sill box off a face
@@ -1449,15 +1419,14 @@ def window_label(wl, a, b, grow=True):
     ends into the wall (gap_run()); False -- the gap alone, what the drawing and the windows' audit measure. The
     whole window: window_labels()"""
     s0, s1, lo, hi = _label_span(wl, a, b, grow)
-    if wl.bay and any(wl.bay["miter"]):  # a pane of the glass bay, cut at its corners (docs/adr/0117)
+    if wl.bay and any(wl.bay["miter"]):  # a pane of the glass bay, cut at its corners
         return miter_quad(wl, lo, hi)
     return seg_rect(wl.p0, wl.p1, wl.t, a=s0, b=s1, n0=lo, n1=hi)
 
 
 def window_labels(wl, a, b, grow=True):
-    """the labels of the window cut [a, b]: one, the whole span from reveal to reveal over its joints (the author,
-    2026-12-21: "the sections inside a span do not work, always label the whole span as one section"; ~~its sections,
-    cut by its joints across, each a label of its own~~, 2026-12-20)"""
+    """the labels of the window cut [a, b]: one, the whole span from reveal to reveal over its joints -- the sections
+    inside a span are never labelled apart"""
     return [window_label(wl, a, b, grow)]
 
 
@@ -1470,7 +1439,7 @@ def _label_span(wl, a, b, grow):
         return ga, gb, lo, hi
     n0, n1, _ = band
     if n1 - n0 > wl.t + 1e-6:  # the box wider than its thin wall (G63): face to face of the wall, not the box; type 2's
-        # face to face of the box (the author, 2026-12-21)
+        # face to face of the box
         return (ga, gb, n0, n1) if getattr(wl, "wbox", False) else (ga, gb, lo, hi)
     es = getattr(wl, "sunk", {}).get((a, b), 0.0)
     s0, s1 = min(ga, a - es), max(gb, b + es)  # to the widest white: a frame sunk into the wall ends the window's
@@ -1527,8 +1496,7 @@ def window_mush(img, before, wl, a, b, fill, deg):
     blur = (blur - float(v.min())) / max(float(v.max()) - float(v.min()), 1e-6)  # 0 the paper between, 1 a line's core
     mean = float(blur[mb > 0].mean())
     way = fill + _by(WIN_MUSH_WAY if fill >= GREY_MIN else WIN_MUSH_WAY_SOLID, deg) * (sur - fill)  # the gap's mean
-    # no grey strip with nothing seen in it, by any wall (the author, 2026-12-18; black walls first, then two crops of
-    # pale strips on light grey walls, "we have fun, but we are in our right mind"): the lines as far under the paper
+    # no grey strip with nothing seen in it, by any wall: the lines as far under the paper
     # between them as the lightest mush's, the gap moved for them; a wall too light for it takes no mush (mush_room())
     lines = WIN_MUSH_LINES[0]
     way = max(fill + lines * (1.0 - mean), min(way, sur - lines * mean))
@@ -1559,7 +1527,7 @@ def draw_balcony(img, wl, a, b, ink, rnd, poly, walls_mask, avoid=None, door=Fal
     """R47: a balcony outline off the outer face of a window or a door (the face whose point 3 px off it is outside
     the plan's outline), about as long as the gap, 0.3-1 of its length deep, a cross in P_BALCONY_CROSS of them; not
     drawn over another wall, over avoid (the label of a door that swings out) or off the canvas. Unlabelled. No side
-    along the wall's face (2026-12-18: out of a window too); out of a door (door: any but a window) no line crosses
+    along the wall's face (out of a window too); out of a door (door: any but a window) no line crosses
     the passage, no cross (R54)"""
     L, t = b - a, wl.t
     pg = np.array(poly, np.float32)
@@ -1595,8 +1563,8 @@ def draw_balcony(img, wl, a, b, ink, rnd, poly, walls_mask, avoid=None, door=Fal
     p = ipoly(r)
 
     def outline(q):  # the face side (corners 0-1 when the balcony is on +n, 2-3 on -n) left open, out of a window too
-        # (the author, 2026-12-18: it lay on the window's outer face line in the full ink -- a black stick by the pale
-        # lines of the window, one line of another weight inside its label)
+        # (it would lie on the window's outer face line in the full ink -- a black stick by the pale lines of the
+        # window, one line of another weight inside its label)
         cv2.polylines(img, [q[[1, 2, 3, 0]] if s > 0 else q[[2, 1, 0, 3]]], False, ink, lw_(1), cv2.LINE_AA)
 
     outline(p)
@@ -1611,7 +1579,7 @@ def draw_balcony(img, wl, a, b, ink, rnd, poly, walls_mask, avoid=None, door=Fal
 
 
 def flush_kinds():
-    """R53 (the author, 2026-12-17: "any furniture"): every piece the furniture draws -- not the classes' own looks
+    """R53, any furniture: every piece the furniture draws -- not the classes' own looks
     (a fireplace) and not the arcs that read as doors"""
     return [k for k in _FURN_SIZE if k not in ("fireplace", "stair-arc", "arc-free", "arc-swing")]
 
@@ -1620,7 +1588,7 @@ def pieces_at_windows(img, walls, gap_mask, poly, rnd):
     """R53: AT_WIN_TOILET of the small windows of the outer walls (axis-aligned) get a toilet right against them inside,
     0-2 px off the face, AT_WIN_TOILET_BIG of the larger ones a toilet of its own size anywhere along them; of the rest
     AT_WIN_OUT a furniture symbol pressed to the outer face, 0-4 px off it, AT_WIN_OUT_ALONG of the window long.
-    Besides (2026-12-17), on each side apart AT_WIN_FLUSH of the windows a piece of any furniture right against the
+    Besides, on each side apart AT_WIN_FLUSH of the windows a piece of any furniture right against the
     face, AT_WIN_FLUSH_ALONG of the window long, thrown again up to AT_WIN_FLUSH_TRIES times. On free paper only (as R50), unlabelled -> how many drawn"""
     forbid = _glued_forbid(walls, gap_mask)
     pg = np.array(poly, np.float32)
@@ -1642,7 +1610,7 @@ def pieces_at_windows(img, walls, gap_mask, poly, rnd):
             if b - a <= AT_WIN_SMALL * SIZE and rnd.random() < AT_WIN_TOILET:  # a toilet under a small window
                 along = max(8.0, (b - a) * rnd.uniform(0.6, 1.1))
                 pieces.append((-out[0], "toilet", along, along * rnd.uniform(1.4, 1.9),
-                               rnd.choice([0, 0, 1, 2]) + (WIN_STEP - 1) * _HAIR,  # R53 (2026-12-09): paper to its line
+                               rnd.choice([0, 0, 1, 2]) + (WIN_STEP - 1) * _HAIR,  # R53: paper to its line
                                mid - along / 2 + rnd.uniform(-0.15, 0.15) * (b - a)))
             elif b - a > AT_WIN_SMALL * SIZE and rnd.random() < AT_WIN_TOILET_BIG:  # a toilet at a larger window
                 along = _FURN_SIZE["toilet"][0] * PX * rnd.uniform(0.9, 1.2)
@@ -1653,7 +1621,7 @@ def pieces_at_windows(img, walls, gap_mask, poly, rnd):
                 pieces.append((out[0], rnd.choice(AT_WIN_KINDS), along, max(8.0, along * rnd.uniform(0.3, 0.8)),
                                rnd.choice([0, 0, 1, 2, 3, 4]) + (WIN_STEP - 1) * _HAIR,
                                mid - along / 2 + rnd.uniform(-0.2, 0.2) * (b - a)))
-            if rnd.random() < AT_WIN_CLOSET:  # built-in cabinets inside, along the window (ADR 0063)
+            if rnd.random() < AT_WIN_CLOSET:  # built-in cabinets inside, along the window
                 door = (_DOOR_W if globals().get("_DOOR_W") is not None else sum(DOOR_LEN) / 2) * SIZE * _DK
                 along = (b - a) * rnd.uniform(*AT_WIN_CLOSET_ALONG)
                 pieces.append((-out[0], "closet", along, max(8.0, door * rnd.uniform(*AT_WIN_CLOSET_DEPTH)),
@@ -1675,7 +1643,7 @@ def pieces_at_windows(img, walls, gap_mask, poly, rnd):
 
 
 def pieces_at_gaps(img, walls, gap_mask, poly, rnd):
-    """docs/adr/0121: what pieces_at_windows() does at a window, at every other gap of a straight wall, inner walls too,
+    """what pieces_at_windows() does at a window, at every other gap of a straight wall, inner walls too,
     at the windows' shares: AT_WIN_CLOSET built-in cabinets on an inside, AT_WIN_OUT a piece outside, and on each side
     apart AT_WIN_FLUSH a piece of any furniture but a toilet, AT_GAP_PAPER of paper off the face. The swings, the gaps
     and the labels stay free; unlabelled -> how many drawn"""
@@ -1732,7 +1700,7 @@ def _piece_at(img, forbid, wl, mid, h, sgn, what, along, depth, gap, s0, ink, rn
     P = _symbol(what, along, depth, ink, rnd)  # the back at the top, against the wall
     if solid_stroke(P, _WLOOK["t_med"]):  # R1
         return 0
-    if gap == 0.0:  # right against the face (2026-12-17): the paper the symbol leaves at its back cut off
+    if gap == 0.0:  # right against the face: the paper the symbol leaves at its back cut off
         rows = np.where(P.min(axis=1) < 200)[0]
         if rows.size == 0:
             return 0
@@ -1754,7 +1722,7 @@ def _piece_at(img, forbid, wl, mid, h, sgn, what, along, depth, gap, s0, ink, rn
 
 
 def face_lines(img, walls, poly, ink, rnd):
-    """docs/adr/0006 R69: on FACE_LINE_WALLS straight outer walls with two windows or more (and no other cut but plain
+    """R69: on FACE_LINE_WALLS straight outer walls with two windows or more (and no other cut but plain
     empty gaps) 1-2 hair lines along the outer face, WIN_STEP - 1 .. WIN_STEP + 2 hair widths off it, WIN_STEP apart, from the first window to the last, each
     end run on to the wall's end in half of them; unlabelled -> how many walls"""
     pg = np.array(poly, np.float32)
@@ -1767,11 +1735,11 @@ def face_lines(img, walls, poly, ink, rnd):
         q = at(wl.p0, wl.p1, wl.len / 2, wl.t / 2 + 3)
         sgn = 1 if cv2.pointPolygonTest(pg, (float(q[0]), float(q[1])), False) < 0 else -1
         if any(box[0] == sgn for box in getattr(wl, "sillbox", {}).values()):
-            continue  # a sill box on the outer face: the line would run through it, inside the window's label (2026-12-15)
+            continue  # a sill box on the outer face: the line would run through it, inside the window's label
         wins = [c for c in wl.cuts if c[2] == "window"]
         s0 = -wl.e0 if rnd.random() < 0.5 else wins[0][0]
         s1 = wl.len + wl.e1 if rnd.random() < 0.5 else wins[-1][1]
-        off = rnd.uniform(WIN_STEP - 1, WIN_STEP + 2) * _HAIR  # R69 (2026-12-09): two hair widths of paper to the window
+        off = rnd.uniform(WIN_STEP - 1, WIN_STEP + 2) * _HAIR  # R69: two hair widths of paper to the window
         for j in range(rnd.choice([1, 2])):
             d = sgn * (wl.t / 2 + 0.5 + off + WIN_STEP * j * _HAIR)
             cv2.line(img, ipoly([at(wl.p0, wl.p1, s0, d)])[0], ipoly([at(wl.p0, wl.p1, s1, d)])[0], ink, _HAIR,

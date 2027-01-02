@@ -14,12 +14,12 @@ type Mask struct {
 	Pix          []bool
 }
 
-// PolyRules is how a mask becomes the polygon given out (docs/adr/0020, 0021): the classes given out as polygons
+// PolyRules is how a mask becomes the polygon given out: the classes given out as polygons
 // (the rest as the rotated rectangle), the tolerance as a share of the rectangle's short side, in px at least and
 // at most. They come with the model (engine.Meta), written there by the export from plan_io.
 type PolyRules struct {
 	Classes             []string
-	Region              []string // of them the ones given out as the convex hull of the mask (docs/adr/0105)
+	Region              []string // of them the ones given out as the convex hull of the mask
 	RegionPart          float64  // a piece of the mask with fewer border points than this share of its largest is left out
 	Tol, TolMin, TolMax float64
 }
@@ -397,7 +397,7 @@ func ApproxPoly(src []Pt, eps float64) []Pt {
 }
 
 // MaskPoly is the polygon of a mask's largest blob as x, y pairs in the picture's pixels, nil for an empty mask
-// (plan_io.mask_poly, docs/adr/0020, 0021 and 0105): the rotated rectangle for a class not given out as a polygon, and
+// (plan_io.mask_poly): the rotated rectangle for a class not given out as a polygon, and
 // for one that is when no point of the blob's border lies deeper inside the rectangle than the tolerance; else the
 // border simplified with the same tolerance.
 func MaskPoly(m *Mask, class string, rules PolyRules) []float32 {

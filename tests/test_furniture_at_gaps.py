@@ -1,4 +1,4 @@
-"""=== panedrone: docs/adr/0121 (the author, 2026-12-31): furniture may stand before every gap, not at the windows alone; the
+"""=== panedrone: furniture may stand before every gap, not at the windows alone; the
 gap, its lines and a door's swing stay free of it."""
 import collections
 import os

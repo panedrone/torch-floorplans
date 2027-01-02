@@ -1,7 +1,7 @@
 """
 === panedrone: who draws the plans of a build: the pass (augment_set.py), the plans drawn on the fly (plan_scene.py),
 the build's test set and the stand's scenes (label_ink.py) all ask one_plan() here. The plan generator alone, its
-walls by the layout by steps (docs/adr/0096).
+walls by the layout by steps.
 """
 
 

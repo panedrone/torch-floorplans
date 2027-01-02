@@ -1,5 +1,5 @@
 """
-=== panedrone: walls, not plans (the author's ADR of 2026-12-23): tools/training/generator/walls/walls_gen.py and the loader that draws on the
+=== panedrone: walls, not plans: tools/training/generator/walls/walls_gen.py and the loader that draws on the
 fly (tools/training/torch/data.py WallScenes).
 """
 import os
@@ -60,7 +60,7 @@ class TestWallsGen(unittest.TestCase):
             self.assertEqual(img.shape, (G.SIZE, G.SIZE))
             self.assertTrue({c for c, _ in objs} <= set(TRAIN_CLASSES))
             self.assertGreaterEqual(sum(1 for c, _ in objs if c == "wall"), 2)  # the start is a joint
-            # one instance at least (the author, 2026-12-23), drawn: an opening of one line has no label (docs/adr/0109)
+            # one instance at least, drawn: an opening of one line has no label
             self.assertTrue(any(g[3] != "empty" for g in render.call_args[0][0].gaps))
             for _, rings in objs:
                 for r in rings:

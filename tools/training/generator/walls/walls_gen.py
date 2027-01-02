@@ -1,6 +1,5 @@
 """
-=== panedrone: walls, not plans -- the generator of the author's ADR of 2026-12-23 (kept outside the repository for
-now): the network is taught instances, not house plans.
+=== panedrone: walls, not plans -- a generator of walls alone: the network is taught instances, not house plans.
 
 One drawing on a canvas of 1024 x 1024: a pair of wall brushes thrown evenly over the tables' thicknesses (the outer
 wall, the partition), every wall one of the two by a coin. The drawing starts at a joint -- a corner, a T or a cross --
@@ -11,19 +10,16 @@ stay blank, the others get piers and gaps of random lengths along them, a random
 at least on every drawing. Lengths go in
 the scale of the outer wall. Nothing is fitted, nothing drawn again.
 
-A house on every drawing (P_HOUSE; the author, 2026-12-23, after v182 e090 lost the closing walls of the rooms on the real
-drawings): a closed outline of outer walls of any shape -- a union of cells of a grid whose widths and heights are
-thrown evenly, some convex corners cut at 45 degrees, the whole turned by 45 at times -- and branches into the house,
-one branch off the ring and the rest off it (the author: "one branch for the whole ring is enough, and then let it
-branch"), each running straight until it meets a wall ("until it meets a wall", none left hanging in the air; "the
-child vectors straight, not turning", ~~turns and forks on the way~~), its branches' points remembered and drawn one at
-random after it, until they run out; one to CLOSETS closets, inside the outline (the author: "the small closets in the
-snake too, as we already do"); every closed room one entrance at least. The three passes: house().
+A house on every drawing (P_HOUSE; without it the closing walls of the rooms are lost on the real drawings): a closed
+outline of outer walls of any shape -- a union of cells of a grid whose widths and heights are thrown evenly, some
+convex corners cut at 45 degrees, the whole turned by 45 at times -- and branches into the house, one branch off the
+ring and the rest off it, each running straight until it meets a wall (none left hanging in the air), its branches'
+points remembered and drawn one at random after it, until they run out; one to CLOSETS closets, inside the outline;
+every closed room one entrance at least. The three passes: house().
 
 draw(seed) -> (image HxW uint8 grey, [(class, [ring Kx2 float, x y px])]). The walls, the windows, the doors, the
-sliding doors and the openings are drawn and labelled by the plan generator's own brushes (tools/training/generator/walls/walls_brush.py; the
-author, 2026-12-23: "move the real brushes"); ~~simplified brushes: a window the faces and a middle line, a door one
-leaf and its arc~~ (2026-12-23, v179 e010: val_real 2.30 against v178's 1.24).
+sliding doors and the openings are drawn and labelled by the plan generator's own brushes
+(tools/training/generator/walls/walls_brush.py).
 """
 import math
 import random
@@ -34,27 +30,32 @@ import numpy as np
 SIZE, MARGIN = 1024, 12
 T_RANGE = (4, 46)  # the tables' wall thicknesses at the network's input (tools/training/generator/windows/window_brushes.py WB.TS)
 WIN_T_MAX = 19  # tools/training/generator/windows/windows.py WINDOW_TABLES, 960 px and more: no window in a wall over 19 px
-TURNS = (90, 90, 90, 45, 135)  # degrees of a turn or a branch (the author: not only right angles; shares not his)
+TURNS = (90, 90, 90, 45, 135)  # degrees of a turn or a branch: not only right angles
 GAP = {"window": (50, 160), "door": (45, 80), "door2": (90, 140), "door-s": (70, 130), "opening": (50, 110),
        "empty": (50, 110)}  # x K; an empty gap only in a partition, one a wall (the plan generator's PASS_KINDS, EMPTY_A_WALL)
 ENTRY = ("door", "door2", "door-s", "opening")
 KINDS = {"wall", "window", "door", "door2", "door-s", "opening"}  # the labels a drawing gives
 P_BLANK = 0.35  # the share of walls left blank
 DEPTH = 4  # vectors grown from vectors at most
-P_HOUSE = 1.0  # drawings that are a house: a closed outline and branches into it (the author, 2026-12-23: "only the
-# houses", ~~0.5~~ -- the snakes' walls hang in the air and end at the canvas's edge, which no real plan has)
+P_HOUSE = 1.0  # drawings that are a house: a closed outline and branches into it (a snake's walls hang in the air
+# and end at the canvas's edge, which no real plan has)
 CELL = (90, 450)  # a grid cell's side of a house's outline: from this x K to this many px, thrown evenly
 P_CHAMFER = 0.15  # convex corners of a house cut at 45 degrees
-PIER = (25, 70)  # x K: a pier of the outline's snake (the author: "as many instances as can be in the outer outline")
+PIER = (25, 70)  # x K: a pier of the outline's snake: as many instances as can be in the outer outline
 P_MARK = 0.25  # an outline's pier that is a branch's point, remembered for the second pass
 BRANCH_PTS = 2  # a branch's own points: from none to this many
 BRANCH_MAX = 60  # walls of a house's branches at most (the points run out long before)
 LEN_BIN = 50  # px: the bins of the walls' lengths in the statistics (Stats)
 PULL = 2  # the statistics' pull on the coins (Stats)
-CLOSETS = 3  # a house's closets: from one to this many (the author, 2026-12-23: "the small closets, not forgotten?")
+CLOSETS = 3  # a house's closets: from one to this many
 P_TILT = 0.2  # houses turned by 45 degrees (as the walls drawings' start, layout())
 P_SLANT = 0.1  # a house's branches at 45 or 135 degrees, the others square (a slanted wall across a whole house
-# reads as no plan; the share not the author's)
+# reads as no plan)
+
+
+def _turn(u, v):
+    """the cross product of two plane vectors, a number: np.cross() takes only vectors of three in the newer numpy"""
+    return u[0] * v[1] - u[1] * v[0]
 
 
 class Wall:
@@ -98,8 +99,8 @@ def _cross(p, u, o):
 
 
 class Stats:
-    """what came out of the drawings so far, every drawing added after it is drawn (the author, 2026-12-23: "after one
-    drawing is done, a third pass updates the statistics of what came out, for it to go into the whole"): the
+    """what came out of the drawings so far, every drawing added after it is drawn (a third pass updates the
+    statistics of what came out, for it to go into the whole): the
     instances of every kind, the stretches of wall between two joints by LEN_BIN px; the coins of the next drawings
     weigh a kind or a cell's side by 1 over (1 + its count over the mean) to the PULL power, as the plan generator's
     passages do (tools/training/generator/common/order.py PASS_PULL) -- what there is least of comes most often"""
@@ -275,13 +276,13 @@ class Drawing:
         X, Y = np.concatenate([[0], np.cumsum(xs)]), np.concatenate([[0], np.cumsum(ys)])
         pts = [np.array([X[i], Y[j]]) for i, j in loop]
         pts = [p for k, p in enumerate(pts)  # the corners alone
-               if abs(np.cross(p - pts[k - 1], pts[(k + 1) % len(pts)] - p)) > 1e-6]
+               if abs(_turn(p - pts[k - 1], pts[(k + 1) % len(pts)] - p)) > 1e-6]
         out = []
         for k, p in enumerate(pts):  # some convex corners cut at 45
             a, b = pts[k - 1], pts[(k + 1) % len(pts)]
             la, lb = np.linalg.norm(p - a), np.linalg.norm(b - p)
             c_max = min(la, lb) / 3
-            if np.cross(p - a, b - p) > 0 and c_max >= 40 * K and rnd.random() < P_CHAMFER:
+            if _turn(p - a, b - p) > 0 and c_max >= 40 * K and rnd.random() < P_CHAMFER:
                 c = rnd.uniform(40 * K, c_max)
                 out += [p + (a - p) / la * c, p + (b - p) / lb * c]
             else:
@@ -303,7 +304,7 @@ class Drawing:
         return cv2.pointPolygonTest(self.poly.astype(np.float32), (float(q[0]), float(q[1])), False) > 0
 
     def house(self):
-        """the author, 2026-12-23: "draw the outline first, remember where the branches fell; the task is to draw as
+        """draw the outline first, remember where the branches fell; the task is to draw as
         many instances as can be in the outer outline; in a second pass go from a remembered branch until you run into
         a place someone already holds, do not 'look for' a wall": first the outline's outer walls and along every one
         of them the snake -- gap after gap, short piers between -- a pier marked by the coin as a branch's point and
@@ -340,14 +341,14 @@ class Drawing:
         marks += spare
         self.occ = self.occupancy()
         pool = []
-        for par, x in marks:  # the second pass: one point of the ring, the next where it fails (the author: "from one
-            ws = self.march(par, x, 1)  # point, but if it fails there, from the next")
+        for par, x in marks:  # the second pass: one point of the ring, the next where it fails
+            ws = self.march(par, x, 1)
             if ws:
                 par.joints.append(x)
                 pool = [(w, y) for w in ws for _, y in self.free_points(w, rnd.randint(1, BRANCH_PTS))]
                 break
         made = 0
-        while pool and made < BRANCH_MAX:  # the author, 2026-12-23: the child vectors straight, their branches
+        while pool and made < BRANCH_MAX:  # the child vectors straight, their branches
             par, x = pool.pop(rnd.randrange(len(pool)))  # remembered, not drawn at once; when a vector is done, one of
             for e in rnd.choice(((1,), (-1,), (1, -1))):  # the points fallen so far at random, until they run out
                 ws = self.march(par, x, e)
@@ -404,7 +405,7 @@ class Drawing:
 
     def march(self, par, x, e):
         """a wall from par at x, on side e (into the house off the outline), straight, step by step until it meets a
-        wall (the author, 2026-12-23: "bring the walls to the outline or at least to some wall"), on through it to the
+        wall (to the outline or at least to some wall), on through it to the
         far face -> [the wall], or None: no wall reached -- nothing drawn"""
         rnd, K = self.rnd, self.K
         a = math.radians(90 if rnd.random() >= P_SLANT else rnd.choice((45, 135)))
@@ -445,8 +446,8 @@ class Drawing:
             self.walls.append(w)
             cv2.fillPoly(self.occ, [np.round(np.array(w.quad(w.a, w.b))).astype(np.int32)], len(self.walls))
             return [w]
-        return None  # a gap, a door's sweep or the edge in the way: no wall from here (the author, 2026-12-23: the
-        # vectors "straight, not turning"; ~~a turn before it, square, at most TURNS_MAX~~)
+        return None  # a gap, a door's sweep or the edge in the way: no wall from here (the vectors straight, not
+        # turning)
 
     def closet(self):
         """a small box on one side of a wall, its walls along and across it"""
@@ -492,8 +493,8 @@ class Drawing:
         return [w.at(a, -side * h), w.at(b, -side * h), w.at(b, far), w.at(a, far)]
 
     def clear(self, w, poly):
-        """no other wall under a door's swing, no other gap's zone or sweep under it (the author, 2026-12-23: "when the
-        instances of a child wall are drawn, keep their zones off what is drawn already"), nothing past the canvas"""
+        """no other wall under a door's swing, no other gap's zone or sweep under it (the instances of a child wall
+        keep their zones off what is drawn already), nothing past the canvas"""
         pts = np.array(poly)
         if pts.min() < 0 or pts.max() > SIZE:
             return False
@@ -565,7 +566,7 @@ class Drawing:
                 if self.try_gap(w, x, L, kind, 4):
                     x += L
                 x += rnd.uniform(25, 220) * K  # the pier
-        if not any(g[3] != "empty" for g in self.gaps):  # the author, 2026-12-23: one instance at least a drawing
+        if not any(g[3] != "empty" for g in self.gaps):  # one instance at least a drawing
             walls = [w for w in self.walls if w.b - w.a >= 80 * K]
             rnd.shuffle(walls)
             for w in walls:

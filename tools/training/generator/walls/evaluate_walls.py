@@ -1,5 +1,5 @@
 """
-=== panedrone: the walls evaluator (docs/adr/0006 R25, R37, R42-R44; tools/training/generator/walls/walls.py, tools/training/generator/common/plan.py):
+=== panedrone: the walls evaluator (R25, R37, R42-R44; tools/training/generator/walls/walls.py, tools/training/generator/common/plan.py):
 no two labelled walls glued face to face, no hollow or hatched wall, as many irregular marks as pillars. Its checks
 run in the audit (tools/training/generator/common/audit_synth.py); alone it audits a set with them only.
 

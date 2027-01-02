@@ -1,5 +1,5 @@
 """
-=== panedrone: the fixed validation of the walls drawn on the fly (the author's ADR of 2026-12-23, walls, not plans):
+=== panedrone: the fixed validation of the walls drawn on the fly (walls, not plans):
 N drawings of tools/training/generator/walls/walls_gen.py from fixed seeds, not augmented, written as a set of tools/training/generator/common/synth_plans.py
 (instances_synth.json, images/), so that every epoch of every run is validated on the same drawings. The real plans
 are added to it by tools/training/torch/mix_sets.py, as for the builds before.

@@ -1,5 +1,5 @@
-"""spec_simulator_windows_from_pictures, the label of a window with a sill box (the author, 2026-12-20, M02; was
-2026-12-17: across to the sill's outer line): strictly a rectangle, along from reveal to reveal, across face to face
+"""spec_simulator_windows_from_pictures, the label of a window with a sill box (M02):
+strictly a rectangle, along from reveal to reveal, across face to face
 of the wall -- the sill box no part of it"""
 import random
 import unittest
@@ -15,7 +15,7 @@ class TestSillLabel(unittest.TestCase):
     def test_rectangle_reveal_to_reveal_face_to_face(self):
         rnd = random.Random(4)
         seen = 0
-        for i in range(5000):  # the band with the faces across 0.05 of the looks since 2026-12-21 (the types a quarter each; 1200, 800 before)
+        for i in range(5000):  # the band with the faces across 0.05 of the looks (the types a quarter each)
             look = sp.window_look(rnd)
             if look["type"] != 4:
                 continue

@@ -1,6 +1,6 @@
 """
 === panedrone: part of the synthetic plan generator (tools/training/generator/common/synth_plans.py) -- the porch before a street door
-(docs/adr/0127, the author, 2026-12-31): two short walls out of the house on both sides of the door, and a wall across
+: two short walls out of the house on both sides of the door, and a wall across
 them, parallel to the house wall and nearer to it than a door, with one wide opening of two dashed lines. The only walls
 that stand nearer than the plan's door (WALLS_APART) and the only opening to the street. Placed when the gaps are,
 where the sheet and the walls round it leave it room, or not at all.

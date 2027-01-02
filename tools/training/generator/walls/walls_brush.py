@@ -1,6 +1,6 @@
 """
-=== panedrone: the walls of tools/training/generator/walls/walls_gen.py drawn by the plan generator itself (the author, 2026-12-23: "we had a full
-and ready set of brushes; it only had to be reused, with no inventions"). The walls drawing gives the geometry -- the
+=== panedrone: the walls of tools/training/generator/walls/walls_gen.py drawn by the plan generator itself: its
+ready set of brushes reused, with no inventions. The walls drawing gives the geometry -- the
 walls, their gaps and the kind of each -- and nothing else; from there the plan generator's own steps run as
 _one_plan_try() runs them: the windows' look by the table (table_look(), ink_offsets()), the small walls (pillars,
 stubs), the sidelights and the French pairs of the doors, the fireplaces by their switch, then render() whole (the
@@ -13,8 +13,8 @@ What a plan has and a walls drawing has not, given here:
 - the rooms: the whole canvas, then every piece of paper the whole walls cut it into that fills its box (ROOM_FILL;
   a piece under 40 px a side left out) -- a box round a piece of slanted walls would run its floor past them.
 A gap the plan generator would not cut is given the kind it would: a slider with no brush for its wall or shorter than
-its rule an opening, an opening whose dashes do not fit a door. The small marks of R34 stay off (the author,
-2026-12-23: the pseudo-pillars "may be harmful, we risk killing the idea").
+its rule an opening, an opening whose dashes do not fit a door. The small marks of R34 stay off: the pseudo-pillars
+may be harmful.
 """
 import random
 
@@ -44,7 +44,7 @@ def _setup(rnd, key):
     sp._STRIPES = f"{key}:stripes"
     sp._PALE_SHARE = 1.0 if rnd.random() < sp.P_WIN_PALE else 0.0
     sp._JOGS.clear()
-    sp.P_MARKS = 0.0  # R34 off on the walls drawings (the author, 2026-12-23)
+    sp.P_MARKS = 0.0  # R34 off on the walls drawings
 
 
 def _wall(w, outer):
@@ -69,12 +69,9 @@ def _rooms(d):
 
 
 def _held_look(walls, need, rnd):
-    """the windows' look thrown among the brushes the drawing's window walls hold (the author, 2026-12-23: "what kept the
-    coin of the brushes from being thrown under the walls chosen for the drawing?"): table_look()'s candidates (held in
-    `need` of the walls, the continuous key in the range they all hold), the author's types alike among those held, a
-    brush alike within its type -- as window_look() throws them; ~~the plan's coin over every brush, thrown again by the
-    brushes' weights where the walls did not hold it~~ (type 3 one brush with a whole quarter, type 4 ten brushes of
-    which the thin walls hold one to four: 4 drawings of 56 with type 4) -> want, or None"""
+    """the windows' look thrown among the brushes the drawing's window walls hold: table_look()'s candidates (held in
+    `need` of the walls, the continuous key in the range they all hold), the types alike among those held, a
+    brush alike within its type -- as window_look() throws them -> want, or None"""
     looks = sp._table()[0]
     cand = {}
     for name, (fixed, ckey, rng) in looks.items():

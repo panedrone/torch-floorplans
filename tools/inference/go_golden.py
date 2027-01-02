@@ -1,5 +1,5 @@
 """
-=== panedrone: the numbers the Go server (goserve/, docs/adr/0094) is held to: what OpenCV and torchvision make of a
+=== panedrone: the numbers the Go server (goserve/) is held to: what OpenCV and torchvision make of a
 picture and of a mask on the way to and from the model, for goserve/services to give the same without them.
 
     python tools/inference/go_golden.py     writes goserve/services/testdata/golden.json

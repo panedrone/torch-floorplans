@@ -1,4 +1,4 @@
-"""docs/adr/0043, spec_simulator_sliding_doors "The brushes in numbers": every pair of a wall brush and a slider brush in
+"""spec_simulator_sliding_doors "The brushes in numbers": every pair of a wall brush and a slider brush in
 the table (tools/training/generator/doors/slide_brushes.py), at every thickness of the wall it is given, holds the spec's first rule -- no
 sliding door looks like a window -- before any plan is drawn."""
 import os
@@ -31,8 +31,7 @@ class TestSlideBrushes(unittest.TestCase):
 
     def test_every_wall_takes_a_slider(self):
         """every wall brush has a slider brush; a thin wall the halves alone
-        (the leaves on a face withdrawn, the author, 2026-12-18, docs/adr/0046; the halves in, the
-        author, the same day: half the real sliders stand in thin walls)"""
+        (no leaves on a face; half the real sliders stand in thin walls)"""
         for key, row in self.table.items():
             self.assertTrue(row, f"{key}: no slider brush")
         for style in sb.STYLES:
@@ -47,8 +46,7 @@ class TestSlideBrushes(unittest.TestCase):
             self.assertTrue(lo <= lw <= hi, (wc, brush, T, lw))
 
     def test_the_step_seen(self):
-        """two solid leaves keep 2 px of paper between them at the network's input, two hollow ones none (docs/adr/0104, the
-        author, 2026-12-30)"""
+        """two solid leaves keep 2 px of paper between them at the network's input, two hollow ones none"""
         for wc, style, tone, brush, T, lw, m, tex in self.pairs():
             bands = sorted(sb.section(brush, T, lw, m, g=sb.paper(tex)))
             for (a0, a1), (b0, b1) in zip(bands, bands[1:]):
@@ -56,7 +54,7 @@ class TestSlideBrushes(unittest.TestCase):
 
     def test_never_the_whole_wall(self):
         """leaves inside the wall keep 1 px off each face; none stands from face to face (a bar across the gap); the
-        halves too: together never as thick as the thin wall (the author, 2026-12-18)"""
+        halves too: together never as thick as the thin wall"""
         for wc, style, tone, brush, T, lw, m, tex in self.pairs():
             for q0, q1 in sb.section(brush, T, lw, m, g=sb.paper(tex)):
                 self.assertGreaterEqual(q0, sb.FACE_GAP - 1e-9, (wc, brush, T, lw, m))
@@ -84,7 +82,7 @@ class TestSlideBrushes(unittest.TestCase):
                     self.assertGreaterEqual(lo, tone + sb.GREY_OVER, (style, tone))
 
     def test_sunk_band(self):
-        """the sunk snake: its band of leaves 7.5-10 px (9-12 before 2026-12-18), anywhere from the middle to a face of a thick wall"""
+        """the sunk snake: its band of leaves 7.5-10 px, anywhere from the middle to a face of a thick wall"""
         for T in thicknesses(*sb.WALLS["thick"]):
             for lw in sb.LEAF:
                 for at in (0.0, 0.5, 1.0):
@@ -94,11 +92,11 @@ class TestSlideBrushes(unittest.TestCase):
 
     def test_places(self):
         """the wide door in outer walls only; a slid leaf in inner walls; no leaves on a face, no
-        pocket (the author, 2026-12-27, docs/adr/0082)"""
+        pocket"""
         self.assertEqual(sb.BRUSHES["wide"]["place"], "outer")
         self.assertNotIn("face", sb.BRUSHES)
         self.assertNotIn("pocket", sb.BRUSHES)
-        self.assertNotIn("step", sb.BRUSHES)  # one stepped bar, a wall's jog (the author, 2026-12-30, docs/adr/0104)
+        self.assertNotIn("step", sb.BRUSHES)  # one stepped bar, a wall's jog
         self.assertEqual(sb.BRUSHES["slid"]["place"], "inner")
 
 

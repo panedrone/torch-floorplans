@@ -1,4 +1,4 @@
-"""spec_simulator_plan, "Walls the plan's door apart" (the author, 2026-12-28, 2026-12-29; docs/adr/0097): two walls
+"""spec_simulator_plan, "Walls the plan's door apart": two walls
 side by side stand the plan's single door apart at least, face to face, so that a person gets through. Every step
 that places a wall places it so; this run fails where a plan as drawn holds a pair nearer."""
 import os
@@ -36,7 +36,7 @@ class TestWallsADoorApart(unittest.TestCase):
             sp._one_plan(("", 11, i))
             door = sp.door_px()
             self.assertGreater(door, 0)
-            own = [w for w in sp._ROOM.walls if not w.porch]  # a porch stands nearer (docs/adr/0127, tests/test_porches.py)
+            own = [w for w in sp._ROOM.walls if not w.porch]  # a porch stands nearer (tests/test_porches.py)
             near = sp.walls_near(own, door * (1 - 1e-6) - 1e-6)
             self.assertEqual([(round(w.len), round(o.len), round(g / door, 3)) for w, o, g in near], [], f"plan {i}")
             pairs += len(sp.walls_near(sp._ROOM.walls, 3 * door))

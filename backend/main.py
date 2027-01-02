@@ -1,13 +1,12 @@
 """
 === panedrone: the backend of the viewers, the inference server (FastAPI): one model, two APIs, on one port (PORT,
-9003; ~~8000 for the viewer in web/ besides~~, the author 2026-12-23: one port a server). Loads a checkpoint once
-and answers
+9003). Loads a checkpoint once and answers
   - the viewer in web/ (http://localhost:9003): the COCO JSON of tools/inference/predict.py (plan_io.coco); serves web/dist when
     it is built;
   - the .NET (WinForms) viewer (its base_url = http://localhost:9003/api/): only the routes that client calls, with the
     responses it expects (COCO JSON, category_id = index in its own 23-name class list).
 API docs at /docs. A hot reload from the .NET viewer changes the model for both.
-/prod/ (the author, 2026-12-23): both APIs again, /prod/api/... (the .NET viewer's base_url
+/prod/: both APIs again, /prod/api/... (the .NET viewer's base_url
 http://localhost:9003/prod/api/), on the weights GitHub has -- weights/r50v2_1024.pt of origin/main as this clone
 last fetched it, read from git, never from the working tree; a hot reload there changes nothing.
 
@@ -18,8 +17,8 @@ The model: the shipped weights (weights/r50v2_1024.pt), the ones a clone of the 
 model of its own on the newest eNNN.pt of the working folder of checkpoints (the shipped weights when it has none).
 A hot reload of the .NET viewer may pick a run's checkpoint.
 The working folder is ${FP_CHECKPOINTS} (paths.json; default runs/): every run folder in it, one level down. It
-stays the same from run to run: a new run is a new folder in it, and docs/adr/0016 keeps there only the runs of the
-current synthetic set and the "keep" ones.
+stays the same from run to run: a new run is a new folder in it, and only the runs of the
+current synthetic set and the "keep" ones stay there.
 
 The viewer in web/ (/ shows the gallery of the repository; /dev/ the same viewer on the folder DEV_GALLERY next to the
 repository, plans kept out of git, its API under /dev/api/..., on a model of its own on the newest eNNN.pt of the
@@ -46,7 +45,7 @@ The .NET viewer:
                                                        the shipped weights
     POST   /api/dnn/hot-reload?h5_path=...|last        loads one of them ("last" = the first)
 
-The layers (the author, 2026-12-26: out of tools/serve.py, one file a duty; the handlers take the request
+The layers (one file a duty; the handlers take the request
 apart and give the answer back, what is reckoned lives in the services, the model and the disk below them):
     main.py                    the start: the arguments, the sockets, uvicorn
     app.py                     the app: the root, /dev/ and /prod/, each of the APIs on its model

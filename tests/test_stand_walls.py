@@ -1,4 +1,4 @@
-"""The stand of the walls (tools/training/generator/common/stand.py walls): every case draws the picture the author approved."""
+"""The stand of the walls (tools/training/generator/common/stand.py walls): every case draws its approved picture."""
 import os
 import sys
 import unittest

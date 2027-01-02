@@ -1,6 +1,6 @@
 {
  "date": "2026-12-31",
- "note": "the author, 2026-12-31: one line across a gap is drawn with no label (ADR 0109), the drawings unchanged; taken in on the author's order to build, the pictures not looked at apart",
+ "note": "one line across a gap is drawn with no label, the drawings unchanged",
  "cases": [
   "axis_thick",
   "axis_thin",

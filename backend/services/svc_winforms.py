@@ -35,7 +35,7 @@ def shared_path(rel_path):
 
 
 def coco_json(h, w, objects, model_name):
-    """the format of the old Mask R-CNN server: bbox [x, y, w, h], segmentation [[the polygon]] (docs/adr/0020)"""
+    """the format of the old Mask R-CNN server: bbox [x, y, w, h], segmentation [[the polygon]]"""
     now = datetime.now().isoformat()
     anns = []
     for i, o in enumerate(o for o in objects if o["score"] >= CONF):  # the network gives from LOW: CONF as before

@@ -1,5 +1,5 @@
 // The viewer's server in Go: the React viewer of web/ and its API on Fiber, the model run by ONNX Runtime
-// (docs/adr/0094). No Python and no PyTorch where it runs: the built viewer (web/dist), an ONNX file and the
+// No Python and no PyTorch where it runs: the built viewer (web/dist), an ONNX file and the
 // runtime's shared library.
 //
 //	cd goserve && go run ./cmd/viewer_server      then http://localhost:9004

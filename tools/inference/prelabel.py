@@ -1,7 +1,7 @@
 """
 === panedrone: draft labels for real plans -- a trained checkpoint predicts, the result is written as COCO JSON next to
 the images (as image annotators expect for "import COCO with images"); a person then corrects them by
-docs/adr/0001-classes.md. Polygons are in the image's own pixels.
+the label rules. Polygons are in the image's own pixels.
 
     python tools/inference/prelabel.py runs/r50v2_1024_v14/e200.pt data/real/images --out data/real/images/prelabels.json \
         [--conf 0.5]

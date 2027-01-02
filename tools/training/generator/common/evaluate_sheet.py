@@ -1,6 +1,6 @@
 """
-=== panedrone: the sheet evaluator (docs/adr/0006 R19, R27, R28; tools/training/generator/common/sheet.py): every label on the sheet and
-whole, every plan labelled, the median wall and door inside the object limits of R28. Its checks run in the audit
+=== panedrone: the sheet evaluator (tools/training/generator/common/sheet.py): every label on the sheet and
+whole, every plan labelled, the median wall and door inside the object limits. Its checks run in the audit
 (tools/training/generator/common/audit_synth.py); alone it audits a set with them only.
 
     python tools/training/generator/common/evaluate_sheet.py data/synth_v86
@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
 import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 import synth_plans as sp  # noqa: E402
 
-# check -> (what is counted, the limit as a share of it); docs/adr/0006 "The audit of a built set"
+# check -> (what is counted, the limit as a share of it)
 LIMITS = {
     "object_px": ("plans", 0.005),
     "bad_polygon": ("plans", 0.0),
@@ -36,7 +36,7 @@ def audit_plan(p, found, n):
             bad.append(a["id"])
     if bad:
         found["bad_polygon"].append({"plan": p.name, "objects": bad[:10]})
-    net = min(1.0, sp.NET_SIDE / max(p.W, p.H))  # R28 (2026-12-16): the limits at the network's input
+    net = min(1.0, sp.NET_SIDE / max(p.W, p.H))  # R28: the limits at the network's input
     if p.walls:
         import evaluate_walls  # noqa: E402
 

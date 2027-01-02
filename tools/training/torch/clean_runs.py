@@ -1,5 +1,5 @@
 """
-=== panedrone: the old runs cleaned when a run starts (docs/adr/0016): the checkpoints of every other run in the folder
+=== panedrone: the old runs cleaned when a run starts: the checkpoints of every other run in the folder
 of the run go to the Recycle Bin, whatever set they were trained on (a run on the same set too: the run that starts is
 the one that is looked at). Of a run with "keep": true in its run.json (the shipped weights' run) only its newest
 eNNN.pt is kept; a run without run.json is never touched. tools/training/torch/train.py runs it at its start.

@@ -6,11 +6,10 @@ entry's "wins" give only where a window is (its gap, its axis, the thickness of 
 (its type, its lines, pale, mush).
 
 "One look a plan, reckoned before it is drawn":
-  window_one_look     1: the windows of a plan are of one type, all pale or none (~~all mush or none~~: mush made by
-                      the window's own lines, 2026-12-20)
+  window_one_look     1: the windows of a plan are of one type, all pale or none
   window_step         2: the lines of a straight window stand 2 px apart at the network's input at least
   window_hair         2: each of them is 0.9 px wide at least
-  window_wide_paper   2: the paper between two neighbours is at most three widths of the thicker (ADR 0026)
+  window_wide_paper   2: the paper between two neighbours is at most three widths of the thicker
                       (the three read where every line of the window is told apart; a line's width is the ink it
                       holds, in px of the window's darkest tone, so the softness of a sheet does not change it)
   window_type2_thick  3: two lines only in a thin wall
@@ -58,7 +57,7 @@ LIMITS = {
     "window_type2_thick": ("windows", 0.0),
     "window_band_thin": ("windows", 0.0),
     "window_knots_thin": ("windows", 0.0),
-    "window_merged": ("windows of lines", 1.0),  # the author, 2026-12-17: measured, no limit
+    "window_merged": ("windows of lines", 1.0),  # measured, no limit
     "window_extra": ("windows of lines", 1.0),  # ... the same
     "window_edges": ("windows of lines", 0.02),
     "window_paper": ("windows of dark lines", 0.22),
@@ -320,8 +319,7 @@ def _lighter(p, net, k, w, on_wall, found, n, here):
     if float(gap.mean()) <= max(float(s.mean()) for s in walls):  # "equal breaks it"
         found["window_not_lighter"].append(dict(here, gap=round(float(gap.mean())),
                                                 wall=round(max(float(s.mean()) for s in walls))))
-    # ~~window_dark_lines: darker than the wall by more than the darkest of the plan's offsets~~ (2026-12-24: the lines
-    # one of three tones whatever the wall, R78)
+    # the window's lines are one of the tones whatever the wall (R78): no check of their darkness against it
     if not w.get("mush"):
         n["windows by a wall, not mush"] += 1
         mine = light_part(gap.mean(axis=1), True)

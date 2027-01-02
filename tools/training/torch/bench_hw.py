@@ -1,5 +1,5 @@
 """
-=== panedrone: the training profile of THIS machine, measured once (docs/adr/0011). Not everybody trains on the same
+=== panedrone: the training profile of THIS machine, measured once. Not everybody trains on the same
 graphics card: the batch that fits and pays off, the memory layout and the number of loader workers differ from
 machine to machine. This runs short pieces of the real training (tools/training/torch/train.py, the heaviest stage, from the COCO
 weights) and writes hw.json; train.py reads it whenever --batch / --workers / --channels-last are not given.

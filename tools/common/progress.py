@@ -3,17 +3,17 @@
 tools/training/torch/mix_sets.py, tools/training/generator/common/audit_synth.py).
 
 On a terminal the line is rewritten in place, at most twice a second (a terminal panel redrawn at every item
-of a fast loop, 50 a second, loads the processor of the window that shows it). Its items stand apart by " -- " (the
-author, 2026-12-27; head() begins the trainer's lines the same way): the time on the way, the time left (ETA), both
-h:mm:ss, the processor's load, then done / all, the share, the pace in items a second (the author, 2026-12-14:
-"0.18 s each" does not read) --
+of a fast loop, 50 a second, loads the processor of the window that shows it). Its items stand apart by " -- "
+(head() begins the trainer's lines the same way): the time on the way, the time left (ETA), both
+h:mm:ss, the processor's load, then done / all, the share, the pace in items a second (it reads better than
+the seconds an item takes) --
     0:04:32 -- ETA 2:05:34 -- cpu 75% -- gen 1 aug 2.0 21469/120000 -- 18% -- 13/s
 Into a file or a pipe it prints a new line at most every 5 s (and at the end), so that a log shows the pace without
 being filled with it.
 
 The load is that of the whole machine's processor since the previous line ("cpu 93%", every logical processor
-counted, whoever loads it), read from Windows itself (GetSystemTimes), as the Task Manager shows it: the author,
-2026-12-12, wants the log itself to say whether the processor works, not a reasoning from the pace.
+counted, whoever loads it), read from Windows itself (GetSystemTimes), as the Task Manager shows it: the log
+itself says whether the processor works, with no reasoning from the pace.
 """
 import sys
 import time
@@ -63,7 +63,7 @@ SEP = " -- "  # between the items of a log line
 
 
 def head(spent, left=None):
-    """how a log line of a long job begins (the author, 2026-12-27): the time on the way with no word before it, the
+    """how a log line of a long job begins: the time on the way with no word before it, the
     time left ("ETA", None: not known or nothing left), the processor's load, SEP between them; the rest of the line
     follows in the same way"""
     return SEP.join(p for p in (hm(spent), "" if left is None else f"ETA {hm(left)}", cpu_load()) if p)

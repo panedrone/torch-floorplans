@@ -1,5 +1,4 @@
-"""Sliding doors and openings: switched off 2026-12-16 (SLIDE_DRAWN, OPEN_DRAWN; the author, by elimination), on
-again 2026-12-17 (v101.23, the author: the cause was not in them) -- placed, drawn and labelled (docs/adr/0030)."""
+"""Sliding doors and openings (SLIDE_DRAWN, OPEN_DRAWN) are placed, drawn and labelled."""
 import os
 import sys
 import tempfile

@@ -1,4 +1,4 @@
-"""The porch before a street door (the author, 2027-01-01, docs/adr/0127): a wall parallel to the house wall, nearer than
+"""The porch before a street door: a wall parallel to the house wall, nearer than
 a door, with one opening of two dashed lines, before a door that swings into the house."""
 import os
 import random

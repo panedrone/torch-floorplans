@@ -3,11 +3,11 @@
 
 Not a module of its own: tools/training/generator/common/synth_plans.py runs every part of tools/training/generator/ in its own namespace, in the order of
 its PARTS, so the parts see one another's names as the single file did, and `synth_plans.NAME` is what each of them
-sees. What is drawn and how often is decided by docs/adr/0006; the constants here mirror its rules and recipe.
+sees. What is drawn and how often is decided by the simulator's spec; the constants here mirror its rules and recipe.
 """
 # flake8: noqa: F821
 
-CLEAR_DEPTH = 0.6  # docs/adr/0006 R54: the clearance before a passage, this share of its length deep ...
+CLEAR_DEPTH = 0.6  # R54: the clearance before a passage, this share of its length deep ...
 
 
 CLEAR_MIN = 1.6  # ... at least this many wall thicknesses ...
@@ -28,14 +28,13 @@ JOG_OFF = (1.0, 3.0)  # ... by this many of its thicknesses, a piece across join
 JOG_END = 2  # ... its far end this many thicknesses (the larger of the two walls) off the ends of the wall it joins
 
 
-P_TIGHT = 0.6  # v19: share of plans drawn over (almost) the whole frame, as real plans are cropped (real labels:
+P_TIGHT = 0.6  # share of plans drawn over (almost) the whole frame, as real plans are cropped:
 
 
-# the plan spans 87% of the frame side in the median, over 90% in 41% of the images; v18 synthetic: 70%, 1%) --
+# a real plan spans 87% of the frame side in the median, over 90% in 41% of the images --
 # without them the model never sees a wall as long as the frame and cuts long real walls short
-# v26: the margins as on real plans (sides 0-4% / 4-10% / 10-20% / >20% of the long side: real 33 / 27 / 32 / 8%,
-# v25 16 / 27 / 36 / 21%, v26 32 / 28 / 29 / 11: real plans hug the frame more, and long walls near the edge came
-# out short). P_TIGHT 0.55 -> 0.6, the tight margin 1-5% -> 1-2.5%, short side 0.6-1 -> 0.85-1, loose sides 0.6-1 -> 0.7-1
+# the margins as on real plans (sides 0-4% / 4-10% / 10-20% / >20% of the long side: real 33 / 27 / 32 / 8%,
+# here 32 / 28 / 29 / 11): real plans hug the frame, and with wider margins long walls near the edge come out short
 TIGHT_MARGIN = (0.01, 0.025)  # margin of a tight plan, share of the frame
 
 
@@ -48,31 +47,30 @@ LOOSE_MARGIN = (0.06, 0.16)  # margin of the other plans, share of the frame
 LOOSE_SIDE = (0.7, 1.0)  # their sides, share of the frame inside the margins
 
 
-P_THICK = 0.2  # v24: share of plans with thick outer walls, 14..26 px x PX (up to 0.04 of the side); real labels: p99
+P_THICK = 0.2  # share of plans with thick outer walls, 14..26 px x PX (up to 0.04 of the side), as on real plans
 
 
-# v25: share of the outline corners cut by a chamfer (0.45 and at least one per plan up to v24: 19% of the walls and
-# windows were tilted, while real plans are drawn along the axes and the model learnt the right-angle corner poorly)
+# share of the outline corners cut by a chamfer: small, since real plans are drawn along the axes and with many
+# tilted walls the model learns the right-angle corner poorly
 P_CHAMFER = 0.15
 
 
-# v29: share of plans with a short corridor ending in an empty passage between two door swings (add_hall_passage);
-# 0 == off, the output then is byte-identical to v28
+# share of plans with a short corridor ending in an empty passage between two door swings (add_hall_passage);
+# 0 == off
 P_HALL = 0.35
 
 
-# docs/adr/0006 R26: large-scale plans -- share of the normal plans, their pixel scale, outer wall, inner / outer
+# R26: large-scale plans -- share of the normal plans, their pixel scale, outer wall, inner / outer
 P_GRAND = 0.15
 
 
-# docs/adr/0006 R27, R28 (the author, 2026-12-16): the sheet is a cell of a fixed grid, both sides in steps of
+# R27, R28: the sheet is a cell of a fixed grid, both sides in steps of
 # SHEET_STEP, the long side SHEET_LONG_MIN to SHEET_LONG_MAX, an aspect of at most SHEET_ASPECT_MAX; one die names the cell, every cell
-# alike. The cell gives the sheet's aspect (R27) and its long side (R28); the steps after it are as they were
-SHEET_STEP = 64  # ~~256~~ ~~128~~ (the author, 2026-12-22: 640 is a frequent size and must be in the grid; then 64)
+# alike. The cell gives the sheet's aspect (R27) and its long side (R28)
+SHEET_STEP = 64  # 640 is a frequent size and is in the grid
 SHEET_ASPECT_MAX = 3
-SHEET_LONG_MIN = 640  # the cell's long side 640-1280 (the author, 2026-12-22): ~~256-1024~~ -- the sheets with a long
-SHEET_LONG_MAX = 1024  # ~~1280~~ (the author, 2026-12-22: the sheets over 1024 rolled back) # side of 256 and 512 were a quarter of the plans, on the real drawings of the galleries about
-# one in a hundred; the cells over the network's input drawn big and shrunk to it by the loader (R94 back)
+SHEET_LONG_MIN = 640  # the cell's long side 640-1024: sheets with a long side of 256 and 512 are about one in a
+SHEET_LONG_MAX = 1024  # hundred of the real drawings
 SHEET_CELLS = tuple((w, h) for w in range(SHEET_STEP, SHEET_LONG_MAX + 1, SHEET_STEP)
                     for h in range(SHEET_STEP, SHEET_LONG_MAX + 1, SHEET_STEP)
                     if max(w, h) <= SHEET_ASPECT_MAX * min(w, h) and SHEET_LONG_MIN <= max(w, h) <= SHEET_LONG_MAX)
@@ -89,10 +87,8 @@ GRAND_T_IN = (0.3, 0.6)
 
 # R100: the length laws of a gap, one drawn at random whatever goes in (a window, a sliding door, an opening, nothing)
 # A gap holds a labelled instance drawn by its spec, or nothing: no line, stick, stroke or arrow tip, only text and
-# watermarks may lie over it (the author, 2026-12-17, docs/adr/0040: "forbid putting into the gaps what contradicts the specs of the classified
-# instances, or drawing there anything but text and watermarks where no classified instance goes in"). The openings
-# and the sliding doors placed but not drawn (OPEN_DRAWN, SLIDE_DRAWN off) stay as they are: the author's planned
-# search for the vanishing windows, not touched (2026-12-17)
+# watermarks may lie over it -- nothing that contradicts the specs of the labelled instances. The openings and the
+# sliding doors placed but not drawn (OPEN_DRAWN, SLIDE_DRAWN off) stay as they are
 GAP_BARE = True
 GAP_LAWS = ("window", "door-s", "opening", "empty")
 
@@ -101,24 +97,23 @@ GAP_LAW_W = (0.25, 0.25, 0.25, 0.25)  # ... in these shares
 
 
 SLIDE_LEN_DOORS = (0.5, 3.0)  # ... the sliding doors' law: thrown even between these many widths of the plan's single
-# door (_DOOR_W) -- a slider is a door, never measured by its wall; its narrowest one leaf, half a door (the author,
-# 2026-12-27, docs/adr/0080, 0062; ~~SLIDE_LEN_PX 56-205 px~~ the same day) ...
-SLIDE_MIN_T = 0.0  # ~~3.0~~ (2026-12-27) ... and a sliding door's gap this many thicknesses of its wall long at least: a gap near a square
-# (a dormer, a small window in a lavatory) is never a slider (the author, 2026-12-18; the real labels: 5% under 2.14)
+# door (_DOOR_W) -- a slider is a door, never measured by its wall; its narrowest one leaf, half a door ...
+SLIDE_MIN_T = 0.0  # ... and a sliding door's gap this many thicknesses of its wall long at least: 0, the door's
+# width alone decides (a gap near a square, a dormer, a small window in a lavatory, is still never a slider)
 
 
 GAP_EMPTY_LEN = (0.045, 0.2)  # ... the empty passages' law (the windows' is R84, the openings' OPEN_LEN)
 
 
-# v41 (docs/adr/0006 R16): share of plans with a row of free-standing pillars -- equal filled squares on one line with
-# nothing between them, each a wall of its own; v40d2 put a wall between two such pillars of a real carport
+# R16: share of plans with a row of free-standing pillars -- equal filled squares on one line with
+# nothing between them, each a wall of its own (else a wall is found between two such pillars of a real carport)
 P_PILLAR_ROW = 0.35
 
 
-CLOSET_CLEAR = 2.5  # docs/adr/0006 R25: a closet strip's depth face to face, in thicknesses of the thicker wall
+CLOSET_CLEAR = 2.5  # R25: a closet strip's depth face to face, in thicknesses of the thicker wall
 
 
-# docs/adr/0006 R32: share of plans with lone piers at junctions -- doorless passages (dashed or empty) coming up to a
+# R32: share of plans with lone piers at junctions -- doorless passages (dashed or empty) coming up to a
 # junction from two or more of its arms, so the junction stands alone; JPIER_N junctions a plan, the stub left on an
 # arm JPIER_STUB wall thicknesses beyond the face of the crossing wall, JPIER_DASHED of the passages dashed
 P_JPIER = 0.8
@@ -134,19 +129,19 @@ JPIER_DASHED = 0.75
 
 
 # R32 amended: JPIER_THICK of the T junctions whose three arms all open become a pier JPIER_THICK_T times the
-# thicker of its walls (2.jpeg: about 3), its stubs then JPIER_STUB pier thicknesses
+# thicker of its walls (about 3 on a real drawing), its stubs then JPIER_STUB pier thicknesses
 JPIER_THICK = 0.7
 
 
 JPIER_THICK_T = (1.6, 3.2)
 
 
-# R32 amended (the author, 2026-12-05: "a corner may be two small walls"): JPIER_L of the T piers lose one run of the
+# R32, a corner may be two small walls: JPIER_L of the T piers lose one run of the
 # crossing wall at the joining wall's face -- an L of two short walls, each ending at a passage
 JPIER_L = 0.6
 
 
-# R32 amended (the author, 2026-12-05: "any asymmetry"): JPIER_LONG of the stubs JPIER_LONG_STUB thicknesses long;
+# R32, any asymmetry: JPIER_LONG of the stubs JPIER_LONG_STUB thicknesses long;
 # the joining piece of a thick pier in half of them JPIER_THICK_TJ times the thicker wall (else as the crossing
 # piece); each piece in JPIER_SHIFT of the piers off its wall's axis, up to flush with one face of the thin wall
 JPIER_LONG = 0.25
@@ -161,26 +156,25 @@ JPIER_THICK_TJ = (1.0, 3.2)
 JPIER_SHIFT = 0.5
 
 
-# v39 (docs/adr/0006): share of NORMAL (not dense) plans with closets -- a strip 18..45 px (x PX) deep cut off a room
+# share of NORMAL (not dense) plans with closets -- a strip 18..45 px (x PX) deep cut off a room
 # by an inner wall of the plan's own thickness, split into 1..3 cells (closet, bath, storage), each cell exactly one gap in
-# its front (v101.5, the order of a plan); up to v38 only the dense plans (thin walls) had small rooms; 0 == none
+# its front; 0 == none
 P_CLOSETS = 0.5
 
 
-# the garage gate (the author, 2026-12-18): a passage of an outer wall among the others (make_passages(), its base
-# weight PASS_W) -- one thin line along the gap, labelled by the line alone, a class of its own (docs/adr/0103). The
-# garage front of v32 (add_garage_front(): 1..3 bays through piers in 0.35 of the plans, a step of its own) removed
-GARAGE_LEN = (0.08, 0.15)  # ... in a gap of this share of the sheet (the real bays 0.09-0.12, 2.jpeg, 3.jpeg): never a whole wall ...
-GARAGE_MIN_T = 8.0  # ... in a wall this many px thick at least at the network's input (the author, 2026-12-31, docs/adr/0112: in a
-# thinner one the lines of a window run together into the gate's one line, and the window was lost)
+# the garage gate: a passage of an outer wall among the others (make_passages(), its base
+# weight PASS_W) -- one thin line along the gap, drawn with no label
+GARAGE_LEN = (0.08, 0.15)  # ... in a gap of this share of the sheet (the real bays 0.09-0.12): never a whole wall ...
+GARAGE_MIN_T = 8.0  # ... in a wall this many px thick at least at the network's input: in a
+# thinner one the lines of a window run together into the gate's one line, and the window is lost
 
 
-GAP_LINE = 2  # the hinge field of an empty cut that holds the gate's line, drawn with no label (docs/adr/0103, 0109); its
-# side field the line's place across the wall: -1 one face, 1 the other, anything between (the author, 2026-12-30:
-# "not only by the wall's edge, anywhere")
+GAP_LINE = 2  # the hinge field of an empty cut that holds the gate's line, drawn with no label; its
+# side field the line's place across the wall: -1 one face, 1 the other, anything between (not only by the wall's
+# edge, anywhere)
 
 
-# docs/adr/0006 R56: thin lines at the edge of a gap are no window
+# R56: thin lines at the edge of a gap are no window
 P_LOGGIA = 0.35  # plans with a loggia: a long empty gap of an outer wall with an edge ...
 
 
@@ -208,8 +202,8 @@ EDGE_SOLID_W = (0.25, 0.5)  # ... this share of the thickness ...
 EDGE_SOLID_MIN = 4.0  # ... this wide (px) at least
 
 
-# v36 (docs/adr/0006): share of DENSE plans -- many small rooms (subdivide(): 8..30 instead of up to 4), thin walls
-# (outer 4..9 px, inner from 2.5), openings scaled down by _DK; 0 == none, the output then is as up to v35
+# share of DENSE plans -- many small rooms (subdivide(): 8..30 instead of up to 4), thin walls
+# (outer 4..9 px, inner from 2.5), openings scaled down by _DK; 0 == none
 P_DENSE = 0.4
 
 
@@ -252,8 +246,8 @@ class Wall:
         return dx * u[0] + dy * u[1], abs(-dx * u[1] + dy * u[0])
 
 
-WALLS_APART = True  # docs/adr/0097 (the author, 2026-12-28, 2026-12-29: "the least distance between walls is a single
-# door, so that a person gets through"): two walls side by side stand the plan's single door apart at least, face to
+WALLS_APART = True  # the least distance between walls is a single door, so that a person
+# gets through: two walls side by side stand the plan's single door apart at least, face to
 # face -- every step that places a wall places it so (the wall across the house and its halves, the rooms of a dense
 # plan, the closets, the corner walls, the jogs, the corridor)
 
@@ -303,7 +297,7 @@ def apart_ok(walls, new):
 
 
 def win_len_t(wl, rnd):
-    """R84 (the author, 2026-12-27, docs/adr/0080): a window's gap thrown even from WIN_MIN_T to WIN_MAX_N thicknesses
+    """R84: a window's gap thrown even from WIN_MIN_T to WIN_MAX_N thicknesses
     of its own wall"""
     return rnd.uniform(WIN_MIN_T, WIN_MAX_N) * wl.t
 
@@ -316,7 +310,7 @@ def slide_range(S):
 
 
 def slide_len_ok(L, S):
-    """a sliding door's gap L long (the drawing's px) within slide_range() (docs/adr/0080)"""
+    """a sliding door's gap L long (the drawing's px) within slide_range()"""
     lo, hi = slide_range(S)
     return lo - 1e-6 <= L <= hi + 1e-6
 
@@ -335,9 +329,8 @@ def gap_len(wl, rnd, S):
 
 
 def win_len(L, wl):
-    """R79: a window's gap at least WIN_MIN_T thicknesses of its wall long, and GAP_MIN's px (2026-12-22); at most
-    WIN_MAX_N thicknesses (the author, 2026-12-27, docs/adr/0080: R100 throws a gap by any of the four laws, a window
-    got an opening's length, up to 37 thicknesses)"""
+    """R79: a window's gap at least WIN_MIN_T thicknesses of its wall long, and GAP_MIN's px; at most
+    WIN_MAX_N thicknesses (R100 throws a gap by any of the four laws: a window never takes an opening's length)"""
     least = max(WIN_MIN_T * wl.t, GAP_MIN["window"][1] / max(_TSCALE, 1e-6))
     return min(max(L, least), max(least, WIN_MAX_N * wl.t))
 
@@ -400,7 +393,7 @@ def outer_polygon(x0, y0, x1, y1, rnd, bay=None, t=0.0):
     left = [(x0, y1 - g("bl")[1]), (x0, y0 + g("tl")[1])]
     sides = {"top": top, "right": right, "bottom": bottom, "left": left}
     faces = []
-    if bay:  # docs/adr/0117: the bay at a random place of its side
+    if bay:  # the bay at a random place of its side
         side, corners, m = bay
         a, b = sides[side]
         ln = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -428,14 +421,14 @@ def outer_polygon(x0, y0, x1, y1, rnd, bay=None, t=0.0):
 
 
 def subdivide(rooms, walls, poly, box, t_in, t_out, rnd, target=None):
-    """v36: split the rooms further, the biggest first, until there are 8..30 of them or nothing splits: a wall
+    """split the rooms further, the biggest first, until there are 8..30 of them or nothing splits: a wall
     across a room, T-joined at both ends; 1 in 5 is a stub from one side only (the room stays one). A wall ending
     on the plan's bounding box must end on the outline itself (not in a chamfer, not across a bay). target: the rooms
     wanted (a plan that is not dense, two: spec_simulator_plan, step 3)"""
     x0, y0, x1, y1 = box
     tries = 6 if target is None else 60  # a house that must have its second room: more places, both ways
     target, side_min = target or rnd.randint(8, 30), rnd.uniform(26, 44)
-    side_min = max(side_min, door_px() + (t_in + t_out) / 2)  # docs/adr/0097: a room's walls the plan's door apart
+    side_min = max(side_min, door_px() + (t_in + t_out) / 2)  # a room's walls the plan's door apart
     dead = set()
 
     def end_ok(q):
@@ -491,15 +484,14 @@ def subdivide(rooms, walls, poly, box, t_in, t_out, rnd, target=None):
 
 
 P_IN_AS_OUT = 0.5  # one coin a drawing: its inner walls nearly as thick as its outer ones, whatever the branch threw
-# (the author, 2026-12-22, on a plan of four flats whose inner walls are as thick and grey-framed as the outer ones,
-# their light corners lost: the generator drew inner walls 0.25-0.8 of the outer ones only) ...
+# (as real plans whose inner walls are as thick and grey-framed as the outer ones) ...
 IN_AS_OUT = (0.8, 1.0)  # ... this share of the outer walls' thickness
 
 
 def plan_box(rnd, dense=False, thick=False, snap=None):
     """step 2's house on the sheet and its walls' thicknesses, before any wall -> (x0, y0, x1, y1, t_out, t_in), canvas
-    px. snap: (t_out, t_in) -> the pair the dictionary of the walls' thicknesses gives for them (_one_plan(),
-    docs/adr/0043), or None: as thrown"""
+    px. snap: (t_out, t_in) -> the pair the dictionary of the walls' thicknesses gives for them (_one_plan()), or
+    None: as thrown"""
     if rnd.random() < P_TIGHT:  # the long side spans 0.9..0.98 of the frame
         m = rnd.uniform(*TIGHT_MARGIN) * min(CW, CH)
         k_long, k_short = rnd.uniform(0.92, 1.0), rnd.uniform(*TIGHT_SHORT)
@@ -519,13 +511,13 @@ def plan_box(rnd, dense=False, thick=False, snap=None):
         t_out = rnd.uniform(*GRAND_T_OUT)
         t_in = max(10.0, t_out * rnd.uniform(*GRAND_T_IN))
     elif thick or rnd.random() < P_THICK:  # thick outer walls, inner ones much thinner (as on real plans); always
-        # under the windows of type 4: a sill and a reveal take room (spec_simulator_windows, 2026-12-10)
+        # under the windows of type 4: a sill and a reveal take room (spec_simulator_windows)
         t_out = rnd.uniform(14, 26) * PX
         t_in = max(3.0 * PX, t_out * rnd.uniform(0.25, 0.6))
     else:
         t_out = rnd.uniform(4, 13) * PX
         t_in = max(3.0 * PX, t_out * rnd.uniform(0.45, 0.8))
-    if rnd.random() < P_IN_AS_OUT:  # inner walls nearly as thick as the outer ones (the author, 2026-12-22)
+    if rnd.random() < P_IN_AS_OUT:  # inner walls nearly as thick as the outer ones
         t_in = t_out * rnd.uniform(*IN_AS_OUT)
     if snap:  # the branch's thicknesses brought to the pair of the sheet's dictionary nearest to them
         t_out, t_in = snap(t_out, t_in)
@@ -535,7 +527,7 @@ def plan_box(rnd, dense=False, thick=False, snap=None):
 def make_plan(rnd, dense=False, thick=False, snap=None):
     """steps 2 and 3 of the layout by steps: the house in its box (plan_box()), its walls and rooms"""
     x0, y0, x1, y1, t_out, t_in = plan_box(rnd, dense, thick, snap)
-    (x0, y0, x1, y1), bay = bay_room((x0, y0, x1, y1), t_out)  # docs/adr/0117
+    (x0, y0, x1, y1), bay = bay_room((x0, y0, x1, y1), t_out)  # the glass bay
     w, h = x1 - x0, y1 - y0
     poly, straight, faces = outer_polygon(x0, y0, x1, y1, rnd, bay, t_out)
     walls = []
@@ -552,9 +544,9 @@ def make_plan(rnd, dense=False, thick=False, snap=None):
     # inner walls: one full-height vertical, then partial horizontals on both sides
     rooms = []
     keep = (CLOSET_CLEAR + 1) * max(t_in, t_out)  # R25: an inner wall never glued to a parallel outer one
-    keep = max(keep, door_px() + (t_in + t_out) / 2)  # docs/adr/0097: ... and the plan's door off it at least
+    keep = max(keep, door_px() + (t_in + t_out) / 2)  # ... and the plan's door off it at least
     vx = pick_coord(straight["top"], straight["bottom"], max(0.25 * w * 0.5 + 20, keep), rnd)
-    if vx is not None:  # always: no one-room plan (the author, 2026-12-16; 0.9 of the plans before)
+    if vx is not None:  # always: no one-room plan
         walls.append(Wall((vx, y0), (vx, y1), t_in, t_out / 2, t_out / 2))
         for xa, xb, side in ((x0, vx, "left"), (vx, x1, "right")):
             if rnd.random() < 0.75:
@@ -585,13 +577,13 @@ def make_plan(rnd, dense=False, thick=False, snap=None):
             p, q = (cx + sx * c, cy), (cx, cy + sy * c)
             if inside(poly, p, 3) and inside(poly, q, 3):
                 corner = Wall(p, q, t_in, t_in / 2, t_in / 2)
-                if apart_ok(walls, [corner]):  # docs/adr/0097
+                if apart_ok(walls, [corner]):  # WALLS_APART
                     walls.append(corner)
     return poly, walls, rooms, t_out
 
 
 def add_closets(rooms, walls, poly, box, t_in, t_out, rnd):
-    """v39 (docs/adr/0006): closets in a normal plan -- in 1..2 rooms a strip along one side, 18..45 px (x PX) deep,
+    """closets in a normal plan -- in 1..2 rooms a strip along one side, 18..45 px (x PX) deep,
     cut off by a full wall of the inner thickness (T-joined at both ends), split by 0..2 short walls into cells; every
     cell becomes a room, a small one (_CELLS): its one gap is cut in step 4 (cell_gaps()). A wall ending on the plan's
     bounding box must end on the outline itself."""
@@ -620,7 +612,7 @@ def add_closets(rooms, walls, poly, box, t_in, t_out, rnd):
         span, across = (ry1 - ry0, rx1 - rx0) if vert else (rx1 - rx0, ry1 - ry0)
         # R25: at least 2.5 thicknesses of the thicker wall face to face -- two labelled walls never run glued
         d_min = CLOSET_CLEAR * max(t_in, t_out) + (t_in + t_out) / 2
-        d_min = max(d_min, door_px() + (t_in + t_out) / 2)  # docs/adr/0097: a closet the plan's door deep at least
+        d_min = max(d_min, door_px() + (t_in + t_out) / 2)  # a closet the plan's door deep at least
         d = rnd.uniform(max(18 * PX, d_min), max(45 * PX, 1.25 * d_min))
         if span < 50 * PX or across < d + max(60 * PX, d_min):  # R25: the rest of the room clear too
             continue
@@ -633,7 +625,7 @@ def add_closets(rooms, walls, poly, box, t_in, t_out, rnd):
         k = rnd.choice([1, 2, 2, 3])
         keep_end = max(25 * PX, d_min)  # R25: a divider never glued to a wall across the strip's ends
         while k > 1 and (span / k < 25 * PX or span < 2 * keep_end or (k > 2 and door_px() and span < 6 * keep_end)):
-            k -= 1  # ... docs/adr/0097: two dividers the door apart too (they stand half a cell apart at least)
+            k -= 1  # ... two dividers the door apart too (they stand half a cell apart at least)
         cuts = sorted(rnd.uniform(0.25, 0.75) * span / k + i * span / k for i in range(1, k)) if k > 1 else []
         cuts = [min(max(v, keep_end), span - keep_end) for v in cuts]
         edge = {"left": rx0, "right": rx1, "top": ry0, "bottom": ry1}[side]
@@ -663,7 +655,7 @@ def inside(poly, p, margin):
 # ... openings ...........................................................................................
 
 def junction_piers(walls, rnd, S):
-    """docs/adr/0006 R32: a junction left alone between doorless passages. At JPIER_N junctions of inner walls, two
+    """R32: a junction left alone between doorless passages. At JPIER_N junctions of inner walls, two
     or more of the junction's arms get a passage (dashed "opening" or unlabelled "empty") that starts a short stub
     beyond the face of the crossing wall; the junction stands as a lone pier. Its labels are the walls' own pieces,
     one rectangle a wall (annotate()), never a cross-shaped polygon. Runs right after block_junctions(), so the other
@@ -741,7 +733,7 @@ def junction_piers(walls, rnd, S):
                 if cut[2] == "opening" and not open_fits(L, W.t):
                     cut = (a, b, "empty", 0, 0)  # a gap too short for the dashes: an empty passage
                 if cut[2] == "empty" and sum(c[2] == "empty" for c in W.cuts + [x[1] for x in added if x[0] is W]) \
-                        >= EMPTY_A_WALL:  # one empty passage a wall (the author, 2026-12-17, docs/adr/0040)
+                        >= EMPTY_A_WALL:  # one empty passage a wall
                     continue
                 added.append((W, cut, s0, dr))
                 break
@@ -773,7 +765,7 @@ def junction_piers(walls, rnd, S):
 
 
 def _glued_pier(walls, pw):
-    """docs/adr/0006 R25 for a pier piece: no labelled wall parallel to it, face to face closer than CLOSET_CLEAR
+    """R25 for a pier piece: no labelled wall parallel to it, face to face closer than CLOSET_CLEAR
     thicknesses of the thicker, along more than two thicknesses (a piece under two of its thicknesses long is a
     pillar to the audit and is left alone)"""
     c, u, L, t = _frame(pw)
@@ -815,7 +807,7 @@ def _split_wall(walls, W, cuts_at):
 
 
 def _thicken_pier(walls, added, joining, crossing, Pc, Pj, dc, dj):
-    """docs/adr/0006 R32: the pieces of a lone T between its three passages become a pier -- the crossing wall's
+    """R32: the pieces of a lone T between its three passages become a pier -- the crossing wall's
     piece between its two passages, Pc thick and moved dc off its axis towards the joining arm, and the joining
     wall's piece from its passage to the far face of the crossing piece, Pj thick and moved dj along the crossing
     wall; each stays one rectangle labelled as a wall, as every junction is labelled (the joining one to the far
@@ -842,7 +834,7 @@ def _thicken_pier(walls, added, joining, crossing, Pc, Pj, dc, dj):
 
 
 def add_jogs(walls, poly, rnd):
-    """docs/adr/0006 R70: JOG_N straight inner walls get a jog -- cut in the last stretch past the last junction, the
+    """R70: JOG_N straight inner walls get a jog -- cut in the last stretch past the last junction, the
     part beyond moved JOG_OFF thicknesses aside, a piece across from the old line to the new one; the far end stays
     on the wall it joins (JOG_END off its ends and off its other junctions) or free. The strip moved into the other
     room is kept in _JOGS for render(). Runs before the openings (no cuts yet) -> how many were made"""
@@ -916,7 +908,7 @@ def add_jogs(walls, poly, rnd):
         rest = [o for o in walls if o is not W and o is not X]
         if any(_boxes_meet(_rect_box(pw), _rect_box(o)) for pw in (conn, part2) for o in rest):
             continue
-        if not apart_ok([o for o in walls if o is not W], [part1, conn, part2]):  # docs/adr/0097
+        if not apart_ok([o for o in walls if o is not W], [part1, conn, part2]):  # WALLS_APART
             continue
         k = next(i for i, x in enumerate(walls) if x is W)
         walls[k:k + 1] = [part1, conn, part2]
@@ -1034,7 +1026,7 @@ def add_loggias(walls, rnd):
     for wl in cand:
         if done >= need:
             break
-        if sum(c[2] == "empty" for c in wl.cuts) >= EMPTY_A_WALL:  # one empty gap a wall (ADR 0040)
+        if sum(c[2] == "empty" for c in wl.cuts) >= EMPTY_A_WALL:  # one empty gap a wall
             continue
         m = wl.t + 3
         stops = sorted([(c[0], c[1]) for c in wl.cuts] + list(wl.blocked))
@@ -1059,10 +1051,10 @@ def add_loggias(walls, rnd):
 
 
 def add_hall_passage(walls, poly, rnd):
-    """v29 (docs/adr/0001, avito4): a short corridor ending in an EMPTY passage (not annotated), with door swings near
+    """a short corridor ending in an EMPTY passage (not annotated), with door swings near
     its jambs. Two new walls run from an inner wall to the next parallel wall; the gap between them in the first wall
     stays open; each corridor wall carries a door next to the passage, swinging into the corridor -- just past the
-    passage's clearance (R54, 2026-12-15: the passage is never blocked, its doors too). Without it a gap between two
+    passage's clearance (R54: the passage is never blocked, its doors too). Without it a gap between two
     swings never occurs (0 of 1 511 empty passages in 2 000 plans) and the model puts a door there."""
     cand = [w for w in walls if not w.outer and not w.pillar and not is_tilted(w.p0, w.p1) and w.len > 0.25 * SIZE
             and not w.small and cap_ok(w)]
@@ -1125,7 +1117,7 @@ def add_hall_passage(walls, poly, rnd):
             if (band & others).any():
                 continue
             if not apart_ok(walls, [Wall(base, (base[0] + d[0] * D, base[1] + d[1] * D), tj, W.t / 2, X.t / 2)
-                                    for base, _, _ in ends]):  # docs/adr/0097: the corridor's walls too
+                                    for base, _, _ in ends]):  # WALLS_APART: the corridor's walls too
                 continue
             with_door = [rnd.random() < 0.85, rnd.random() < 0.85]
             if not any(with_door):
@@ -1143,7 +1135,7 @@ def add_hall_passage(walls, poly, rnd):
                        rnd.choice([0, 1]) + door_open(rnd))
                 if with_door[k] and c0 + Ld < D - X.t / 2 - tj and door_ok(_ROOM, j, *cut, None) and not any(
                         boxes_over(turned_box(door_label(j, *cut)), turned_box(door_label(o, *o.cuts[0])))
-                        for o in js if o.cuts):  # R31, R54; the facing door's label box apart (the author, 2026-12-24)
+                        for o in js if o.cuts):  # R31, R54; the facing door's label box apart
                     j.cuts.append(cut)
                 js.append(j)
             if not any(j.cuts for j in js):
@@ -1203,7 +1195,7 @@ def add_small_walls(walls, rooms, poly, rnd):
             if ok(rect):
                 walls.append(pl)
                 mark(rect)
-    # v41 (docs/adr/0006 R16): a row of 2..5 equal pillars on a horizontal or a vertical line, 5..20 sizes apart, the
+    # R16: a row of 2..5 equal pillars on a horizontal or a vertical line, 5..20 sizes apart, the
     # strip between them free of walls and openings; inside the outline or outside it (a porch, a carport)
     if rnd.random() < P_PILLAR_ROW:
         size = rnd.uniform(max(5.0 * PX, 0.6 * t_ref), max(8.0 * PX, 1.6 * t_ref))
@@ -1264,7 +1256,7 @@ def passage_clearance(walls):
 
 
 def unglue(walls):
-    """docs/adr/0006 R25: of two labelled parallel walls closer than CLOSET_CLEAR thicknesses of the thicker, face to
+    """R25: of two labelled parallel walls closer than CLOSET_CLEAR thicknesses of the thicker, face to
     face, along more than two thicknesses -- not on the two sides of a crossing wall -- the shorter one that is not an
     outer wall is left out with its openings; two outer walls stay. Pillars are left alone"""
     changed = True

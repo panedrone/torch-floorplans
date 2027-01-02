@@ -1,6 +1,6 @@
 """
 === panedrone: a utility, not a test and not a build step -- the walls and the windows of the generator alone, read
-back by a model, and where the model says the opposite of the labels (the author, 2026-12-20: the network mixes up
+back by a model, and where the model says the opposite of the labels (the network mixes up
 windows and walls, and the smallest shift of the generator brings it back).
 
 Each plan is the generator's own (tools/training/generator/common/synth_plans.py, its tables and dice as they are), with every gap but the

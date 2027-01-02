@@ -1,4 +1,4 @@
-"""The garage gate stands in a thick wall alone (the author, 2026-12-31, docs/adr/0112)."""
+"""The garage gate stands in a thick wall alone."""
 import os
 import sys
 import unittest

@@ -1,69 +1,62 @@
-# the order of a plan (spec_simulator_plan, "The order of a plan", v101.5): the sheet, the house, the walls with the
+# the order of a plan (spec_simulator_plan, "The order of a plan"): the sheet, the house, the walls with the
 # small rooms, the gaps, what fills them, the free space -- each step places only into what the steps before left
 # free, nothing is taken back after
 
 GAPS_MAX = 5  # R101: a wall holds at most this many gaps, the empty passages and every window of a row counted ...
 GAPS_SOLID_LEN = 1 / 3  # ... a wall this share of the frame long or longer ...
 GAPS_SOLID = 0.3  # ... is solid in this share of the cases
-# the gaps a wall is dealt, 0..5 (R101): outer walls that hold a window, outer walls that do not (thin), inner walls;
-# one more than v101.4's walls held (a third find no room), over five five
+# the gaps a wall is dealt, 0..5 (R101): outer walls that hold a window, outer walls that do not (thin), inner walls
+# (a third of the gaps find no room)
 GAPS_N_W = {"outer": (0.0, 0.14, 0.26, 0.24, 0.18, 0.18),
             "thin": (0.33, 0.37, 0.2, 0.08, 0.02, 0.0),
             "inner": (0.0, 0.09, 0.23, 0.23, 0.18, 0.27)}
-WIN_WALLS_MIN = 2  # windows on this many outer walls of a plan at least (the author, 2026-12-17, docs/adr/0041: "plans
-# without windows are forbidden; gaps may not fall to some walls, but never to all at once")
-EMPTY_A_WALL = 1  # empty passages a wall at most: no wall chopped into dashes (the author, 2026-12-17, docs/adr/0040)
+WIN_WALLS_MIN = 2  # windows on this many outer walls of a plan at least: no plan without windows; gaps may not fall
+# to some walls, but never to all at once
+EMPTY_A_WALL = 1  # empty passages a wall at most: no wall chopped into dashes
 GAP_TRIES = 12  # tries a gap gets for a place where it fits; none fits: the gap is not made
-# the passages from the rooms (the author, 2026-12-18: "the support is the room, not the wall"): every room reached --
+# the passages from the rooms (the support is the room, not the wall): every room reached --
 # from any room to any other and out of the house; what goes into a passage a coin that falls more often on the kind
 # the plan holds fewest of, so that over the set every kind in a wall comes out alike (the windows apart)
 PASS_KINDS = {"outer": ("door", "door2", "door-s", "garage"),  # no opening outside; an empty outer gap a window's twin;
-              # "garage": the gate's one line, drawn with no label (the author, 2026-12-31, docs/adr/0109)
+              # "garage": the gate's one line, drawn with no label
               "inner": ("door", "door2", "door-s", "opening", "empty", "garage"),
               "tilted": ("door", "door-s", "opening", "empty"),
-              "small": ("door", "door2", "door-s")}  # a small room's one gap (the author: strictly one)
-# the author, 2026-12-22: a room left closed is tried again, any kind its wall's table allows ("anything goes": every
-# gap is an entrance), this many rounds more; the plan drawn again only when none fits even so (rooms_reached())
+              "small": ("door", "door2", "door-s")}  # a small room's one gap: strictly one
+# a room left closed is tried again, any kind its wall's table allows (every gap is an entrance), this many rounds
+# more; the plan drawn again only when none fits even so (rooms_reached())
 PASS_ROUNDS = 3
-# the author, 2026-12-22: those rounds may go one gap past a wall's count (R101), a solid wall's too -- in the closed
+# those rounds may go one gap past a wall's count (R101), a solid wall's too -- in the closed
 # rooms half the stretches lay in walls whose count was spent, a solid wall by them in most
 PASS_OVER = 1
 PASS_W = {"door": 1.0, "door2": 0.45, "door-s": 1.0, "opening": 1.0, "empty": 1.0, "garage": 1.0}  # the kinds' base
 # weights (the same: the coin alone evens them out within a plan, the base what never fits as often); the double
-# door's 0.45 (the author, 2026-12-24): a third of all the swing doors over the set double, two thirds single --
-# measured 0.339 and 0.315 on two sets of 300 plans with the label boxes kept apart (label_free()); ~~0.65~~ before
-# them (0.338, 0.321), 0.34-0.37 at ~~1.0~~
+# door's 0.45: a third of all the swing doors over the set double, two thirds single -- measured 0.339 and 0.315 on
+# two sets of 300 plans with the label boxes kept apart (label_free())
 PASS_PULL = 2  # the coin: a kind's weight its base over (1 + as many of it on the plan) to this power
 P_PASS_MORE = 0.5  # a pair of rooms already reached one from the other: one more passage between them in this share
 P_PASS_OUT = 0.3  # ... a room and the outside
-P_WIN_INNER = 0.1  # inner walls with a window (the author, 2026-12-18: courtyards, galleries, verandas, porches,
+P_WIN_INNER = 0.1  # inner walls with a window (courtyards, galleries, verandas, porches,
 # annexes, rooms watched through glass)
 FIRE_CLEAR = 0.6  # the clearance before a fireplace: this share of its width deep ...
-FIRE_CLEAR_T = 1.6  # ... this many thicknesses of its wall at least (the author, 2026-12-15)
-DOOR_LEN = (0.025, 0.125)  # a door's gap, a share of the sheet: the widest as the largest real doors (measured
-# 2026-12-31 on the author's word, docs/adr/0116; 0.08 until then) ...
+FIRE_CLEAR_T = 1.6  # ... this many thicknesses of its wall at least
+DOOR_LEN = (0.025, 0.125)  # a door's gap, a share of the sheet: the widest as the largest real doors ...
 DOOR2_LEN = (0.055, 0.15)  # ... a double door's
-_DOOR_W = None  # the plan's one width of a single door, a share of SIZE * _DK, set once a plan by _one_plan() (the
-# author, 2026-12-23: "the width of a single door is one a drawing"): thrown in DOOR_LEN by its own dice, whatever
-# the walls (the author, 2026-12-24, after v195: "tying the door's size to the wall's thickness failed -- big doors in
-# thin walls all over, and the other way round"; ~~DOOR_T thicknesses of its inner walls~~, v193-v195, docs/adr/0062);
-# None: each door its own
-DOOR_ONE_A_PLAN = True  # True: every door of a plan _DOOR_W wide, a double door two of it, doors in thick walls too
-# (v190-v191, v193-); ~~False (v192, 2026-12-24): each door thrown in DOOR_LEN / DOOR2_LEN, at least 2 / 3 thicknesses
-# of its wall, as v178 -- the test whether the one width cost v190 and v191 their real poly AP50 (0.516 and 0.506
-# against v178's 0.544)~~; the step windows, the tiles and the cabinets measure by _DOOR_W either way
-# ~~DOOR_T = 6.0: the single door's gap, this many thicknesses of the plan's inner walls (docs/adr/0062: 1062 doors of
-# 317 drawings, median 6.00)~~ withdrawn by the author, 2026-12-24, after v195 (above)
+_DOOR_W = None  # the plan's one width of a single door, a share of SIZE * _DK, set once a plan by _one_plan(): the
+# width of a single door is one a drawing, thrown in DOOR_LEN by its own dice, whatever the walls (tied to the wall's
+# thickness, big doors come in thin walls all over, and the other way round); None: each door its own
+DOOR_ONE_A_PLAN = True  # True: every door of a plan _DOOR_W wide, a double door two of it, doors in thick walls too;
+# False: each door thrown in DOOR_LEN / DOOR2_LEN, at least 2 / 3 thicknesses of its wall. The step windows, the
+# tiles and the cabinets measure by _DOOR_W either way
 GAP_MIN = {"window": (1.0, 12.0), "door": (0.0 if DOOR_ONE_A_PLAN else 2.0, 14.0), "door-s": (0.0, 20.0),  # door-s
-           # ~~1.8~~ thicknesses: a slider is measured by the plan's door (the author, 2026-12-27, docs/adr/0080)
+           # 0 thicknesses: a slider is measured by the plan's door
            "door2": (0.0 if DOOR_ONE_A_PLAN else 3.0, 22.0),
-           "opening": (3.0, 20.0)}  # door 0.0 / door2 0.0 thicknesses under DOOR_ONE_A_PLAN (the author, 2026-12-23,
-# his crops: a door stands in a thick wall too, its width the plan's one)  # a gap of each kind at least this many thicknesses of its wall and this many px
-# long at the network's input -- the real labels' narrowest (the lowest hundredth of 3248 gaps measured along the wall
-# that goes on beside them, a picture over 1024 shrunk to 1024; the author, 2026-12-22: no gap narrower than its wall)
+           "opening": (3.0, 20.0)}  # door 0.0 / door2 0.0 thicknesses under DOOR_ONE_A_PLAN: a door stands in a
+# thick wall too, its width the plan's one. A gap of each kind at least this many thicknesses of its wall and this
+# many px long at the network's input -- the real labels' narrowest (the lowest hundredth of 3248 gaps measured along
+# the wall that goes on beside them, a picture over 1024 shrunk to 1024): no gap narrower than its wall
 DOOR_INK = 2  # px a door's lines reach past its box (the leaf's width, the anti-aliasing): kept off the others too
 GAP_RUN = 0.5  # a gap at a cross wall: in this share across the whole stretch between two cross walls where free
-# a passage right against a cross wall (the author, 2026-12-18: "an instance set in a corner, not between two piers"),
+# a passage right against a cross wall (an instance set in a corner, not between two piers),
 # as often as on the real plans (sliders 326, openings 281: a slider at a cross wall 43%, an opening 69%; the doors
 # about a fifth)
 FLUSH_P = {"door": 0.2, "door2": 0.2, "door-s": 0.43, "opening": 0.69, "empty": 0.4, "garage": 0.0}
@@ -157,8 +150,8 @@ def clear_ok(room, wl, a, b, skip=None):
     return joined <= max(4, 0.05 * area) and apart <= 4 and taken <= 4
 
 
-LABEL_OVER = 0.0  # px: two labelled gaps' straight boxes in the turned drawing overlap by no more, touching allowed (the author,
-# 2026-12-24: "see that they do not get into one another by the bounding boxes"; 26 pairs of doors in 7 plans of 40
+LABEL_OVER = 0.0  # px: two labelled gaps' straight boxes in the turned drawing overlap by no more, touching allowed
+# (else pairs of doors get into one another by the bounding boxes: 26 pairs in 7 plans of 40
 # did, nearly all in turned plans, two doors on both sides of a wall or at one corner, their marks apart)
 _TURN = [0.0]  # the plan's turn in degrees (R91), set by _one_plan_try() before any gap is cut
 
@@ -226,7 +219,7 @@ def label_free(room, wl, a, b, kind, side, hinge, more=()):
 def door_ok(room, wl, a, b, kind, side, hinge, skip):
     """R31, R54: a door's box covers no other wall beyond its jambs (4 px and a twentieth of the box), no swing, no
     clearance of another gap, no fireplace beyond 4 px; inside the sheet"""
-    if not gap_wide(kind, b - a, wl.t):  # GAP_MIN, every door's way (2026-12-22)
+    if not gap_wide(kind, b - a, wl.t):  # GAP_MIN, every door's way
         return False
     box = door_geom(wl, a, b, kind, side, hinge)[0]
     if not clip_ok(box):
@@ -249,31 +242,29 @@ def win_fit(wl):
 def door_look(rnd, double):
     """the hinge field of a swing door: the hinge, door2's bi-fold (2), a part open with its angle and arc mode
     (door_code())"""
-    if DOOR_BRUSHES:  # the author, 2026-12-24: one of the brushes
+    if DOOR_BRUSHES:  # one of the brushes
         return door_brush(rnd, double)
     if double:
         hinge = 2 if rnd.random() < 0.25 else 0
     else:
         hinge = rnd.choice([0, 1])
-    if DOORS_V101:  # the author, 2026-12-24
+    if DOORS_V101:  # the plain recipe's leaf
         return door_v101(rnd, double, hinge)
-    if hinge != 2:  # the leaf at 90 by the coin P_DOOR_90, else even from DOOR_ANG's least to its most (the author,
-        # 2026-12-22; ~~0.35 of the
-        # single doors and 0.5 of the double ones 20-70 degrees, the rest 90~~); the arc as before: a part open one may
-        # have none, a double one the sweeps back to the middle; from 90 on the whole sweep
-        ang = 90 if rnd.random() < P_DOOR_90 else rnd.randint(*DOOR_ANG)  # a coin, then even (2026-12-22)
+    if hinge != 2:  # the leaf at 90 by the coin P_DOOR_90, else even from DOOR_ANG's least to its most; the arc as
+        # before: a part open one may have none, a double one the sweeps back to the middle; from 90 on the whole sweep
+        ang = 90 if rnd.random() < P_DOOR_90 else rnd.randint(*DOOR_ANG)  # a coin, then even
         mode = 0
         if ang < 90:
             mode = 1 if rnd.random() < 0.3 else 0
             if double and mode == 0 and rnd.random() < P_DOOR2_SWEEP:
                 mode = rnd.choice([2, 3])
         hinge += 100 * ang + 100000 * mode
-    if double and rnd.random() < P_DOOR2_APART:  # leaves that do not meet (2026-12-19), swing and folding alike
+    if double and rnd.random() < P_DOOR2_APART:  # leaves that do not meet, swing and folding alike
         hinge += 1000000 * rnd.randint(*DOOR2_APART)
     return hinge
 
 
-SWING_EVEN = True  # the author, 2026-12-28: the one entry of a small room and a door from the street swing in and
+SWING_EVEN = True  # the one entry of a small room and a door from the street swing in and
 # out alike by the plan's count -- the side the plan holds fewer of is tried first, the other where the leaf has no
 # room there; off: either side first by the dice (the doors between two rooms always so: neither side is "in")
 
@@ -390,9 +381,9 @@ def flush_gap(wl, L, rnd, room, within):
     return None
 
 
-# the author, 2026-12-29, on a real drawing and a count on a hundred of them (docs/adr/0102): openings from post to
-# post, in a chain -- a stretch of an inner wall left as posts, a dashed line from each to the next and no wall
-# between them. The share of the plans, the count of a chain and the post's length are the assistant's, provisional
+# Openings from post to post, in a chain, as on real drawings: a stretch of an inner wall left as posts, a dashed line
+# from each to the next and no wall between them. The share of the plans, the count of a chain and the post's length
+# are provisional, not measured
 P_OPEN_CHAIN = 0.5  # plans that try a chain of openings, one a plan (a wall for it found in 0.44 of them) ...
 OPEN_CHAIN_N = (2, 3)  # ... of this many openings, within the wall's count (R101) ...
 OPEN_CHAIN_POST = (1.0, 2.5)  # ... a post between two of them this many thicknesses of its wall long
@@ -400,7 +391,7 @@ OPEN_CHAIN_JOINT = 6.0  # a cross wall the chain goes through is a post too, up 
 
 
 def open_chain(walls, rnd, room):
-    """docs/adr/0102: one chain of openings a plan. An inner wall is walked from one of its joints (a cross wall, the
+    """one chain of openings a plan. An inner wall is walked from one of its joints (a cross wall, the
     wall's own end): an opening runs from the joint's face to a post -- a piece of the wall OPEN_CHAIN_POST thicknesses
     long -- or, where no further opening fits before it, to the face of the next joint, which stands as the post; the
     next opening starts past the post. Every opening by the openings' own rules: its length (OPEN_LEN), its dashes
@@ -474,7 +465,7 @@ def place(wl, L, rnd, room, need_clear, within=None):
 
 
 def row_of_windows(wl, a, L, rnd):
-    """R69, R86, posts (2026-12-15): the windows after the first at a, through piers or posts -> their (a, b)"""
+    """R69, R86, posts: the windows after the first at a, through piers or posts -> their (a, b)"""
     posts = rnd.random() < P_WIN_POSTS
     more = rnd.randint(*WIN_POSTS_N) - 1 if posts else (rnd.choice(WIN_ROW_N) - 1 if rnd.random() < P_WIN_ROW else 1)
     out, a2 = [], a + L
@@ -530,15 +521,13 @@ def put_window(wl, rnd, room, S):
 
 def make_windows(walls, rnd, room, tally):
     """step 5, after the passages: the windows -- out of "one entrance at least", in the count of every other kind
-    (the author, 2026-12-18: "we show the network everything and alike; no laws of how often windows come against
-    doors"): cut one at a time in a wall drawn among those that hold the plan's look (the outer walls, P_WIN_INNER of
-    the inner ones, one each; a thin wall's window kept in P_WIN_THIN), until ~~the plan holds as many windows as it
-    holds of a passage kind on average~~ the walls hold no more (2026-12-19); WIN_WALLS_MIN outer walls with a window at
+    (everything shown to the network alike; no laws of how often windows come against doors): cut one at a time in a
+    wall drawn among those that hold the plan's look (the outer walls, P_WIN_INNER of the inner ones, one each; a thin
+    wall's window kept in P_WIN_THIN), until the walls hold no more; WIN_WALLS_MIN outer walls with a window at
     least"""
     S = SIZE * _DK
-    # ~~as many windows as the plan holds of a passage kind on average~~ (2026-12-19, the author: 2.4 windows a plan
-    # against 35 walls taught the network that everything is a wall; v101.26 drew 3.7, the real plans hold 7.9): the
-    # windows as many as the walls hold (lost with the rollback to v101.35, back 2026-12-20 on the author's word)
+    # the windows as many as the walls hold: a few windows a plan against many walls teach the network that everything
+    # is a wall (the real plans hold about 8)
     cand = [wl for wl in walls if not wl.small and not wl.pillar and wl.nmax and win_fit(wl)
             and (wl.outer or rnd.random() < P_WIN_INNER)]
     n, fails = 0, 0
@@ -592,7 +581,7 @@ def make_windows(walls, rnd, room, tally):
 
 def room_spans(walls, r):
     """a room's stretches of outer wall: [(wall, s0, s1)], s along the wall, two thicknesses long at least; a small room
-    (_CELLS) none (the author, 2026-12-22: "no big outer room without windows")"""
+    (_CELLS) none: no big outer room without windows"""
     if tuple(round(v, 3) for v in r) in {tuple(round(v, 3) for v in c[0]) for c in _CELLS}:
         return []
     x0, y0, x1, y1 = r
@@ -615,7 +604,7 @@ def room_spans(walls, r):
 
 def bare_room(wl, s0, s1):
     """the smallest window, off the wall's joints and fireplaces as starts() keeps it, fits between s0 and s1 of the
-    wall with no gap cut in it: a room that touches an outer wall by less is not an outer room (2026-12-22)"""
+    wall with no gap cut in it: a room that touches an outer wall by less is not an outer room"""
     L, m = win_len(0.0, wl), wl.t + 3
     lo = max(m, s0)
     for c0, c1 in sorted(list(wl.blocked) + [(f[0], f[1]) for f in wl.fires]):
@@ -632,7 +621,7 @@ def room_lit(spans):
 
 def light_rooms(walls, rooms, rnd, room):
     """after the gaps: a big room on an outer wall that the dice left without a window takes one in its stretch of
-    outer wall, a thin wall too, as WIN_WALLS_MIN's walls do (the author, 2026-12-22); none fits -- the plan is drawn
+    outer wall, a thin wall too, as WIN_WALLS_MIN's walls do; none fits -- the plan is drawn
     again (sheet.py, rooms_lit())"""
     S = SIZE * _DK
     for r in rooms:
@@ -693,7 +682,7 @@ def pass_len(kind, wl, rnd, S):
     R100's one law"""
     if kind == "door":
         return door_w(rnd, S)
-    if kind == "door2":  # two single doors (the author, 2026-12-23: "the same rules for the double ones")
+    if kind == "door2":  # two single doors: the same rules for the double ones
         return 2 * _DOOR_W * S if DOOR_ONE_A_PLAN and _DOOR_W is not None else rnd.uniform(*DOOR2_LEN) * S
     if kind == "garage":
         return rnd.uniform(*GARAGE_LEN) * S
@@ -712,15 +701,15 @@ def gate_wall(wl):
 
 
 def pass_fits(kind, wl, a, b, rnd, S):
-    """the gap [a, b] holds kind: its length, a slider three thicknesses of its wall long and a brush for it (ADR
-    0043), an opening's dashes, one empty passage or one gate a wall (EMPTY_A_WALL), the gate's own length"""
+    """the gap [a, b] holds kind: its length, a slider three thicknesses of its wall long and a brush for it, an
+    opening's dashes, one empty passage or one gate a wall (EMPTY_A_WALL), the gate's own length"""
     L = b - a
     if kind == "door":  # the plan's one width: a gap of another length (pressed into a corner) holds no door
         return abs(L - _DOOR_W * S) <= 1e-6 if DOOR_ONE_A_PLAN and _DOOR_W is not None else DOOR_LEN[0] * S <= L <= DOOR_LEN[1] * S
     if kind == "door2":
         return abs(L - 2 * _DOOR_W * S) <= 1e-6 if DOOR_ONE_A_PLAN and _DOOR_W is not None else DOOR2_LEN[0] * S <= L <= DOOR2_LEN[1] * S
     if kind == "door-s":
-        return slide_len_ok(L, S) and slide_ok(wl, a, b, rnd)  # docs/adr/0080
+        return slide_len_ok(L, S) and slide_ok(wl, a, b, rnd)
     if kind == "opening":
         return open_fits(L, wl.t)
     if sum(c[2] == "empty" for c in wl.cuts) >= EMPTY_A_WALL:
@@ -736,7 +725,7 @@ def try_pass(wl, s0, s1, group, rnd, room, tally):
     S = SIZE * _DK
     kinds = [k for k in PASS_KINDS[group] if k != "garage" or gate_wall(wl)]
     for kind in coin(kinds, tally, rnd):
-        lit = kind == "door" and rnd.random() < P_SIDELIGHT and win_fit(wl)  # docs/adr/0122
+        lit = kind == "door" and rnd.random() < P_SIDELIGHT and win_fit(wl)  # narrow windows beside the door
         for _ in range(GAP_TRIES):
             if not cap_ok(wl):
                 return None
@@ -770,7 +759,7 @@ def try_pass(wl, s0, s1, group, rnd, room, tally):
                 cut = (a, b, "door-s", 0, 3 if group == "inner" and rnd.random() < 0.45 else 0)  # a wardrobe's
             else:
                 cut = (a, b, kind, 0, 0)
-            if not label_free(room, wl, *cut):  # the label boxes apart (the author, 2026-12-24)
+            if not label_free(room, wl, *cut):  # the label boxes apart
                 continue
             room.clears[gid] = clear_box(wl, a, b)
             wl.cuts = sorted(wl.cuts + [cut])
@@ -806,9 +795,8 @@ def sides(wl, s, lab, out_, sizes):
 
 def rooms_reached(walls):
     """every room has an entrance: a gap that is not a window on its edge, into another room or outside, whatever
-    (the author, 2026-12-22: "no room without an entrance, ever"; 2026-12-24: "the rooms need not be linked to one
-    another, a room must have at least one entrance, and that is all" -- ~~every room reached from the outside~~, no
-    door to the street needed, a plan may be a second floor or a half-basement): make_passages() cuts a passage where
+    (no room without an entrance; the rooms need not be linked to one another, no door to the street needed: a plan
+    may be a second floor or a half-basement): make_passages() cuts a passage where
     it fits, a room none fits stays closed -- the plan is then drawn again (_one_plan_try())"""
     lab, out_, sizes = room_map(walls)
     entered = set()
@@ -841,7 +829,7 @@ def stretches(walls, lab, out_, sizes, solid=False):
 
 
 def make_passages(walls, cells, rnd, room):
-    """step 5, from the rooms (the author, 2026-12-18): the small rooms' one gap each filled; then every room reached
+    """step 5, from the rooms: the small rooms' one gap each filled; then every room reached
     -- the stretches of wall between two rooms (a room and the outside) in a random order, a passage cut where the
     two are not reached one from the other yet; then one more between a pair in P_PASS_MORE (P_PASS_OUT out of the
     house). What goes in: the coin (coin()), so that the plan holds every kind alike"""
@@ -911,8 +899,7 @@ def make_passages(walls, cells, rnd, room):
                 parent[find(ra)] = find(rb)
             else:
                 wl.nmax = nmax
-    # ~~a door from the street, past the count (the author, 2026-12-22)~~ withdrawn by the author, 2026-12-24: "a plan
-    # may be a second floor or a half-basement"
+    # no door from the street is forced: a plan may be a second floor or a half-basement
     pairs = {}
     for ln in links:
         pairs.setdefault(ln[3], []).append(ln)
@@ -926,14 +913,14 @@ def make_passages(walls, cells, rnd, room):
 
 def sidelight_size(wl, L, rnd):
     """the pier and the length of the narrow windows right next to a door L wide in wl, and the jambs they stand at:
-    both in P_SIDELIGHT_TWO, else the hinge's or the arc's alike (docs/adr/0122) -> (pier, length, sides)"""
+    both in P_SIDELIGHT_TWO, else the hinge's or the arc's alike -> (pier, length, sides)"""
     pier = rnd.uniform(0.3, 1.0) * wl.t
     lw_ = win_len(max(6 * PX, rnd.uniform(0.25, 0.5) * L), wl)  # R79
     return pier, lw_, (-1, 1) if rnd.random() < P_SIDELIGHT_TWO else (rnd.choice([-1, 1]),)
 
 
 def sidelight_place(wl, L, rnd, room, within):
-    """a place in wl for a door L wide together with its narrow windows (docs/adr/0122), where two find no room two
+    """a place in wl for a door L wide together with its narrow windows, where two find no room two
     of the least size, then one; the wall's count dealt by R101 may be passed, its GAPS_MAX not; the door's own
     clearance free (R54) -> (the door's a, the windows [(a, b)]) or None"""
     pier, lw_, sides = sidelight_size(wl, L, rnd)
@@ -973,8 +960,8 @@ def french_pair(wl, cut, rnd, room):
     a, b, kind, side, hinge = cut
     pier = rnd.uniform(0.6, 1.6) * wl.t
     a2 = b + pier
-    h2 = hinge if hinge >= 100 else door_brush(rnd, True, fold=False)  # ~~25-60 degrees with a short arc~~ (the author,
-    # 2026-12-27: the arc short of the wall, bare paper under the middle of the label): a brush as any double door
+    h2 = hinge if hinge >= 100 else door_brush(rnd, True, fold=False)  # a brush as any double door (a short arc
+    # leaves bare paper under the middle of the label)
     if cap_ok(wl, 2) and wl.free_edges(a2, a2 + b - a, wl.t + 3, gap=pier * 0.9) and \
             door_ok(room, wl, a2, a2 + b - a, "door2", side, h2, None):
         room.swings.append(door_geom(wl, a2, a2 + b - a, "door2", side, h2)[0])
@@ -1034,14 +1021,14 @@ def make_plan_gaps(walls, poly, rnd, room, loggia, rooms=()):
         wl.blocked += [(f[0] - 2, f[1] + 2) for f in wl.fires]
     small_rooms(walls, _CELLS)
     deal_counts(walls, rnd)
-    bay_windows(walls)  # docs/adr/0117
+    bay_windows(walls)  # the glass bay's panes
     fronts = {id(c[1]) for c in _CELLS}
     for wl in walls:
         if id(wl) in fronts:
             wl.nmax, wl.small = sum(1 for c in _CELLS if c[1] is wl), True
     cells = cell_gaps(walls, rnd, room)
     light_rooms(walls, rooms, rnd, room)  # every big outer room its window first, the doors and passages round it
-    # (the author, 2026-12-22: cut after the gaps it found its stretch taken in 2 of 3 cases, the plan drawn again)
+    # (cut after the gaps, it finds its stretch taken in most cases and the plan is drawn again)
     S = SIZE * _DK
     if P_HALL and rnd.random() < P_HALL:
         add_hall_passage(walls, poly, rnd)
@@ -1049,7 +1036,7 @@ def make_plan_gaps(walls, poly, rnd, room, loggia, rooms=()):
         add_loggias(walls, rnd)
     if P_JPIER and rnd.random() < P_JPIER:  # R32; no random number drawn when off
         junction_piers(walls, rnd, S)
-    if P_OPEN_CHAIN and OPEN_DRAWN and rnd.random() < P_OPEN_CHAIN:  # docs/adr/0102; no random number drawn when off
+    if P_OPEN_CHAIN and OPEN_DRAWN and rnd.random() < P_OPEN_CHAIN:  # no random number drawn when off
         open_chain(walls, rnd, room)
     if rnd.random() < P_DOOR_T:  # two doors at a joining wall
         doors_at_joint(walls, rnd, S)
@@ -1061,9 +1048,9 @@ def make_plan_gaps(walls, poly, rnd, room, loggia, rooms=()):
 
 
 def edge_gaps(walls, rnd, loggia):
-    """step 5 for the empty gaps of thick outer walls: R56's edge in EDGE_GAPS of them in the plans with a loggia; v34
-    (docs/adr/0006): with garage fronts on, 3 in 10 carry the door line on a face -- the bays of a front alone were a
-    handful against thousands of windows"""
+    """step 5 for the empty gaps of thick outer walls: R56's edge in EDGE_GAPS of them in the plans with a loggia; with
+    garage fronts on, 3 in 10 carry the door line on a face -- the bays of a front alone were a handful against
+    thousands of windows"""
     if GAP_BARE:  # nothing drawn in an empty gap (plan.py)
         return
     for wl in walls:

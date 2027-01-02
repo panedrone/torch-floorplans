@@ -1,6 +1,6 @@
 """
 === panedrone: the plans that broke the audit of a set taken out of it, and their scenes in its pass replaced (the
-author's, 2026-12-15: the run trains on what was drawn well, as v101.4 did by hand). tools/training/build_run.py runs it when
+run trains on what was drawn well). tools/training/build_run.py runs it when
 the audit of the training set fails, then audits the set again.
 
 The plans: failed_plans of <set>/audit.json (tools/training/generator/common/audit_synth.py), out of <set>/instances_synth.json and images/, their

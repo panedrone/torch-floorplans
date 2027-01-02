@@ -1,5 +1,5 @@
 """The stand of the gate's lines (tools/training/generator/common/stand.py gap_lines): one thin line across a gap,
-anywhere across the wall (docs/adr/0103), drawn by the generator's own draw_gap_line(), with no label (docs/adr/0109).
+anywhere across the wall, drawn by the generator's own draw_gap_line(), with no label.
 The sheet: docs/specs/simulator/images/gap_lines/stand.png."""
 import cv2
 import numpy as np

@@ -1,15 +1,15 @@
 """
-=== panedrone: the augmentation as a pass of its own (docs/adr/0012): the training scenes of a whole run, spoiled by
-docs/adr/0008 at the sheet's size, at most the model's (docs/adr/0014), written to disk -- images/eEEE_KKKK.png and labels/eEEE_KKKK.json (the image
+=== panedrone: the augmentation as a pass of its own: the training scenes of a whole run, spoiled by
+the training recipe at the sheet's size, at most the model's, written to disk -- images/eEEE_KKKK.png and labels/eEEE_KKKK.json (the image
 entry and its COCO annotations, the category by name), one label file a scene: a loader reads only the scenes it
 makes (one JSON of a whole run is 1 GB, parsed by every loader). train.py --pre DIR trains on them in order.
 
 Scene k of epoch e comes from a random plan of the set with its own seed ("seed:e:k"): the same bytes on any number
-of processes; with --once (docs/adr/0022) scene j of the run is plan j, every plan augmented once; with --draw SEED (0022, amended 2026-12-10) the plans are not read
+of processes; with --once scene j of the run is plan j, every plan augmented once; with --draw SEED the plans are not read
 from a set but drawn in the same worker by the generator (tools/training/generator/common/synth_plans.py, the plan j of SEED, its clean image and
 labels written to --data for the audit) and augmented there at once: no worker reads the set's JSON (1.5 GB at
 63600 plans, parsed by each of 18 workers, took the machine's memory). The pass keeps a
-copy of the augmentation it was made with (augment.py). Every core but two works on it; the pixel-wise steps of 0008 (camera light, grey paper, noise) run
+copy of the augmentation it was made with (augment.py). Every core but two works on it; the pixel-wise steps (camera light, grey paper, noise) run
 on the card, one CUDA context a process (augment.use_gpu(); --cpu: all on the processor).
 
     python tools/training/augmentation/augment_set.py data/aug_v47 --data data/train_v47 --augment runs/augment_v41dust.json --epochs 200
@@ -77,7 +77,7 @@ def _done(todo):
 
 def _draw(job):
     """(plan j, [(epoch, k, scene id)]) -> (image entry, labels, tilted, objects kept): plan j drawn into the set (its
-    clean image for the audit) and made into its scenes at once, each with its own dice (docs/adr/0022)"""
+    clean image for the audit) and made into its scenes at once, each with its own dice"""
     j, todo = job
     sp = _W["sp"]
     if _W.get("resume"):
@@ -93,7 +93,7 @@ def _draw(job):
     path = os.path.join(_W["synth"], "images", entry["file_name"])
     img = sp.LAST_PLAN  # the plan as just drawn: its scenes from memory, its file left to the audit
     kept, clean = 0, False
-    for e, k, s in todo:  # one clean scene a plan (docs/adr/0040, the author 2026-12-17): two were the same bytes
+    for e, k, s in todo:  # one clean scene a plan: two would be the same bytes
         n, c = _scene(random.Random(f"{_W['seed']}:{e}:{k}"), e, k, s, entry, labelled, path, img, clean_ok=not clean)
         kept, clean = kept + n, clean or c
     return entry, anns, tilted, kept
@@ -103,7 +103,7 @@ def _one(job):
     """(epoch, k, image id) -> the number of objects kept; the image and its labels are written"""
     e, k, img_id, item = job
     r = random.Random(f"{_W['seed']}:{e}:{k}")
-    if _W["once"]:  # docs/adr/0022: one fresh plan a scene, its labels in a file of its own (_split())
+    if _W["once"]:  # one fresh plan a scene, its labels in a file of its own (_split())
         with open(item, encoding="utf-8") as fh:
             d = json.load(fh)
         im, anns, path = d["image"], [(c, a) for c, a in d["anns"]], d["path"]
@@ -115,9 +115,9 @@ def _one(job):
 def _scene(r, e, k, img_id, im, anns, path, img=None, clean_ok=True):
     """scene k of epoch e (its dice r) from the plan im (its labels anns, its image at path, or img when it is in
     memory) -> (the objects kept, whether it came out clean); clean_ok False: never clean (its plan has a clean scene
-    already, docs/adr/0040)"""
-    # ~~the sheet shrunk to the network's side first, then augmented~~ (the author, 2026-12-23: augmented as the
-    # picture the generator gave, then shrunk to the side by INTER_AREA, as plan_io.prepare() does at inference)
+    already)"""
+    # augmented as the picture the generator gave, then shrunk to the side by INTER_AREA, as plan_io.prepare() does at
+    # inference
     _, rgb, polys, _ = scenes.load_image_polys(path, im, anns, 1 << 30, img)
     aug = augment.Augment({**_W["aug"].cfg, "seed": r.randrange(2 ** 63), **({} if clean_ok else {"p_clean": 0.0})})
     img, kept, keep, boxes, area = aug.augment_polys(rgb, polys)
@@ -156,11 +156,10 @@ def run(argv=None):
     ap.add_argument("--data", required=True, help="the training set (instances_synth.json, images/); with --draw "
                     "the set to draw into")
     ap.add_argument("--draw", type=int, default=None, metavar="SEED",
-                    help="draw the plans here, seed SEED, each augmented at once (docs/adr/0022); implies --once")
+                    help="draw the plans here, seed SEED, each augmented at once; implies --once")
     ap.add_argument("--keep", action="store_true", help="with --draw: the clean plans and their labels kept in --data "
-                    "for the audit (default: not written, the scenes made from the plan in memory; the author, "
-                    "2026-12-16)")
-    ap.add_argument("--augment", default=scenes.AUG_JSON, help="the recipe (docs/adr/0008), default tools/training/augmentation/augment.json")
+                    "for the audit (default: not written, the scenes made from the plan in memory)")
+    ap.add_argument("--augment", default=scenes.AUG_JSON, help="the recipe, default tools/training/augmentation/augment.json")
     ap.add_argument("--epochs", type=int, default=200)
     ap.add_argument("--steps", type=int, default=318, help="scenes per epoch, as train.py --steps")
     ap.add_argument("--size", type=int, default=1024, help="the model's input side")
@@ -169,9 +168,9 @@ def run(argv=None):
     ap.add_argument("--cpu", action="store_true", help="the card is not touched (default: the pixel-wise steps on it)")
     ap.add_argument("--resume", action="store_true", help="with --draw: a pass stopped half way goes on, the plans "
                     "whose scenes are all on disk not drawn again")
-    ap.add_argument("--once", action="store_true", help="scene s is plan s mod PLANS (docs/adr/0022)")
+    ap.add_argument("--once", action="store_true", help="scene s is plan s mod PLANS")
     ap.add_argument("--plans", type=int, default=None, help="with --once or --draw: the set's plans, scene s made "
-                    "from plan s mod PLANS (docs/adr/0022, amended 2026-12-15); default one plan a scene")
+                    "from plan s mod PLANS; default one plan a scene")
     a = ap.parse_args(argv)
     a.once = a.once or a.draw is not None
     if os.path.exists(os.path.join(a.out, "pass.json")):
@@ -188,7 +187,7 @@ def run(argv=None):
     n_plans = min(a.plans or len(jobs), len(jobs))
     if a.once and a.draw is None:  # the set's labels split, one file a plan, by a process of its own that gives its
         # memory back before the workers start: 1.5 GB of JSON at 63600 plans is many GB parsed, and parsed by each of
-        # 18 workers, or held by this process next to them, it took the machine's memory (2026-12-10)
+        # 18 workers, or held by this process next to them, it took the machine's memory
         split = os.path.join(a.out, "plans")
         if not all(os.path.isfile(os.path.join(split, f)) for f in (f"{n_plans - 1:06d}.json", "categories.json")):
             p = multiprocessing.get_context("spawn").Process(target=_split, args=(src, split, n_plans))
@@ -212,10 +211,10 @@ def run(argv=None):
     shutil.rmtree(os.path.join(a.out, "plans"), ignore_errors=True)  # the split labels, done with
     shutil.copyfile(a.augment, os.path.join(a.out, "augment.json"))
     shutil.copyfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "augment.py"),
-                    os.path.join(a.out, "augment.py"))  # the augmentation as it made the pass (0022)
+                    os.path.join(a.out, "augment.py"))  # the augmentation as it made the pass
     with open(os.path.join(a.out, "pass.json"), "w", encoding="utf-8") as fh:
         json.dump({"data": a.data, "augment": a.augment, "epochs": a.epochs, "steps": a.steps, "size": a.size,
-                   "seed": a.seed, "pad": True, "gpu": not a.cpu, "once": a.once, "draw": a.draw, "plans": n_plans},  # docs/adr/0014: small sheets kept as they are
+                   "seed": a.seed, "pad": True, "gpu": not a.cpu, "once": a.once, "draw": a.draw, "plans": n_plans},  # small sheets kept as they are
                   fh, indent=1)
     print(f"{len(jobs)} scenes ({a.epochs} epochs of {a.steps}), {n_obj} objects, in {a.out}, "
           f"{time.time() - t0:.0f} s, {n} processes" + ("" if a.cpu else ", the card"))

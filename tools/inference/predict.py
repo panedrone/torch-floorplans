@@ -1,7 +1,7 @@
 """
 === panedrone: run a trained checkpoint (tools/training/torch/train.py) on floor-plan images with PyTorch. For every image:
 <out>/<name>.json (COCO: the polygons of the masks in the image's own pixels, category, score) and <out>/<name>.png (overlay).
-The image is greyed (kept in colour for a colour checkpoint, docs/adr/0010) and, when bigger than the model input, downscaled with INTER_AREA (tools/common/plan_io.py).
+The image is greyed (kept in colour for a colour checkpoint) and, when bigger than the model input, downscaled with INTER_AREA (tools/common/plan_io.py).
 
     python tools/inference/predict.py runs/r50v2_1024/e200.pt plans/ [more images or dirs] --out preds [--conf 0.5]
 """
@@ -30,9 +30,9 @@ def detect(net, bgr, size, device):
     names = getattr(net, "class_names", plan_io.CLASSES)
     for lab, sc, m in zip(r["labels"].cpu(), r["scores"].cpu(), r["masks"].cpu()):
         cls = plan_io.out_class(names[int(lab) - 1])
-        if cls in plan_io.OFF_CLASSES:  # docs/adr/0049
+        if cls in plan_io.OFF_CLASSES:  # a class not given out
             continue
-        poly = plan_io.mask_poly(m[0].numpy() >= 0.5, cls)  # docs/adr/0021: a door's polygon, else the rectangle
+        poly = plan_io.mask_poly(m[0].numpy() >= 0.5, cls)  # a door's polygon, else the rectangle
         if poly is not None:
             objects.append(plan_io.obj(lab, sc, poly, s, names))
     return plan_io.one_opening(objects, names)

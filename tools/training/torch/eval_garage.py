@@ -1,5 +1,5 @@
 """
-=== panedrone: the garage evaluator (docs/adr/0006 R45): does a checkpoint take the garage door -- one thin line at
+=== panedrone: the garage evaluator (R45): does a checkpoint take the garage door -- one thin line at
 the edge of a gap, unlabelled -- for a window? Draws a synthetic set of its own with the generator as it is
 (tools/training/generator/common/synth_plans.py, a fixed seed; drawn once and kept in its folder, drawn again when the generator has changed);
 the generator writes the gaps with that line into the image entry ("garage"). Prints, per checkpoint:

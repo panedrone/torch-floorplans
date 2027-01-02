@@ -340,7 +340,7 @@ func ResizeArea(g Grey, dw, dh int) Grey {
 }
 
 // Prepare gives the picture the model takes and the scale it was shrunk by: a sheet bigger than the input side is
-// shrunk to it, a smaller one goes as it is (the black square, docs/adr/0014); neg turns it over (docs/adr/0065).
+// shrunk to it, a smaller one goes as it is (the black square); neg turns it over.
 func Prepare(g Grey, size int, neg bool) (Grey, float64) {
 	s := float64(size) / float64(max(g.W, g.H))
 	if s < 1 {

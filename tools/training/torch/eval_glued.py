@@ -1,5 +1,5 @@
 """
-=== panedrone: the glued evaluator (docs/adr/0006 R50, R51): does a checkpoint take a look-alike glued to a wall
+=== panedrone: the glued evaluator (R50, R51): does a checkpoint take a look-alike glued to a wall
 face, unlabelled, for the class it looks like -- a band of lines or an outline of cells for a window, the staggered
 leaves for a sliding door, the zigzag for a folding door? Draws a synthetic set of its own with the generator as it
 is (tools/training/generator/common/synth_plans.py, a fixed seed; drawn once and kept in its folder, drawn again when the generator has

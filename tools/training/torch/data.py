@@ -29,18 +29,18 @@ class PlanDataset(torch.utils.data.Dataset):
 
     def __init__(self, data_dir, train, aug_json=AUG_JSON, steps_per_epoch=None, classes=CLASSES, compact=False,
                  up_to=None, mem_floor=0.0, gpu_floor=0.0, down_to=None, neg=False):
-        self.neg = neg  # docs/adr/0065: the picture turned over (the validation of a run on the negative)
+        self.neg = neg  # the picture turned over (the validation of a run on the negative)
         # mem_floor / gpu_floor: GB of system memory (commit) / of the card's memory below which a draw is not made
         # at all -- the worker asks the guard (short_of_memory()) before the scene, sleeps a moment and gives back
         # None (collate() drops it). The guard is asked here and nowhere else: the cache does not think, a scene
-        # that was made always goes into it. The number of workers stays as it is (2026-12-04, the author: memory
-        # is guarded per scene, not by fewer producers)
+        # that was made always goes into it. The number of workers stays as it is: memory is guarded per scene, not by
+        # fewer producers
         self.mem_floor, self.gpu_floor = mem_floor, gpu_floor
         # compact: a scene small enough to cache by the hundred -- the image uint8, the masks packed 8 px per byte
         # (a plan of 50 objects: 6 MB instead of 62); unpack() restores both on the GPU
         self.compact = compact
-        self.up_to = up_to  # docs/adr/0003: small images stretched by INTER_CUBIC to this side, see load_image()
-        self.down_to = down_to  # docs/adr/0012: big images shrunk by INTER_AREA to this side, see load_image()
+        self.up_to = up_to  # small images stretched by INTER_CUBIC to this side, see load_image()
+        self.down_to = down_to  # big images shrunk by INTER_AREA to this side, see load_image()
         self.src = (f"{data_dir}/instances_synth.json", f"{data_dir}/images", classes)
         self.items = read_coco(*self.src)
         if not self.items:
@@ -48,7 +48,7 @@ class PlanDataset(torch.utils.data.Dataset):
         self.n_items = len(self.items)
         self.train = train
         self.aug = augment.Augment.from_json(aug_json) if train else None
-        # docs/adr/0010: a run is colour when its augmentation keeps colour; the validation follows it
+        # a run is colour when its augmentation keeps colour; the validation follows it
         self.colour = not augment.load_config(aug_json)["gray"]
         self.steps_per_epoch = steps_per_epoch if train else None
 
@@ -89,7 +89,7 @@ class PlanDataset(torch.utils.data.Dataset):
 
 
 class PreScenes(torch.utils.data.Dataset):
-    """the scenes of a pass of tools/training/augmentation/augment_set.py (docs/adr/0012), in the order of the run: item i is scene i % steps
+    """the scenes of a pass of tools/training/augmentation/augment_set.py, in the order of the run: item i is scene i % steps
     of epoch i // steps + 1. Each is read from its own label file and image; no augmentation, grey, at the size the
     pass was made at"""
 
@@ -122,7 +122,7 @@ class PreScenes(torch.utils.data.Dataset):
             *load_image(os.path.join(self.dir, "images", name + ".png"), im, anns))
         # compact (unpack() on the card): the masks packed 8 px per byte, the image uint8. Unpacked, a batch of 4 was
         # ~300 MB of masks and 50 MB of float image copied to the card while it stood idle (53 + 10 ms of a 228 ms
-        # step, v47p e014; docs/adr/0012)
+        # step)
         target = {"boxes": torch.from_numpy(boxes), "labels": torch.from_numpy(labels),
                   "masks": torch.from_numpy(np.packbits(m, axis=-1)), "mask_w": int(m.shape[-1]),
                   "image_id": image_id, "area": torch.from_numpy(area)}
@@ -155,9 +155,9 @@ class PlanScenes(torch.utils.data.Dataset):
 
 
 class DrawnScenes(torch.utils.data.Dataset):
-    """the scenes of a training on the plans drawn on the fly, read from the first cache (tools/training/torch/scene_store.py; the
-    author, 2026-12-26: the readers of the file pass, their source the memory): whatever i is, the next scene
-    of the store is taken (2026-12-30: any scene will do, docs/adr/0075) -- waiting while it has none -- and made here: the PNG read
+    """the scenes of a training on the plans drawn on the fly, read from the first cache
+    (tools/training/torch/scene_store.py): whatever i is, the next scene
+    of the store is taken (any scene will do) -- waiting while it has none -- and made here: the PNG read
     back, the masks drawn (plan_scene.unpack()). One connection a loader worker"""
 
     def __init__(self, address, key, n_items):
@@ -185,10 +185,10 @@ class DrawnScenes(torch.utils.data.Dataset):
 
 
 class WallScenes(torch.utils.data.Dataset):
-    """the author's ADR of 2026-12-23 (walls, not plans): every scene drawn on the fly by tools/training/generator/walls/walls_gen.py and
+    """walls, not plans: every scene drawn on the fly by tools/training/generator/walls/walls_gen.py and
     augmented here, in the order of the run -- item i is scene i % steps of epoch i // steps + 1, drawn from the seed
     seed * 10**9 + i, so a run started again gets the same scenes. The picture augmented at its own size, then shrunk
-    to the model's side by INTER_AREA, as tools/training/augmentation/augment_set.py and the inference do (docs/adr/0061); grey, compact as
+    to the model's side by INTER_AREA, as tools/training/augmentation/augment_set.py and the inference do; grey, compact as
     PreScenes"""
 
     def __init__(self, seed, epochs, steps, aug_json, size=1024, classes=CLASSES, mem_floor=0.0, gpu_floor=0.0):
@@ -261,7 +261,7 @@ class ScenePool:
     """the scene workers of a training: n processes of tools/training/torch/scene_worker.py -- numpy and OpenCV, no torch -- that make
     compact training scenes all the time, each asking the guard before a scene (scenes.short_of_memory()) and
     sleeping when it says no. A torch DataLoader worker commits 1.2 GB asleep (torch alone is 0.83), one of these
-    next to nothing, so a sleeping worker really gives the memory of its scene back (docs/adr/0011).
+    next to nothing, so a sleeping worker really gives the memory of its scene back.
 
     Iterating gives what a DataLoader of batch 1 with collate() gives: ((image,), (target,)) for a scene, ((), ())
     for a draw a worker skipped. A finished scene waits in a queue of n until the cache takes it; with the queue full
@@ -271,7 +271,7 @@ class ScenePool:
                  store=False):
         """plans: the plans drawn by the workers themselves (tools/training/generator/common/plan_scene.py: draw, plans, steps, aug_json, size,
         seed, classes, order = run_order()'s arguments), worker k of n making scenes k, k + n, ... of the run.
-        store (with plans; the author, 2026-12-26): the workers put the scenes as drawn into the first cache
+        store (with plans): the workers put the scenes as drawn into the first cache
         (tools/training/torch/scene_store.py, a process of its own started here), nothing comes to this process; DrawnScenes reads
         them from self.store_address with self.key"""
         self.q, self.closed, self.failed, self.started = queue.Queue(maxsize=n), False, False, False
@@ -297,7 +297,7 @@ class ScenePool:
                "up_to": up_to, "mem_floor": mem_floor, "gpu_floor": gpu_floor, "plans": plans, "n": n,
                "store": self.store_address}
         seed = int.from_bytes(os.urandom(4), "little")
-        low = {}  # the plans drawn by the workers: below the trainer (the author, 2026-12-23), the system giving the
+        low = {}  # the plans drawn by the workers: below the trainer, the system giving the
         # processor to the training first and the rest to them -- no threshold of the processor's load
         if plans and os.name == "nt":
             low = {"creationflags": subprocess.BELOW_NORMAL_PRIORITY_CLASS}

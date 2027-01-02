@@ -1,5 +1,5 @@
 """
-=== panedrone: the doors evaluator (the doors' and the double doors' specs, "The audit"; docs/adr/0006 R24, "a door is
+=== panedrone: the doors evaluator (the doors' and the double doors' specs, "The audit"; R24, "a door is
 a gap"; tools/training/generator/doors/doors.py): no labelled wall spans a labelled door box from side to side; the doors with no gap
 (grown into a blank wall, R51, the image entry's "glued"; in a corner or in the air, R24, its "nogap") lie on no label of a gap;
 enough plans have them, and enough have two single doors side by side (at a joining wall, through a pier). Its
@@ -23,7 +23,7 @@ LIMITS = {
 }
 # key -> (the count, what it is counted against, the least share); measured on seeds 4, 5, 11-13, 300 plans each
 LEAST = {
-    "glued_plans": ("plans with a door grown into a wall", "plans", 0.3),  # R51: one or two false doors a plan, the place thrown (2026-12-27): 42% of 300
+    "glued_plans": ("plans with a door grown into a wall", "plans", 0.3),  # R51: one or two false doors a plan, the place thrown: 42% of 300
     "corner_plans": ("plans with a door in a corner", "plans", 0.3),  # R24: 41%
     "air_plans": ("plans with a door in the air", "plans", 0.3),  # R24: 41%
     "pair_plans": ("plans with two single doors side by side", "plans", 0.55),  # the double doors' spec: 63-70%

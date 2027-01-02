@@ -14,7 +14,7 @@ var (
 
 // Detect finds the objects of a plan (predict.py detect): the picture greyed and shrunk to the model's input, the
 // model run, every mask pasted into its box and made a polygon in the picture's own pixels. A class the model is
-// told not to give out is dropped (docs/adr/0049).
+// told not to give out is dropped.
 func Detect(pic *image.RGBA) ([]Object, error) {
 	meta := modelInfo()
 	g, scale := Prepare(ToGrey(pic), meta.Size, meta.Neg)

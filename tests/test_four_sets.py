@@ -1,4 +1,4 @@
-"""The four sets of a build's scenes (the author, 2027-01-01, docs/adr/0131): clean, augmented, turned, turned and augmented, a
+"""The four sets of a build's scenes : clean, augmented, turned, turned and augmented, a
 quarter each by one throw; a clean scene is the drawing itself, an augmented one never is."""
 import collections
 import os

@@ -1,5 +1,5 @@
 """
-=== panedrone: the shipped weights (docs/adr/0016): a run that trained its last epoch -> the inference copy of its
+=== panedrone: the shipped weights: a run that trained its last epoch -> the inference copy of its
 checkpoint (tools/training/torch/slim_ckpt.py) is weights/r50v2_1024.pt, the run is the "keep" run and no other run of its folder is
 (the next start cleans the one shipped before). tools/training/torch/train.py runs it at the end of a finished run.
 

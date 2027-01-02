@@ -1,6 +1,6 @@
 {
  "date": "2026-12-30",
- "note": "the author, 2026-12-30: solid leaves 2 px apart, hollow leaves on one common line, no stepped line (ADR 0104)",
+ "note": "solid leaves 2 px apart, hollow leaves on one common line, no stepped line",
  "cases": [
   "halves",
   "halves_2px",

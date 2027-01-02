@@ -1,17 +1,17 @@
-"""spec_simulator_windows, "windows by the thickness of their wall" (the author, 2026-12-17: "not one picture of the
-spec has such black windows"): the lines of a window on no grid of pixels stand WIN_STEP_NET_FREE (3) px apart at
+"""spec_simulator_windows, "windows by the thickness of their wall": the lines of a window on no grid of pixels stand WIN_STEP_NET_FREE (3) px apart at
 the network's input at least (WIN_STEP_NET 2 on its pixels), two px of paper between hair lines, and that paper stays
-light -- no window drawn as a dark bar (docs/adr/0040,
-e003_0115 of v101.21: 64, 145, 56, 145, 56, 145, 49 across it at 2 px)"""
+light -- no window drawn as a dark bar"""
 import random
 import unittest
 
 import numpy as np
 
-from micro import sp, wall, draw  # noqa: E402
+from micro import INK, sp, wall, draw  # noqa: E402
 
 A, B = 120.0, 280.0
-PAPER_LIGHT = 200  # the lightest point between two neighbouring lines at least (G63 of the spec: 252-255)
+LINE_OVER = 0.25  # px: hair_line() inks this much more than the width asked, on the paper beside the line
+# the lightest point between two neighbouring lines at least: one px of paper less what the line takes of it
+PAPER_LIGHT = int(255 - LINE_OVER * (255 - INK))
 
 
 class TestPaperBetweenLines(unittest.TestCase):

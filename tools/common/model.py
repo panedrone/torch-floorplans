@@ -3,7 +3,7 @@
 
 Small anchors 16..256 (one size per level P2..P6, ratios 0.5/1/2), RPN 2000/2000 proposals in training, 1000/1000 at
 inference, 256 RPN anchors, 256 ROIs with 33% positives, detection NMS 0.3, up to 400 detections; the input side is
-fixed (min_size == max_size, 1024 by default). With pad (docs/adr/0014) a sheet is never stretched: it goes in at its
+fixed (min_size == max_size, 1024 by default). With pad a sheet is never stretched: it goes in at its
 own pixels in the top left corner of a black square of the input side. Hyperparameters follow Matterport Mask R-CNN (MIT).
 COCO start: everything from the COCO checkpoint except the class / box / mask output layers. BatchNorm frozen.
 """
@@ -41,7 +41,7 @@ def coco_state_dict():
 
 
 class PadTransform(GeneralizedRCNNTransform):
-    """docs/adr/0014: the resize only shrinks (a sheet bigger than the input, in proportion); every image goes into
+    """the resize only shrinks (a sheet bigger than the input, in proportion); every image goes into
     the top left corner of a black square of the input side (black == 0 of the 0..1 input, after the normalisation).
     The image sizes stay the sheets' own, so the boxes are clipped to the sheet and nothing is scaled back."""
 
@@ -62,8 +62,8 @@ class PadTransform(GeneralizedRCNNTransform):
 
 def build(coco=True, score_thresh=0.05, num_classes=None, size=1024, pad=False, neg=False):
     """size == model input side (min_size = max_size). num_classes (with background) overrides NUM_CLASSES.
-    pad: the black square of docs/adr/0014 instead of torchvision's stretch; neg: only remembered (net.neg), the
-    picture is turned over before it becomes a tensor (docs/adr/0065: plan_scene.Plans, data.PlanDataset in the
+    pad: the black square instead of torchvision's stretch; neg: only remembered (net.neg), the
+    picture is turned over before it becomes a tensor (plan_scene.Plans, data.PlanDataset in the
     training, plan_io.prepare at inference)."""
     num_classes = num_classes or NUM_CLASSES
     m = torchvision.models.detection.maskrcnn_resnet50_fpn_v2(
@@ -86,7 +86,7 @@ def build(coco=True, score_thresh=0.05, num_classes=None, size=1024, pad=False, 
         m.transform = PadTransform(size, size, t.image_mean, t.image_std)
         # torchvision's ROI poolers infer the scale of each FPN level once, from the tallest image of the first call,
         # and keep it. With the black square the image sizes are the sheets' own: a first sheet of 724 px or less
-        # gives 1/2 instead of 1/4, every level one off, for the rest of the process (docs/adr/0014). Fixed here:
+        # gives 1/2 instead of 1/4, every level one off, for the rest of the process. Fixed here:
         # levels '0'..'3' are strides 4..32 of the square, whatever the sheet
         for pool in (m.roi_heads.box_roi_pool, m.roi_heads.mask_roi_pool):
             pool.scales = [0.25, 0.125, 0.0625, 0.03125]
@@ -127,9 +127,9 @@ def version(ck, path):
 
 def load(path, device="cpu", score_thresh=0.05):
     """checkpoint -> (model in eval mode, input side, epoch); net.class_names = the labels 1..n of the checkpoint
-    (stored since the wall subclasses, docs/adr/0001; older checkpoints: CLASSES); net.colour: the checkpoint takes
-    RGB (docs/adr/0010), grey without the key; net.pad: the black square of docs/adr/0014 (the key "pad"); the
-    negative of docs/adr/0065 (the key "neg"); net.version: version()"""
+    (stored since the wall subclasses; older checkpoints: CLASSES); net.colour: the checkpoint takes
+    RGB, grey without the key; net.pad: the black square (the key "pad"); the
+    negative (the key "neg"); net.version: version()"""
     ck = torch.load(path, map_location="cpu", weights_only=False)
     n = ck["model"]["roi_heads.box_predictor.cls_score.weight"].shape[0]
     net = build(coco=False, score_thresh=score_thresh, num_classes=n, size=ckpt_size(ck), pad=bool(ck.get("pad")),

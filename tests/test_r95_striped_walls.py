@@ -1,4 +1,4 @@
-"""R95 (spec_simulator_walls): stripes in the grey walls, one micro-scene a point of the rule (docs/adr/0030)."""
+"""R95 (spec_simulator_walls): stripes in the grey walls, one micro-scene a point of the rule."""
 import math
 import os
 import sys
@@ -40,7 +40,7 @@ def across(t=40):
 
 class TestR95StripedWalls(unittest.TestCase):
     def test_r95_half_none_half_diagonal(self):
-        """2026-12-17 (docs/adr/0051): no lengthwise stripes; half the plans smooth, half at 45 degrees"""
+        """no lengthwise stripes; half the plans smooth, half at 45 degrees"""
         self.assertEqual(sp.STRIPE_KINDS, ("none", "along", "diagonal"))
         self.assertEqual(dict(zip(sp.STRIPE_KINDS, sp.STRIPE_KIND_W)), {"none": 1, "along": 0, "diagonal": 1})
 

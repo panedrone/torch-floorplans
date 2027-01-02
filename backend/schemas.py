@@ -26,7 +26,7 @@ class CocoAnnotation(BaseModel):
     score: float
     bbox: list[float]  # [x, y, width, height]
     area: float
-    segmentation: list[list[float]]  # one polygon, 4 corners or more (docs/adr/0020): [[x1, y1, ... xn, yn]]
+    segmentation: list[list[float]]  # one polygon, 4 corners or more: [[x1, y1, ... xn, yn]]
     iscrowd: int
 
 

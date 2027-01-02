@@ -24,7 +24,7 @@ OUTS = ["boxes", "labels", "scores", "masks"]
 
 
 def paste_poly(mask28, box, cls):
-    """28x28 mask probabilities -> polygon in image pixels (mask pasted into its box); docs/adr/0021: the polygon
+    """28x28 mask probabilities -> polygon in image pixels (mask pasted into its box); the polygon
     for a class of plan_io.POLY_CLASSES, the rectangle for the rest"""
     x0, y0, x1, y1 = box
     bw, bh = max(int(round(x1 - x0)), 1), max(int(round(y1 - y0)), 1)

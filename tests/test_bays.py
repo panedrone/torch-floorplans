@@ -1,5 +1,4 @@
-"""The bay in the outline of the house (the author, 2026-12-31, docs/adr/0117) and the training labels by a shaky hand
-(docs/adr/0118)."""
+"""The bay in the outline of the house and the training labels by a shaky hand."""
 import os
 import random
 import sys

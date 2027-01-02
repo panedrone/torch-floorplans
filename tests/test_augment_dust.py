@@ -1,6 +1,6 @@
 """
-=== panedrone: the dust of the augmentation (tools/training/augmentation/augment.py dust, docs/adr/0009) never contradicts a label: it
-stays away from the labelled objects, its filled bits are smaller than the smallest pillar (docs/adr/0006 R16), and
+=== panedrone: the dust of the augmentation (tools/training/augmentation/augment.py dust) never contradicts a label: it
+stays away from the labelled objects, its filled bits are smaller than the smallest pillar, and
 it changes no mask. Needs numpy and OpenCV only.
 
     python -m unittest discover -s tests -v
@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.join(os.path.join(os.path.dirname(os.path.dirname(os.
 import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 import augment  # noqa: E402
 
-PILLAR_MIN = 5  # px at PX = 1: the smallest side of a pillar in tools/training/generator/common/synth_plans.py (docs/adr/0006 R16)
+PILLAR_MIN = 5  # px at PX = 1: the smallest side of a pillar in tools/training/generator/common/synth_plans.py
 
 
 class TestDust(unittest.TestCase):

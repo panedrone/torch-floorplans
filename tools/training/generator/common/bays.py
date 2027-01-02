@@ -1,11 +1,11 @@
 """
-=== panedrone: part of the synthetic plan generator (tools/training/generator/common/synth_plans.py) -- the bay in the outline of the house
-(docs/adr/0117, the author, 2026-12-31), its shapes from a collection of real ones. In P_BAY of the plans one bay at a
+=== panedrone: part of the synthetic plan generator (tools/training/generator/common/synth_plans.py) -- the bay in the outline of the house,
+its shapes from a collection of real ones. In P_BAY of the plans one bay at a
 random place of a random side: an arc of five windows through posts, or a trapezoid of windows -- with posts at its
 corners, or all of glass, its panes meeting at the corners. Every face of it is an outer wall with one window, by the
 plan's one look, labelled by itself; the posts are wall; no door in a bay. The house makes room for it on the sheet.
 """
-P_BAY = 0.5  # plans with a bay (the author); 0: none, as in v236 alone (docs/adr/0129)
+P_BAY = 0.5  # plans with a bay; 0: none
 P_BAY_ARC = 0.5  # an arc, else a trapezoid ...
 P_BAY_GLASS = 0.5  # ... all of glass, else with posts (two and two in the collection)
 BAY_MOUTH = {"arc": (0.14, 0.20), "posts": (0.14, 0.18), "glass": (0.17, 0.23)}  # its width at the house, share of the

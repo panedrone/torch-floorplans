@@ -1,5 +1,5 @@
-"""spec_simulator_sheet R27 and R28 (docs/adr/0033) on micro-scenes (docs/adr/0030): the sheet is a cell of a fixed
-grid -- both sides in steps of 64, at most 3:1, the long side 640-1024 (2026-12-22; 256-1024 in steps of 256, then 640-1280 in steps of 128 before), 123 cells --, one die names the cell, every cell alike; the
+"""spec_simulator_sheet R27 and R28 on micro-scenes: the sheet is a cell of a fixed
+grid -- both sides in steps of 64, at most 3:1, the long side 640-1024, 123 cells --, one die names the cell, every cell alike; the
 cell gives the frame's aspect (R27) and the sheet's long side (R28); the object limits may still move the factor,
 never past the network's input where they raise it."""
 import collections

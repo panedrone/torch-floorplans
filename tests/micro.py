@@ -1,4 +1,4 @@
-"""Micro-scenes (docs/adr/0030): a small piece of a plan with its objects, drawn by the generator's own functions, its
+"""Micro-scenes: a small piece of a plan with its objects, drawn by the generator's own functions, its
 settings fixed by the test; and what a test measures on them. A scene is one straight wall along x across a strip,
 its axis at y = H / 2, so a point's place along the wall is its x and across it y - H / 2."""
 import os
@@ -42,7 +42,7 @@ def draw(wl, seed=0, window_look=None):
                 continue
             wl.win[(a, b)] = band
             sp.draw_window(img, wl, a, b, INK, rnd, look, wl.win[(a, b)], solid=INK)
-        elif kind == "empty" and hinge == sp.GAP_LINE:  # the gate's line (docs/adr/0103)
+        elif kind == "empty" and hinge == sp.GAP_LINE:  # the gate's line
             sp.draw_gap_line(img, wl, a, b, side, INK)
         elif kind == "opening":
             sp.draw_opening(img, wl, a, b, INK, rnd)
@@ -66,8 +66,8 @@ def in_wall(wl, pts):
 
 
 def run_along(wl, pts):
-    """where the label's part in the wall runs along it -> (from, to); a label wider than its thin wall (type 2's box,
-    2026-12-21) has no corner inside it: its own run"""
+    """where the label's part in the wall runs along it -> (from, to); a label wider than its thin wall (type 2's
+    box) has no corner inside it: its own run"""
     p = in_wall(wl, pts)
     if not len(p):
         p = pts

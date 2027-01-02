@@ -151,6 +151,9 @@ middle of the rooms. They are look-alikes, drawn on purpose and left unlabelled.
 The generator has no knobs. What is drawn and how often is fixed by its drawing rules; the command line only says
 where to write, how many plans and with which seed.
 
+If your drawings have a style of their own, the drawing rules are taught that style from a handful of your sheets,
+and the model is trained anew on plans drawn in it — still without a single hand-labelled plan.
+
 ## 4. Train your own
 
 On Windows activate the venv with `venv\Scripts\activate`; the rest is the same.

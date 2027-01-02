@@ -1,4 +1,4 @@
-"""spec_simulator_windows, "One look a plan, reckoned before it is drawn" (the author, 2026-12-16): the band of a
+"""spec_simulator_windows, "One look a plan, reckoned before it is drawn": the band of a
 window is the plan's look reckoned at the network's input before drawing -- none given up, none redrawn; a wall that
 cannot hold the look gets no window; pale is a whole plan"""
 import os
@@ -32,7 +32,7 @@ class TestOneLook(unittest.TestCase):
     def test_every_line_keeps_the_three_measures(self):
         """2: wherever the wall stands, on a sheet with a grid or without, straight or tilted -- the lines 2 px apart
         at the network's input at least, each 0.9 px wide at least, the paper between two neighbours within three
-        widths of the thicker (docs/adr/0026); the faces, the middle of type 1, a band, the faces beside it"""
+        widths of the thicker; the faces, the middle of type 1, a band, the faces beside it"""
         rnd, kept = random.Random(3), 0
         for i in range(4000):
             g = rnd.uniform(0.3, 1.0)
@@ -54,16 +54,16 @@ class TestOneLook(unittest.TestCase):
                     sym = look["type"] == 2 or look["type"] == 3 and look["k"] == 3 \
                         and not look.get("wide") and not look.get("uneven") \
                         or look["type"] == 4 and look["k"] == 2 and not look["rims"]  # type 2, the three
-                    # symmetric lines and two lines sunk into the wall: hairs, any paper (the author, 2026-12-22, 2026-12-31)
+                    # symmetric lines and two lines sunk into the wall: hairs, any paper
                     if look["type"] != 5 and not sym:  # the cluster: hair faces with wide paper to it, as its
-                        # originals (spec_simulator_windows_from_pictures, type 5; the author, 2026-12-20)
+                        # originals (spec_simulator_windows_from_pictures, type 5)
                         self.assertLessEqual(b0 - a1, sp.WIN_GAP_MAX * max(a1 - a0, b1 - b0) + 1e-9,
                                              "paper over 3 lines")
                     self.assertGreater(b0 - a1, 0.0, "no paper between two lines")
         self.assertGreater(kept, 1000)
 
     def test_two_lines_sunk_into_a_thick_wall_are_hairs(self):
-        """docs/adr/0026, the author, 2026-12-31: his drawing, a wall of 24 px, two hairs 11 px apart off both faces"""
+        """a wall of 24 px: two hairs 11 px apart off both faces"""
         lay = sp._reckon(dict(type=4, k=2, inset=0.55, face=0.0, rims=False), 24.0, 24.0, 1.0, 1.0)
         (x0, w0, _), (x1, w1, _) = lay["lines"]
         self.assertEqual((w0, w1), (1.0, 1.0))
@@ -87,8 +87,7 @@ class TestOneLook(unittest.TestCase):
                               (3,) if look["type"] == 1 else (look["k"],))
 
     def test_no_window_where_the_look_does_not_fit(self):
-        """3: type 4 never in a thin wall, the knots never in a wall too thin; two lines in a wall of any thickness
-        (the author, 2026-12-22; ~~never in a thick wall~~)"""
+        """3: type 4 never in a thin wall, the knots never in a wall too thin; two lines in a wall of any thickness"""
         self.assertIsNotNone(sp.window_band(10.0, {"type": 2, "k": 2}))
         self.assertIsNotNone(sp.window_band(5.0, {"type": 2, "k": 2}))
         four = {"type": 4, "k": 2, "inset": 0.3, "face": 0.0, "rims": False}
@@ -112,7 +111,7 @@ class TestOneLook(unittest.TestCase):
         self.assertFalse(any(sp.pale_wall(t) for t in np.linspace(4.0, 30.0, 27)))
 
     def test_knotted_middle_is_a_line_as_the_faces(self):
-        """2, docs/adr/0026: the knotted middle of type 1 is let off nothing -- on the axis, as wide as the faces, the
+        """2: the knotted middle of type 1 is let off nothing -- on the axis, as wide as the faces, the
         paper to each face within WIN_GAP_MAX of the line; its knots where its sections meet"""
         look = {"type": 1, "k": 3, "thick": True, "knots": True, "knot": 2.0, "dash": False, "inset": None,
                 "rims": True, "ends": False, "boss": False, "sill": False, "wide": 0.0}
@@ -132,8 +131,8 @@ class TestOneLook(unittest.TestCase):
                 self.assertAlmostEqual(side, 3 * w)
 
     def test_no_bays(self):
-        """the bay windows of R72, stuck on a wall, withdrawn by the author, 2026-12-17: nothing of them in the generator;
-        the bay of the outline (2026-12-31, docs/adr/0117) is tests/test_bays.py's"""
+        """no bay windows stuck on a wall: nothing of them in the generator; the bay of the outline is
+        tests/test_bays.py's"""
         for name in ("add_bays", "bay_legs", "draw_bay", "bay_posts"):
             self.assertFalse(hasattr(sp, name), name)
 

@@ -1,7 +1,6 @@
 """The stand of the walls (tools/training/generator/common/stand.py walls): every look the walls' spec keeps, drawn by the generator's own
 draw_wall_style() and faint_fill() on a small piece of a plan -- a wall across the top, one joining it at a corner and
-one at a T -- and by stripe_walls() for the grey ones with stripes (R95), labelled by annotate(), the plan's own (a wall's labels end at its joints, e0 and e1). The author, 2026-12-16:
-one class, one stand; the walls had none. The sheet: docs/specs/simulator/images/walls/stand.png, under "The stand" of
+one at a T -- and by stripe_walls() for the grey ones with stripes (R95), labelled by annotate(), the plan's own (a wall's labels end at its joints, e0 and e1). The sheet: docs/specs/simulator/images/walls/stand.png, under "The stand" of
 the walls' spec.
 
 Not here: where the walls stand on a plan, the gaps in them (the stands of the classes in a gap)."""

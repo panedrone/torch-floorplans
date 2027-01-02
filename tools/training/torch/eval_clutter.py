@@ -1,5 +1,5 @@
 """
-=== panedrone: the clutter evaluator (docs/adr/0006 R53, R54): how much does what stands right against a window or a
+=== panedrone: the clutter evaluator (R53, R54): how much does what stands right against a window or a
 wall -- furniture, lines, text, pieces outside -- cost a checkpoint? Draws a synthetic set of its own with the generator
 as it is (tools/training/generator/common/synth_plans.py, a fixed seed; drawn once and kept in its folder, drawn again when the generator has
 changed). For every labelled window and wall piece the clutter is the share of ink (< 200) in a ring around its

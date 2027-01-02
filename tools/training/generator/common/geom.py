@@ -3,12 +3,12 @@
 
 Not a module of its own: tools/training/generator/common/synth_plans.py runs every part of tools/training/generator/ in its own namespace, in the order of
 its PARTS, so the parts see one another's names as the single file did, and `synth_plans.NAME` is what each of them
-sees. What is drawn and how often is decided by docs/adr/0006; the constants here mirror its rules and recipe.
+sees. What is drawn and how often is decided by the simulator's spec; the constants here mirror its rules and recipe.
 """
 # flake8: noqa: F821
 
-# ... the recipe: every share below mirrors docs/adr/0006 ("The recipe of the set"); nothing is set from the command
-# line. "0 == off" in the notes below is the history of a share, not a switch .....................................
+# ... the recipe: every share below mirrors the simulator's recipe; nothing is set from the command
+# line .................................................................................................................
 SIZE = 1024  # canvas side (R94: k times it while a big sheet is drawn, back to NET_SIDE before every plan)
 
 
@@ -26,14 +26,14 @@ def lw_(n):
 PX = 1.0  # per-plan pixel scale of the absolute sizes (line widths stay 1 px): random in
 
 
-_GRAND = False  # the current plan is large-scale (docs/adr/0006 R26)
+_GRAND = False  # the current plan is large-scale (R26)
 
 
 _HAIR = 1  # R63, R81: the width of a window's hair line, ceil(0.9 / f) when the sheet shrinks
 _GAP_HAIR = 1  # R63: the width of every other thin line of the gap kind, round(1 / f) when the sheet shrinks
 
 
-CW, CH = SIZE, SIZE  # the frame of the current plan (docs/adr/0006 R27): the image is cut to it
+CW, CH = SIZE, SIZE  # the frame of the current plan (R27): the image is cut to it
 
 
 _DK = 1.0  # scale of the opening lengths of the current plan: 1 == as ever, 0.45..0.7 on a dense plan
@@ -65,11 +65,9 @@ def seg_rect(p0, p1, t, e0=0.0, e1=0.0, a=None, b=None, n0=None, n1=None):
     return pts
 
 
-GAP_GRIP = 0.0  # R102 struck (the author, 2026-12-21: "take the crutch of grabbing the wall out"): a gap's label is
-# the gap alone, ~~every class~~ every class but the swing and folding doors; ~~3.0 px at the network's input of the wall
-# at each end ("three pixels")~~ (2026-12-16)
-DOOR_GRIP = 3.0  # R102 back for the swing and folding doors (the author, 2026-12-21): px at the network's input of the
-# wall at each end -- the real labels take the jambs (real test: v160 doors 0.94 of their length, poly AP50 0.82 -> 0.59)
+GAP_GRIP = 0.0  # R102 off: a gap's label is the gap alone, every class but the swing and folding doors
+DOOR_GRIP = 3.0  # R102 for the swing and folding doors: px at the network's input of the
+# wall at each end -- the real labels take the jambs
 
 
 def grip(px=None):
@@ -165,8 +163,8 @@ def _ray_hit(p, d, wl):
 # ... drawing ............................................................................................
 
 def hair_line(img, p, q, ink, w, ss=4):
-    """R63 (2026-12-09): a line w px of ink from p to q -- a band w wide filled at ss times the resolution and averaged
-    down (OpenCV's thickness w inks about 2w - 0.5 px)"""
+    """R63: a line w px of ink from p to q -- a band w wide filled at ss times the resolution and averaged
+    down, a quarter of a px wider than asked, its edges inked too (OpenCV's thickness w inks about 2w - 0.5 px)"""
     p, q = np.float64(p), np.float64(q)
     d = q - p
     L = max(float(np.hypot(*d)), 1e-9)

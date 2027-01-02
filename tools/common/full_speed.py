@@ -6,9 +6,10 @@ or hidden window, a console among them -- and the build or the training then run
 the window is shown again. Importing this module opts the importing process out of it (SetProcessInformation,
 ProcessPowerThrottling, the execution speed and the timer resolution controlled, their state off). The scripts import
 it at their top level, so the worker processes of a pool or a loader, which import the script again, opt out too.
-Nothing happens off Windows or where the call is not known. It also keeps the process, and every process it starts,
-on the fast cores alone (keep_fast_cores()).
+There is no such throttling off Windows, and nothing is done where the call is not known. On Windows and on Linux it
+also keeps the process, and every process it starts, on the fast cores alone (keep_fast_cores()).
 """
+import os
 import sys
 
 
@@ -36,8 +37,16 @@ def keep_full_speed():
 
 
 def fast_cores():
-    """-> the logical processors of the fastest cores (Windows' efficiency class, the highest; on a 13th-gen Intel the
-    P-cores and their second threads), or None where all are of one class or it is not known"""
+    """-> the logical processors of the fastest cores (on a 13th-gen Intel the P-cores and their second threads;
+    Windows' efficiency class, the highest; Linux's list of the P-cores of a hybrid Intel), or None where all are of one
+    class or it is not known"""
+    if sys.platform == "linux":
+        try:
+            with open("/sys/devices/cpu_core/cpus", encoding="ascii") as fh:  # "0-11" or "0-7,16"; only on a hybrid one
+                parts = [p.split("-") for p in fh.read().strip().split(",") if p]
+        except OSError:
+            return None
+        return [i for p in parts for i in range(int(p[0]), int(p[-1]) + 1)] or None
     if sys.platform != "win32":
         return None
     import ctypes
@@ -70,7 +79,18 @@ def fast_cores():
 
 def set_cores(cores):
     """the current process (and the processes it starts from now on) on these logical processors; True when done"""
-    if sys.platform != "win32" or not cores:
+    if not cores:
+        return False
+    if sys.platform == "linux":
+        for thread in os.listdir("/proc/self/task"):  # the mask is a thread's own here: those already running too
+            try:
+                os.sched_setaffinity(int(thread), cores)
+            except ProcessLookupError:  # a thread that has just ended
+                pass
+            except OSError:  # cores this process may not use
+                return False
+        return True
+    if sys.platform != "win32":
         return False
     import ctypes
     k32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -80,8 +100,8 @@ def set_cores(cores):
 
 
 def keep_fast_cores():
-    """the author, 2026-12-26: the slow cores out of the build and the training altogether -- the current process and
-    every process it starts (they inherit the mask) on the fast cores alone (v207: the trainer's one thread on a slow
+    """the slow cores out of the build and the training altogether -- the current process and
+    every process it starts (they inherit the mask) on the fast cores alone (measured: the trainer's one thread on a slow
     core or beside a scene worker, the epoch 72 s against 68-70 with the fast cores alone); True when it was done"""
     return set_cores(fast_cores())
 

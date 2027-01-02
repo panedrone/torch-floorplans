@@ -1,4 +1,4 @@
-"""spec_simulator_plan, "The swing by the plan's count" (the author, 2026-12-28): the one entry of a small room and a door
+"""spec_simulator_plan, "The swing by the plan's count": the one entry of a small room and a door
 from the street are tried first on the side, in or out, that the plan holds fewer of."""
 import os
 import sys

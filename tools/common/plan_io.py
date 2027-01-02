@@ -14,7 +14,7 @@ CLASSES = ["wall", "window", "door", "door-s", "door2", "opening", "door-f", "fi
 COLORS = {"wall": (255, 120, 0), "window": (255, 0, 255), "door": (0, 200, 255), "door2": (0, 106, 255),
           "opening": (45, 82, 160), "door-s": (0, 100, 0), "door-f": (160, 0, 160),
           "fireplace": (226, 43, 138), "gap-line": (0, 160, 160),
-          "open-line": (180, 180, 0)}  # gap-line: the gate's line, docs/adr/0103
+          "open-line": (180, 180, 0)}  # gap-line: the gate's line
 # the categories of a prediction file: the names, the order and the ids (0..8) of the labels the generator writes
 # (tools/training/generator/common/synth_plans.py CATS; tests/test_predictions_coco.py holds the two together), so a prediction opens
 # wherever the labels do. Not the order of CLASSES: that one is the order of the model's outputs
@@ -34,16 +34,16 @@ def list_images(paths):
 
 def prepare(bgr, size, colour=False, up=True, neg=False):
     g, s = _prepare(bgr, size, colour, up)
-    return (255 - g if neg else g), s  # docs/adr/0065: a checkpoint trained on the negative (net.neg) gets it
+    return (255 - g if neg else g), s  # a checkpoint trained on the negative (net.neg) gets it
 
 
 def _prepare(bgr, size, colour=False, up=True):
-    """-> grey image (HxW uint8), or with colour the RGB image (HxWx3, docs/adr/0010), with the longest side == size,
+    """-> grey image (HxW uint8), or with colour the RGB image (HxWx3), with the longest side == size,
     and the scale applied. Down: INTER_AREA (other
     interpolations eat thin dashes (openings) and hatching when a big drawing is downscaled). Up: INTER_CUBIC, here
-    and not by torchvision (bilinear): 29% fewer objects lost on drawings of ~600 px, measured with v36w1, which was
-    trained on torchvision's stretch (docs/adr/0003, 0003); train.py --cubic-up stretches the same way.
-    up=False (a model with the black square, docs/adr/0014: net.pad): a smaller image is left as it is."""
+    and not by torchvision (bilinear): 29% fewer objects lost on drawings of ~600 px, measured with a model
+    trained on torchvision's stretch; train.py --cubic-up stretches the same way.
+    up=False (a model with the black square: net.pad): a smaller image is left as it is."""
     if colour:
         g = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB if bgr.ndim == 3 else cv2.COLOR_GRAY2RGB)
     else:
@@ -63,13 +63,13 @@ def chw(g):
     return np.ascontiguousarray(x, np.float32) / 255.0
 
 
-POLY_TOL, POLY_TOL_MIN, POLY_TOL_MAX = 0.15, 2.0, 3.0  # docs/adr/0020: of the short side, px at least, px at most
-OFF_CLASSES = ("fireplace",)  # docs/adr/0049 (2026-12-17): not given out, whatever the checkpoint finds
-POLY_CLASSES = ("door", "door-f", "fireplace")  # docs/adr/0021: given out as the polygon, the rest as the rectangle (door2 since 2026-12-10; fireplace in since 2026-12-17)
+POLY_TOL, POLY_TOL_MIN, POLY_TOL_MAX = 0.15, 2.0, 3.0  # of the short side, px at least, px at most
+OFF_CLASSES = ("fireplace",)  # not given out, whatever the checkpoint finds
+POLY_CLASSES = ("door", "door-f", "fireplace")  # given out as the polygon, the rest as the rectangle
 
 
-REGION_CLASSES = ("door", "door-f")  # docs/adr/0105: given out as the convex hull of the mask, the sector as whoever looks
-# knows it: v226 is taught the leaf and the arc alone; a sector is its own hull
+REGION_CLASSES = ("door", "door-f")  # given out as the convex hull of the mask, the sector as whoever looks
+# knows it: the network is taught the leaf and the arc alone; a sector is its own hull
 REGION_PART = 0.1  # a piece of the mask smaller than this share of its largest is no part of the door
 
 
@@ -80,10 +80,10 @@ def region(points):
 
 
 def mask_poly(mask, cls=None):
-    """binary mask -> the polygon of its largest outer contour (docs/adr/0020) as a flat array x0, y0, x1, y1 ..., or
+    """binary mask -> the polygon of its largest outer contour as a flat array x0, y0, x1, y1 ..., or
     None: the rotated rectangle (4 corners) when no point of the contour lies deeper inside it than the tolerance
     (POLY_TOL of the short side, POLY_TOL_MIN to POLY_TOL_MAX px), else the contour simplified by approxPolyDP with
-    the same tolerance. cls (docs/adr/0021, what the backend gives out): a class not in POLY_CLASSES gets the
+    the same tolerance. cls (what the backend gives out): a class not in POLY_CLASSES gets the
     rotated rectangle whatever the mask; None (labels, measures) the polygon for every class"""
     cnts, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not cnts:
@@ -110,7 +110,7 @@ def mask_poly(mask, cls=None):
 def coco(path, h, w, objects, model):
     """objects of obj() -> the prediction for one image as a COCO file: the format of the labels, plus "score" in
     every annotation (the usual extension of COCO results) and the model's name in info.description. bbox is
-    [x, y, width, height] of the polygon, cut to the image; segmentation is the polygon itself (docs/adr/0020)"""
+    [x, y, width, height] of the polygon, cut to the image; segmentation is the polygon itself"""
     anns = []
     for i, o in enumerate(objects):
         p = o["poly"]
@@ -128,16 +128,16 @@ def coco(path, h, w, objects, model):
 
 
 def out_class(name):
-    """the class the user sees: one 'wall' -- for the hatched class of docs/adr/0001 and the subclasses of 0001"""
+    """the class the user sees: one 'wall' -- for the hatched class and the wall subclasses"""
     return "wall" if name == "h-wall" or name.startswith("wall-") else name
 
 
-OPENINGS = ("opening", "open-line")  # two dashed lines, one: the checkpoints of v225-v227 (docs/adr/0106, 0109)
+OPENINGS = ("opening", "open-line")  # two dashed lines, one: the checkpoints that had a class for one line
 OPEN_SAME = 0.7  # the share of the smaller of two openings inside the other: one opening found by both classes
 
 
 def one_opening(objects, names):
-    """an opening found both as one line and as two (docs/adr/0106; the network parts no two classes) given out once,
+    """an opening found both as one line and as two (the network parts no two classes) given out once,
     the surer; a checkpoint with no class of its own for one line as it was"""
     if "open-line" not in names:
         return objects

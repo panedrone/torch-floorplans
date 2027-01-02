@@ -2,7 +2,7 @@
 === panedrone: the passages evaluator (docs/specs/simulator/spec_simulator_plan.md, R54): no passage -- a sliding
 door, an opening, an empty passage -- has furniture, another door's swing, a balcony, a look-alike or a piece at a
 window drawn in its clearance. The generator counts those pixels as it draws (the image entry's "passages"); text
-and watermarks may lie there (the author, 2026-12-15). Its check runs in the audit (tools/training/generator/common/audit_synth.py); alone it
+and watermarks may lie there. Its check runs in the audit (tools/training/generator/common/audit_synth.py); alone it
 audits a set with it only.
 
     python tools/training/generator/common/evaluate_passages.py data/synth_v101.4

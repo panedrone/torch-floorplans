@@ -12,11 +12,11 @@ import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path
 import label_void  # noqa: E402
 import stand  # noqa: E402
 
-# the golden run "a label does not take emptiness" (the author, 2026-12-27, the doors first, then every class): every
+# the golden run "a label does not take emptiness" (every class): every
 # case of every stand but these
 VOID_KNOWN = {
     # the arc stops short of the wall, bare paper under the middle of the label
-    "doors": {"partial_45", "partial_70"},  # not drawn since the brushes (DOOR_BRUSHES, 2026-12-24)
+    "doors": {"partial_45", "partial_70"},  # not drawn since the brushes (DOOR_BRUSHES)
     "double_doors": {"partial_short", "partial_no_arc"},  # the same
 }
 # the stands whose objects are thrown at random besides: the class, its length in px

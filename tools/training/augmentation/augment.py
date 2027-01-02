@@ -2,37 +2,37 @@
 === panedrone: training augmentation for floor plans. numpy + OpenCV only (no imgaug / albumentations).
 
 Order (Augment.augment):
-  0. with p_clean the image is returned as drawn, grey, nothing else done (docs/adr/0008);
+  0. with p_clean the image is returned as drawn, grey, nothing else done;
   1. grey input;
-  2. GEOMETRY: with orient, Rot90(0..3) + Fliplr(0.5) (all 8 orientations, lossless; off in the recipe since
-     docs/adr/0022: one fresh plan a scene); with p_affine ONE OF
+  2. GEOMETRY: with orient, Rot90(0..3) + Fliplr(0.5) (all 8 orientations, lossless; off in the recipe: one fresh
+     plan a scene); with p_affine ONE OF
        rotate +-180, translate +-4%   (arbitrary angle: tilted walls; rot_any_share of the affine draws)
      or, the rest,
        rotate +-5, translate +-4%     (slightly tilted scan / photo)
-     no scale, the shift in whole pixels (2026-12-10: a scale or a sub-pixel shift resamples every pixel and blurs the
-     miniatures); no shear, no x / y stretching (docs/adr/0014: the variety of scale comes from the generator)
-     image bilinear, white corners; masks nearest. S2b (augment_polys() only, the author 2026-12-23): with p_shear
+     no scale, the shift in whole pixels (a scale or a sub-pixel shift resamples every pixel and blurs the
+     miniatures); no shear, no x / y stretching (the variety of scale comes from the generator)
+     image bilinear, white corners; masks nearest. S2b (augment_polys() only): with p_shear
      a slight rhombus, sheared along one axis by up to shear_deg, the canvas grown so nothing is cut (shear_polys()); S2c with p_persp a
      slight perspective, each corner moved by up to persp of the side, the same way (persp_polys()).
      Tiny leftovers (area < min_area_px or a bbox side < min_side_px)
      are dropped and the boxes are recomputed from the masks;
-  3. RESCALE round trip (p_rescale, off in the recipe since docs/adr/0014): down to a random longest side with a random interpolation (AREA / LINEAR /
+  3. RESCALE round trip (p_rescale, off in the recipe): down to a random longest side with a random interpolation (AREA / LINEAR /
      CUBIC / LANCZOS4 / NEAREST) and back -- thin dashes and hatching get the aliasing that real downscaled
      requests have; masks untouched;
   3b. BADGES (p_badge): dark filled circles / boxes with a white number (room areas) where no labelled object is;
      WATERMARK (p_watermark): a big grey site name / logo rings, once or tiled, at an angle, under the lines
      (darken; dark grey ones always), over them (semi-transparent light grey), or white and nearly transparent over
      everything (seen only where it lightens black walls, as on listing sites); not annotated;
-  3c. DUST (p_dust, docs/adr/0009): specks, crumbs, hairs and tiny open marks (squares, circles, crosses) away from
+  3c. DUST (p_dust): specks, crumbs, hairs and tiny open marks (squares, circles, crosses) away from
      the labelled objects, scattered or in clusters; not annotated. Filled bits are at most 3 px (a filled square
-     of 5 px and more is a pillar, a wall: docs/adr/0006 R16); anything bigger is drawn open (pillars never are);
+     of 5 px and more is a pillar, a wall: R16); anything bigger is drawn open (pillars never are);
   4. SCAN / PHOTO noise in random order: grey paper (p_paper), camera in bad light (p_light), Gaussian noise, salt and pepper;
   5. grey again (the light tint is colour).
 
 Entry point: Augment.augment(image, masks) -> (image, masks, keep_idx, boxes, area); Augment.augment_polys(image,
-polys) the same for objects given as polygons (docs/adr/0012). Parameters: DEFAULTS, overridden
-by a JSON file (tools/training/augmentation/augment.json). What the steps do and the recipe are decided by docs/adr/0008 (a living
-document); this file and tools/training/augmentation/augment.json reproduce it -- the ADR is changed first.
+polys) the same for objects given as polygons. Parameters: DEFAULTS, overridden
+by a JSON file (tools/training/augmentation/augment.json). What the steps do and the recipe are decided by the
+training recipe; this file and tools/training/augmentation/augment.json reproduce it.
 """
 import json
 import math
@@ -41,51 +41,50 @@ import cv2
 import numpy as np
 
 DEFAULTS = {
-    "p_clean": 0.0,  # docs/adr/0008: share of images left exactly as drawn (all the steps below skipped)
-    "orient": True,  # docs/adr/0008 S2: one of the 8 orientations (off in the recipe since 0022, 2026-12-10)
+    "p_clean": 0.0,  # share of images left exactly as drawn (all the steps below skipped)
+    "orient": True,  # S2: one of the 8 orientations (off in the recipe)
     "p_affine": 0.85,
-    # share of the affine draws that turn the whole plan by an arbitrary angle (1/3 up to v24; real plans are
-    # drawn along the axes, so v25 keeps it small)
+    # share of the affine draws that turn the whole plan by an arbitrary angle (real plans are
+    # drawn along the axes)
     "rot_any_share": 1 / 3,
-    # S2b (the author, 2026-12-23): a slight rhombus -- the picture sheared along one axis by up to shear_deg, made
+    # S2b: a slight rhombus -- the picture sheared along one axis by up to shear_deg, made
     # wider so that nothing is cut, the new corners the paper's colour; the picture is then the box round it
     "p_shear": 0.0,
     "shear_deg": 4.0,
-    # S2c (the author, 2026-12-23: photos from a phone are taken): a slight perspective -- each corner of the picture
+    # S2c, photos from a phone: a slight perspective -- each corner of the picture
     # moved by up to persp of its side either way, the canvas grown to the box round it, the new corners the paper's
     "p_persp": 0.0,
     "persp": 0.04,
     "min_area_px": 16,  # drop leftovers after geometry
     "min_side_px": 2,
     "p_light": 0.4,  # camera in bad light
-    "light_ev": [-1.5, 0.5],  # stops (docs/adr/0042, the author 2026-12-17: weakened hard; -5.0 .. 1.0 before)
-    "light_field": 0.3,  # the light across the sheet: up to 2 x this many stops edge to edge (ADR 0042; 1.2 before)
-    "light_shadow": [0.1, 0.3],  # a cast shadow takes this share of the light (ADR 0042; 0.3 .. 0.75 before)
-    "light_min_contrast": 120,  # (ADR 0042, 2026-12-17; 90 before) grey levels p90-p2 after the effect (the lines off the paper); below -> retry with half
-    # the exposure change; also the grey paper's least gap between its paper and its ink (docs/adr/0008, 2026-12-16:
-    # the faintest real drawing of the galleries, 89; 15 before)
-    "light_min_paper": 140,  # (docs/adr/0127, 2027-01-01; 200 since ADR 0042, 2026-12-17; 140 before) the paper (p90) after a darkening at least this light, else the same retry (the darkest
-    # real paper of the galleries, 143; none before)
+    "light_ev": [-1.5, 0.5],  # stops
+    "light_field": 0.3,  # the light across the sheet: up to 2 x this many stops edge to edge
+    "light_shadow": [0.1, 0.3],  # a cast shadow takes this share of the light
+    "light_min_contrast": 120,  # grey levels p90-p2 after the effect (the lines off the paper); below -> retry with half
+    # the exposure change; also the grey paper's least gap between its paper and its ink (the faintest real drawing, 89)
+    "light_min_paper": 140,  # the paper (p90) after a darkening at least this light, else the same retry (the darkest
+    # real paper, 143)
     "p_light_auto": 0.5,  # phone auto-brightening after a dark shot: amplifies the sensor noise
     "p_light_shadow": 0.3,  # soft cast shadow (hand / phone / lamp shade)
     "p_light_tint": 0.6,  # warm / cool / fluorescent light colour
-    # grey paper (docs/adr/0008): a flat scan / photocopy whose paper is mid-grey and whose ink is only somewhat
+    # grey paper: a flat scan / photocopy whose paper is mid-grey and whose ink is only somewhat
     # darker -- no noise, no shadows, unlike the camera in bad light (tools/training/augmentation/augment.json turns it on)
     "p_paper": 0.0,
-    "paper_tone": [150, 240],  # (docs/adr/0127, 2027-01-01; 200 .. 240 since ADR 0042, 150 .. 230 before) grey level of the paper (2026-12-16: the real papers of the galleries; 90..200 before)
+    "paper_tone": [150, 240],  # grey level of the paper, as the real papers
     "paper_ink": [0.0, 0.5],  # grey level of black ink, x the paper tone (the scan that started it: 0.45)
-    "p_rescale": 0.0,  # docs/adr/0014: smudge is not taught (0.5 before)
+    "p_rescale": 0.0,  # smudge is not taught
     "rescale_side": [0.7, 0.95],  # x the image's own longest side
     "p_watermark": 0.0,  # light-grey site name / logo over the plan (tools/training/augmentation/augment.json turns it on)
-    "wm_over": 0.485,  # docs/adr/0008 S3: share of watermarks laid over the lines (they lighten the walls)
+    "wm_over": 0.485,  # S3: share of watermarks laid over the lines (they lighten the walls)
     "p_badge": 0.0,  # dark filled badges with a white number (room areas) away from the labelled objects
-    "p_dust": 0.0,  # docs/adr/0009: specks, crumbs, hairs, tiny open marks away from the labelled objects
+    "p_dust": 0.0,  # specks, crumbs, hairs, tiny open marks away from the labelled objects
     "gray": True,
     "seed": None,  # None == fresh entropy per call
 }
 
 _TRANSLATE = 0.04
-_SCALE = (1.0, 1.0)  # 2026-12-10: no scale, it blurs the miniatures (0.9..1.1 since docs/adr/0014, 0.65..1.4 before)
+_SCALE = (1.0, 1.0)  # no scale: it blurs the miniatures
 
 def load_config(path):
     cfg = dict(DEFAULTS)
@@ -116,7 +115,7 @@ def _wm_word(rng):
 def watermark(img, rng, over=0.485):
     """a light-grey site name and / or logo rings, big once or small tiled, at an angle; laid over the lines in over
     of the draws (white and nearly transparent, or grey and semi-transparent: the walls get lighter), else printed
-    under them (only the paper gets grey); docs/adr/0008 S3"""
+    under them (only the paper gets grey); S3"""
     h, w = img.shape[:2]
     S = max(h, w)
     y0, x0 = S - h // 2, S - w // 2  # the image in the layer
@@ -205,12 +204,12 @@ def badges(img, occupied, rng):
 
 # --------------------------------------------------------------------------------------------------------------- dust
 
-DUST_FILLED_MAX = 3  # px: a filled bit never larger (a filled square of 5 px is a pillar, docs/adr/0006 R16)
+DUST_FILLED_MAX = 3  # px: a filled bit never larger (a filled square of 5 px is a pillar, R16)
 DUST_OPEN = (6, 12)  # px: side of the open marks (an open square is never a pillar: pillars are never hollow)
 
 
 def dust(img, occupied, rng):
-    """star dust and litter of a scan or a photocopy, never annotated (docs/adr/0009): specks of 1..3 px, crumbs
+    """star dust and litter of a scan or a photocopy, never annotated: specks of 1..3 px, crumbs
     (irregular filled bits within 3 px), hairs (1 px strokes of 4..24 px, straight or bent once) and tiny open marks
     (squares, circles, crosses, plus signs of 6..11 px; 1 px lines) -- the bits the model outlined as walls on real plans. Only
     where no labelled object is near (occupied: HxW bool); a light sprinkle or a heavy one, part in clusters"""
@@ -324,7 +323,7 @@ def geometry(img, masks, rng, cfg):
         h, w = img.shape[:2]
         tx, ty = rng.uniform(-_TRANSLATE, _TRANSLATE, 2)
         s = rng.uniform(*_SCALE)
-        tx, ty = round(tx * w) / w, round(ty * h) / h  # 2026-12-10: whole pixels, no resampling by the shift
+        tx, ty = round(tx * w) / w, round(ty * h) / h  # whole pixels, no resampling by the shift
         rot = rng.uniform(-180, 180) if rng.random() < cfg["rot_any_share"] else rng.uniform(-5, 5)
         m = _affine_matrix(h, w, s, s, rot, 0.0, tx, ty)
         img = cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
@@ -334,7 +333,7 @@ def geometry(img, masks, rng, cfg):
 
 
 def shear_polys(img, polys, rng, cfg):
-    """S2b (the author, 2026-12-23): img sheared along x or y (a coin) by an angle uniform in +-shear_deg, the canvas
+    """S2b: img sheared along x or y (a coin) by an angle uniform in +-shear_deg, the canvas
     grown to the box round the sheared picture (no corner cut), the new corners the colour of the paper (the median of
     the picture's edge); the points of every ring moved the same way -> (img, polys)"""
     h, w = img.shape[:2]
@@ -352,7 +351,7 @@ def shear_polys(img, polys, rng, cfg):
 
 
 def persp_polys(img, polys, rng, cfg):
-    """S2c (the author, 2026-12-23): a phone held at a slight angle -- each corner of img moved by up to persp of
+    """S2c: a phone held at a slight angle -- each corner of img moved by up to persp of
     the picture's width (x) and height (y) either way, the canvas grown to the box round the warped picture (no
     corner cut), the new corners the colour of the paper (the median of the picture's edge); every ring's points warped
     the same way (a straight edge stays straight) -> (img, polys)"""
@@ -388,11 +387,11 @@ def _turn_points(p, k, flip, h, w):
 
 
 def geometry_polys(img, polys, rng, cfg):
-    """geometry() for objects given as polygons (docs/adr/0012): the image is turned and warped as there, the points of
+    """geometry() for objects given as polygons: the image is turned and warped as there, the points of
     every ring of every object are moved the same way; no mask is warped. polys: per object a list of Kx2 float
     arrays (x, y). The same random draws as geometry()"""
     h, w = img.shape[:2]
-    k = int(rng.integers(4)) if cfg.get("orient", True) else 0  # docs/adr/0022: off in the recipe
+    k = int(rng.integers(4)) if cfg.get("orient", True) else 0  # off in the recipe
     flip = cfg.get("orient", True) and rng.random() < 0.5
     if k:
         img = np.rot90(img, k)
@@ -404,7 +403,7 @@ def geometry_polys(img, polys, rng, cfg):
         h, w = img.shape[:2]
         tx, ty = rng.uniform(-_TRANSLATE, _TRANSLATE, 2)
         s = rng.uniform(*_SCALE)
-        tx, ty = round(tx * w) / w, round(ty * h) / h  # 2026-12-10: whole pixels, no resampling by the shift
+        tx, ty = round(tx * w) / w, round(ty * h) / h  # whole pixels, no resampling by the shift
         rot = rng.uniform(-180, 180) if rng.random() < cfg["rot_any_share"] else rng.uniform(-5, 5)
         m = _affine_matrix(h, w, s, s, rot, 0.0, tx, ty)
         img = cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
@@ -498,12 +497,12 @@ def rescale_roundtrip(img, rng, cfg, down=None, side=None):
 
 
 LIGHT_SIDE_MIN = 256  # camera in bad light only on a sheet whose long side is over this many px: never on the
-# smallest, 256 x 256 or 256 long (the author, 2026-12-22: "such sizes with such distortions we do not draw")
+# smallest, 256 x 256 or 256 long: such sizes are not drawn with such distortions
 
 
 def scan_noise(img, rng, cfg):
     """in random order: grey paper (p_paper), camera light (p_light), Gaussian noise 0..8 (0.2), salt and pepper 0..1%
-    (0.15); no blur and no JPEG, they smear the thin lines (the author, 2027-01-01, docs/adr/0131)"""
+    (0.15); no blur and no JPEG, they smear the thin lines"""
     def noise(x):
         sd = np.float32(rng.uniform(0, 8))
         n = _randn(_seed(rng), x.shape)
@@ -534,8 +533,8 @@ def _gray3(img):
 
 
 PAPER_MEDIAN_MIN = 140  # the sheet's median grey after the camera or the grey paper at least this light, or no darker
-# than it was (docs/adr/0127, 2027-01-01: a real photo has 151, its lines 127 off its paper; 205 from 2026-12-22, when the
-# lightest tenth alone let a bright corner pass a sheet dark all over)
+# than it was (a real photo has 151, its lines 127 off its paper; the lightest tenth alone would let a bright corner
+# pass a sheet dark all over)
 
 
 def _median_ok(before, after):
@@ -549,7 +548,7 @@ def grey_paper(img, rng, cfg=None):
     """white paper -> an even grey of paper_tone, black ink -> paper_ink x that tone, everything between in
     proportion; a slow gradient of up to +-8% across the sheet. The ink at least light_min_contrast below the paper;
     a result below the floors of the camera (light_min_paper, light_min_contrast: a plan of grey walls has no black
-    to keep the gap) is not taken -- the image as it was (docs/adr/0008, 2026-12-16)"""
+    to keep the gap) is not taken -- the image as it was"""
     cfg = cfg or DEFAULTS
     out = _grey_paper(img, rng, cfg)
     g = cv2.cvtColor(out, cv2.COLOR_RGB2GRAY) if out.ndim == 3 else out
@@ -684,8 +683,8 @@ def camera_light(img, rng, cfg=None, ev=None, auto=None, field=None, shadow=None
         for _ in range(3):
             out = camera_light(img, rng, cfg, ev, auto, field, shadow, tint, noise)
             p, c = _paper_contrast(out)
-            # darkness: the paper and the lines no darker and no fainter than the real drawings' (docs/adr/0008,
-            # 2026-12-16); overexposure: keep >= 35% of the original line contrast, otherwise light-grey walls
+            # darkness: the paper and the lines no darker and no fainter than the real drawings'; overexposure: keep
+            # >= 35% of the original line contrast, otherwise light-grey walls
             # vanish while their labels stay
             if c >= need and p >= paper and (ev <= 0 or c >= 0.35 * c0) and _median_ok(img, out):
                 return out
@@ -778,8 +777,8 @@ class Augment:
             img = _gray3(img)
         m = (np.asarray(masks) > 0).astype(np.uint8)
         n_in = m.shape[0]
-        # docs/adr/0008: the plan as drawn -- upright, no geometry, no dirt, no noise. Without it ~6% of the images
-        # came out clean; most real drawings are. No random draw while p_clean is 0 (as up to v37w1 e040)
+        # the plan as drawn -- upright, no geometry, no dirt, no noise; most real drawings are so. No random draw
+        # while p_clean is 0
         if cfg["p_clean"] and rng.random() < cfg["p_clean"]:
             keep, boxes, area = boxes_from_masks(m, 0, 0)
             return np.ascontiguousarray(img, np.uint8), m[keep], keep, boxes, area
@@ -794,7 +793,7 @@ class Augment:
         occupied = m2[keep].any(0) if len(keep) else np.zeros(img2.shape[:2], bool)
         if rng.random() < cfg["p_badge"]:
             img2 = badges(img2, occupied, rng)
-        if cfg["p_dust"] and rng.random() < cfg["p_dust"]:  # no random draw while p_dust is 0 (as up to v41)
+        if cfg["p_dust"] and rng.random() < cfg["p_dust"]:  # no random draw while p_dust is 0
             img2 = dust(img2, occupied, rng)
         if rng.random() < cfg["p_watermark"]:
             img2 = watermark(img2, rng, cfg["wm_over"])
@@ -803,11 +802,11 @@ class Augment:
         img2 = scan_noise(img2, rng, cfg)
         if cfg["gray"]:
             img2 = _gray3(img2)  # the light tint is colour
-        # masks stay uint8: float32 here was 4 MB per object in every worker (v31: MemoryError at 25 objects)
+        # masks stay uint8: float32 here was 4 MB per object in every worker (a MemoryError at 25 objects)
         return (np.ascontiguousarray(img2, np.uint8), m2[keep], keep, boxes, area)
 
     def augment_polys(self, image, polys):
-        """augment() for objects given as polygons (docs/adr/0012, tools/training/augmentation/augment_set.py): the same steps and draws,
+        """augment() for objects given as polygons (tools/training/augmentation/augment_set.py): the same steps and draws,
         the geometry moves the points (geometry_polys()), no mask stack is made.
         image: HxWx3 uint8 RGB; polys: per object a list of Kx2 float arrays (x, y in pixels).
         -> image uint8, polys of the kept objects, keep_idx int64, boxes float32 normalized [ymin,xmin,ymax,xmax],
@@ -820,11 +819,11 @@ class Augment:
         polys = [[np.asarray(r, np.float64).reshape(-1, 2) for r in rings] for rings in polys]
         n_in = len(polys)
         h, w = img.shape[:2]
-        self.clean = bool(cfg["p_clean"]) and rng.random() < cfg["p_clean"]  # read by tools/training/augmentation/augment_set.py (ADR 0040)
+        self.clean = bool(cfg["p_clean"]) and rng.random() < cfg["p_clean"]  # read by tools/training/augmentation/augment_set.py
         if self.clean:
             keep, boxes, area = boxes_from_polys(polys, h, w, 0, 0)
             return np.ascontiguousarray(img, np.uint8), [polys[i] for i in keep], keep, boxes, area
-        # a spoiled scene none of whose steps fired stays as it came out, no dice again (the author, 2026-12-23)
+        # a spoiled scene none of whose steps fired stays as it came out, no dice again
         return self._spoil_polys(img, polys, n_in, rng, cfg)
 
     def _spoil_polys(self, img, polys, n_in, rng, cfg):

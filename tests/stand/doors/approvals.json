@@ -1,6 +1,6 @@
 {
  "date": "2026-12-30",
- "note": "the author, 2026-12-30, after v226: a door labelled by its gap and its whole sector again (docs/adr/0105), his order; stick_60 and the double stick_30, stick_60 with that label shown to him and approved; the drawings untouched",
+ "note": "a door labelled by its gap and its whole sector; the drawings untouched",
  "cases": [
   "air_swing",
   "arc_dash",

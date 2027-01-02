@@ -1,4 +1,4 @@
-"""The stand of the openings (tools/training/generator/common/stand.py openings): every case draws the picture the author approved."""
+"""The stand of the openings (tools/training/generator/common/stand.py openings): every case draws its approved picture."""
 import os
 import sys
 import unittest

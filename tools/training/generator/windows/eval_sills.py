@@ -1,5 +1,5 @@
 """
-=== panedrone: the sill evaluator (docs/adr/0006 R46): does a checkpoint take a sill drawn in a door gap for a window?
+=== panedrone: the sill evaluator (R46): does a checkpoint take a sill drawn in a door gap for a window?
 Draws a synthetic set of its own with the generator as it is (tools/training/generator/common/synth_plans.py, a fixed seed; drawn once and kept
 in its folder, drawn again when the generator has changed), runs the checkpoints on it and prints, for the doors that
 carry a sill and for those that do not:

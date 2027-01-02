@@ -3,11 +3,11 @@
 
 Not a module of its own: tools/training/generator/common/synth_plans.py runs every part of tools/training/generator/ in its own namespace, in the order of
 its PARTS, so the parts see one another's names as the single file did, and `synth_plans.NAME` is what each of them
-sees. What is drawn and how often is decided by docs/adr/0006; the constants here mirror its rules and recipe.
+sees. What is drawn and how often is decided by the simulator's spec; the constants here mirror its rules and recipe.
 """
 # flake8: noqa: F821
 
-P_WIN_GLUED = 0.0  # switched off 2026-12-10: real classes drawn where they never stand (was 0.5); docs/adr/0006 R50: plans with window look-alikes glued to a wall face ...
+P_WIN_GLUED = 0.0  # R50: plans with window look-alikes glued to a wall face; 0, real classes are not drawn where they never stand ...
 
 
 GLUED_N = (1, 4)  # ... this many tried a plan ...
@@ -17,30 +17,29 @@ GLUED_AT_WINDOW = 0.5  # ... this share in front of a window, on its outer face 
 
 
 GLUED_DEPTH = (0.4, 1.2)  # ... this many wall thicknesses deep; unlabelled
-GLUED_ACROSS = 0.5  # R50 (2026-12-09): this share of those along any wall stand across it, a band off the face ...
+GLUED_ACROSS = 0.5  # R50: this share of those along any wall stand across it, a band off the face ...
 GLUED_ACROSS_CLOSED = 0.5  # ... its far end closed in this share
 
 
-# the false swing doors, unlabelled (the author, 2026-12-27): this many a plan in all, the place of each thrown evenly --
-# grown into a blank wall (R51), in a corner (R24), in the air (R24). ~~1-2 at a wall and 1-2 in a corner, in every
-# plan (P_DOOR_GLUED, GLUED_DOORS_N, P_NOGAP_DOOR, NOGAP_N)~~: 2.5 a plan, one to four real ones, nearly all of them
+# the false swing doors, unlabelled: this many a plan in all, the place of each thrown evenly --
+# grown into a blank wall (R51), in a corner (R24), in the air (R24): 2.5 a plan, as the real ones, nearly all of them
 # growing out of a whole wall to the eye
 FALSE_DOORS_N = (1, 2)
 FALSE_DOOR_PLACES = ("wall", "corner", "air")
 FALSE_AIR_OFF = 12  # one in the air: this many px (x PX) off every wall at least
 
 
-GLUED_SWING_DOUBLE = 0.33  # R51: this share of them a double door (a third, the author, 2026-12-24; ~~0.35~~), two leaves and two sweeps; unlabelled
+GLUED_SWING_DOUBLE = 0.33  # R51: this share of them a double door (a third), two leaves and two sweeps; unlabelled
 
 
-# v30 (docs/adr/0007): look-alikes -- unlabelled drawings that resemble a class -- counted per plan (_LOOK, filled by
+# look-alikes -- unlabelled drawings that resemble a class -- counted per plan (_LOOK, filled by
 # every place that draws one; counting draws no random numbers) and, with LOOK_BALANCE, topped up to the number of
 # labelled objects of that class (balance_lookalikes())
-LOOK_BALANCE = False  # switched off 2026-12-10: real classes drawn where they never stand (the phantoms of 0007)
+LOOK_BALANCE = False  # off: it draws real classes where they never stand
 
 
-# v34: share of plans with a solid thin patio / porch outline outside the plan (distract()); 0 == none
-P_PATIO = 1.0  # docs/adr/0006 R35: every plan (was 0.3)
+# share of plans with a solid thin patio / porch outline outside the plan (distract()); 0 == none
+P_PATIO = 1.0  # R35: every plan
 
 
 _LOOK = {}
@@ -56,23 +55,23 @@ def _look(cls, n=1):
     _LOOK[cls] = _LOOK.get(cls, 0) + n
 
 
-# v30: negative pieces (tools/inference/neg_review.py cut) pasted in P_NEG of the plans; a folder that is not there is skipped
+# negative pieces (tools/inference/neg_review.py cut) pasted in P_NEG of the plans; a folder that is not there is skipped
 NEG_DIR = "negatives_internal/pool_v28s3/pieces"
 
 
-# v35 (docs/adr/0007): classes whose negative pieces are left out ("wall": the pieces a checkpoint took for a wall are
+# classes whose negative pieces are left out ("wall": the pieces a checkpoint took for a wall are
 # mostly pairs of thin lines -- which is also how a thin partition is drawn)
 NEG_SKIP = ("wall",)
 
 
-P_NEG = 0.0  # docs/adr/0006 R29: the pieces came from an old hand-labelled set -- none
+P_NEG = 0.0  # R29: the pieces came from an old hand-labelled set -- none
 
 
 _NEG = None
 
 
 def _wall_weight(im, t):
-    """docs/adr/0006: does a pasted piece carry a solid stroke in the weight of the plan's walls (as thick as 0.6 of the
+    """does a pasted piece carry a solid stroke in the weight of the plan's walls (as thick as 0.6 of the
     median wall, two thicknesses long)? Such a piece is a wall drawn unlabelled"""
     k = max(3, int(round(0.6 * t)))
     solid = cv2.morphologyEx((im < 215).astype(np.uint8), cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
@@ -100,15 +99,15 @@ def _wall_zone(walls):
     wm = np.zeros((SIZE, SIZE), np.uint8)
     for wl in walls:
         cv2.fillPoly(wm, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 1)
-    # 12 px (x PX) clear of every wall: at 4 px (up to v32) the lines of a pasted piece read as the wall going on
-    # (v31s3m e050: walls found on them)
+    # 12 px (x PX) clear of every wall: at 4 px the lines of a pasted piece read as the wall going on
+    # (a model finds walls on them)
     k = 2 * int(round(12 * PX)) + 1
     wm = cv2.dilate(wm, np.ones((k, k), np.uint8)) > 0
     return wm | _PASS if _PASS is not None else wm  # R54: nor in front of a passage
 
 
 def paste_negatives(lay, walls, rnd, n=None, cls=None, wm=None):
-    """v30 (docs/adr/0007): 1..8 negative pieces (n of class cls) anywhere in the frame, unlabelled, turned by 0 / 90
+    """1..8 negative pieces (n of class cls) anywhere in the frame, unlabelled, turned by 0 / 90
     / 180 / 270 degrees, never touching a wall (a line running on from a wall end would read as an unlabelled wall)"""
     wm = _wall_zone(walls) if wm is None else wm
     pool = [e for e in negative_pieces() if cls is None or e[1] == cls]
@@ -125,7 +124,7 @@ def paste_negatives(lay, walls, rnd, n=None, cls=None, wm=None):
         h, w = im.shape
         if h >= SIZE or w >= SIZE:
             continue
-        if _wall_weight(im, _WLOOK["t_med"]):  # v40 (docs/adr/0006 R15): no unlabelled stroke of a wall's weight
+        if _wall_weight(im, _WLOOK["t_med"]):  # R15: no unlabelled stroke of a wall's weight
             continue
         for _ in range(10):
             x, y = rnd.randint(0, SIZE - w), rnd.randint(0, SIZE - h)
@@ -146,7 +145,7 @@ PHANTOM_LEN = {"window": (0.035, 0.17), "door": (0.025, 0.08), "door2": (0.055, 
 def phantom(lay, walls, rooms, cls, ink, rnd, wm):
     """a symbol of class cls drawn by its own function on an invisible wall inside a room: a swing, a window frame,
     sliding leaves, a dashed line -- with no wall gap it is not the object (a door or a window is a gap in a wall)"""
-    ts = [w.t for w in walls if not w.pillar and (cls != "door-s" or any(slide_ways(w, n) for n in SB.BRUSHES))]  # a slider brush fits (ADR 0043)
+    ts = [w.t for w in walls if not w.pillar and (cls != "door-s" or any(slide_ways(w, n) for n in SB.BRUSHES))]  # a slider brush fits
     if not ts:
         return False
     t = rnd.choice(ts)
@@ -191,7 +190,7 @@ def phantom(lay, walls, rooms, cls, ink, rnd, wm):
 
 
 def balance_lookalikes(lay, walls, rooms, ink, rnd):
-    """v30 (docs/adr/0007): every class gets as many look-alikes as it has labelled objects in the plan: walls from
+    """every class gets as many look-alikes as it has labelled objects in the plan: walls from
     the negative pieces seen as walls, the gap classes half from their pieces, half as phantom symbols (phantom())"""
     pos = {}
     for kind, _, _ in annotate(walls, objects=True):
@@ -215,19 +214,18 @@ def balance_lookalikes(lay, walls, rooms, ink, rnd):
 
 
 FALSE_TRIES = 60  # the tries a door of doors_without_opening()
-P_NOGAP_DOUBLE = 0.33  # the swings with no opening: a third double (the author, 2026-12-24: "a third, for an even
-# count"; ~~0.35~~)
+P_NOGAP_DOUBLE = 0.33  # the swings with no opening: a third double, for an even count
 
 
 def _nogap_door_kind(rnd):
     """a swing door as the real ones are drawn (the same shares of single and double, of the sweeps): -> kind, hinge"""
     double = rnd.random() < P_NOGAP_DOUBLE
     hinge = 0 if double else rnd.choice([0, 1])
-    if DOOR_BRUSHES:  # as door_look() (the author, 2026-12-24): the brushes; no folding one, never drawn here
+    if DOOR_BRUSHES:  # as door_look(): the brushes; no folding one, never drawn here
         return ("door2" if double else "door"), door_brush(rnd, double, fold=False)
-    if DOORS_V101:  # as door_look() (the author, 2026-12-24)
+    if DOORS_V101:  # as door_look()
         return ("door2" if double else "door"), door_v101(rnd, double, hinge)
-    ang = 90 if rnd.random() < P_DOOR_90 else rnd.randint(*DOOR_ANG)  # a coin, then even (2026-12-22)  # as door_look() (2026-12-22)
+    ang = 90 if rnd.random() < P_DOOR_90 else rnd.randint(*DOOR_ANG)  # a coin, then even, as door_look()
     mode = 0
     if ang < 90:
         mode = 1 if rnd.random() < 0.3 else 0
@@ -239,7 +237,7 @@ def _nogap_door_kind(rnd):
 
 def door_on_wall(img, wl, a, b, kind, side, hinge, ink, lw):
     """draw_door() on the face of a whole wall, the wall's pixels inside its edge left as they were: the white inside of
-    a hollow leaf part open nicked the wall at the hinge (2026-12-30)"""
+    a hollow leaf part open nicked the wall at the hinge"""
     wall = np.zeros(img.shape[:2], np.uint8)
     cv2.fillPoly(wall, [ipoly(seg_rect(wl.p0, wl.p1, wl.t, wl.e0, wl.e1))], 1)
     core = cv2.erode(wall, np.ones((3, 3), np.uint8)) > 0
@@ -292,7 +290,7 @@ def doors_without_opening(img, walls, poly, ink, lw, rnd, n=1, air=False):
         if any(not (a + L + m_ <= c[0] or a >= c[1] + m_) for c in wl.cuts):
             continue
         # every mask in a window round the door, 4 px past its box (the 7 px dilation below reaches 3): the same
-        # pixels as on the whole sheet, a full sheet's masks a try were most of the plan's time (2026-12-23)
+        # pixels as on the whole sheet, a full sheet's masks a try were most of the plan's time
         fp = ipoly(door_geom(wl, a, a + L, kind, side, hinge)[0])
         q = 4 + off
         x0, y0 = max(int(fp[:, 0].min()) - q, 0), max(int(fp[:, 1].min()) - q, 0)
@@ -369,7 +367,7 @@ def glued_lookalikes(img, walls, gap_mask, poly, ink, rnd):
         t, h = wl.t, wl.t / 2
         d = max(3.0, rnd.uniform(*GLUED_DEPTH) * t)
         if not at_win and rnd.random() < GLUED_ACROSS:
-            # R50 (2026-12-09): across the face -- a band d wide running L off it, its end against the face
+            # R50: across the face -- a band d wide running L off it, its end against the face
             w0 = a + rnd.uniform(0, max(0.0, L - d))
             m = _glued_place(img, forbid, wl, w0, d, sgn, L)
             if m is None:
@@ -416,7 +414,7 @@ def glued_lookalikes(img, walls, gap_mask, poly, ink, rnd):
 
 def _glued_forbid(walls, gap_mask, passages=True):
     """R50, R51, R53: where a piece glued to a wall may not stand -- the walls, the gaps, the labels of the doors and
-    the openings (their swings included), the clearances of the passages (R54; passages False: not for the furniture, docs/adr/0121), dilated"""
+    the openings (their swings included), the clearances of the passages (R54; passages False: not for the furniture), dilated"""
     forbid = (gap_mask > 0).astype(np.uint8) | fire_clearance(walls)
     if passages:
         forbid |= passage_clearance(walls)
@@ -438,7 +436,7 @@ def _glued_place(img, forbid, wl, a, L, sgn, d, start=2.0):
         return None
     q0, q1 = sorted((sgn * (h + start), sgn * (h + d + 1)))
     pp = ipoly(seg_rect(wl.p0, wl.p1, wl.t, a=a - 1, b=a + L + 1, n0=q0, n1=q1))
-    # checked in the window of the strip's box, the same pixels as on the whole sheet (2026-12-23: a sheet's mask a
+    # checked in the window of the strip's box, the same pixels as on the whole sheet (a sheet's mask a
     # try); the whole sheet's mask made only for a place that is free
     x0, y0 = max(int(pp[:, 0].min()), 0), max(int(pp[:, 1].min()), 0)
     x1, y1 = min(int(pp[:, 0].max()), forbid.shape[1] - 1), min(int(pp[:, 1].max()), forbid.shape[0] - 1)
@@ -519,7 +517,7 @@ def glued_doors(img, walls, gap_mask, ink, lw, rnd, n=1):
         cv2.fillPoly(box, [ipoly(whole)], 1, cv2.LINE_8)
         if m is None or (box & gaps).any():  # its box from the face on: _glued_place() looks from a few px off it
             continue
-        if cls == "door":  # R51 (2026-12-09): a swing door's leaf and sweep on the face, the wall whole behind it
+        if cls == "door":  # R51: a swing door's leaf and sweep on the face, the wall whole behind it
             door_on_wall(img, wl, a, a + L, "door", sgn, hinge, ink, lw)
             _look("door")
         else:  # R51: a double swing door, both leaves and sweeps on the face of the whole wall
@@ -531,10 +529,10 @@ def glued_doors(img, walls, gap_mask, ink, lw, rnd, n=1):
     return drawn
 
 
-# the stray dashed lines, unlabelled (the author, 2026-12-30, docs/adr/0108): this many a plan, the place of each thrown
+# the stray dashed lines, unlabelled: this many a plan, the place of each thrown
 # evenly -- free in a room, one end on a wall, under an arc that is no door; never across a gap
 STRAY_N = (1, 2)
-# ... and as many of each of these by the same rules (the author, 2026-12-31, docs/adr/0111): one solid line, a garage
+# ... and as many of each of these by the same rules: one solid line, a garage
 # gate's; two dashed ones, an opening's; two solid ones, a window's
 STRAY_KINDS = ("dash", "solid", "dash2", "solid2")
 STRAY_PLACES = ("free", "wall", "arc", "out")  # "out": outside the house
@@ -545,14 +543,14 @@ STRAY_WALL_OFF = 20.0  # ... and off every wall but the one it stands on: no das
 STRAY_BESIDE = 5.0  # px at the network's input: no solid line this near beside it over STRAY_BESIDE_MAX of its length
 STRAY_BESIDE_MAX = 0.3
 STRAY_END = 40.0  # px at the network's input: no wall ahead of a free end nearer than this -- a line from wall to wall is
-# an opening's (a chain of openings crosses a whole room, docs/adr/0102)
+# an opening's (a chain of openings crosses a whole room)
 STRAY_OUT = 40.0  # px at the network's input: a line outside starts this far off the house's box at most
 STRAY_LONG = 0.5  # of the plan's longer side at most; the openings' DASHES dashes at least
 STRAY_ALONG = 0.5  # this share of them along a wall of the plan (on a wall: square to it), the rest at any angle
 STRAY_TRIES = 150
 _STRAY = []  # the plan's own dice and places, set by stray_plan(); empty: none (the stand)
 _STRAY_LINES = []  # (place, end, end, kind) of the lines drawn in the plan, the drawing's px
-# the stray shapes, unlabelled (the author, 2027-01-01, docs/adr/0132): this many of each kind a plan
+# the stray shapes, unlabelled: this many of each kind a plan
 SHAPE_N = (1, 3)
 SHAPE_KINDS = ("triangle", "diamond", "circle")
 SHAPE_PLACES = ("free", "wall", "out")  # in a room, its tip on a wall's face, outside the house
@@ -625,7 +623,7 @@ def draw_shape(img, pts, ink, r):
 
 
 def stray_shapes(img, walls, body, house, held, box, ink):
-    """docs/adr/0132: the plan's stray shapes, the last thing drawn: off what stray_dashes() keeps off (held) and off its
+    """the plan's stray shapes, the last thing drawn: off what stray_dashes() keeps off (held) and off its
     lines, off one another and off the walls but the one a tip stands on"""
     r, shapes = _SHAPES
     u = 1.0 / max(_TSCALE, 1e-6)
@@ -692,7 +690,7 @@ def stray_wide(walls, r):
 
 
 def stray_dashes(img, walls, poly, gap_mask, ink):
-    """docs/adr/0108, 0111: the plan's stray lines but the ones under the free arcs (_arc_symbol()): over furniture
+    """the plan's stray lines but the ones under the free arcs (_arc_symbol()): over furniture
     and floors, off the labels, the gaps, the passages' clearances and the walls. One end on a wall at most, so that no
     line runs from wall to wall as an opening does"""
     if not _STRAY:
@@ -804,7 +802,7 @@ def stray_dashes(img, walls, poly, gap_mask, ink):
 def distract(img, rooms, poly, gap_mask, rnd, win_gaps=None):
     """NOT annotated look-alikes, so that not every long line is a wall: outside the plan a solid patio outline, a
     title with a solid underline, a scale bar. Drawn on their own layer and erased in and around the wall gaps. No
-    dashed line is drawn here: a dashed line is only the labelled opening (the dashed background withdrawn 2026-12-15)."""
+    dashed line is drawn here: a dashed line is only the labelled opening."""
     lay = np.full_like(img, 255)
     ink = rnd.randint(0, 110)
 
@@ -815,11 +813,11 @@ def distract(img, rooms, poly, gap_mask, rnd, win_gaps=None):
         return all(4 < x < SIZE - 4 and 4 < y < SIZE - 4 and not inside(poly, (x, y), -3 * PX) for x, y in pts)
 
     if P_PATIO and rnd.random() < P_PATIO:
-        # v34 (docs/adr/0006, 2-Bed plan): a patio / porch / terrace outline -- three sides of a rectangle outside the
+        # a patio / porch / terrace outline -- three sides of a rectangle outside the
         # plan in one thin SOLID line, often faint, NOT annotated; next to one of its sides sometimes a second, shorter
         # line a few px away, joined to nothing (the leaf of an outer door lying along it). Two thin parallel lines
         # are how a hollow wall is drawn, but a hollow wall is a closed rectangle: its lines are as long as each other
-        # and joined at the ends. v33s3 e040 called such a pair wall-hollow (0.67)
+        # and joined at the ends. A model takes such a pair for a hollow wall
         for tries in range(8):  # a tight plan has room on few sides
             side = rnd.randint(0, 3)
             dep = rnd.uniform(0.04, 0.16) * SIZE
@@ -900,7 +898,7 @@ def distract(img, rooms, poly, gap_mask, rnd, win_gaps=None):
 
 
 def _arc_symbol(P, kind, ink, rnd):
-    """docs/adr/0006 R23: arcs that are no door, on the canvas P (back at the top), one-pixel lines"""
+    """R23: arcs that are no door, on the canvas P (back at the top), one-pixel lines"""
     h, w = P.shape
 
     def A(c, r, a0, a1):
@@ -950,7 +948,7 @@ def _arc_symbol(P, kind, ink, rnd):
             L = rnd.uniform(0.3, 0.8) * R
             Ln(p, (p[0] + L * math.cos(t), p[1] + L * math.sin(t)))
         under = [kind for place, kind in _STRAY[1] if place == "arc"] if _STRAY else []
-        if under:  # a stray line from end to end of the arc (docs/adr/0108, 0111)
+        if under:  # a stray line from end to end of the arc
             stray, wide = _STRAY[0].choice(under), STRAY_TWO_MIN / max(_TSCALE, 1e-6)
             p, q = ray(c, R, a0), ray(c, R, a0 + span)
             stray_line(P, p, q, ink, _STRAY[0], stray, wide if stray.endswith("2") else 0.0)

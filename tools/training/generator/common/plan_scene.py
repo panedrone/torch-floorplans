@@ -1,12 +1,12 @@
 """
-=== panedrone: scene i of a training on the plans drawn on the fly (the author, 2026-12-23: "what we have just run,
-made with no files, on the fly") -- numpy and OpenCV only, no torch, so that a scene worker (tools/training/torch/scene_worker.py)
+=== panedrone: scene i of a training on the plans drawn on the fly, no files -- numpy and OpenCV only, no torch, so
+that a scene worker (tools/training/torch/scene_worker.py)
 fits the memory one a core.
 
 Scene i is scene i % steps of epoch i // steps + 1: plan i % plans of the seed draw (tools/training/generator/common/synth_plans.py), augmented
 with the dice of (seed, epoch, scene), shrunk to the model's side, its labels rounded as they are written, its masks
 drawn and its image greyed as data.PreScenes reads them -- the same bytes as the pass of
-tools/training/augmentation/augment_set.py --draw DRAW --plans PLANS --seed SEED --cpu read back by PreScenes (docs/adr/0022; 0040: one
+tools/training/augmentation/augment_set.py --draw DRAW --plans PLANS --seed SEED --cpu read back by PreScenes (one
 clean scene a plan). -> scenes.pack()'s compact scene
 """
 import math
@@ -21,7 +21,7 @@ import plan_source
 import scenes
 from scenes import CLASSES, class_name
 
-FOUR_SETS = True  # docs/adr/0131 (the author, 2027-01-01): a scene belongs to one of four sets, one throw says which ...
+FOUR_SETS = True  # a scene belongs to one of four sets, one throw says which ...
 SETS = ("clean", "augmented", "turned", "turned and augmented")  # ... a quarter each
 SPOIL_TRIES = 50  # an augmented scene none of whose steps fired is thrown again; one in 25 is such, 50 in a row never
 
@@ -35,7 +35,7 @@ def set_of(draw, p):
     return name, r.uniform(*sp.TURN_DEG) if name.startswith("turned") else 0.0
 
 
-DARK_SHEET = 205  # docs/adr/0127: a sheet whose median grey is under this (the floor until 2026-12-31) is dark ...
+DARK_SHEET = 205  # a sheet whose median grey is under this is dark ...
 DARK_TRIES = 3  # ... and taken where every labelled thing is seen on it, in this many throws of the dice; then not darkened
 
 
@@ -45,7 +45,7 @@ SHAKE_MAX = 3.0  # px: ... and no edge moves by more, a door's sector is no thic
 
 
 def shaken(ring, share, r):
-    """a label as a hand draws it (docs/adr/0118): every edge of the polygon moved along its normal, out or in, by up
+    """a label as a hand draws it: every edge of the polygon moved along its normal, out or in, by up
     to `share` of the object's thickness (the short side of its least box), SHAKE_MAX at most, each edge by its own dice; an arc moves
     as one edge -> the ring, Kx2"""
     p = np.asarray(ring, np.float64).reshape(-1, 2)
@@ -77,10 +77,10 @@ def shaken(ring, share, r):
 
 class Plans:
     def __init__(self, draw, plans, steps, aug_json, size=1024, seed=0, classes=CLASSES, neg=False, shake=0.0):
-        self.shake = shake  # docs/adr/0118: the labels' edges moved by up to this share of the thickness, in the
+        self.shake = shake  # the labels' edges moved by up to this share of the thickness, in the
         # training alone: a test set keeps the exact ones (0)
         self.draw, self.plans, self.steps, self.size, self.seed, self.classes = draw, plans, steps, size, seed, classes
-        self.neg = neg  # docs/adr/0065: the network sees the negative, the scene's picture turned over
+        self.neg = neg  # the network sees the negative, the scene's picture turned over
         self.cfg = augment.Augment.from_json(aug_json).cfg
 
     def _aug_seed(self, s):
@@ -131,7 +131,7 @@ class Plans:
         return aug, self._shrunk(aug, *got[:3])
 
     def _seen(self, got, labelled):
-        """docs/adr/0127: on a dark sheet (its median under DARK_SHEET) every labelled thing stands over the limits of
+        """on a dark sheet (its median under DARK_SHEET) every labelled thing stands over the limits of
         label_ink.py; a lighter one is not looked at"""
         img, kept, keep, _, _ = got
         grey = img[:, :, 0] if self.cfg.get("gray", True) else cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
@@ -141,8 +141,8 @@ class Plans:
         return not label_ink.failures(grey, objects)
 
     def drawn(self, i):
-        """-> scene i as the pass writes it to its files (the author, 2026-12-26: "as the file pass, through the
-        memory"): (i, its grey picture as PNG bytes, its objects as polygons [(class, annotation)], h, w) -- what
+        """-> scene i as the pass writes it to its files, through the memory: (i, its grey picture as PNG bytes, its
+        objects as polygons [(class, annotation)], h, w) -- what
         the first cache holds (tools/training/torch/scene_store.py), no mask drawn; unpack() makes the training scene"""
         import synth_plans as sp
         sp.KEEP_PLAN = False
@@ -200,7 +200,7 @@ def _packed(i, rgb, out, h, w):
     """scenes.pack(*scenes.scene({"id": i}, rgb, masks, labels)) of the masks scenes.ann_mask() draws, made without a
     whole sheet a mask: each object's mask drawn in the band of rows it takes (its pixels the same: a polygon moved by
     whole pixels fills the same pixels), its box, area and packed rows reckoned there -- the masks of a whole sheet
-    each were the most of the scene's own time (2026-12-23). boxes_from_masks(masks, 0, 0)'s rules kept: every object
+    each were the most of the scene's own time. boxes_from_masks(masks, 0, 0)'s rules kept: every object
     kept, an empty mask's box the whole sheet"""
     n = len(out)
     packed = np.zeros((n, h, (w + 7) // 8), np.uint8)

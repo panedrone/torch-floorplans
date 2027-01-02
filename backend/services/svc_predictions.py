@@ -27,7 +27,7 @@ def cached(engine, path):
     """the prediction of a gallery image already on disk, or None: the server's checkpoint's own, else the last one
     of any checkpoint (its badge in the viewer names the checkpoint that made it). Files written before the "latest"
     file existed are found by the keys of the checkpoints at hand, the newest file wins"""
-    if not os.path.isfile(engine.path):  # the server's checkpoint removed (docs/adr/0016: a new run cleans
+    if not os.path.isfile(engine.path):  # the server's checkpoint removed (a new run cleans
         engine.follow()  # the old ones): /dev/ moves to the newest; else the cache of others answers
     try:
         own = cache_file(engine.path, engine.device, path)

@@ -1,4 +1,4 @@
-"""docs/adr/0008, "The darkest and the faintest scene" (2026-12-16), on micro-scenes (docs/adr/0030): the camera in bad
+"""The darkest and the faintest scene, on micro-scenes: the camera in bad
 light and the grey paper never leave a scene darker or fainter than the real drawings -- its paper (p90) at
 light_min_paper at least, its lines (p90 - p2) light_min_contrast off it; where a step cannot keep both, the scene is
 left as it was."""
@@ -47,7 +47,7 @@ class TestDarkFloors(unittest.TestCase):
         return spoiled
 
     def test_floors_are_the_real_drawings(self):
-        # docs/adr/0127 (the author, 2027-01-01): dark paper back (200 by docs/adr/0042), the lines as far off it as before
+        # the paper may be dark, the lines stay far off it
         self.assertEqual(CFG["light_min_paper"], 140)
         self.assertEqual(augment.PAPER_MEDIAN_MIN, 140)
         self.assertEqual(CFG["light_min_contrast"], 120)

@@ -9,8 +9,8 @@ from config import PROD_DIR, PROD_REF, ROOT, WEIGHTS
 
 def run_checkpoints():
     """eNNN.pt of every run folder in the working folder of checkpoints, ${FP_CHECKPOINTS} (paths.json, read again
-    on every call; default runs/), newest first. (train.py writes no last.pt
-    since 2026-12-08; one left by an older run is skipped: it is not an inference checkpoint.)"""
+    on every call; default runs/), newest first. (train.py writes no last.pt;
+    one left by an older run is skipped: it is not an inference checkpoint.)"""
     paths.reload()
     out = glob.glob(os.path.join(paths.checkpoints_dir(), "*", "e*.pt"))
     return sorted(out, key=os.path.getmtime, reverse=True)

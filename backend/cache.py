@@ -25,7 +25,7 @@ def cache_file(model_path, device, image_path):
 def latest_file(device, image_path):
     """the cache file of the last prediction of an image, whatever checkpoint made it: a gallery click shows it
     when the server's checkpoint has none of its own, so a new checkpoint does not re-infer the whole gallery
-    behind the author's back; the re-infer button of the viewer (refresh) is what runs the new one"""
+    behind the user's back; the re-infer button of the viewer (refresh) is what runs the new one"""
     key = f"latest|{device}|{LOW}|{file_stamp(image_path)}|{SHAPES}"
     return os.path.join(PRED_CACHE, hashlib.sha1(key.encode("utf-8")).hexdigest() + ".json")
 

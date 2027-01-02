@@ -1,12 +1,12 @@
 """
-Invariants of the synthetic plans (tools/training/generator/common/synth_plans.py) against the rules and the recipe of
-docs/adr/0006-synthetic-set.md and the label rules of docs/adr/0001 / 0007 / 0010.
+Invariants of the synthetic plans (tools/training/generator/common/synth_plans.py) against the simulator's rules, its
+recipe and the label rules.
 
-The tests do not change the generator: they wrap its functions from outside (as the measurements of 0006 do), draw a
-small set once and check what came out. A failing test is a finding -- by the project rules it ends as a changed rule
-in the ADR or as the Python brought to the ADR, never as a loosened test.
+The tests do not change the generator: they wrap its functions from outside, draw a small set once and check what came
+out. A failing test is a finding -- it ends as a changed rule or as the Python brought to the rule, never as a
+loosened test.
 
-Known departures from the ADR are marked @expectedFailure with the reason; when the generator is brought to the ADR,
+Known departures from the rules are marked @expectedFailure with the reason; when the generator is brought to the rule,
 they turn into "unexpected success" and the marker is to be removed.
 
     venv/bin/python -m unittest discover -s tests -v
@@ -36,7 +36,7 @@ sys.path.insert(0, os.path.join(os.path.join(ROOT, "tools"), "common"))
 import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path)
 import synth_plans as sp  # noqa: E402
 
-SPECS = os.path.join(os.path.dirname(ROOT), "docs", "specs", "simulator")  # the specs of the simulator (ADR 0006 until 2026-12-09)
+SPECS = os.path.join(os.path.dirname(ROOT), "docs", "specs", "simulator")  # the specs of the simulator
 N_PLANS, SEED = 30, 11
 GAP_CLASSES = ("window", "opening", "door-s")  # a rectangle in the gap (R45: the window's band; R64)
 DOOR_CLASSES = ("door", "door2", "door-f")  # labelled as gap + swing (R57), with door_kp
@@ -140,7 +140,7 @@ def _mask(a):
     return m > 0
 
 
-# ... the command line and the recipe (the project rules: the ADR decides, the Python mirrors) .........................
+# ... the command line and the recipe (the rule decides, the Python mirrors) .........................................
 class TestCommandLine(unittest.TestCase):
     def test_no_rule_or_recipe_parameters(self):
         """the project rules: the command line says where, how many, which seed (plus the preview) -- nothing else"""
@@ -189,7 +189,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
                                             sp.ENTRY_AT_DOOR],
         "windows with ends of their own": lambda: [sp.P_WIN_FLUSH, sp.P_WIN_DOOR, *sp.WIN_DOOR_POST],
         "door look-alikes glued to walls": lambda: [*sp.FALSE_DOORS_N, sp.GLUED_SWING_DOUBLE],
-        "window look-alikes glued to walls": lambda: [sp.P_WIN_GLUED],  # switched off 2026-12-10
+        "window look-alikes glued to walls": lambda: [sp.P_WIN_GLUED],  # switched off
         "framed outer walls": lambda: [sp.P_FRAMED_WALL, sp.FRAMED_WALLS, *sp.FRAMED_STRIP_W, *sp.FRAMED_RIB_STEP,
                                        sp.FRAMED_RUN_MIN],
         "thin lines at the edge of a gap": lambda: [sp.P_LOGGIA, *sp.LOGGIA_LEN, sp.EDGE_GAPS, sp.EDGE_SOLID,
@@ -277,7 +277,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
                 self.assertEqual(adr, [float(c) for c in consts()], f"docs/specs/simulator: {self._cell(key)!r}")
 
     def test_resolution(self):
-        """R28: the sheet grid (0033) and the limits of the objects in pixels"""
+        """R28: the sheet grid and the limits of the objects in pixels"""
         cell = self._cell("the sheet's resolution").replace("R28", "")
         nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", cell)]
         o = sp.OBJ_PX
@@ -291,7 +291,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
         self.assertEqual(re.findall(r"[\w-]+", self._cell("wall styles").split(" in ")[0]), sp.WALL_STYLES)
         self.assertIn("no group is hatched", self._cell("pillars"))  # R43
         self.assertEqual([float(x) for x in re.findall(r"\d+\.\d+", self._cell("wall styles"))], list(sp.WALL_STYLE_W))
-        self.assertIn(f"grey group {sp.GREY_MIN}-{sp.GREY_MAX}", self._cell("wall styles"))  # 2026-12-16
+        self.assertIn(f"grey group {sp.GREY_MIN}-{sp.GREY_MAX}", self._cell("wall styles"))
         self.assertIn(f"grey-framed group {sp.GREY_MIN}-{sp.GREY_FRAMED_MAX}", self._cell("wall styles"))
         self.assertIn(f"free-standing pillar at most {sp.GREY_PILLAR_MAX}", self._cell("pillars"))  # R41
         self.assertIn("{}-{} levels".format(*sp.FAINT_DEPTH), self._cell("a faint pattern in solid walls"))  # R44
@@ -302,7 +302,7 @@ class TestRecipeMirrorsAdr(unittest.TestCase):
 
 
 class TestSheetResolution(unittest.TestCase):
-    """R28 (0033): the sheet's long side in SHEET_LONG, its aspect at most SHEET_ASPECT_MAX, the labels with it"""
+    """R28: the sheet's long side in SHEET_LONG, its aspect at most SHEET_ASPECT_MAX, the labels with it"""
 
     def test_sizes_and_labels(self):
         with tempfile.TemporaryDirectory() as d:
@@ -315,14 +315,14 @@ class TestSheetResolution(unittest.TestCase):
                 w, h = im["width"], im["height"]
                 g = cv2.imread(os.path.join(out, "images", im["file_name"]), cv2.IMREAD_UNCHANGED)
                 self.assertEqual(g.shape[:2], (h, w))
-                # a turned sheet: the box round the turned drawing area, up to its diagonal (2026-12-23), shrunk to
+                # a turned sheet: the box round the turned drawing area, up to its diagonal, shrunk to
                 # the network's side only after the augmentation (tools/training/augmentation/augment_set.py)
                 top = sp.SHEET_LONG[1] * (math.sqrt(2) if im.get("turn") else 1)
                 self.assertTrue(sp.SHEET_LONG[0] - 1 <= max(w, h) <= top + 1, (w, h))
-                # drawn big (R94, back 2026-12-22) only a sheet over the network's input (a turned one may also be
+                # drawn big (R94) only a sheet over the network's input (a turned one may also be
                 # a turned drawing shrunk to it)
                 self.assertTrue("big" not in im or max(w, h) > sp.NET_SIDE + 1, (w, h))
-                # a window on every sheet, the big ones too (2026-12-22: 34 of 108 big sheets had none)
+                # a window on every sheet, the big ones too (34 of 108 big sheets had none)
                 self.assertTrue(any(a["image_id"] == im["id"] and sp.CATS[a["category_id"]] == "window"
                                     for a in coco["annotations"]), (im["file_name"], w, h, "no window"))
                 walls = []
@@ -370,7 +370,7 @@ class TestDeterminism(unittest.TestCase):
 
 
 class TestAudit(unittest.TestCase):
-    """tools/training/generator/common/audit_synth.py runs over a set and reports every check of ADR 0006 (the audit of a built set)"""
+    """tools/training/generator/common/audit_synth.py runs over a set and reports every check of the recipe (the audit of a built set)"""
 
     def test_report(self):
         import audit_synth
@@ -393,7 +393,7 @@ class TestCoco(unittest.TestCase):
             g = cv2.imread(os.path.join(OUT, "images", im["file_name"]), cv2.IMREAD_UNCHANGED)
             self.assertIsNotNone(g, im["file_name"])
             self.assertEqual((g.shape[:2], g.dtype), ((im["height"], im["width"]), np.uint8))  # R30: grey or BGR
-            w, h = im["width"], im["height"]  # R27: the long side SIZE, the aspect of a cell of the grid (0033)
+            w, h = im["width"], im["height"]  # R27: the long side SIZE, the aspect of a cell of the grid
             self.assertEqual(max(w, h), sp.SIZE)
             self.assertTrue(any(abs(max(w, h) / min(w, h) - max(c) / min(c)) < 0.01 for c in sp.SHEET_CELLS), (w, h))
             self.assertTrue(ANNS[im["id"]], f"{im['file_name']} has no labels")
@@ -413,8 +413,8 @@ class TestCoco(unittest.TestCase):
                 self.assertLessEqual(max(abs(u - v) for u, v in zip(corners(a["bbox"]), corners(box))), 1,
                                      (a["bbox"], box))
                 self.assertEqual(a["iscrowd"], 0)
-                if name == "window":  # its sill box with it: the figure of the box and the gap (2026-12-14); a band
-                    # narrower than the wall also its sunk frame's strips in both wall ends (2026-12-15, _band_label())
+                if name == "window":  # its sill box with it: the figure of the box and the gap; a band
+                    # narrower than the wall also its sunk frame's strips in both wall ends (_band_label())
                     self.assertIn(len(p), (4, 8, 12, 16), "a window: 4 corners, 4 more for its sill box, 8 for its sunk frame")
                 elif name in GAP_CLASSES:
                     self.assertEqual(len(p), 4, "a gap is a 4-corner polygon")
@@ -435,8 +435,8 @@ class TestCoco(unittest.TestCase):
                     self.assertNotIn("style", a)
 
     def test_no_double_door_class(self):
-        """ADR 0101: no label of the class door2 -- every leaf of a pair, a half of a folding door too, is a door;
-        door2 and door-f (ADR 0001) stay in CATS for the ids only, and the network is trained on neither"""
+        """no label of the class door2 -- every leaf of a pair, a half of a folding door too, is a door;
+        door2 and door-f stay in CATS for the ids only, and the network is trained on neither"""
         got = {a["category_id"] for a in COCO["annotations"]}
         self.assertNotIn(sp.CATS.index("door2"), got)
         self.assertNotIn(sp.CATS.index("door-f"), got)
@@ -445,7 +445,7 @@ class TestCoco(unittest.TestCase):
 
 
 class TestGluedLookalikes(unittest.TestCase):
-    """docs/adr/0006 R50: a window look-alike is glued off a wall face, never in a gap, a wall or a window's label"""
+    """R50: a window look-alike is glued off a wall face, never in a gap, a wall or a window's label"""
 
     def test_off_the_wall_and_the_gap(self):
         rnd = random.Random(4)
@@ -479,7 +479,7 @@ class TestGluedLookalikes(unittest.TestCase):
 
 
 class TestFlushWindow(unittest.TestCase):
-    """docs/adr/0006 R52: a flush window ends at the face of a joint, never over it, the rest kept free"""
+    """R52: a flush window ends at the face of a joint, never over it, the rest kept free"""
 
     def test_ends_at_a_joint_face(self):
         rnd = random.Random(6)
@@ -508,7 +508,7 @@ class TestFlushWindow(unittest.TestCase):
 
 
 class TestFiguredGaps(unittest.TestCase):
-    """docs/adr/0006 R55: the niche of a figured gap is on its side, out of the wall's label and of the window's, keeps
+    """R55: the niche of a figured gap is on its side, out of the wall's label and of the window's, keeps
     its distance; a door keeps its swing"""
 
     def test_niches(self):
@@ -589,7 +589,7 @@ class TestFiguredGaps(unittest.TestCase):
 
 
 class TestDoorBrushes(unittest.TestCase):
-    """the swing doors by brushes (the author, 2026-12-24): the arc or the stick, a double one folding too; the
+    """the swing doors by brushes: the arc or the stick, a double one folding too; the
     leaf open at random; the doors with no opening never folding; a double door apart in P_DOOR2_APART"""
 
     @staticmethod
@@ -610,7 +610,7 @@ class TestDoorBrushes(unittest.TestCase):
                     self.assertAlmostEqual(v / n, names.count(k) / len(names), delta=0.03, msg=k)
 
     def test_the_leaf_open_at_random(self):
-        """the author, 2026-12-30: every leaf at random from 30 to 110 degrees, single or double, in the wall or beside
+        """every leaf at random from 30 to 110 degrees, single or double, in the wall or beside
         it, even: no angle is a habit; a leaf whose swing is a straight line from 30 to 60"""
         rnd = random.Random(6)
         self.assertEqual(sp.DOOR_OPEN, (30, 110))
@@ -630,7 +630,7 @@ class TestDoorBrushes(unittest.TestCase):
         self.assertTrue(all(sp.door_code(sp.door_brush(rnd, True, fold=False))[0] != 2 for _ in range(500)))
 
     def test_french_pair_by_the_brushes(self):
-        """the second of a pair of French doors by a brush too, never with a short arc (the author, 2026-12-27)"""
+        """the second of a pair of French doors by a brush too, never with a short arc"""
         import types
         rnd, n = random.Random(5), 0
         with mock.patch.object(sp, "door_ok", lambda *a: True), mock.patch.object(sp, "cap_ok", lambda *a: True):
@@ -693,7 +693,7 @@ class TestGluedDoors(unittest.TestCase):
 
 
 class TestFramedWall(unittest.TestCase):
-    """docs/adr/0006 R49: a framed outer wall stays inside its wall label, the room side, the jambs and the outer
+    """R49: a framed outer wall stays inside its wall label, the room side, the jambs and the outer
     face line solid"""
 
     def setUp(self):
@@ -766,18 +766,18 @@ class TestWindowBand(unittest.TestCase):
             lab = cv2.dilate(lab, np.ones((5, 5) if sp.is_tilted(wl.p0, wl.p1) else (3, 3), np.uint8))
             n0, n1, k = wl.win[(0, wl.len)]  # as drawn
             with self.subTest(i=i, look=look, t=round(t, 1)):
-                if sp.WIN_COLUMNS and look.get("brush"):  # docs/adr/0069: the real window, flush, face to face, inside its label
+                if sp.WIN_COLUMNS and look.get("brush"):  # the real window, flush, face to face, inside its label
                     self.assertFalse(((img < 200) & (lab == 0)).any(), "ink outside the label")
                     self.assertTrue((img < 250).any(), "nothing drawn")  # a real window may be faint
                     self.assertEqual((n0, n1), (-t / 2, t / 2), "the whole gap")
                     continue
                 if (0, wl.len) not in wl.sillbox and not sp.wide_wall(t, look) and look["type"] not in (1, 5):  # the label face
-                    # to face of the wall (the author, 2026-12-20): a sill box off the face and a box wider than a thin
+                    # to face of the wall: a sill box off the face and a box wider than a thin
                     # wall stay outside it; types 1 and 5 label their middle alone, the faces across the gap outside
                     self.assertFalse(((img < 200) & (lab == 0)).any(), "ink outside the label")
                 self.assertTrue((img < 200).any(), "nothing drawn")
                 if sp.wide_wall(t, look):  # R22, G63: a box wider than the thin wall, out past both faces alike, or
-                    # past one face alone, the other flush (the author, 2026-12-21)
+                    # past one face alone, the other flush
                     self.assertGreater(n1 - n0, t)
                     if look.get("wside"):
                         self.assertAlmostEqual(min(abs(n0 + t / 2), abs(n1 - t / 2)), 0.0, delta=1.0)
@@ -813,12 +813,12 @@ class TestWindowBand(unittest.TestCase):
                 self.assertTrue(any(r < n0 for r in out) and any(r > n1 for r in out), "a face not drawn")
                 lo, hi = np.round(256.0 - t / 2) - 256.0, np.round(256.0 + t / 2) - 256.0  # the wall's outer rows
                 self.assertEqual((min(out), max(out)), (lo, hi), "the faces on the wall's outer rows")
-                for r in out:  # a face thickens inward, in one piece (docs/adr/0026)
+                for r in out:  # a face thickens inward, in one piece
                     self.assertTrue(all(q in out for q in np.arange(lo, r)) or all(q in out for q in np.arange(r, hi)),
                                     f"row {r}: a line between a face and the band")
 
     def test_no_gap_narrower_than_the_real_ones(self):
-        """GAP_MIN (the author, 2026-12-22): every gap of a kind measured on the real labels at least its share of the
+        """GAP_MIN: every gap of a kind measured on the real labels at least its share of the
         wall's thickness and its px long at the network's input"""
         bad, n = [], 0
         for pl in PLANS:
@@ -837,7 +837,7 @@ class TestWindowBand(unittest.TestCase):
         self.assertEqual(bad, [], "gaps narrower than the real ones")
 
     def test_every_big_outer_room_has_a_window(self):
-        """the author, 2026-12-22: "no big outer room without windows" -- every room with room for a window on an outer
+        """no big outer room without windows -- every room with room for a window on an outer
         wall (room_spans()) has one there, of the plan's look"""
         cells, door = list(sp._CELLS), (sp._DOOR_W, sp.SIZE, sp._DK, sp._WINLOOK)
         try:
@@ -852,20 +852,20 @@ class TestWindowBand(unittest.TestCase):
             sp._DOOR_W, sp.SIZE, sp._DK, sp._WINLOOK = door
 
     def test_every_room_reached(self):
-        """the author, 2026-12-22: "no room without an entrance, ever" -- every room reached from the outside through
+        """no room without an entrance -- every room reached from the outside through
         the gaps that are not windows"""
         for k, pl in enumerate(PLANS):
             self.assertTrue(sp.rooms_reached(pl["walls"]), f"plan {k}: a closed room")
 
     def test_sills_on_swing_doors_only(self):
-        """R46 (the author, 2026-12-22: back as a double line): sills only in the gaps of swing doors"""
+        """R46: sills only in the gaps of swing doors"""
         flagged = [sp.CATS[a["category_id"]] for a in COCO["annotations"] if a.get("sill")]
         self.assertTrue(set(flagged) <= {"door", "door2"}, f"a sill elsewhere: {set(flagged)}")
 
     def test_stray_dashes(self):
-        """docs/adr/0108, 0111 (the author): the unlabelled stray lines, dashed and solid, one and two, keep off
+        """the unlabelled stray lines, dashed and solid, one and two, keep off
         every label but a wall's, and one end stands on a wall at most: a line from wall to wall is an opening's. The one
-        across a bay's mouth (docs/adr/0117) alone runs from wall to wall, off every label too"""
+        across a bay's mouth alone runs from wall to wall, off every label too"""
         walls, labels = collections.defaultdict(list), collections.defaultdict(list)
         for a in COCO["annotations"]:
             poly = np.float32(a["segmentation"][0]).reshape(-1, 1, 2)
@@ -888,7 +888,7 @@ class TestWindowBand(unittest.TestCase):
             self.assertGreater(n[k], len(COCO["images"]) // 4, k)
 
     def test_stray_shapes(self):
-        """docs/adr/0132 (the author): triangles, diamonds and circles with no label, the three alike in number, in the
+        """triangles, diamonds and circles with no label, the three alike in number, in the
         rooms, at the walls and outside, empty and in every style of the walls; off every label, on no wall"""
         labels = collections.defaultdict(list)
         for a in COCO["annotations"]:
@@ -909,11 +909,11 @@ class TestWindowBand(unittest.TestCase):
             self.assertGreater(n[k], len(COCO["images"]) // 4, k)
 
     def test_dashed_swings_in_a_quarter(self):
-        """the author, 2026-12-31: the dashed swings back, in a quarter of the plans (docs/adr/0113)"""
+        """the dashed swings in a quarter of the plans"""
         self.assertEqual(sp.P_ARC_DASH, 0.25)
 
     def test_no_dashed_sill(self):
-        """the author, 2026-12-30: no dashed line across a door's gap -- a plan whose swings are dashed has no sill"""
+        """no dashed line across a door's gap -- a plan whose swings are dashed has no sill"""
         wl = sp.Wall((20.0, 60.0), (180.0, 60.0), 12.0)
         self.addCleanup(sp._ARC_DASH.clear)
         for dashed in (False, True):
@@ -934,12 +934,12 @@ class TestWindowBand(unittest.TestCase):
         self.assertTrue(ys.min() < 195 or ys.max() > 205, "the sill stands off a face")
         lab = np.zeros_like(img)
         cv2.fillPoly(lab, [sp.ipoly(sp.window_label(wl, 20.0, 180.0, grow=False))], 1)
-        self.assertEqual(len(sp.window_label(wl, 20.0, 180.0, grow=False)), 4, "a rectangle (2026-12-17)")
+        self.assertEqual(len(sp.window_label(wl, 20.0, 180.0, grow=False)), 4, "a rectangle")
         lab = cv2.dilate(lab, np.ones((3, 3), np.uint8))  # a line on the label's edge spills half a pixel
         out = (img < 200) & (lab == 0)
         ys = np.nonzero(out.any(1))[0]
         self.assertTrue(ys.size == 0 or ((ys < 195) | (ys > 205)).all(),
-                        "outside the label only the sill box, off the face (the author, 2026-12-20: face to face)")
+                        "outside the label only the sill box, off the face (face to face)")
 
 
 # ... labels against what is drawn ......................................................................................
@@ -958,18 +958,18 @@ class TestLabels(unittest.TestCase):
                         self.assertGreaterEqual(a2, b1 - 1e-6, "two gaps overlap in one wall")
 
     def test_every_gap_but_empty_is_labelled_once(self):
-        """ADR 0001: an empty passage is not labelled, nor one line across a gap, the gate's or an opening's (ADR 0109); every other gap is, once, by its class; every fireplace once"""
+        """an empty passage is not labelled, nor one line across a gap, the gate's or an opening's; every other gap is, once, by its class; every fireplace once"""
         for i, plan in enumerate(PLANS):
             cuts = collections.Counter(sp.cut_class(c[2], c[4] if len(c) > 4 else 0)
                                        for wl in plan["walls"] for c in wl.cuts
                                        if c[2] != "empty" and (c[2] != "door-s" or sp.SLIDE_DRAWN)
                                        and (c[2] != "opening" or sp.OPEN_DRAWN))  # off: no label
             cuts["opening"] -= sum(c[2] == "opening" and sp.OPEN_DRAWN and sp.open_lines(wl, c[0], c[1]) == 1
-                                   for wl in plan["walls"] for c in wl.cuts)  # one dashed line: no label (ADR 0109)
+                                   for wl in plan["walls"] for c in wl.cuts)  # one dashed line: no label
             cuts["fireplace"] += sum(len(wl.fires) for wl in plan["walls"])  # the fireplaces' spec: one label each
-            # a window one label, its joints inside (the author, 2026-12-21; ~~a label a section~~)
-            # a swing double door two single doors (apart: DOOR2_APART_SINGLES, the author, 2026-12-25; its leaves
-            # meeting: DOOR2_MEET_SINGLES, 2026-12-29), a folding one too (DOOR2_FOLD_SINGLES)
+            # a window one label, its joints inside
+            # a swing double door two single doors (apart: DOOR2_APART_SINGLES; its leaves
+            # meeting: DOOR2_MEET_SINGLES), a folding one too (DOOR2_FOLD_SINGLES)
             for wl in plan["walls"]:
                 for c in wl.cuts:
                     if c[2] == "door2" and len(sp.door_labels(wl, *c)) == 2:
@@ -979,7 +979,7 @@ class TestLabels(unittest.TestCase):
             self.assertEqual(+labels, +cuts, f"plan {i}")  # +: a count of 0 is no count
 
     def test_one_drawing_one_class(self):
-        """ADR 0001: a drawing is never labelled two ways -- no two gap / door labels cover the same place"""
+        """a drawing is never labelled two ways -- no two gap / door labels cover the same place"""
         for i in range(N_PLANS):
             ms = [(sp.CATS[a["category_id"]], _mask(a)) for a in ANNS[i] if a["category_id"]]
             for j in range(len(ms)):
@@ -1019,8 +1019,8 @@ class TestLabels(unittest.TestCase):
                 self.assertIn(wl.style, sp.WALL_STYLES, f"plan {i}")
 
     def test_one_empty_passage_a_wall(self):
-        """the walls' recipe (the author, 2026-12-17, docs/adr/0040): one empty passage a wall at most, no wall chopped
-        into dashes; the inner walls' balance of as many empty passages as labelled gaps withdrawn"""
+        """the walls' recipe: one empty passage a wall at most, no wall chopped
+        into dashes"""
         self.assertEqual(sp.EMPTY_A_WALL, 1)
         empty = labelled = 0
         for i, plan in enumerate(PLANS):
@@ -1033,7 +1033,7 @@ class TestLabels(unittest.TestCase):
         self.assertLess(empty, 0.5 * labelled, f"{empty} empty against {labelled} labelled: the balance is back")
 
 
-# ... the drawing rules of ADR 0006 ......................................................................................
+# ... the drawing rules ..................................................................................................
 class TestFurnitureRules(unittest.TestCase):
     def test_pieces_were_made(self):
         self.assertGreater(len(PIECES), 4 * N_PLANS)  # 5 to 10 a plan, by the seed
@@ -1055,7 +1055,7 @@ class TestFurnitureRules(unittest.TestCase):
             with self.subTest(src=src, kind=kind):
                 self.assertGreaterEqual(int(P.min()), look["ink"])
 
-    def test_r1_no_solid_stroke(self):  # up to 2026-12-10: the rim of a bath, the leaves of a plant, the tap of a sink
+    def test_r1_no_solid_stroke(self):  # the rim of a bath, the leaves of a plant, the tap of a sink
         """R1: no part of a piece is a solid stroke. A stroke is measured as in R15: as thick as 0.6 of the plan's
         median wall, two median wall thicknesses long"""
         bad = collections.Counter()

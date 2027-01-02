@@ -1,4 +1,4 @@
-"""data.PlanScenes (train.py --draw, the author 2026-12-23: the plans drawn on the fly, no file written) makes the
+"""data.PlanScenes (train.py --draw: the plans drawn on the fly, no file written) makes the
 same scenes as the pass of tools/training/augmentation/augment_set.py --draw read back by data.PreScenes, byte for byte"""
 import os
 import shutil
@@ -22,9 +22,9 @@ RECIPE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "runs", 
 
 class TestPlanScenes(unittest.TestCase):
     def test_same_as_the_pass(self):
-        keep, plan_scene.FOUR_SETS = plan_scene.FOUR_SETS, False  # the pass knows no sets (docs/adr/0131)
+        keep, plan_scene.FOUR_SETS = plan_scene.FOUR_SETS, False  # the pass knows no sets
         self.addCleanup(setattr, plan_scene, "FOUR_SETS", keep)
-        dark, plan_scene.DARK_SHEET = plan_scene.DARK_SHEET, 0  # ... nor the dark sheets thrown again (docs/adr/0127)
+        dark, plan_scene.DARK_SHEET = plan_scene.DARK_SHEET, 0  # ... nor the dark sheets thrown again
         self.addCleanup(setattr, plan_scene, "DARK_SHEET", dark)
         recipe = RECIPE if os.path.isfile(RECIPE) else None
         tmp = tempfile.mkdtemp()

@@ -15,15 +15,14 @@ import model as mdl  # noqa: E402
 
 
 def slim(src, dst):
-    """the inference copy of checkpoint src written to dst (tools/training/torch/train.py calls it at the end of a run,
-    docs/adr/0016)"""
+    """the inference copy of checkpoint src written to dst (tools/training/torch/train.py calls it at the end of a run)"""
     ck = torch.load(src, map_location="cpu", weights_only=False)
     out = {"model": {k: (v.half() if v.is_floating_point() else v) for k, v in ck["model"].items()},
            "version": mdl.version(ck, src), "epoch": ck.get("epoch"), "input_size": ck.get("input_size", 1024), "source": os.path.basename(src),
            **({"classes": ck["classes"]} if ck.get("classes") else {}),
            **({"colour": True} if ck.get("colour") else {}),
-           **({"pad": True} if ck.get("pad") else {}),  # docs/adr/0014: the black square
-           **({"neg": True} if ck.get("neg") else {})}  # docs/adr/0065: the negative
+           **({"pad": True} if ck.get("pad") else {}),  # the black square
+           **({"neg": True} if ck.get("neg") else {})}  # the negative
     os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
     tmp = dst + ".tmp"  # the file the server and git see is never half-written
     torch.save(out, tmp)

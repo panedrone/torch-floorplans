@@ -26,10 +26,9 @@ DARK = 50  # a pixel this many levels under the paper is ink
 WHOLE = 0.9  # a line along this share of the label runs from jamb to jamb
 SHIFT = 2.0  # the leaves' middles this many px of the drawing apart across the wall at least
 INKED = 0.5  # this share of the label's length holds ink at least
-# the halves (spec_simulator_sliding_doors, 2026-12-18): two leaves of 1-2 px about the axis with a pixel of paper
-# between them, the author's (2026-12-20: "keep 1 px") -- shrunk with the sheet that pixel may close and the leaves
-# read as one line on one track: neither check is theirs (v101.49: 48 of 208 halves over slide_straight, 9 over
-# slide_no_shift, every other brush none)
+# the halves (spec_simulator_sliding_doors): two leaves of 1-2 px about the axis with a pixel of paper
+# between them, 1 px -- shrunk with the sheet that pixel may close and the leaves
+# read as one line on one track: neither check is theirs
 NOT_HALVES = ("slide_straight", "slide_no_shift")
 PAPER_ACROSS = 5
 
@@ -82,7 +81,7 @@ def faults(img, poly, f=1.0, along=None):
         return []
     # the paper of a pixel: the lighter of the two sides across the wall, each the lightest within PAPER_ACROSS px
     # (paper past the label) -- a floor's tone and its edge, wherever it falls in the gap, are no ink; a line is
-    # lighter on both sides (up to 2026-12-15 the paper of each half: a floor running past the middle read as a
+    # lighter on both sides (by the paper of each half a floor running past the middle would read as a
     # line from jamb to jamb)
     k = PAPER_ACROSS
     pad = np.pad(r.astype(np.int32), ((k, k), (0, 0)), constant_values=255)

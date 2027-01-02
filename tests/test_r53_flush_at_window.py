@@ -1,4 +1,4 @@
-"""spec_simulator_furniture R53, besides (the author, 2026-12-17): a piece of any furniture right against a window's
+"""spec_simulator_furniture R53, besides: a piece of any furniture right against a window's
 face, inside and outside, no paper between, AT_WIN_FLUSH_ALONG of the window long"""
 import random
 import unittest

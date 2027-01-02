@@ -1,4 +1,4 @@
-"""spec_simulator_openings, "A chain of openings" (the author, 2026-12-29; docs/adr/0102): openings from post to post
+"""spec_simulator_openings, "A chain of openings": openings from post to post
 -- a stretch of an inner wall left as posts, a dashed line from each to the next. This run draws plans with the chain
 tried in every one and fails where a chain is not what the spec says: its openings by the openings' own rules, a post
 or a cross wall between two of them and nothing else, one chain a plan, a label an opening of two lines, one face along the chain."""

@@ -1,4 +1,4 @@
-"""docs/adr/0043, spec_simulator_windows "One look a plan": the table of window looks by wall
+"""spec_simulator_windows "One look a plan": the table of window looks by wall
 (tools/training/generator/windows/window_brushes.json) is what the generator's own reckoning gives, every pair reads at both ends of its range,
 and a look taken from the table is the one the plan draws."""
 import os
@@ -19,9 +19,8 @@ import window_brushes as wb  # noqa: E402
 # do not stand), and 6 px and up where two lines at the faces were the only look (type 2 is never a white box in a
 # thick wall); the dictionary of the walls' thicknesses never gives an outer wall one of them where another is near
 NO_WINDOW = {"3|1.9|grid", "3|1.9|free", "3|2|grid", "3|2|free"}  # a wall of 3 px at the thickest lines: the paper of
-# its box would merge (2026-12-30, walls of 3 px in the table); every other wall holds a window since type 2 stands in walls of any thickness (the author,
-# 2026-12-22); ~~the walls of 6-9 px no look held~~
-# ~~4-5 px at a thick hair~~: since 2026-12-21 they hold type 2's box of a thin wall (the author); 72 walls -> 56
+# its box would merge; every other wall holds a window since type 2 stands in walls of any thickness, and the walls
+# of 4-5 px at a thick hair hold type 2's box of a thin wall
 
 
 class TestWindowBrushes(unittest.TestCase):
@@ -59,7 +58,7 @@ class TestWindowBrushes(unittest.TestCase):
                     self.assertGreaterEqual(rng[1] - rng[0], wb.RANGE_SHARE_MIN * (full[1] - full[0]) - 1e-9, (key, name))
 
     def test_the_dictionary_gives_walls_with_windows(self):
-        """docs/adr/0043, 2026-12-18: on every sheet (hair 0.9-2.0 px, grid or not) and for every look, the outer
+        """on every sheet (hair 0.9-2.0 px, grid or not) and for every look, the outer
         wall the dictionary of the walls' thicknesses gives holds windows: the plan's look where a row near holds it,
         else some look; the inner wall whole, OBJ_PX's least at least, no thicker than the outer"""
         import random as rnd_
@@ -81,7 +80,7 @@ class TestWindowBrushes(unittest.TestCase):
         self.assertAlmostEqual(sum(w.values()), sum(sp.WIN_TYPES_W) - sp.WIN_TYPES_W[0] * sp.WIN1_MID_W[2], places=9)
 
     def test_the_types_alike_the_sunk_window_one_of_them(self):
-        """the author, 2026-12-29 (docs/adr/0099): the window sunk into its wall is a type of its own, thrown by the
+        """the window sunk into its wall is a type of its own, thrown by the
         same coin as the others -- five types a fifth of the plans each, every brush of a type alike"""
         w = wb.weights(sp)
         by = {}
@@ -111,7 +110,7 @@ class TestWindowBrushes(unittest.TestCase):
                 self.assertIn(look["face"], (-1, 1), name)
 
     def test_the_lines_at_an_even_step(self):
-        """the author, 2026-12-31 (docs/adr/0115): no distances between a window's lines thrown at random"""
+        """no distances between a window's lines thrown at random"""
         self.assertNotIn("t3_k3_free", self.looks)
         seen = 0
         for name in ("t3_k3", "t3_k4", "t3_k5"):
@@ -134,8 +133,7 @@ class TestWindowBrushes(unittest.TestCase):
 
 class TestSunkProfile(unittest.TestCase):
     def test_a_sunk_profile_keeps_its_pale_lines(self):
-        """ADR 0099: the label of a sunk profile runs from its first line to its last, a pale line one of them
-        (2026-12-30: labelled by the dark line alone, down to 0.8 px, v222)"""
+        """the label of a sunk profile runs from its first line to its last, a pale line one of them"""
         from unittest import mock
         import numpy as np
         import stand_windows

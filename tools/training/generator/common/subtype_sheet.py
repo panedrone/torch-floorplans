@@ -1,4 +1,4 @@
-r"""A subtype's sheet for the author's eye (docs/adr/0027, the author's of 2026-12-16): small scenes of one object of
+r"""A subtype's sheet to look at: small scenes of one object of
 the subtype each, drawn by the generator's own functions in a piece of wall, everything else the plan would deal (the
 wall's thickness and tone, the look) at random -- a new set each run. Each scene bare and with its label as a pale
 fill. Never approved and never a reference: that is the stand's (tools/training/generator/common/stand.py).

@@ -1,4 +1,4 @@
-"""The stand of the sliding doors (tools/training/generator/common/stand.py): every slider brush of the spec ("The brushes in numbers", docs/adr/0043)
+"""The stand of the sliding doors (tools/training/generator/common/stand.py): every slider brush of the spec ("The brushes in numbers")
 drawn by the generator's own draw_sliding() in a fixed gap of a fixed wall, its brush, leaves and texture forced. The
 sheet: docs/specs/simulator/images/sliding_doors/stand.png, under "The stand" of the spec."""
 import random
@@ -22,12 +22,12 @@ CASES = {
     "wardrobe": ("snake", (3.0, 2, "grey"), 12, 3, 11, None, "a wardrobe slider with its name"),
     "halves": ("halves", (1.0, 2, "ink"), 6, 0, 12, None, "a thin wall: two hair leaves about the axis, overlapping"),
     "halves_2px": ("halves", (2.0, 2, "ink"), 8, 0, 13, None, "a thin wall: two leaves of 2 px about the axis"),
-    "snake_real": ("snake", (4.0, 2, "outline"), 14, 0, 2, None, "the snake, its leaves real (ADR 0074): grey lines"),
+    "snake_real": ("snake", (4.0, 2, "outline"), 14, 0, 2, None, "the snake, its leaves real: grey lines"),
     "snake_real_dark": ("snake", (3.0, 2, "outline"), 12, 0, 3, None, "the snake, its leaves real: dark lines"),
     "wide_real": ("wide", (4.0, 2, "outline"), 22, 0, 9, None, "the wide door, its leaves real: pale lines"),
 }
 REAL = {"snake_real": 13, "snake_real_dark": 26, "wide_real": 0}  # the case's drawing of real
-# leaves (slide_leaves.json, ADR 0074); the rest by the formulas
+# leaves (slide_leaves.json); the rest by the formulas
 
 
 def draw_case(name):

@@ -1,6 +1,6 @@
 """
-=== panedrone: tools/training/augmentation/augment.json is the mirror of "The recipe" in docs/adr/0008: the same keys, the same values,
-and every key the augmentation knows. Skipped where docs/ is not in the checkout (it is not published).
+=== panedrone: tools/training/augmentation/augment.json is the mirror of the written recipe: the same keys, the same values,
+and every key the augmentation knows. Skipped where the written recipe is not beside the checkout.
 
     python -m unittest discover -s tests -v
 """
@@ -19,7 +19,7 @@ ADR = os.path.join(os.path.dirname(ROOT), "docs", "adr", "0008-augmentation-reci
 JSON = os.path.join(ROOT, "tools", "training", "augmentation", "augment.json")
 
 
-@unittest.skipUnless(os.path.isfile(ADR), "docs/adr/0008 is not here (the decisions stand in the folder above the checkout, not published)")
+@unittest.skipUnless(os.path.isfile(ADR), "the written recipe is not beside the checkout")
 class TestRecipeMirrorsAdr(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

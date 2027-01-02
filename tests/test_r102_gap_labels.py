@@ -1,8 +1,7 @@
-"""spec_simulator_plan R102 struck (the author, 2026-12-21: "take the crutch of grabbing the wall out"), on
-micro-scenes: the label of everything that lives in a gap is the gap alone, never a piece of the wall at its ends
-(GAP_GRIP 0); a sliding door's the rectangle of its leaves alone, never its jamb squares nor its frames; the wall's
-label stays. Every door -- swing, double, folding, sliding -- takes DOOR_GRIP px of the wall at each end (the author, 2026-12-21).
-~~3 px of the wall at each end (docs/adr/0030)~~ (2026-12-16 to 2026-12-21)"""
+"""spec_simulator_plan R102 off, on micro-scenes: the label of everything that lives in a gap is the gap alone, never
+a piece of the wall at its ends (GAP_GRIP 0); a sliding door's the rectangle of its leaves alone, never its jamb squares
+nor its frames; the wall's label stays. Every door -- swing, double, folding, sliding -- takes DOOR_GRIP px of the wall
+at each end."""
 import os
 import random
 import sys
@@ -19,7 +18,7 @@ TOL = 1e-3
 
 
 class TestGapLabels(unittest.TestCase):
-    def setUp(self):  # a sliding door, an opening as drawn when drawn (SLIDE_DRAWN, OPEN_DRAWN off from v101.18)
+    def setUp(self):  # a sliding door, an opening as drawn, whatever SLIDE_DRAWN and OPEN_DRAWN say
         self._keep = sp.SLIDE_DRAWN, sp.OPEN_DRAWN
         sp.SLIDE_DRAWN = sp.OPEN_DRAWN = True
 
@@ -50,12 +49,12 @@ class TestGapLabels(unittest.TestCase):
             micro.draw(wl, seed)
             if sp.open_lines(wl, A, B) == 2:
                 self.assert_gap(wl, "opening")
-            else:  # one dashed line has no label (docs/adr/0109)
+            else:  # one dashed line has no label
                 self.assertEqual(micro.labels(wl, "opening"), [])
 
     def test_gate_line_has_no_label(self):
-        """ADR 0109: the gate's line, anywhere across the wall, is drawn with no label; the placement still sees it, from
-        jamb to jamb and by the line alone (ADR 0103)"""
+        """the gate's line, anywhere across the wall, is drawn with no label; the placement still sees it, from
+        jamb to jamb and by the line alone"""
         for k in range(21):
             side = k / 10 - 1
             wl = micro.wall(16.0, [(A, B, "empty", side, sp.GAP_LINE)])
@@ -89,7 +88,7 @@ class TestGapLabels(unittest.TestCase):
             j0, j1, _, _ = wl.slide[(A, B)]
             (_, pts), = micro.labels(wl, "door-s")
             s0, s1 = micro.run_along(wl, pts)
-            g = sp.grip(sp.DOOR_GRIP)  # every door takes the wall alike (the author, 2026-12-21)
+            g = sp.grip(sp.DOOR_GRIP)  # every door takes the wall alike
             self.assertAlmostEqual(s0, j0 - g, delta=TOL, msg=sub)
             self.assertAlmostEqual(s1, j1 + g, delta=TOL, msg=sub)
             self.assertAlmostEqual(s0, A - g, delta=TOL, msg=sub)

@@ -1,5 +1,5 @@
 {
-  "comment": "the recipe of the training augmentation: a mirror of docs/adr/0008 (\"The recipe\"), key by key; change the ADR first",
+  "comment": "the recipe of the training augmentation, key by key",
   "p_clean": 0.0,
   "orient": false,
   "gray": true,

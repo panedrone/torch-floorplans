@@ -1,12 +1,12 @@
 """
-=== panedrone: the audit of a built synthetic set by docs/adr/0006 ("The audit of a built set").
+=== panedrone: the audit of a built synthetic set.
 
 Every plan of the set is read (labels and image) and handed to the evaluator of every class of drawn objects,
 tools/evaluate_<class>.py, which holds that class's checks and their limits (LIMITS: the share of what is counted
 that may break it; LEAST: the share that must be there): the sheet (polygons off the sheet or degenerate, plans with
 no label, the object limits of R28), the walls (glued walls R25, a hollow or a hatched wall R42-R44, as many marks as
 pillars R37), the doors (a wall through a door R24), the windows (R28, R45, R63, R75, R77), the look-alikes (R65,
-OFFGAP_MAX: none since 2026-12-10), and the plan, the furniture, the floors and the text (no check yet). The report goes to
+OFFGAP_MAX: none), and the plan, the furniture, the floors and the text (no check yet). The report goes to
 <set>/audit.json, with every plan that broke a check over its limit (failed_plans, tools/training/torch/drop_failed.py); the exit
 code is 1 when a check is over its limit, so that a build stops before the mixes;
 tools/training/torch/train.py calls ensure() on every synthetic set behind its data and does not start on a failed one. An evaluator
@@ -49,7 +49,7 @@ MODULES = [evaluate_sheet, evaluate_walls, evaluate_doors, evaluate_windows, eva
            evaluate_text]
 CHECKS = [k for m in MODULES for k in (*m.LIMITS, *getattr(m, "LEAST", {}))]
 EXAMPLES = 20  # kept per check in the report
-CHUNK = 64  # plans a worker takes at a time (v101.5: the plans read by every core, not by one)
+CHUNK = 64  # plans a worker takes at a time: the plans are read by every core
 
 
 def plan_of(set_dir, im, anns, cats):
@@ -165,7 +165,7 @@ def show(report, failed, set_dir):
 
 
 def ensure(set_dir):
-    """the audit before a training (docs/adr/0006 R37): audit.json is taken as it is when it is newer than the set's
+    """the audit before a training: audit.json is taken as it is when it is newer than the set's
     labels, this file and the evaluators and has every check of CHECKS; else the set is audited again -> the failed checks"""
     f = os.path.join(set_dir, "audit.json")
     code = [os.path.abspath(__file__), *(m.__file__ for m in MODULES)]

@@ -1,4 +1,4 @@
-"""The principle "A label does not take emptiness" (the author, 2026-12-27; docs/specs/simulator/spec_simulator_principles.md)
+"""The principle "A label does not take emptiness" (spec_simulator_principles)
 measured on a drawing whose wall runs along x: cut a label into lines one px wide, across the wall and along it; a line
 with no ink inside the label is bare paper the label took. The longest run of such lines side by side is the void."""
 import cv2
@@ -34,8 +34,8 @@ def void(img, poly, reach=0):
 
 def margin(img, poly, trim=3):
     """-> px between a long edge of the label and the nearest drawn line, the larger of the two edges: the bare paper a
-    label of a gap takes across its wall beside its lines (an opening of one line labelled from face to face: the
-    author, 2026-12-28). The wall ends do not count: trim px off either end of the label are left out. A label with
+    label of a gap takes across its wall beside its lines (an opening of one line is labelled from face
+    to face). The wall ends do not count: trim px off either end of the label are left out. A label with
     no ink at all -> its whole width"""
     grey = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     m = np.zeros(grey.shape, np.uint8)

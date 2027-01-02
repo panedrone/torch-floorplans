@@ -1,4 +1,4 @@
-"""docs/adr/0043, spec_simulator_openings "The brushes": every pair of a wall brush and an opening brush in the table
+"""spec_simulator_openings, "The brushes": every pair of a wall brush and an opening brush in the table
 (tools/training/generator/doors/open_brushes.py), at every thickness of the wall it is given, keeps an opening an opening -- dashes, never a
 solid line (a window's), never two lines merged into one band -- before any plan is drawn."""
 import os
@@ -45,7 +45,7 @@ class TestOpenBrushes(unittest.TestCase):
                 self.assertGreaterEqual(b0 - a1, ob.PAPER_MIN - 1e-9, (wc, brush, T))
 
     def test_dashes_never_shortened(self):
-        """the drawing's dash and gap on every length that holds five of them, never shortened (2026-12-21); a shorter
+        """the drawing's dash and gap on every length that holds five of them, never shortened; a shorter
         gap takes no opening"""
         for L in range(5, 400):
             for dash in ob.DASH:
@@ -57,12 +57,12 @@ class TestOpenBrushes(unittest.TestCase):
                     self.assertEqual(got, (dash, gap))
 
     def test_the_line_thin_whatever_the_wall(self):
-        """a line 1 px wide at the input: the dashes never grow with the wall (2026-12-21)"""
+        """a line 1 px wide at the input: the dashes never grow with the wall"""
         for wc, brush, T in self.pairs():
             for q0, q1 in ob.section(brush, T):
                 self.assertIn(q1 - q0, ob.LINE_W)
 
-    def test_dash_and_gap(self):  # the author's drawing, 2026-12-21: a dash 5-8 px, a gap 3-4 px, whole px
+    def test_dash_and_gap(self):  # as on a real drawing: a dash 5-8 px, a gap 3-4 px, whole px
         import random
         r = random.Random(1)
         for _ in range(2000):
@@ -70,7 +70,7 @@ class TestOpenBrushes(unittest.TestCase):
             self.assertTrue(5 <= d <= 8 and d == int(d))
             self.assertTrue(3 <= g <= 4 and g == int(g))
 
-    def test_the_single_line(self):  # back 2026-12-28 as v101.35 had it (the author; withdrawn 2026-12-21, 12-26)
+    def test_the_single_line(self):
         self.assertEqual(list(ob.BRUSHES), ["double", "face", "axis"])
         for T in (3.0, 4.0, 8.0, 12.0, 20.0, 27.0):  # one line in any wall: on a face, on the axis
             (f0, f1), = ob.section("face", T)

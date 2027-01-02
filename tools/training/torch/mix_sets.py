@@ -7,15 +7,15 @@ optionally, a labelled set of real plans.
 
 --synth DIR    : a synthetic set, all its plans; repeatable.
 --synth-tag DIR TAG : a synthetic set, only its plans tagged TAG in their image entry ("grand": the large-scale
-                 plans of docs/adr/0006 R26); repeatable.
+                 plans); repeatable.
 --small P      : that share of the synthetic plans is downscaled (INTER_AREA) to the longest side --small-side, labels
                  scaled with it. Small requests are scaled up to the model input by torchvision; the model should see
                  the same blur in training as in use.
 --export-like  : the downscaled plans go the way of a labelling tool's export (640 x 640
                  JPEG): in P_STRETCH of them the canvas is cut to a non-square window around the plan and stretched
                  to a square (one axis x1..1.8, as a 16:9 sheet squeezed into 640 x 640), the downscale interpolation
-                 is random (AREA / LINEAR / CUBIC / NEAREST), and the result is written as JPEG 60..95 (v27, 0001:
-                 the real plans left training, their resize dirt must not)
+                 is random (AREA / LINEAR / CUBIC / NEAREST), and the result is written as JPEG 60..95 (no real
+                 plan is trained on, the dirt of their resizing must be)
 --real         : real plans with their labels as they are (classes by name, other categories dropped).
 --repeat K     : every real plan listed K times (training draws plans at random, so K sets the real share).
 No symlinks and no copies: an unchanged image is referenced by its path relative to OUT/images, a real plan by its
@@ -115,7 +115,7 @@ def run(argv=None):
         images.append({"id": iid, "file_name": fn, "width": w, "height": h})
         for x in src_anns:
             n = names[x["category_id"]]
-            if n == "h-wall":  # docs/adr/0001: kept as a wall whose style is "hatched", the way synthetic walls say it
+            if n == "h-wall":  # kept as a wall whose style is "hatched", the way synthetic walls say it
                 n, x = "wall", {**x, "style": "hatched"}
             if n not in CLASSES:
                 continue

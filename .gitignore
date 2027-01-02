@@ -21,7 +21,7 @@ real_internal/
 stamps_furniture_internal/
 negatives_internal/
 
-# decisions (ADRs) and specs: in docs/ of the folder above this checkout, a repository of their own, not published
+# private notes, kept outside this repository
 docs/adr/
 docs/specs/
 

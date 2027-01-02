@@ -3,21 +3,21 @@
 
 Not a module of its own: tools/training/generator/common/synth_plans.py runs every part of tools/training/generator/ in its own namespace, in the order of
 its PARTS, so the parts see one another's names as the single file did, and `synth_plans.NAME` is what each of them
-sees. What is drawn and how often is decided by docs/adr/0006; the constants here mirror its rules and recipe.
+sees. What is drawn and how often is decided by the simulator's spec; the constants here mirror its rules and recipe.
 """
 # flake8: noqa: F821
 
-# v27 (docs/adr/0001): real furniture / fixtures cut from hand-labelled real plans (tools/training/generator/common/stamps_furniture.py), pasted as
+# real furniture / fixtures cut from hand-labelled real plans (tools/training/generator/common/stamps_furniture.py), pasted as
 # unlabelled background instead of a procedural symbol in P_FURN_STAMP of the pieces; a folder that is not there (a
 # clone without the internal sets) is skipped with one line of warning: procedural pieces only
 FURN_DIR = "stamps_furniture_internal"
 
 
-P_FURN_STAMP = 0.0  # docs/adr/0006 R29: the pieces came from an old hand-labelled set -- none
+P_FURN_STAMP = 0.0  # R29: the pieces came from an old hand-labelled set -- none
 
 
-# v42 (docs/adr/0006 R22): share of the armchairs turned by an angle, the angle (degrees, either way), and the share of
-# the turned ones that stand in a room's corner (the rest off the walls, close to them); up to v41 never
+# R22: share of the armchairs turned by an angle, the angle (degrees, either way), and the share of
+# the turned ones that stand in a room's corner (the rest off the walls, close to them)
 P_TILT = 0.4
 
 
@@ -30,7 +30,7 @@ TILT_CORNER = 0.6
 P_NEAR_GAP = 0.3  # R22 amended: the share of the empty gaps that try a turned armchair at the end of the wall
 
 
-# docs/adr/0006 R23: an arc is a door only at a wall's opening -- the share of the rooms that try one arc that is no
+# R23: an arc is a door only at a wall's opening -- the share of the rooms that try one arc that is no
 # door: a curved stair, a free arc (a railing, a round landing), a swing with no opening; equally
 P_ARC = 0.2
 
@@ -44,9 +44,9 @@ FURN_SCALE = (1.2, 1.9)  # stamps come from 640 px plans, the canvas is 1024 (x 
 _FURN = None
 
 
-# docs/adr/0006 R34: share of the plans with small marks (unlabelled: sockets, lamps, seats), share of the square /
+# R34: share of the plans with small marks (unlabelled: sockets, lamps, seats), share of the square /
 # rectangle / diamond groups with a light fill, share of the filled groups with a soft outline (10-60 under the fill)
-P_MARKS = 1.0  # every plan; its first group is light-filled squares (the office, docs/adr/0006 R34)
+P_MARKS = 1.0  # every plan; its first group is light-filled squares (the office, R34)
 
 
 MARK_LIGHT = 0.6
@@ -82,16 +82,16 @@ MARK_TEXTURES = (("cross", 3), ("diag", 3), ("plus", 2), ("dot", 1), ("dots", 1)
                  ("half", 1))
 
 
-# v38 (docs/adr/0006): share of plans with clutter pressed to the walls -- room names set against a wall face
-# (touching it, cut by the wall), furniture flush in rooms down to closet size (example4: the word "Closet" on the
-# closet wall costs the closet door and wall, the bath fixtures the bath wall); 0 == as up to v37
-P_CLUTTER = 1.0  # docs/adr/0006 R35: every plan (was 0.3)
+# share of plans with clutter pressed to the walls -- room names set against a wall face
+# (touching it, cut by the wall), furniture flush in rooms down to closet size (the word "Closet" on the
+# closet wall must not cost the closet door and wall, the bath fixtures the bath wall); 0 == none
+P_CLUTTER = 1.0  # R35: every plan
 
 
 _CLUTTER = False  # the current plan has clutter against the walls (P_CLUTTER)
 
 
-# ... furniture stamps: real pieces cut by the hand labels (tools/training/generator/common/stamps_furniture.py, docs/adr/0001) ..................
+# ... furniture stamps: real pieces cut by the hand labels (tools/training/generator/common/stamps_furniture.py) ..................
 
 def furniture_stamps():
     """[grey image] of the furniture stamps not rejected by eye"""
@@ -115,7 +115,7 @@ _FURN_CLS = []  # the class of every stamp of furniture_stamps(), same order
 
 
 def _thin(ink):
-    """a boolean ink mask thinned to lines one pixel wide (Zhang-Suen): docs/adr/0006 R1 -- a real piece scaled to
+    """a boolean ink mask thinned to lines one pixel wide (Zhang-Suen): R1 -- a real piece scaled to
     the canvas has lines of two or three pixels and solid bars, real furniture is drawn in one"""
     im = np.pad(ink.astype(np.uint8), 1)
     while True:
@@ -139,7 +139,7 @@ def _thin(ink):
 
 
 def furniture_stamp(rnd, ink):
-    """docs/adr/0006 R1: a random real piece in any of the 8 orientations, scaled to the canvas, then brought to
+    """R1: a random real piece in any of the 8 orientations, scaled to the canvas, then brought to
     one-pixel lines in the plan's furniture ink; returns it with its class (where a piece stands follows its kind,
     R8)"""
     i = rnd.randrange(len(furniture_stamps()))
@@ -184,13 +184,13 @@ STAIR_TURN_W = (0.45, 0.6)  # R90: a stair with a turn -- its flights this share
 STAIR_TURN_SHORT = (2, 4)  # ... its short flight this many treads
 
 FURN = ["bath", "toilet", "sink", "shower", "stove", "counter", "bed", "wardrobe", "sofa", "table", "stairs",
-        "washer", "desk",  # "fireplace" out 2026-12-17 (docs/adr/0049: no fireplace drawn, not even as furniture)
+        "washer", "desk",  # no fireplace drawn, not even as furniture
         # things people keep at home for no particular reason
         "plant", "tv", "lamp", "fridge", "appliance", "armchair", "nightstand", "coffee", "rug", "piano", "bin",
         "stairs-turn"]  # R90
 
 
-FURN_W = [1.0, 1.2, 1.2, 0.8, 0.8, 1.0, 1.0, 1.0, 0.9, 1.0, 0.5, 0.5, 0.6,  # the fireplace's 0.3 out (0049)
+FURN_W = [1.0, 1.2, 1.2, 0.8, 0.8, 1.0, 1.0, 1.0, 0.9, 1.0, 0.5, 0.5, 0.6,  # no fireplace
           1.3, 0.9, 1.0, 0.8, 1.0, 0.9, 0.8, 0.6, 0.4, 0.2, 0.5,
           0.5]  # R90: a stair with a turn as often as a straight one
 
@@ -200,7 +200,7 @@ NOTES = ["CL", "W/D", "REF", "DW", "UP", "DN", "WIC", "PANTRY", "LINEN", "A/C", 
 
 
 def solid_stroke(P, t_med):
-    """R1 (2026-12-10): has the piece a solid stroke -- ink as thick as 0.6 of the plan's median wall (3 px at least)
+    """R1: has the piece a solid stroke -- ink as thick as 0.6 of the plan's median wall (3 px at least)
     and two median wall thicknesses long, the measure of R15? Small pieces of dense plans (a plant, the tap of a
     sink, a narrow rim of R89) drew their one-pixel lines into one blot"""
     t = max(3, int(round(0.6 * t_med)))
@@ -224,7 +224,7 @@ def _symbol(kind, w, h, ink, rnd):
     def Ln(x0, y0, x1, y1):
         cv2.line(P, (int(x0), int(y0)), (int(x1), int(y1)), ink, lw, cv2.LINE_AA)
 
-    if kind == "closet":  # built-in cabinets in a row along a wall (ADR 0063, the author's drawing: by a window),
+    if kind == "closet":  # built-in cabinets in a row along a wall (as a real drawing: by a window),
         # 2-4 modules, each its own box, an inner line in half of the rows
         n = rnd.randint(2, 4)
         inner = rnd.random() < 0.5
@@ -416,7 +416,7 @@ _FURN_SIZE = {  # (along the wall, depth) in plan pixels at PX = 1 (a 640 plan, 
     "stair-arc": (90, 75), "arc-free": (70, 70), "arc-swing": (40, 40)}
 
 
-# docs/adr/0006 R8: where a piece stands follows its kind -- the shares measured on the labelled real plans. Off every
+# R8: where a piece stands follows its kind -- the shares measured on the labelled real plans. Off every
 # wall (the rest stand with the back on a wall); and, of those on a wall, in a corner
 _OFF_WALL = {"armchair": 0.82, "sofa": 0.67, "l-sofa": 0.40, "bed": 0.22, "bed1": 0.10, "toilet": 0.27, "stove": 0.17,
              "basin": 0.66, "sink": 0.05, "bath": 0.07, "shower": 0.02, "stairs": 0.06, "stairs-turn": 0.06,
@@ -436,7 +436,7 @@ _STAMP_KIND = {"sofa1": "armchair", "sofa2": "sofa", "sofa3": "sofa", "l-sofa": 
 
 
 def _off_walls(wz, X, Y, pw, ph, side, reach):
-    """docs/adr/0006 R4: the nearest place of a patch that no wall covers -- away from the wall at its back first, then
+    """R4: the nearest place of a patch that no wall covers -- away from the wall at its back first, then
     along it (a corner); None when there is none within reach px"""
     H, W = wz.shape
     nx, ny = ((0, 1), (0, -1), (1, 0), (-1, 0))[side]
@@ -452,7 +452,7 @@ def _off_walls(wz, X, Y, pw, ph, side, reach):
 
 
 def _tilt(P, ang, ink):
-    """docs/adr/0006 R22: a piece turned by ang degrees on a canvas that holds it whole, its lines back in the ink"""
+    """R22: a piece turned by ang degrees on a canvas that holds it whole, its lines back in the ink"""
     h, w = P.shape
     m = cv2.getRotationMatrix2D((w / 2, h / 2), ang, 1.0)
     c, s = abs(m[0, 0]), abs(m[0, 1])
@@ -464,7 +464,7 @@ def _tilt(P, ang, ink):
 
 
 def _armchairs_at_empty_gaps(lay, walls, gap_mask, swings, busy, wz, t_med, t_max, ink, rnd, poly):
-    """docs/adr/0006 R22 (amended 2026-12-05): a turned armchair at the end of a wall beside an EMPTY gap, by one face
+    """R22: a turned armchair at the end of a wall beside an EMPTY gap, by one face
     of the wall, mostly along it and up to a quarter in front of the gap; never in the zone of a labelled door, window
     or door frame. Draws into lay; returns the mask of what it drew (the empty gaps' zone must not erase it)."""
     near = np.zeros(lay.shape, bool)
@@ -479,7 +479,7 @@ def _armchairs_at_empty_gaps(lay, walls, gap_mask, swings, busy, wz, t_med, t_ma
     k = 2 * int(round(1.6 * t_max)) + 1
     zone = (cv2.dilate(lab, np.ones((k, k), np.uint8)) > 0) | (swings > 0)
     if _PASS is not None:
-        zone |= _PASS  # R54 (2026-12-15): not even a quarter of it in front of the passage
+        zone |= _PASS  # R54: not even a quarter of it in front of the passage
     for wl in walls:
         dx, dy = wl.p1[0] - wl.p0[0], wl.p1[1] - wl.p0[1]
         L = math.hypot(dx, dy)
@@ -530,20 +530,20 @@ def _armchairs_at_empty_gaps(lay, walls, gap_mask, swings, busy, wz, t_med, t_ma
 
 
 def furnish(img, walls, rooms, gap_mask, rnd, poly=None, win_gaps=None):
-    """v40 (docs/adr/0006): furniture and fixtures by the rules of real drawings, NOT annotated.
+    """furniture and fixtures by the rules of real drawings, NOT annotated.
     R1 lines of one pixel at any scale (a real piece is thinned to one pixel after scaling); R2 a fill is rare (a
     quarter of the plans, under half of their pieces), light, lighter than every wall tone by 40 levels, under the
     piece's own dark lines; R3 / R12 a piece is a closed outline that nothing cuts: one that would reach into the zone
     of a door, a window or a door frame is not placed; R4 no wall is painted over a piece: at a wall it stands at the
     wall's FACE, 0..4 px off it (R9); R8 where it stands follows its kind (_OFF_WALL, _CORNER); R10 its short side is
     at least two median wall thicknesses of the plan; its ink the plan's thin lines' (thin_ink(): the walls' ink, or
-    the pale windows' tone in a pale plan; R11's lighter ink in 70% of the plans withdrawn 2026-12-18). With them, unlabelled as well: notes (CL, W/D, REF, dimensions in feet), the negative
+    the pale windows' tone in a pale plan). With them, unlabelled as well: notes (CL, W/D, REF, dimensions in feet), the negative
     pieces and the look-alikes of every class."""
     lay = np.full_like(img, 255)
     w_ink, tones, t_med, t_max = _WLOOK["ink"], _WLOOK["tones"], _WLOOK["t_med"], _WLOOK["t_max"]
     ink = rnd.randint(max(60, w_ink + 40), 170) if rnd.random() < 0.7 else w_ink
-    ink = thin_ink(w_ink)  # one manner a plan (the author, 2026-12-18): the windows' tone -- R11's lighter ink withdrawn,
-    # its draw kept (the plan's stream as before)
+    ink = thin_ink(w_ink)  # one manner a plan: the windows' tone; the draw above
+    # is kept for the plan's random stream alone
     fill_lo = max([130, ink + 40] + [t + 40 for t in tones])
     fill_tone = rnd.randint(fill_lo, 235) if fill_lo <= 235 and rnd.random() < 0.25 else None
     fill = np.zeros(img.shape, bool)
@@ -556,7 +556,7 @@ def furnish(img, walls, rooms, gap_mask, rnd, poly=None, win_gaps=None):
     swings = np.zeros(img.shape, np.uint8)
     # R53: with win_gaps (render() rolled P_AT_WIN) the windows have no zone -- only their gaps are kept free
     at_win = win_gaps is not None
-    every = at_win and AT_ANY_GAP  # docs/adr/0121: win_gaps holds every gap, none has a zone
+    every = at_win and AT_ANY_GAP  # win_gaps holds every gap, none has a zone
     gm = gap_mask
     if at_win:
         gm = gap_mask.copy()
@@ -582,11 +582,11 @@ def furnish(img, walls, rooms, gap_mask, rnd, poly=None, win_gaps=None):
                     cv2.fillPoly(gm, [ipoly(seg_rect(wl.p0, wl.p1, wl.t + 4 * _HAIR, a=a, b=b))], 255, cv2.LINE_8)
         keep |= gm > 0
         gm[:] = 0
-    k = 2 * int(round(1.6 * t_max)) + 1  # a door frame (hollow_jambs()) sticks out of the wall (by up to 1.3 thicknesses before 2026-12-18)
+    k = 2 * int(round(1.6 * t_max)) + 1  # a door frame (hollow_jambs()) sticks out of the wall
     zone = keep | (cv2.dilate(gm, np.ones((k, k), np.uint8)) > 0)
     if not every:
         zone |= passage_clearance(walls) > 0  # R54
-    zone |= fire_clearance(walls) > 0  # nothing walls a fireplace in (the author, 2026-12-15)
+    zone |= fire_clearance(walls) > 0  # nothing walls a fireplace in
     reach = int(t_max) + 3
     arc_done = False
     for (x0, y0, x1, y1) in rooms:
@@ -687,7 +687,7 @@ def furnish(img, walls, rooms, gap_mask, rnd, poly=None, win_gaps=None):
 
 
 def small_marks(img, walls, rooms, wall_mask, gap_mask, ink, rnd, n, floor):
-    """docs/adr/0006 R34: small marks, NOT annotated, in the sizes of the free pillars: round, triangular or six-sided
+    """R34: small marks, NOT annotated, in the sizes of the free pillars: round, triangular or six-sided
     ones filled with the ink or outlined, square / rectangular / diamond ones outlined with a light fill or none
     (a pillar is drawn in the walls' fill, never so); in a grid, a row or scattered in a room, away from the walls,
     the gaps, the door swings and anything drawn. R37: n marks, as many as the labelled pillars of the plan, in groups

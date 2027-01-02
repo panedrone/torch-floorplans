@@ -3,16 +3,15 @@
 
 Not a module of its own: tools/training/generator/common/synth_plans.py runs every part of tools/training/generator/ in its own namespace, in the order of
 its PARTS, so the parts see one another's names as the single file did, and `synth_plans.NAME` is what each of them
-sees. What is drawn and how often is decided by docs/adr/0006; the constants here mirror its rules and recipe.
+sees. What is drawn and how often is decided by the simulator's spec; the constants here mirror its rules and recipe.
 """
 # flake8: noqa: F821
 
 P_TTF = 0.65  # share of plans whose text is drawn with a real (TrueType / OpenType) font instead of OpenCV Hershey
 
-
-# v29: share of plans with technical-drawing dimensions (dimensions(): chains in tiers, extension lines, axis bubbles,
-# leaders); 0 == the single top / right dimension line of v28 and before
-P_DIMS = 1.0  # docs/adr/0006 R35: every plan (was 0.6)
+# share of plans with technical-drawing dimensions (dimensions(): chains in tiers, extension lines, axis bubbles,
+# leaders)
+P_DIMS = 1.0  # R35: every plan
 
 
 P_INNER_DIM = 1.0  # R35: every plan (was 0.3); R25: dimension chains inside rooms along a wall's face
@@ -45,8 +44,8 @@ _FONT_CACHE = {}
 TEXT_FONT = None  # per plan: None == Hershey, otherwise a font file path
 
 
-# v31 (___41): technical notes in a slanted (italic) hand and in Cyrillic -- the strokes of a slanted line of text run
-# like hatching, and v30s3 e010 called such lines walls. Per plan, in P_SLANT / P_CYR of the plans; 0 == as up to v30
+# technical notes in a slanted (italic) hand and in Cyrillic -- the strokes of a slanted line of text run
+# like hatching, and a model without them calls such lines walls. Per plan, in P_SLANT / P_CYR of the plans; 0 == none
 P_SLANT = 0.35
 
 
@@ -77,7 +76,7 @@ _CYR += _CYR.upper()
 _TO_CYR = str.maketrans(_LAT, _CYR)
 
 
-# v42 (docs/adr/0006 R21): share of plans whose every text is in an Eastern script, one script per plan, the seven
+# R21: share of plans whose every text is in an Eastern script, one script per plan, the seven
 # scripts equally; Cyrillic (P_CYR) is drawn among the other plans
 P_EAST = 0.25
 
@@ -364,7 +363,7 @@ def decorate(img, rooms, poly, rnd, face=0.0, keep=None):
             txt = rnd.choice(ROOM_NAMES)
             (tw, th), _ = text_size(txt, font, sc, 1)
             at_wall = _CLUTTER and rnd.random() < 0.6
-            if at_wall:  # v38 (docs/adr/0006): the name pressed to one wall face; the wall drawn later cuts it there
+            if at_wall:  # the name pressed to one wall face; the wall drawn later cuts it there
                 sc = rnd.uniform(0.4, 0.8) * PX
                 (tw, th), _ = text_size(txt, font, sc, 1)
                 f = face * rnd.uniform(0.3, 1.0) + rnd.uniform(0, 2)  # from the wall axis to the text edge
@@ -410,7 +409,7 @@ def decorate(img, rooms, poly, rnd, face=0.0, keep=None):
     if P_DIMS:
         if rnd.random() < P_DIMS:
             dimensions(img, poly, g, rnd, face)
-    elif rnd.random() < 0.5:  # dimension lines along the bounding box (up to v28)
+    elif rnd.random() < 0.5:  # dimension lines along the bounding box
         xs, ys = [p[0] for p in poly], [p[1] for p in poly]
         bx0, by0, bx1, by1 = min(xs), min(ys), max(xs), max(ys)
         off = rnd.uniform(14, 28) * PX
@@ -443,7 +442,7 @@ def _dim_text(rnd, unit_):
 
 
 def inner_dims(img, walls, rooms, rnd):
-    """docs/adr/0006 R25: dimension chains inside rooms, along a wall's face 0.5-2 of its thickness off it: one thin
+    """R25: dimension chains inside rooms, along a wall's face 0.5-2 of its thickness off it: one thin
     line, ticks at the inner faces of the walls across, a number by it. Unlabelled; never over a labelled object or
     a drawn thing."""
     lab = np.zeros(img.shape, np.uint8)
@@ -535,7 +534,7 @@ def inner_dims(img, walls, rooms, rnd):
 
 
 def dimensions(img, poly, ink, rnd, face=0.0):
-    """v29 (docs/adr/0001, ___41): technical-drawing annotation around the plan, NOT annotated -- dimension chains on
+    """technical-drawing annotation around the plan, NOT annotated -- dimension chains on
     1..4 sides in 1..3 tiers (two parallel thin lines with ticks look exactly like a hollow wall), extension lines from
     the chains towards the plan, axis lines with lettered / numbered bubbles, leader lines to blocks of notes. All
     outside the bounding box of the plan (the walls are drawn later anyway), partly off the frame where the margin is
@@ -575,8 +574,8 @@ def dimensions(img, poly, ink, rnd, face=0.0):
         if rnd.random() < 0.25 and len(inner) > 3:
             tiers.append(sorted(rnd.sample(inner, 3)))
         # `face`: half the thickness of the outer walls. The outline runs along the wall AXES, so everything here is
-        # measured from the outer FACE: up to v32 a chain 8 px from the axis lay inside a thick wall -- hidden by the
-        # wall, but showing in its gaps as a line along the gap, which is a window (v31s3m e050: windows there)
+        # measured from the outer FACE: a chain 8 px from the axis would lie inside a thick wall -- hidden by the
+        # wall, but showing in its gaps as a line along the gap, which is a window
         # ... and the numbers stand between the plan and the first chain on two of the four sides: room for them
         off = face + text_size("0", font, fsc, 1)[0][1] + 4 + rnd.uniform(8, 30) * PX
         step = rnd.uniform(8, 18) * PX
@@ -622,7 +621,7 @@ def dimensions(img, poly, ink, rnd, face=0.0):
             for a0, a1 in zip(ts, ts[1:]):  # the numbers: above a horizontal chain, turned along a vertical one
                 txt = _dim_text(rnd, unit_)
                 # measured in the face it is drawn with (text_size: the plan's font; cv2: the turned Hershey patch) --
-                # measured in Hershey and drawn in a wider TrueType face, the text ran over the walls (up to v32)
+                # measured in Hershey and drawn in a wider TrueType face, the text would run over the walls
                 (tw, th), _ = text_size(txt, font, fsc, 1) if horiz else cv2.getTextSize(txt, font, fsc, 1)
                 if a1 - a0 < tw + 4:
                     continue

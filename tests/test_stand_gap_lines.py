@@ -1,4 +1,4 @@
-"""The stand of the gate's lines (tools/training/generator/common/stand.py gap_lines): every case draws the picture the author approved."""
+"""The stand of the gate's lines (tools/training/generator/common/stand.py gap_lines): every case draws its approved picture."""
 import os
 import sys
 import unittest

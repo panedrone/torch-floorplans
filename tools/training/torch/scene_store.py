@@ -1,12 +1,12 @@
 """
-=== panedrone: the first cache of a training on the plans drawn on the fly (the author, 2026-12-26: "as the file pass,
-but through the memory") -- one process, started by data.DrawPool, never by hand. It holds the scenes the scene
+=== panedrone: the first cache of a training on the plans drawn on the fly (as the pass by files,
+but through the memory) -- one process, started by data.DrawPool, never by hand. It holds the scenes the scene
 workers drew (tools/training/torch/scene_worker.py: plan_scene.Plans.drawn(), the picture as PNG and the objects as
 polygons, no mask) until a reader of the training (data.DrawnScenes, a loader worker as those that read the pass's
-files) asks for one; the scene given goes. Any scene will do (the author, 2026-12-30: every scene is random, nobody
+files) asks for one; the scene given goes. Any scene will do (every scene is random, nobody
 needs their order): the one held longest is given, so a worker behind the others holds nobody up. No torch, no numpy: it only keeps bytes.
 
-The workers ask the system for free memory before each scene, as before (scenes.short_of_memory()); the store has no
+The workers ask the system for free memory before each scene (scenes.short_of_memory()); the store has no
 bound of its own.
 
     python tools/training/torch/scene_store.py        # the key of the connections: environment variable FP_SCENE_KEY;

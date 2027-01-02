@@ -4,15 +4,15 @@ export const CLASS_COLORS = {
     "window": "#ff00ff",
     "door": "#ffc800",
     "door-s": "#006400",
-    "door2": "#ff6a00", // no class of the network from v222 (docs/adr/0101); kept to draw the checkpoints before it
+    "door2": "#ff6a00", // no class of the network now; kept to draw the older checkpoints
     "opening": "#a0522d",
-    "open-line": "#00b4b4", // an opening of one dashed line, a class of v225-v227 alone (docs/adr/0109); kept to draw them
+    "open-line": "#00b4b4", // an opening of one dashed line, no class now; kept to draw the older checkpoints
     "door-f": "#a000a0",
-    "gap-line": "#a0a000", // the gate's one line across a gap, a class of v223-v227 alone (docs/adr/0109); kept to draw them
-    "fireplace": "#8a2be2", // kept to draw the predictions saved before 2026-12-17
+    "gap-line": "#a0a000", // the gate's one line across a gap, no class now; kept to draw the older checkpoints
+    "fireplace": "#8a2be2", // kept to draw the older predictions
 };
 
-// Not given out by the server (tools/common/plan_io.py OFF_CLASSES, docs/adr/0049): left out of the legend.
+// Not given out by the server (tools/common/plan_io.py OFF_CLASSES): left out of the legend.
 export const OFF_CLASSES = ["fireplace"];
 // Classes the network has no more: in the legend only when the checkpoint shown has found one.
 export const GONE_CLASSES = ["door2", "gap-line", "open-line"];

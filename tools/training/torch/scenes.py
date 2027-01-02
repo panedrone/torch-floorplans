@@ -1,7 +1,7 @@
 """
 === panedrone: how a training scene is made -- numpy and OpenCV only, no torch. A scene worker (tools/training/torch/scene_worker.py)
 imports this module and nothing heavier: a process that has loaded torch commits 0.83 GB before it does anything, one
-with numpy, OpenCV and the augmentation 0.02 GB (docs/adr/0011). tools/training/torch/data.py wraps the same functions for torch.
+with numpy, OpenCV and the augmentation 0.02 GB. tools/training/torch/data.py wraps the same functions for torch.
 
 Polygons first, boxes never: every annotation becomes a mask, augmentation (tools/training/augmentation/augment.py) works on the masks only,
 and the GT boxes are recomputed from the augmented masks.
@@ -19,26 +19,23 @@ import tools_path  # noqa: E402,F401  (every folder of tools/ on the import path
 import paths
 
 CLASSES = ["wall", "window", "door", "door-s", "door2", "opening", "door-f", "fireplace", "gap-line",
-           "open-line"]  # labels 1..10, docs/adr/0001
-# train.py --wall-styles: "wall" split by its fill (docs/adr/0001), labels 1..9; merged back to "wall" at the output.
-# Filled walls are one class whatever their tone: sharpness and shading in the augmentation turn black into grey
-# docs/adr/0001 (2026-12-03): the folding door is no class of its own any more -- a zigzag "W" and two leaves ajar
-# are one drawing to the eye and to the network. "door-f" labels are read as "door2" (any set, old or new); CLASSES
-# keeps its seven names only to name the outputs of the checkpoints trained with them
+           "open-line"]  # labels 1..10
+# train.py --wall-styles: "wall" split by its fill, labels 1..9; merged back to "wall" at the output.
+# Filled walls are one class whatever their tone: sharpness and shading in the augmentation turn black into grey.
+# The folding door is no class of its own -- a zigzag "W" and two leaves ajar are one drawing to the eye and to the
+# network. "door-f" labels are read as "door2" (any set, old or new); CLASSES keeps the old names only to name the
+# outputs of the checkpoints trained with them.
 # "opening" two dashed lines. One line across a gap has no class, dashed (an opening) or solid (the garage gate): drawn,
-# not labelled (the author, 2026-12-31, docs/adr/0109); "gap-line" (v223-v227) and "open-line" (v225-v227) stay in
-# CLASSES for the checkpoints trained with them
-TRAIN_CLASSES = ["wall", "window", "door", "door-s", "opening"]  # the author, 2026-12-29, from v222: no class of
-# double doors, "door2" (docs/adr/0101): every leaf of a pair is a "door". CLASSES[:6] to v221 (docs/adr/0001); the
-# seventh class "fireplace" (2026-12-15) out 2026-12-17, docs/adr/0049. A checkpoint names its own classes
-# (ck["classes"], tools/common/model.py): the ones trained with "door2" still give it out
-# docs/adr/0001 (2026-12-03): two wall classes -- "wall" (solid and hollow) and
-# "h-wall" (hatched); the three subclasses of 0001 (wall-solid / wall-hollow / wall-hatched) are gone from the
-# training, their names live on in the checkpoints trained with them. A synthetic wall is "h-wall" by its "style",
-# a hand label by its category
+# not labelled; "gap-line" and "open-line" stay in CLASSES for the checkpoints trained with them
+TRAIN_CLASSES = ["wall", "window", "door", "door-s", "opening"]  # no class of double doors, "door2": every leaf of a
+# pair is a "door"; no fireplace. A checkpoint names its own classes (ck["classes"], tools/common/model.py): the ones
+# trained with "door2" still give it out.
+# Two wall classes with --wall-styles -- "wall" (solid and hollow) and "h-wall" (hatched); the subclasses
+# wall-solid / wall-hollow / wall-hatched are gone from the training, their names live on in the checkpoints trained
+# with them. A synthetic wall is "h-wall" by its "style", a hand label by its category
 WALL_STYLE_CLASSES = ["wall", "h-wall"] + TRAIN_CLASSES[1:]
 WALL_SUBCLASS = {"solid": "solid", "grey": "solid", "grey-framed": "solid", "hollow": "hollow", "hatched": "hatched",
-                 "hollow-piers": "hollow"}  # v37, docs/adr/0006
+                 "hollow-piers": "hollow"}
 AUG_JSON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "augmentation", "augment.json")
 
 
@@ -63,13 +60,13 @@ def ann_mask(a, h, w, f=1.0):
 
 def class_name(name, a, classes):
     """the training class of an annotation. Walls: "h-wall" for a hatched one (the category of a hand label, the
-    "style" of a synthetic one) when the classes have it, else "wall"; "wall-<style>" for the three subclasses of
-    docs/adr/0001"""
+    "style" of a synthetic one) when the classes have it, else "wall"; "wall-<style>" when the classes
+    hold the wall subclasses"""
     if name == "h-wall" or (name == "wall" and a.get("style") == "hatched" and "h-wall" in classes):
         return "h-wall" if "h-wall" in classes else "wall-hatched" if "wall-hatched" in classes else "wall"
     if name == "wall" and classes[0] != "wall":
         if not a.get("style"):
-            raise ValueError("wall subclasses need the 'style' of every wall label (synth_plans.py v27+)")
+            raise ValueError("wall subclasses need the 'style' of every wall label (synth_plans.py writes it)")
         return "wall-" + WALL_SUBCLASS[a["style"]]
     if name == "door-f" and "door-f" not in classes:
         return "door2"
@@ -94,10 +91,10 @@ def read_coco(json_path, img_dir, classes=CLASSES):
 
 def load_image(path, im, anns, up_to=None, down_to=None):
     """up_to: an image smaller than that (longest side) is stretched to it by INTER_CUBIC here, the masks drawn at the
-    new size -- the same upscale as plan_io.prepare() at inference; torchvision's own (bilinear) is then a no-op
-    (docs/adr/0003). None: as up to v37 (torchvision stretches small images). down_to: an image bigger than that is
+    new size -- the same upscale as plan_io.prepare() at inference; torchvision's own (bilinear) is then a no-op.
+    None: torchvision stretches small images. down_to: an image bigger than that is
     shrunk to it by INTER_AREA here, as plan_io.prepare() does at inference -- the masks and the augmentation then
-    work at the model's size, not at up to 2560 px (docs/adr/0012). None: as before"""
+    work at the model's size, not at up to 2560 px. None: left as it is"""
     rgb = cv2.cvtColor(cv2.imread(path, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
     h, w = rgb.shape[:2]
     f = 1.0
@@ -126,8 +123,8 @@ def ann_polys(a, f=1.0):
 
 
 def load_image_polys(path, im, anns, size, img=None):
-    """load_image() for the pass of docs/adr/0012: a sheet bigger than size shrunk to it (INTER_AREA, as
-    plan_io.prepare()), a smaller one left as it is (docs/adr/0014: the model puts it in a black square), the objects
+    """load_image() for the pass: a sheet bigger than size shrunk to it (INTER_AREA, as
+    plan_io.prepare()), a smaller one left as it is (the model puts it in a black square), the objects
     as polygons, no mask drawn
     img: the plan's image already in memory (the pass draws it and makes its scenes at once), else read from path
     -> (im, rgb, polys, labels)"""
@@ -146,7 +143,7 @@ def ram_gb():
     """-> (free, total) memory, GB (no extra dependency: WinAPI / /proc/meminfo). On Windows "free" is the smaller of
     the free physical memory and the COMMIT still to be had (page file included): a process is refused memory when
     the commit limit is reached, however much RAM is free -- and every loader worker commits ~1.9 GB by importing
-    torch with its CUDA libraries, while using 0.8 (v34s3: 12 workers, 73 of 74 GB committed, 20 GB of RAM "free")"""
+    torch with its CUDA libraries, while using 0.8 (12 workers: 73 of 74 GB committed, 20 GB of RAM "free")"""
     if os.name == "nt":
         import ctypes
 
@@ -194,7 +191,7 @@ def gpu_free_gb(index=0):
         return None
 
 
-SKIP_SLEEP = 1.0  # seconds a worker sleeps when the guard says no (2026-12-04, the author: one second)
+SKIP_SLEEP = 1.0  # seconds a worker sleeps when the guard says no
 
 
 def short_of_memory(mem_floor, gpu_floor):
@@ -211,7 +208,7 @@ def short_of_memory(mem_floor, gpu_floor):
 def scene(im, rgb, masks, labels, aug=None, colour=False):
     """one plan (load_image()) -> (image HxWx3 uint8, boxes Nx4 float32 x1 y1 x2 y2 in pixels, labels int64, masks
     NxHxW bool, image id, areas float32). aug: an augment.Augment -- a training scene; None -- validation: grey, no
-    augmentation; colour: the validation scene keeps its colour (a colour run, docs/adr/0010)"""
+    augmentation; colour: the validation scene keeps its colour (a colour run)"""
     h, w = rgb.shape[:2]
     if aug is not None:
         img, m, keep, boxes_n, area = aug.augment(rgb, masks)

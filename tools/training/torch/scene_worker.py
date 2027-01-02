@@ -5,9 +5,9 @@ for the cache (started by data.ScenePool, never by hand). numpy and OpenCV only:
 Before every scene it asks the guard (scenes.short_of_memory(): system memory or the card's memory short). Short ->
 no scene is made: it sleeps scenes.SKIP_SLEEP and looks again. Asleep it holds no scene -- the last one was sent off
 before. A scene that was made is always sent: nothing is thrown away. When the cache is full the send simply waits.
-The number of workers never changes for memory (docs/adr/0011).
+The number of workers never changes for memory.
 
-With "plans" in what it is told (train.py --draw --cache, the author 2026-12-23) it draws the plans of
+With "plans" in what it is told (train.py --draw --cache) it draws the plans of
 tools/training/generator/common/synth_plans.py itself and makes their scenes (tools/training/generator/common/plan_scene.py): worker k of n takes scenes k, k + n, ... of
 the run's order, each once; when its share is done it waits.
 
@@ -64,7 +64,7 @@ def plans(conn, cfg):
     maker = plan_scene.Plans(p["draw"], p["plans"], p["steps"], p["aug_json"], p["size"], p["seed"], p["classes"],
                               p.get("neg", False), p.get("shake", 0.0))
     todo = itertools.islice(plan_scene.run_order(*p["order"]), cfg["k"], None, cfg["n"])
-    store = cfg.get("store")  # the first cache (tools/training/torch/scene_store.py, the author 2026-12-26): the scene
+    store = cfg.get("store")  # the first cache (tools/training/torch/scene_store.py): the scene
     # as drawn goes there, PNG and polygons, and the readers of the training make it; else to the trainer, made here
     out = Client(store, authkey=bytes.fromhex(os.environ["FP_SCENE_KEY"])) if store else conn  # the trainer's
     # connection kept open all the same: its end watches this worker

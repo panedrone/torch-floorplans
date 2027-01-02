@@ -1,4 +1,4 @@
-"""docs/adr/0074, spec_simulator_sliding_doors "The leaves by real profiles": the real leaves' file, the coin a plan
+"""spec_simulator_sliding_doors "The leaves by real profiles": the real leaves' file, the coin a plan
 (P_SLIDE_LEAVES of the plans), and a leaf drawn by them keeps its darkest row as drawn."""
 import os
 import random

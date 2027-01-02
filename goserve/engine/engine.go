@@ -18,8 +18,8 @@ type Meta struct {
 	Epoch         int        `json:"epoch"`
 	Size          int        `json:"size"`     // the input side
 	MinConf       float64    `json:"min_conf"` // the model's own threshold: nothing under it comes out
-	Pad           bool       `json:"pad"`      // the black square of docs/adr/0014: a small sheet is not stretched
-	Neg           bool       `json:"neg"`      // trained on the negative (docs/adr/0065)
+	Pad           bool       `json:"pad"`      // the black square: a small sheet is not stretched
+	Neg           bool       `json:"neg"`      // trained on the negative
 	Colour        bool       `json:"colour"`
 	Classes       []string   `json:"classes"` // the model's labels 1..n
 	CocoCats      []string   `json:"coco_cats"`
@@ -94,7 +94,7 @@ func Load(lib, model string, threads int) error {
 		return fmt.Errorf("%s: its metadata: %w", model, err)
 	}
 	if !m.Pad || m.Colour {
-		return fmt.Errorf("%s: only a grey model with the black square (docs/adr/0014) is served", model)
+		return fmt.Errorf("%s: only a grey model with the black square is served", model)
 	}
 	session, meta, path = s, m, model
 	return nil

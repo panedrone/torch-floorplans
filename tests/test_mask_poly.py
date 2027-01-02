@@ -1,5 +1,5 @@
 """
-=== panedrone: docs/adr/0020 -- a predicted object is the polygon of its mask: four clean corners for a rectangle (a
+=== panedrone: a predicted object is the polygon of its mask: four clean corners for a rectangle (a
 tilted one too), the step or the splay of a figured gap kept, the outline close to the mask.
 
     python -m unittest tests.test_mask_poly
@@ -66,8 +66,8 @@ if __name__ == "__main__":
 
 
 class TestPolygonForDoorsOnly(unittest.TestCase):
-    """docs/adr/0021: what the backend gives out -- the polygon for a swing or folding door, the rectangle for every other
-    class (a double door too, 2026-12-10)"""
+    """what the backend gives out -- the polygon for a swing or folding door, the rectangle for every other
+    class (a double door too)"""
 
     def test_by_class(self):
         # a stepped strip: the snake of a sliding door, or a window band with a step
@@ -83,7 +83,7 @@ class TestPolygonForDoorsOnly(unittest.TestCase):
         self.assertGreater(len(plan_io.mask_poly(m > 0)) // 2, 4, "no class (labels, measures): the polygon")
 
     def test_fireplace_by_its_silhouette(self):
-        """docs/adr/0021 amended 2026-12-17: a fireplace is given out by its contour -- the breast against the wall,
+        """a fireplace is given out by its contour -- the breast against the wall,
         the narrower hearth in front -- not by the rectangle round both"""
         m = filled([(100, 100), (220, 100), (220, 130), (200, 130), (200, 160), (120, 160), (120, 130), (100, 130)])
         p = plan_io.mask_poly(m > 0, "fireplace")

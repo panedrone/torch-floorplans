@@ -1,5 +1,5 @@
 """
-=== panedrone: the console banner of a task (the author, 2026-12-12: every module announces itself in the log): a
+=== panedrone: the console banner of a task (every module announces itself in the log): a
 frame with the task's name and what it works on centred in it, plain text, no colours. ASCII only: the log is read by
 Get-Content in the code page of the console.
 """

@@ -1,5 +1,5 @@
 """
-=== panedrone: the old augmentation passes cleaned when a run starts (docs/adr/0016): the passes (folders with
+=== panedrone: the old augmentation passes cleaned when a run starts: the passes (folders with
 pass.json) next to the run's own that neither this run nor a run with "keep": true trains on are deleted for good -- a
 pass is made again from its set in minutes, and the Recycle Bin is on the same disk. A pass still being made has no
 pass.json and is never touched. tools/training/torch/train.py runs it at its start.
