@@ -1,7 +1,8 @@
 # training and PyTorch inference (CUDA build of torch recommended for training)
 torch>=2.4
 torchvision>=0.19
-numpy>=1.26
+numpy==2.0.2; python_version < "3.13"  # the one the generator's approved pictures are drawn with
+numpy>=2.1; python_version >= "3.13"  # the first with builds for it
 opencv-python>=4.10
 # optional: ONNX export check and inference without PyTorch (tools/predict_onnx.py --ort)
 onnx
